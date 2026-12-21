@@ -1,0 +1,145 @@
+"""Append-only record stores: one YAML file per record version, kept in Git.
+
+Layout: ``<root>/<kind>/<id>/v<N>.yaml``. A record is never rewritten. Revising one
+means writing the next version, so every state of the library is a set of files and
+every change is a commit.
+
+Only the fields the system computes over are structured. Assessments (``standing``,
+``strength``, ``mapping``) are prose and stay prose.
+
+An assumption's ``coverage`` and ``dependents`` are not stored. They are derived
+from test records (see ``assumption_view``), because storing them would mean
+rewriting the assumption every time a test ran.
+"""
+
+from pathlib import Path
+
+import yaml
+
+# kind -> (required fields, optional fields)
+FIELDS = {
+    "components": (
+        {"id", "version", "name", "description", "model", "inputs", "outputs", "parameters", "context", "created"},
+        {"evidence"},
+    ),
+    "assumptions": (
+        {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},
+        {"parameter"},
+    ),
+    "claims": (
+        {"id", "version", "statement", "kind", "source", "supports", "about", "context", "data", "depth",
+         "strength", "assumptions", "created"},
+        set(),
+    ),
+    "tests": (
+        {"id", "version", "compares", "context", "prediction", "observed", "method", "outcome", "assumptions", "run"},
+        {"could_have_disagreed", "uninformative_because"},
+    ),
+    "regressions": (
+        {"id", "version", "proposal", "change", "tests", "not_dependent", "summary", "run"},
+        set(),
+    ),
+}
+
+ASSUMPTION_KINDS = {"data", "bridging", "parameter", "structural"}
+CLAIM_KINDS = {"measurement", "derived_result", "assertion"}
+
+
+class _Dumper(yaml.SafeDumper):
+    pass
+
+
+def _represent_str(dumper, value):
+    style = "|" if "\n" in value else None
+    return dumper.represent_scalar("tag:yaml.org,2002:str", value, style=style)
+
+
+_Dumper.add_representer(str, _represent_str)
+
+
+def record_path(root, kind: str, record_id: str, version: int) -> Path:
+    return Path(root) / kind / record_id / f"v{version}.yaml"
+
+
+def versions(root, kind: str, record_id: str) -> list[int]:
+    return sorted(int(path.stem[1:]) for path in (Path(root) / kind / record_id).glob("v*.yaml"))
+
+
+def write(root, kind: str, record: dict) -> Path:
+    """Write one record version. Fails if it exists or would leave a gap."""
+    required, optional = FIELDS[kind]
+    missing = required - record.keys()
+    unknown = record.keys() - required - optional
+    if missing or unknown:
+        raise ValueError(f"{kind} record {record.get('id')!r}: missing {sorted(missing)}, unknown {sorted(unknown)}")
+    if kind == "assumptions" and record["kind"] not in ASSUMPTION_KINDS:
+        raise ValueError(f"assumption kind {record['kind']!r} is not one of {sorted(ASSUMPTION_KINDS)}")
+    if kind == "claims" and record["kind"] not in CLAIM_KINDS:
+        raise ValueError(f"claim kind {record['kind']!r} is not one of {sorted(CLAIM_KINDS)}")
+    expected = (versions(root, kind, record["id"]) or [0])[-1] + 1
+    if record["version"] != expected:
+        raise ValueError(f"{kind} {record['id']}: next version is {expected}, got {record['version']}")
+    path = record_path(root, kind, record["id"], record["version"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x") as handle:  # "x": two writers of the same version cannot both succeed
+        yaml.dump(record, handle, Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=100)
+    return path
+
+
+def append(root, kind: str, record: dict) -> dict:
+    """Write ``record`` as the next version of its id; returns the stored record."""
+    version = (versions(root, kind, record["id"]) or [0])[-1] + 1
+    record = {"id": record["id"], "version": version, **{k: v for k, v in record.items() if k not in ("id", "version")}}
+    write(root, kind, record)
+    return record
+
+
+def read(root, kind: str, record_id: str, version: int | None = None) -> dict:
+    if version is None:
+        known = versions(root, kind, record_id)
+        if not known:
+            raise KeyError(f"no {kind} record {record_id!r} in {root}")
+        version = known[-1]
+    return yaml.safe_load(record_path(root, kind, record_id, version).read_text())
+
+
+def latest(root, kind: str) -> list[dict]:
+    """The latest version of every record of a kind."""
+    directory = Path(root) / kind
+    if not directory.is_dir():
+        return []
+    return [read(root, kind, path.name) for path in sorted(directory.iterdir()) if path.is_dir()]
+
+
+def ref(record: dict) -> str:
+    return f"{record['id']}@v{record['version']}"
+
+
+def read_ref(root, kind: str, reference: str) -> dict:
+    record_id, _, version = reference.rpartition("@v")
+    return read(root, kind, record_id, int(version))
+
+
+def assumption_view(root, assumption_id: str) -> dict:
+    """Derived fields of an assumption: what rests on it and which tests bore on it.
+
+    - ``coverage``: tests that invoked the assumption, with the conditions they ran.
+    - ``dependents``: claims that carry it, plus tests that invoked it or that
+      depend on a component it applies to.
+    Weight is ``len(dependents)`` and attention is ``len(coverage)``. Both are counts
+    over the graph, not judgements; the judgement is the record's ``standing``.
+    """
+    assumption = read(root, "assumptions", assumption_id)
+    applies_to = set(assumption["applies_to"])
+    coverage, dependents = [], []
+    for claim in latest(root, "claims"):
+        if assumption_id in claim["assumptions"]:
+            dependents.append(ref(claim))
+    for test in latest(root, "tests"):
+        invoked = assumption_id in test["assumptions"]
+        depends = {reference.rpartition("@v")[0] for reference in test["run"]["depends_on"]}
+        if invoked:
+            coverage.append({"test": ref(test), "outcome": test["outcome"], "conditions": test["context"]["conditions"]})
+        if invoked or applies_to & depends:
+            dependents.append(ref(test))
+    return {"coverage": coverage, "dependents": dependents}
