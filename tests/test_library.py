@@ -194,6 +194,7 @@ def test_imported_claim_runs_to_a_recorded_outcome(root):
     assert test["run"]["packages"]["libroadrunner"]
     assert "assume-bridge-wilson-as-residual-atp7b" in test["assumptions"]
     assert records.read(root, "tests", test["id"]) == test
+    assert "&id" not in records.record_path(root, "tests", test["id"], 1).read_text()
 
 
 def test_model_can_disagree_with_a_claim(root):

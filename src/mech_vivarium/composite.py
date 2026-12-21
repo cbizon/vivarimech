@@ -66,8 +66,8 @@ def _arm(root, components: list[dict], multipliers: list[dict], interval: float)
                 factors[name] = factors.get(name, 1.0) * float(multiplier["factor"])
         inputs = [port["name"] for port in component["inputs"]]
         outputs = [port["name"] for port in component["outputs"]]
-        # Stores start at the model's own initial values. Left unset they start at 0,
-        # and a downstream component would see zero input for its first interval.
+        # Start the stores at the model's own initial values. Left unset, they were 0 at
+        # t=0 here, and the downstream component saw zero input for its first interval.
         runner = load_runner(str(model_path(root, component)))
         for name, factor in factors.items():
             if name not in runner.model.getGlobalParameterIds():

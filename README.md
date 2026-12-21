@@ -13,6 +13,10 @@ uv sync
 uv run pytest
 ```
 
+The repository now also holds the first vertical slice of the model library
+described in `docs/mechanistic-model-library.md`, for copper biology. See
+[Copper slice](#copper-slice) below and `docs/first-slice-notes.md`.
+
 ## What is here
 
 - `src/mech_vivarium/roadrunner_process.py`: one generic `RoadRunnerProcess` that
@@ -143,3 +147,41 @@ sidecar:
 
 Items 1–3 are enough to generate the coupled normal-physiology composite. Items 5–7
 are enough to generate the perturbations and the readout.
+
+## Copper slice
+
+The smallest thing that runs the library's loop end to end: a claim imported from
+DisMech is run against a normal copper model, the result is stored as a test record,
+and a proposed parameter change is checked against the stored tests.
+
+```bash
+uv run mech import-dismech src/mech_vivarium/dismech_sources/Wilsons_Disease.yaml \
+    --commit a5307fe --select biochemical pathophysiology/1/evidence/3
+uv run mech parameter-assumptions copper-hepatic-systemic
+uv run mech test examples/copper/tests/*.yaml
+uv run mech replay
+uv run mech regress examples/copper/proposals/raise-hepatocyte-release.yaml
+uv run mech assumptions
+```
+
+- `library/`: the record store. One YAML file per record version at
+  `library/<kind>/<id>/vN.yaml`, never rewritten. Kinds are `components`,
+  `assumptions`, `claims`, `tests` and `regressions`.
+- `library/components/`: two components of normal copper handling, each an Antimony
+  model next to its record. `copper-intestinal-absorption` has ATP7A;
+  `copper-hepatic-systemic` has ATP7B. Wilson's is `ATP7B_activity x 0.05` and Menkes
+  is `ATP7A_activity x 0.05` on the perturbed arm of the same model.
+- `src/mech_vivarium/records.py`: the store.
+- `src/mech_vivarium/composite.py`: builds the twin-arm composite from component
+  records, using `RoadRunnerProcess`.
+- `src/mech_vivarium/dismech_import.py`: evidence blocks to claims, plus the bridging
+  assumption implied by `evidence_source`.
+- `src/mech_vivarium/runner.py`: claim + context to a test record; replay.
+- `src/mech_vivarium/regression.py`: proposed parameter change to a regression report.
+- `examples/copper/`: the test contexts and change proposals that were run.
+- `src/mech_vivarium/dismech_sources/Wilsons_Disease.yaml`, `Menkes_Disease.yaml`:
+  copies from monarch-initiative/dismech commit `a5307fe`.
+
+What is stored now: 17 claims, 9 tests (7 agree, 1 disagrees, 1 uninformative) and 2
+regression reports. The numbers in the copper model are hand-set guesses, and each
+one has a parameter assumption saying so.

@@ -46,7 +46,8 @@ CLAIM_KINDS = {"measurement", "derived_result", "assertion"}
 
 
 class _Dumper(yaml.SafeDumper):
-    pass
+    def ignore_aliases(self, data):  # write repeated values out in full, not as &id anchors
+        return True
 
 
 def _represent_str(dumper, value):
