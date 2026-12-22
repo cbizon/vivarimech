@@ -1,0 +1,90 @@
+id: test-eec6a523fb
+version: 1
+compares:
+  claim: claim-99bdc43168@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    evidence_source: HUMAN_CLINICAL
+  mapping: Not mapped. The source setting is human Wilson disease patients given an intravenous 64Cu tracer
+    and PET imaging before and after TTM treatment; the paper's full text was not read. The model lacks
+    TTM, tracer copper and a gallbladder, so no perturbation or readout represents the measured quantity.
+prediction: null
+observed:
+  statement: In patients with Wilson disease, gallbladder 64Cu activity after an intravenous 64Cu dose
+    was negligible both before and after tetrathiomolybdate (TTM) treatment.
+  supports: null
+  passage: In patients with WD, gallbladder 64Cu activity was negligible before and after TTM, while TTM
+    effectively retained 64Cu in the blood, significantly reduced hepatic 64Cu activity at all time-points
+    and significantly reduced cerebral 64Cu activity two hours after the intravenous 64Cu dose.
+  span: gallbladder 64Cu activity was negligible before and after TTM
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+- assume-bridge-human-clinical-bridge-model-organism-d6ddc3aa
+- assume-bridge-human-clinical-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile
+- assume-bridge-human-clinical-bridge-worker-pet-tracer-hepatobiliary-excretion-as-biliary-flux
+- assume-bridge-human-clinical-struct-biliary-excretion-linear
+run:
+  timestamp: '2026-12-22T19:27:39+00:00'
+  code_version:
+    commit: 7ca97ebe0f1d7b5862fc4760ed83cfb39456da8b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-99bdc43168
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: Not mapped. The source setting is human Wilson disease patients given an intravenous 64Cu
+        tracer and PET imaging before and after TTM treatment; the paper's full text was not read. The
+        model lacks TTM, tracer copper and a gallbladder, so no perturbation or readout represents the
+        measured quantity.
+      uninformative_because: |-
+        The claim says gallbladder 64Cu activity in Wilson disease patients was negligible both before and after tetrathiomolybdate (TTM). The model cannot test either part.
+        - TTM, the intervention the claim turns on, is not in the model. No component has a molybdate, no TTM–copper–albumin complex and no parameter that a TTM dose could act on. So "before and after TTM" cannot be set up as two arms, and the claimed lack of change under TTM cannot be checked.
+        - The model has no tracer. The measurement is the hours-scale spread of a single intravenous 64Cu dose. The model has no labelled copper, no tracer decay and no gallbladder compartment. J_biliary is the steady total copper flux into bile, in mg/day. Adding a bolus to a hepatocyte pool that holds about 1000 mg in the Wilson run would not stand for tracer routing.
+        - One could test only the pre-TTM half, as J_biliary decreased under ATP7B_activity x0.05. That changes the proposition and would also teach nothing new. In copper-hepatic-systemic v4 the biliary maximum is proportional to ATP7B_activity by construction. For any K_bile below 170 mg, J_biliary must fall. Earlier Wilson tests already cover that direction.
+        What would make the claim testable:
+        - A labelled copper species in copper-hepatic-systemic, so that the fraction of a dose reaching bile over hours can be read out. By hand estimate, not run: in the saturable-bile Wilson state, the per-mg biliary rate falls from 0.057/day to about 0.057*0.05*60/1050 ≈ 0.00016/day, which would read as negligible.
+        - A TTM mechanism, for example a plasma complex that holds copper out of hepatic uptake.
+    claim: claim-99bdc43168@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim says gallbladder 64Cu activity in Wilson disease patients was negligible both before and after tetrathiomolybdate (TTM). The model cannot test either part.
+  - TTM, the intervention the claim turns on, is not in the model. No component has a molybdate, no TTM–copper–albumin complex and no parameter that a TTM dose could act on. So "before and after TTM" cannot be set up as two arms, and the claimed lack of change under TTM cannot be checked.
+  - The model has no tracer. The measurement is the hours-scale spread of a single intravenous 64Cu dose. The model has no labelled copper, no tracer decay and no gallbladder compartment. J_biliary is the steady total copper flux into bile, in mg/day. Adding a bolus to a hepatocyte pool that holds about 1000 mg in the Wilson run would not stand for tracer routing.
+  - One could test only the pre-TTM half, as J_biliary decreased under ATP7B_activity x0.05. That changes the proposition and would also teach nothing new. In copper-hepatic-systemic v4 the biliary maximum is proportional to ATP7B_activity by construction. For any K_bile below 170 mg, J_biliary must fall. Earlier Wilson tests already cover that direction.
+  What would make the claim testable:
+  - A labelled copper species in copper-hepatic-systemic, so that the fraction of a dose reaching bile over hours can be read out. By hand estimate, not run: in the saturable-bile Wilson state, the per-mg biliary rate falls from 0.057/day to about 0.057*0.05*60/1050 ≈ 0.00016/day, which would read as negligible.
+  - A TTM mechanism, for example a plasma complex that holds copper out of hepatic uptake.
