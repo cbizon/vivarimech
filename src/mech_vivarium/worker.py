@@ -168,7 +168,8 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) ->
     actions = []
     assumptions = list(decision["assumptions"])
     for new in decision["new_assumptions"]:
-        assumption_id = f"assume-bridge-worker-{re.sub(r'[^a-z0-9]+', '-', new['slug'].lower()).strip('-')}"
+        slug = re.sub(r"[^a-z0-9]+", "-", new["slug"].lower()).strip("-").removeprefix("assume-bridge-")
+        assumption_id = f"assume-bridge-worker-{slug}"
         if not records.versions(root, "assumptions", assumption_id):
             records.append(root, "assumptions", {
                 "id": assumption_id, "claim": new["claim"], "kind": "bridging",
@@ -262,7 +263,8 @@ def propose_resolutions(root, test: dict, ask=llm.ask) -> tuple[dict, dict]:
         components_and_alternatives=[_component_brief(root, c) for c in relevant],
         assumptions=_assumption_briefs(root),
         other_tests=[{"test": records.ref(t), "observable": (t["prediction"] or {}).get("observable"),
-                      "expected": t["observed"]["expected"], "outcome": t["outcome"], "model": t["compares"]["model"]}
+                      "expected": t["observed"]["expected"], "outcome": t["outcome"], "model": t["compares"]["model"],
+                      "conditions": t["context"]["conditions"]}
                      for t in records.latest(root, "tests")])
     return ask(SYSTEM, prompt, PROPOSE_SCHEMA)
 
@@ -346,6 +348,7 @@ EXTRACT_TASK = """From these abstracts, extract statements that bear on the data
 
 - quote: one sentence or clause copied exactly from the abstract, character for character. It is
   checked against the abstract and dropped if it does not match.
+- At most six statements in all; choose the ones that bear most directly.
 - Prefer statements that report a quantity, a direction of change or a measured dependence.
 - evidence_source: HUMAN_CLINICAL, MODEL_ORGANISM, IN_VITRO, COMPUTATIONAL, or OTHER for reviews.
 - organism: the species or cell system as the abstract names it, or "not stated".
@@ -363,7 +366,10 @@ def decide_request(root, assumption: dict, ask=llm.ask) -> tuple[dict, dict]:
 
 
 def decide_extraction(need: str, articles: list[dict], ask=llm.ask) -> tuple[dict, dict]:
-    return ask(SYSTEM, EXTRACT_TASK + "\n\n" + _dump(data_request=need, abstracts=articles), EXTRACT_SCHEMA)
+    # Copying sentences out of abstracts needs little reasoning, and the default model took a
+    # quarter of an hour over five abstracts. A faster model at low effort does it in seconds.
+    return ask(SYSTEM, EXTRACT_TASK + "\n\n" + _dump(data_request=need, abstracts=articles), EXTRACT_SCHEMA,
+               model="sonnet", effort="low")
 
 
 def _squash(text: str) -> str:

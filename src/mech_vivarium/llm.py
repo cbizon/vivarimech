@@ -6,22 +6,31 @@ tools, so the model can only answer in the given JSON schema.
 """
 
 import json
+import os
+import signal
 import subprocess
 import tempfile
 
+TIMEOUT_SECONDS = 300
 
-def ask(system: str, prompt: str, schema: dict, model: str = "opus") -> tuple[dict, dict]:
-    """Returns ``(answer, usage)``. ``answer`` conforms to ``schema``. Raises if the call fails."""
+
+def ask(system: str, prompt: str, schema: dict, model: str = "opus", effort: str = "medium") -> tuple[dict, dict]:
+    """Returns ``(answer, usage)``. ``answer`` conforms to ``schema``. Raises if the call fails or times out."""
+    command = ["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(schema), "--tools", "",
+               "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands",
+               "--system-prompt", system, "--model", model, "--effort", effort]
     with tempfile.TemporaryDirectory() as directory:  # an empty folder: no project instructions to pick up
-        completed = subprocess.run(
-            ["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(schema), "--tools", "",
-             "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands",
-             "--system-prompt", system, "--model", model],
-            input=prompt, capture_output=True, text=True, cwd=directory,
-        )
-    if not completed.stdout.strip():
-        raise RuntimeError(f"claude returned nothing (exit {completed.returncode}): {completed.stderr.strip()[:500]}")
-    result = json.loads(completed.stdout)
+        process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, cwd=directory, start_new_session=True)
+        try:
+            stdout, stderr = process.communicate(prompt, timeout=TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)  # the CLI starts children; kill the whole group
+            process.wait()
+            raise RuntimeError(f"claude did not answer within {TIMEOUT_SECONDS} s") from None
+    if not stdout.strip():
+        raise RuntimeError(f"claude returned nothing (exit {process.returncode}): {stderr.strip()[:500]}")
+    result = json.loads(stdout)
     if result.get("is_error"):
         raise RuntimeError(f"claude call failed: {result.get('result')}")
     answer = result.get("structured_output")

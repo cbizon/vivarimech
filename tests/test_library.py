@@ -740,7 +740,7 @@ def test_worked_items_are_not_taken_again_until_something_changes(tested):
 
 
 def test_a_decision_the_library_rejects_is_recorded_not_raised(tested):
-    def bad_claim_decision(system, prompt, schema, model="opus"):
+    def bad_claim_decision(system, prompt, schema, **options):
         decision = claim_decision()
         decision["comparison"]["observable"] = "Cu_brain"
         return decision, {"model": "none", "cost_usd": 0.0}
