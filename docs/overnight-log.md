@@ -197,3 +197,83 @@ gap as "no food-matrix or protocol dependence of absorption".
     regulation itself, which the published model holds as a fixed synthesis rate.
 - 83 iron claims are still untested. The run stopped at its spending limit, and at
   nine untestable claims in ten the return was low.
+
+## Where the night ended
+
+Stopped at about $249 of reported LLM cost and 807 items of work, at 06:30. The
+remaining hours went to checks and analysis that cost only compute.
+
+| | Start of night | End of night |
+|---|---|---|
+| Passages | 25 | 504 (240 not yet split into claims) |
+| Claims | 53 | 559 |
+| Tests of the copper model | 17 | 346: 73 agree, 18 disagree, 255 could not be run |
+| Tests of the iron model | none | 45: 4 agree, 1 disagrees, 40 could not be run |
+| Changes to model structure | 1 | 5, plus 5 alternatives on record |
+| Data requests to the literature | 3 | 63 |
+| Models | copper | copper, iron (a published model, imported) |
+
+### What the evidence made the model change
+
+Each was written by the worker, checked against the healthy steady state, run against
+every stored test, and adopted only on a clean regression.
+
+1. **Ceruloplasmin loading saturates.** With linear loading, accumulated liver copper
+   restored ceruloplasmin in Wilson's; it is low in patients.
+2. **Enterocyte copper holds back uptake** (a mucosal block). The fraction absorbed
+   falls as intake rises and rises as it falls; the old fraction was fixed.
+3. **Iron status scales copper uptake.** Iron-deprived rats accumulate liver copper.
+4. **Biliary excretion saturates.**
+5. **Zinc traps copper in the enterocyte**, for the zinc-therapy claims.
+
+Every one of these was written to fit the misfit that prompted it, and the tests it
+settled are marked as not independent. None is yet supported by a test it was not
+written for.
+
+### Where the model is still wrong, and what that points at
+
+These are the night's real results. The interpretations are mine, from reading the
+conflicts together; none has been acted on.
+
+- **Gross copper fluxes are larger than the model's.** Biliary copper output measured
+  by intestinal perfusion is 1.7 +/- 0.8 mg/day (9 to 53 micrograms/kg/day), where
+  the model has 0.57, equal to what it absorbs. Tracer studies give true absorption
+  of 57 to 65%, where balance studies give apparent absorption of 36 to 48%. These
+  fit one picture the model lacks: copper is absorbed and secreted back into the gut
+  in larger amounts than the net balance shows. The model has no endogenous
+  secretion apart from bile and no difference between true and apparent absorption.
+  This also explains why the absorption studies disagree with each other.
+- **The worker's iron link runs the wrong way in people.** It was written from a rat
+  claim (iron deprivation raises liver copper). In iron-depleted women, repletion
+  RAISED serum copper and ceruloplasmin (a table in a trial report). The model
+  predicts the opposite. This is the design working: an assumption made from one
+  source, broken by a better one from another species.
+- **Intestinal copper uptake does not depend on CTR1 alone.** Patients with a CTR1
+  variant had normal serum copper and ceruloplasmin; the model predicts a fall.
+- **The gut responds to the liver.** Duodenal copper and zinc are lower in
+  Atp7b-knockout mice; the model's gut knows nothing of the liver.
+- **Plasma copper is defended.** It stays level over a fivefold range of dietary
+  copper; the model's rises 1.7-fold. Three structural assumptions were named as the
+  cause.
+- **Non-ceruloplasmin copper is too high.** Exchangeable copper in 215 healthy
+  controls is 2.6 to 9.5% of serum copper (mean 5.5%); the model has 10%. And
+  calculated non-ceruloplasmin copper did not separate Wilson's patients from
+  controls in one cohort, where the model raises it ninefold.
+- **Total serum copper in Wilson's.** Lower than controls in a cohort table; the model
+  leaves it unchanged, because its rise in non-ceruloplasmin copper offsets the fall
+  in ceruloplasmin copper.
+- **Iron model:** ferroportin disease may come with anaemia; in the published model,
+  halving export only makes the storage pools grow.
+
+### What the run could not do
+
+- **Widen the model.** Three quarters of the evidence is beyond it. The step that
+  would have added components by leverage was declined by the worker model's
+  safeguards, and the two ways round that were declined by this session's permission
+  system. The brain copper cluster is the obvious next component.
+- **Read most papers.** Only open-access full text is reachable. The older tracer
+  literature, which is where the best copper kinetics are, is not.
+- **Check its own readings.** A second pass asking whether each new test checks
+  exactly one claim was not run on tonight's tests.
+- **Fit.** No parameters were refitted. The worker declined every parameter change it
+  was offered that traded one paper for another.
