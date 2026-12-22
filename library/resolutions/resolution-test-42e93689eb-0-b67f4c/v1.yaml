@@ -1,0 +1,54 @@
+id: resolution-test-42e93689eb-0-b67f4c
+version: 1
+tests:
+- test-42e93689eb@v1
+decision: changes_model
+status: candidate
+reason: |-
+  SUMMARY: this alternative replaces the named assumption, but it does NOT resolve test-42e93689eb. Hand calculation shows that no form of ceruloplasmin loading that does not fall as hepatocyte copper rises can resolve it. The remaining excess is in Cu_plasma_NCC, not in Cu_plasma_Cp. All numbers are hand estimates, not runs.
+
+  WHY THE MISFIT HAPPENS (diet_Cu x4.875, 365 days, near steady state)
+  - Absorption: 7.2C^2 + 0.72C - 0.702 = 0 gives Cu_enterocyte = 0.2662, so J_absorbed = 1.597 mg/day (2.66x).
+  - Hepatic balance at steady state: 1.597 = 0.1*NCC + 3.42*H/(50+H), with NCC = (1.597 + 0.005*H)/2.167. This gives H ≈ 39.8 mg and NCC ≈ 0.829 mg.
+  - Base loading: 0.68*39.8/49.8 = 0.5435 mg/day, so Cp = 4.313 mg. Total = 5.142 mg, which matches the reported 5.140 (ratio 1.714).
+
+  LOWER BOUND FOR ANY LOADING FORM
+  - At steady state, the Cp_load and Cp_turnover terms cancel in the hepatocyte balance. So H and NCC do not depend on the loading form.
+  - If loading does not decrease as H rises, Cp is at least its healthy 2.698 mg. Total is then at least 0.829 + 2.698 = 3.527, a ratio of at least 1.176. At tolerance 0.1 that is still "increased".
+  - So the named assumption explains about 0.6 of the 0.71 excess. It cannot be the whole cause.
+  - The rest comes from structure this assumption does not touch. Every absorbed mg enters Cu_plasma_NCC, which has a fixed first-order clearance of 2.167/day, so NCC must scale with throughput.
+  - I checked one other structure: absorbed copper going straight to the hepatocyte (portal first pass). Calibrating it fully to health needs k_hepatic_uptake = 0.0667. NCC then tracks H through release (NCC ≈ 0.03*H ≈ 1.2 mg), which is worse.
+  - That structural question is left open on purpose, not hidden under a parameter.
+
+  WHAT CHANGES
+  - Same Michaelis-Menten form, still multiplied by ATP7B_activity. The new reading is that Vmax_Cp_load is the apoceruloplasmin supply and that healthy loading already sits close to it.
+  - K_Cp_load goes from 10 to 2.5 mg, so the ceiling is (2.5 + 10)/10 = 1.25x the healthy rate instead of 2x.
+  - Nothing else changes: same pools, fluxes, names and values.
+  - To be plain: mathematically this is a change of two values in an existing form, not a new term.
+
+  CALIBRATION (nothing perturbed, H = 10.00008063)
+  - Base healthy loading = 0.68*10.00008063/20.00008063 = 0.68*0.50000202 = 0.34000137 mg/day. This equals 0.126*2.69842358 = 0.34000137.
+  - New Vmax = 0.34000137*(2.5 + 10.00008063)/10.00008063 = 0.34000137*1.24999798 = 0.42500103 mg/day.
+  - Check: 0.42500103*10.00008063/12.50008063 = 0.42500103*0.80000129 = 0.34000137. Match.
+  - Every other rate expression is unchanged, so NCC = 0.29995404, Cp = 2.69842358, H = 10.00008063, J_biliary = 0.5700046 and J_urinary = 0.0299954 all hold. Pools start at these values.
+
+  PREDICTION FOR THE MISFIT
+  - Loading = 0.425*39.8/42.3 = 0.400 mg/day, so Cp = 3.17 mg.
+  - Total = 0.829 + 3.17 = 4.00, a ratio of about 1.33. Still "increased", so the test still disagrees.
+
+  WHY THE CEILING IS NOT LOWER
+  - test-083bb3c949 (k_bile x0.2, H ≈ 86 mg) needs Cp up by more than 10%.
+  - With this form the Cp ratio is 86*(K + 10)/(10*(K + 86)). Keeping it above 1.1 needs K ≥ 1.15 mg.
+  - At K = 2.5 the Cp ratio is about 1.21, against 1.79 now. Still increased, with less margin.
+  - These two claims pull in opposite directions: cholestasis raising Cp, high copper intake not raising plasma copper. In this model both act only through hepatocyte copper.
+
+  WHAT ELSE IT CHANGES (hand estimates)
+  - Wilson (ATP7B x0.05, H ≈ 1031 mg):
+    - Loading ≈ 0.05*0.425*1031/1033.5 = 0.0212 mg/day, so Cp ≈ 0.168 mg (ratio about 0.06, against 0.099). Still decreased.
+    - NCC, urine, H and bile are unchanged at steady state; only small transient effects.
+  - Menkes and CTR1 runs: loading falls less steeply at low H. Cp ratio is roughly 0.4 against 0.20, and the CTR1 total roughly doubles from 0.14. Both are still decreased, but the size is not checked.
+  - Iron, zinc, absorption value-range, urinary value-range and biliary tests read observables whose steady state does not depend on the loading form. They are unaffected apart from transients.
+assumptions: []
+new_versions: []
+regression: proposal-worker-test-42e93689eb-abb0dd@v1
+created: '2026-12-22'
