@@ -1,0 +1,90 @@
+id: test-04149f67c9
+version: 1
+compares:
+  claim: claim-c56ce49682@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    No mapping made. The source compares two groups of human Wilson disease patients by genotype (truncating against non-truncating ATP7B variants) on a clinical outcome, age at onset. Three things are missing from the model:
+    - it does not represent onset or injury;
+    - it has no age axis;
+    - it cannot run two perturbed arms against each other.
+
+    The paper's full text was not read, so no cohort sizes, ages or residual activities are available.
+prediction: null
+observed:
+  statement: In Wilson disease, truncating ATP7B mutations are associated with an earlier age of disease
+    onset.
+  supports: null
+  passage: Truncating ATP7B mutations have been associated with acute liver failure and earlier age of
+    disease onset22,23.
+  span: Truncating ATP7B mutations have been associated with acute liver failure and earlier age of disease
+    onset
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+run:
+  timestamp: '2026-12-22T18:19:28+00:00'
+  code_version:
+    commit: e95a30d3c29ab0515c9bbfe261c077c4997550ff
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-c56ce49682
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        No mapping made. The source compares two groups of human Wilson disease patients by genotype (truncating against non-truncating ATP7B variants) on a clinical outcome, age at onset. Three things are missing from the model:
+        - it does not represent onset or injury;
+        - it has no age axis;
+        - it cannot run two perturbed arms against each other.
+
+        The paper's full text was not read, so no cohort sizes, ages or residual activities are available.
+      uninformative_because: |-
+        The claim compares Wilson disease patients with each other: those with truncating ATP7B mutations have an earlier age of onset than other patients. The model cannot represent that comparison, for two reasons.
+
+        1. The model has no disease onset. It has no hepatocyte injury, no toxicity threshold, no symptoms and no age. assume-struct-no-hepatocyte-injury says that hepatocytes store any amount of copper without consequence. "Age of onset" therefore has no counterpart among the outputs (Cu_hepatocyte, Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, J_biliary, J_urinary, or the intestinal fluxes).
+
+        2. The comparison is between two groups of patients, not between patients and healthy people. A test here runs an unperturbed healthy arm against one perturbed arm. Truncating mutations would have to be compared with milder genotypes, so both arms would need reduced ATP7B_activity. The test format does not allow that. The source also gives no residual activity for either genotype class.
+
+        One could try a proxy, such as "truncating = ATP7B_activity near 0, read hepatic copper at a fixed time against the healthy arm". That would only repeat earlier Wilson tests: hepatic copper rises when ATP7B falls. It would not test anything about genotype or the timing of onset. Lower ATP7B_activity makes copper build up faster in this model by construction, so the proxy could not have disagreed with the claim.
+    claim: claim-c56ce49682@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim compares Wilson disease patients with each other: those with truncating ATP7B mutations have an earlier age of onset than other patients. The model cannot represent that comparison, for two reasons.
+
+  1. The model has no disease onset. It has no hepatocyte injury, no toxicity threshold, no symptoms and no age. assume-struct-no-hepatocyte-injury says that hepatocytes store any amount of copper without consequence. "Age of onset" therefore has no counterpart among the outputs (Cu_hepatocyte, Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, J_biliary, J_urinary, or the intestinal fluxes).
+
+  2. The comparison is between two groups of patients, not between patients and healthy people. A test here runs an unperturbed healthy arm against one perturbed arm. Truncating mutations would have to be compared with milder genotypes, so both arms would need reduced ATP7B_activity. The test format does not allow that. The source also gives no residual activity for either genotype class.
+
+  One could try a proxy, such as "truncating = ATP7B_activity near 0, read hepatic copper at a fixed time against the healthy arm". That would only repeat earlier Wilson tests: hepatic copper rises when ATP7B falls. It would not test anything about genotype or the timing of onset. Lower ATP7B_activity makes copper build up faster in this model by construction, so the proxy could not have disagreed with the claim.
