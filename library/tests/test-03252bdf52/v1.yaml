@@ -1,0 +1,92 @@
+id: test-03252bdf52
+version: 1
+compares:
+  claim: claim-15ff00badb@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0011426
+      label: aceruloplasminemia
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    genes:
+    - id: hgnc:2295
+      label: CP
+    biological_processes:
+    - id: GO:0006826
+      label: iron ion transport
+    - id: GO:0006879
+      label: intracellular iron ion homeostasis
+    molecular_functions:
+    - id: GO:0004322
+      label: ferroxidase activity
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'Not mapped. The source describes human patients with autosomal recessive CP-gene variants
+    who build up iron in several organs over time. The model has a ceruloplasmin-copper pool (Cu_plasma_Cp)
+    and a single open-loop body iron store, with no connection between them and no tissue iron compartments.
+    Everything specific to the claim is lost: the organs, the ferroxidase mechanism and the time course.'
+prediction: null
+observed:
+  statement: Aceruloplasminemia is a progressive disease in which iron accumulates in various organs,
+    including the brain, liver, pancreas and retina, in humans.
+  supports: null
+  passage: Aceruloplasminemia inherited autosomal recessively in the ceruloplasmin gene is a progressive
+    disease with iron accumulation in various organs such as the brain, liver, pancreas, and retina.
+  span: is a progressive disease with iron accumulation in various organs such as the brain, liver, pancreas,
+    and retina
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-217e41a5
+run:
+  timestamp: '2026-12-22T07:33:20+00:00'
+  code_version:
+    commit: 884651686d6d0d2172c58ba55356c3b239941e4c
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-15ff00badb
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'Not mapped. The source describes human patients with autosomal recessive CP-gene variants
+        who build up iron in several organs over time. The model has a ceruloplasmin-copper pool (Cu_plasma_Cp)
+        and a single open-loop body iron store, with no connection between them and no tissue iron compartments.
+        Everything specific to the claim is lost: the organs, the ferroxidase mechanism and the time course.'
+      uninformative_because: |-
+        The claim is about iron building up in particular tissues (brain, liver, pancreas, retina) because ceruloplasmin is lost. The model represents neither half of that.
+        - It has no tissue iron. The only iron quantity is Fe_store in copper-iron-status-signal, a single body iron store. That component's assumption (assume-struct-worker-iron-status-signal-6) says one store stands for iron status. It has no brain, liver, pancreas or retina compartments.
+        - It has no ferroxidase link from ceruloplasmin to iron. Iron enters copper-iron-status-signal as a fixed fraction of diet_Fe (assume-struct-worker-iron-status-signal-4) and leaves by linear loss. The component reads nothing from copper-hepatic-systemic. The only coupling runs the other way, from iron to copper uptake. Lowering Vmax_Cp_load (the existing aceruloplasminemia mapping, assume-bridge-worker-aceruloplasminemia-as-reduced-vmax-cp-load) or ATP7B_activity cannot change Fe_store, Fe_status or any other iron output.
+
+        A run could be set up anyway: Vmax_Cp_load x0.01, reading Fe_store, expecting "increased". It would return a ratio of exactly 1, because nothing is wired between the two. That disagreement would only restate what the component descriptions already record. It would not test any mechanism, and the tissue-specific part of the claim would still have nothing to map onto. "Progressive" is also a statement about how the disease unfolds over years in patients, and the model has no matching quantity for it. To make this claim testable, the model would need an iron-export step that depends on ceruloplasmin ferroxidase activity, for example tissue or hepatic iron release scaled by Cu_plasma_Cp, plus at least one tissue iron pool. That is a structural addition. No parameter change can stand in for it.
+    claim: claim-15ff00badb@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about iron building up in particular tissues (brain, liver, pancreas, retina) because ceruloplasmin is lost. The model represents neither half of that.
+  - It has no tissue iron. The only iron quantity is Fe_store in copper-iron-status-signal, a single body iron store. That component's assumption (assume-struct-worker-iron-status-signal-6) says one store stands for iron status. It has no brain, liver, pancreas or retina compartments.
+  - It has no ferroxidase link from ceruloplasmin to iron. Iron enters copper-iron-status-signal as a fixed fraction of diet_Fe (assume-struct-worker-iron-status-signal-4) and leaves by linear loss. The component reads nothing from copper-hepatic-systemic. The only coupling runs the other way, from iron to copper uptake. Lowering Vmax_Cp_load (the existing aceruloplasminemia mapping, assume-bridge-worker-aceruloplasminemia-as-reduced-vmax-cp-load) or ATP7B_activity cannot change Fe_store, Fe_status or any other iron output.
+
+  A run could be set up anyway: Vmax_Cp_load x0.01, reading Fe_store, expecting "increased". It would return a ratio of exactly 1, because nothing is wired between the two. That disagreement would only restate what the component descriptions already record. It would not test any mechanism, and the tissue-specific part of the claim would still have nothing to map onto. "Progressive" is also a statement about how the disease unfolds over years in patients, and the model has no matching quantity for it. To make this claim testable, the model would need an iron-export step that depends on ceruloplasmin ferroxidase activity, for example tissue or hepatic iron release scaled by Cu_plasma_Cp, plus at least one tissue iron pool. That is a structural addition. No parameter change can stand in for it.
