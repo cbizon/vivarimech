@@ -1,0 +1,91 @@
+id: test-17356b3a1c
+version: 1
+compares:
+  claim: claim-b3fe3ba8bc@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source is a cohort of Egyptian infants with cholestasis, from one
+    center (PMID:29523470, abstract only). It reports a correlation across patients. The model is one
+    deterministic healthy adult, with no variation between individuals, no infant scaling and no explicit
+    cholestasis.
+prediction: null
+observed:
+  statement: In Egyptian infants with cholestasis, serum copper levels and hepatic copper levels are positively
+    correlated with each other.
+  supports: null
+  passage: Serum and hepatic Cu levels positively correlated with each other and with S. ceruloplasmin.
+  span: Serum and hepatic Cu levels positively correlated with each other
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+run:
+  timestamp: '2026-12-22T19:57:45+00:00'
+  code_version:
+    commit: b46ab02383ce2debd9bb2d0d0a3fb18f32a7d666
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-b3fe3ba8bc
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source is a cohort of Egyptian infants with cholestasis, from
+        one center (PMID:29523470, abstract only). It reports a correlation across patients. The model
+        is one deterministic healthy adult, with no variation between individuals, no infant scaling and
+        no explicit cholestasis.
+      uninformative_because: |-
+        The claim is a correlation between two measurements across the infants in one cohort: patients with higher serum copper also had higher hepatic copper. A test here runs one deterministic model as a healthy arm and a perturbed arm, then compares one observable between them. That setup cannot represent a correlation, for three reasons.
+
+        1. The model has no spread between individuals, so a single run cannot produce a correlation.
+        2. The claim names two observables, Cu_plasma_total and Cu_hepatocyte. A test compares only one.
+        3. The claim does not say what varied between patients to produce the correlation. It could be cholestasis severity, intake, age or ceruloplasmin. So no single perturbation stands for it.
+
+        A workaround would be to perturb something like k_bile and check that both pools rise together. That would be a test we built ourselves, not the claim. It would also agree almost by construction: in copper-hepatic-systemic, plasma copper comes from the hepatocyte pool through k_release and ceruloplasmin loading, so any perturbation that raises Cu_hepatocyte raises plasma copper with it. Some other statements from this source could be tested. One example would be a claim that hepatic copper is raised in cholestatic infants compared with controls, mapped to reduced biliary excretion. Those would be separate claims, and the full text of the paper was not read.
+    claim: claim-b3fe3ba8bc@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is a correlation between two measurements across the infants in one cohort: patients with higher serum copper also had higher hepatic copper. A test here runs one deterministic model as a healthy arm and a perturbed arm, then compares one observable between them. That setup cannot represent a correlation, for three reasons.
+
+  1. The model has no spread between individuals, so a single run cannot produce a correlation.
+  2. The claim names two observables, Cu_plasma_total and Cu_hepatocyte. A test compares only one.
+  3. The claim does not say what varied between patients to produce the correlation. It could be cholestasis severity, intake, age or ceruloplasmin. So no single perturbation stands for it.
+
+  A workaround would be to perturb something like k_bile and check that both pools rise together. That would be a test we built ourselves, not the claim. It would also agree almost by construction: in copper-hepatic-systemic, plasma copper comes from the hepatocyte pool through k_release and ceruloplasmin loading, so any perturbation that raises Cu_hepatocyte raises plasma copper with it. Some other statements from this source could be tested. One example would be a claim that hepatic copper is raised in cholestatic infants compared with controls, mapped to reduced biliary excretion. Those would be separate claims, and the full text of the paper was not read.
