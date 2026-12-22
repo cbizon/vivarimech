@@ -7,6 +7,8 @@ row of numbers means nothing once it is lifted out of its table.
 """
 
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -14,10 +16,31 @@ import xml.etree.ElementTree as ET
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 
 
+# NCBI asks for no more than three requests a second without a key. Stay well under it, and wait
+# and try again when told to slow down.
+MIN_INTERVAL_SECONDS = 0.5
+RETRIES = 5
+_last_request = [0.0]
+
+
+def _fetch(url: str) -> bytes:
+    for attempt in range(RETRIES):
+        wait = MIN_INTERVAL_SECONDS - (time.monotonic() - _last_request[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_request[0] = time.monotonic()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mech-prototype"}), timeout=90) as response:
+                return response.read()
+        except urllib.error.HTTPError as problem:
+            if problem.code != 429 or attempt == RETRIES - 1:
+                raise
+            time.sleep(2.0 * (attempt + 1))
+    raise RuntimeError("unreachable")
+
+
 def _get(endpoint: str, **params) -> bytes:
-    url = f"{EUTILS}/{endpoint}?{urllib.parse.urlencode({'db': 'pubmed', 'tool': 'mech-prototype', **params})}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mech-prototype"}), timeout=60) as response:
-        return response.read()
+    return _fetch(f"{EUTILS}/{endpoint}?{urllib.parse.urlencode({'db': 'pubmed', 'tool': 'mech-prototype', **params})}")
 
 
 def search(query: str, limit: int = 5) -> dict:
@@ -46,9 +69,7 @@ def fetch(pmids: list[str]) -> list[dict]:
 
 
 def _get_from(db: str, endpoint: str, **params) -> bytes:
-    url = f"{EUTILS}/{endpoint}?{urllib.parse.urlencode({'db': db, 'tool': 'mech-prototype', **params})}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mech-prototype"}), timeout=90) as response:
-        return response.read()
+    return _fetch(f"{EUTILS}/{endpoint}?{urllib.parse.urlencode({'db': db, 'tool': 'mech-prototype', **params})}")
 
 
 def pmc_id(pmid: str) -> str | None:
