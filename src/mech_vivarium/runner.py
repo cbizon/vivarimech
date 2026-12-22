@@ -237,7 +237,7 @@ def test_id(root, claim: dict, spec: dict) -> str:
 def run_test(root, spec: dict) -> dict:
     """Run a spec and append the result as a test record."""
     unknown = spec.keys() - {"claim", "model", "conditions", "mapping", "comparison", "uninformative_because",
-                             "could_have_disagreed", "assumptions"}
+                             "could_have_disagreed", "assumptions", "source_details"}
     if unknown:
         raise ValueError(f"unknown spec fields {sorted(unknown)}")
     if ("comparison" in spec) == ("uninformative_because" in spec):
@@ -257,6 +257,8 @@ def run_test(root, spec: dict) -> dict:
             "conditions": spec.get("conditions"),
             "source_context": claim["context"],
             "mapping": spec["mapping"],
+            # Lines from the paper's full text stating the conditions of what it measured, if they were read.
+            **({"source_details": spec["source_details"]} if spec.get("source_details") else {}),
             # A component written with this claim in view cannot be independently tested by it.
             **({"informed_the_model": informed} if (informed := [
                 records.ref(c) for c in components if claim["id"] in [r.rpartition("@v")[0] for r in c.get("written_for") or []]

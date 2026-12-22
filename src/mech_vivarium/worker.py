@@ -162,6 +162,9 @@ EXTEND_SCHEMA = _object(
 )
 
 
+DETAILS_SCHEMA = _object(["lines", "note"], lines={"type": "array", "items": STRING}, note=STRING)
+
+
 # --- what the LLM is shown ---------------------------------------------------
 
 def _component_brief(root, component: dict) -> dict:
@@ -208,7 +211,8 @@ parameters, then compares one observable. Time is in days.
   - kind "value_range": low and high bound the value of one arm, in the observable's units. Use only if
     the claim gives numbers you can convert to those units, and show the conversion in "reading".
 - mapping: how the source's setting (species, patients, system, time) was mapped onto the simulation,
-  and what was lost.
+  and what was lost. Where the paper's own conditions are given, use them: set the model's intake,
+  dose or duration to the study's, and convert its units to the model's, showing the arithmetic.
 - reading: which words of the claim were read as this comparison.
 - could_have_disagreed: whether this model could have failed this test, and why.
 - assumptions: ids of existing assumptions the test invokes. Reuse an existing mapping assumption
@@ -216,11 +220,36 @@ parameters, then compares one observable. Time is in days.
   not in the list."""
 
 
-def decide_claim(root, claim: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+DETAILS_TASK = """A claim from this paper is about to be tested against a model. Copy out the lines of the
+paper that state the conditions under which the claimed quantity was measured: who or what was
+studied and how many, doses or intakes with units, how long, the method and what exactly it
+measures, and the units of the result. Each entry is ONE whole line or one sentence, copied
+exactly; it is checked against the text and dropped if it does not match. At most ten. If the
+paper does not state the conditions, return an empty list and say so in note."""
+
+
+def source_details(claim: dict, ask=llm.ask) -> tuple[list[str], list[dict]]:
+    """Lines from the claim's paper stating the conditions of what it measured, where the full text
+    is open access. Returns the lines (verbatim-checked) and usage."""
+    reference = claim["source"].get("reference", "")
+    if not reference.startswith("PMID:"):
+        return [], []
+    pmcid = pubmed.pmc_id(reference.removeprefix("PMID:"))
+    text = pubmed.fulltext(pmcid) if pmcid else None
+    if not text:
+        return [], []
+    answer, used = ask(SYSTEM, DETAILS_TASK + "\n\n" + _dump(claim={"statement": claim["statement"], "span": claim.get("span")})
+                       + "\n\n## full text\n" + text, DETAILS_SCHEMA, model="sonnet", effort="low")
+    squashed = passages.squash(text)
+    return [line for line in map(passages.squash, answer["lines"]) if line in squashed], [used]
+
+
+def decide_claim(root, claim: dict, model: list[str], ask=llm.ask, details=()) -> tuple[dict, dict]:
     components = [records.read(root, "components", component_id) for component_id in model]
     passage = records.read_ref(root, "passages", claim["passage"])["text"] if claim.get("passage") else None
     prompt = CLAIM_TASK + "\n\n" + _dump(
-        claim=claim, passage_the_claim_was_drawn_from=passage, model_components=[_component_brief(root, c) for c in components],
+        claim=claim, passage_the_claim_was_drawn_from=passage,
+        conditions_stated_in_the_paper=list(details) or "The paper's full text was not read.", model_components=[_component_brief(root, c) for c in components],
         existing_assumptions=_assumption_briefs(root),
         earlier_tests_of_the_same_source=[
             {"claim": t["compares"]["claim"], "conditions": t["context"]["conditions"], "mapping": t["context"]["mapping"]}
@@ -239,7 +268,7 @@ def _check_comparison(comparison: dict):
         raise ValueError("a value_range comparison needs arm")
 
 
-def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) -> list[dict]:
+def apply_claim_decision(root, claim: dict, decision: dict, model: list[str], details=()) -> list[dict]:
     """Write any new assumptions the decision needs, then run and record the test."""
     actions = []
     assumptions = list(decision["assumptions"])
@@ -258,7 +287,8 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) ->
             actions.append({"wrote": "assumption", "ref": f"{assumption_id}@v1"})
         assumptions.append(assumption_id)
 
-    spec = {"claim": claim["id"], "model": model, "mapping": decision["mapping"]}
+    spec = {"claim": claim["id"], "model": model, "mapping": decision["mapping"],
+            **({"source_details": list(details)} if details else {})}
     if decision["decision"] == "uninformative":
         spec["uninformative_because"] = decision["reason"]
     else:
@@ -1138,9 +1168,14 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             actions = passages.apply_split(root, passage, decision)
         elif item["kind"] == "claim":
             claim = records.read_ref(root, "claims", item["target"])
-            decision = call(decide_claim, root, claim, model)
+            details = []
+            if re.search(r"\d", claim.get("span") or claim["statement"]):  # a claim with a number: read its conditions
+                details, used = source_details(claim, ask=ask)
+                usage.extend(used)
+            decision, used = decide_claim(root, claim, model, ask=ask, details=details)
+            usage.append(used)
             notes = decision["reason"]
-            actions = apply_claim_decision(root, claim, decision, model)
+            actions = apply_claim_decision(root, claim, decision, model, details)
         elif item["kind"] == "gap":
             actions, notes, used = work_gap(root, records.read_ref(root, "tests", item["target"]), original_model, ask)
             usage.extend(used)

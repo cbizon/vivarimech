@@ -1475,3 +1475,16 @@ def test_full_text_is_fetched_from_pmc():
     pmcid = pubmed.pmc_id("39139457")
     assert pmcid and "Table 1" in pubmed.fulltext(pmcid)
     assert pubmed.pmc_id("9625096") is None  # not in PubMed Central
+
+
+def test_conditions_read_from_the_paper_are_stored_with_the_test(root):
+    claim = records.read(root, "claims", UNTESTED)
+    lines = ["Dietary copper intake was 0.66 mg/d for 24 d.", "Eleven young men took part."]
+    actions = worker.apply_claim_decision(root, claim, claim_decision(), MODEL, lines)
+    test = records.read_ref(root, "tests", actions[-1]["ref"])
+    assert test["context"]["source_details"] == lines and test["run"]["inputs"]["spec"]["source_details"] == lines
+    assert replay(root, test)["reproduces"]
+
+
+def test_source_details_needs_an_open_access_pmid():
+    assert worker.source_details({"source": {"reference": "ORPHA:905"}, "statement": "x"}) == ([], [])
