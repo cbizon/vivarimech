@@ -79,8 +79,11 @@ def queue(root) -> list[dict]:
                           "why": f"{assumption['kind']} assumption; {weight} records rest on it, {attention} tests "
                                  f"have borne on it, it explains {len(view['explains'])} misfits."})
 
+    disagreeing = {test["id"] for test in records.latest(root, "tests") if test["outcome"] == "disagrees_unresolved"}
     for assumption in records.latest(root, "assumptions"):
-        blamed = views[assumption["id"]]["blamed"]
+        # Only misfits that still stand count: a blamed test that has since been settled asks for nothing.
+        blamed = [reference for reference in views[assumption["id"]]["blamed"]
+                  if disagreeing & {t.rpartition("@v")[0] for t in records.read_ref(root, "resolutions", reference)["tests"]}]
         offered = [c["id"] for c in components if assumption["id"] in (c.get("differs_by") or [])]
         if blamed and not offered and assumption["applies_to"]:
             items.append({"category": 1, "kind": "structure", "target": records.ref(assumption), "score": len(blamed),

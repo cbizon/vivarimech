@@ -535,6 +535,11 @@ def try_alternative(root, assumption: dict, alternative: dict, reason: str, ask=
     the deciding step accepts the regression."""
     actions = run_against_alternative(root, alternative)
     tests = blamed_tests(root, assumption["id"])
+    if not tests:
+        # The misfits that were blamed on the assumption have since been settled another way.
+        return actions, ("No live misfit is blamed on this assumption any more, so there is nothing to adopt it for. "
+                         "It stays as an alternative; its runs against the base's tests are recorded."), \
+            {"model": "none", "cost_usd": 0.0}
     candidate = {"kind": "change", "reason": reason, "assumptions": [],
                  "changes": [{"component": None, "parameter": None, "value": None,
                               "replace": alternative["alternative_to"], "with": alternative["id"]}]}

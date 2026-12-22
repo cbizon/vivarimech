@@ -1502,3 +1502,16 @@ def test_conditions_read_from_the_paper_are_stored_with_the_test(root):
 
 def test_source_details_needs_an_open_access_pmid():
     assert worker.source_details({"source": {"reference": "ORPHA:905"}, "statement": "x"}) == ([], [])
+
+
+def test_a_settled_misfit_no_longer_asks_for_a_structure(root):
+    disagreeing = blamed_conflict(root)
+    assert [i for i in queue(root) if i["kind"] == "structure"]
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    alternative, _ = worker.build_alternative(root, MODEL, base, assumption, saturable_uptake())
+    accept(root, {"id": "p-settle", "reason": "t", "changes": [{"replace": INTESTINE, "with": alternative["id"]}]})
+    assert records.read(root, "tests", disagreeing["id"])["outcome"] == "agrees"
+    assert worker.blamed_tests(root, UNREGULATED) == []
+    assert not [i for i in queue(root) if i["kind"] == "structure"]
+    actions, note, used = worker.try_alternative(root, assumption, records.read(root, "components", LIMITED), "r")
+    assert note.startswith("No live misfit") and used["cost_usd"] == 0.0
