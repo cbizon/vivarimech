@@ -1,0 +1,139 @@
+id: copper-hepatic-systemic
+version: 4
+name: Hepatic and plasma copper handling, saturable ceruloplasmin loading, saturable biliary excretion
+description: |-
+  Alternative to copper-hepatic-systemic written by the worker: saturable biliary excretion. WHY THIS STRUCTURE
+  - test-56c16bb06b (ATP7B_activity x0.05, read at 3650 days) expects J_biliary to be decreased. The model gives a ratio of 0.929, which counts as "unchanged".
+  - The cause is linear bile. With bile = k_bile*ATP7B_activity*Cu_hepatocyte, there is no ceiling on biliary flux. Cu_hepatocyte grows until bile carries away almost everything absorbed: J_biliary = J_absorbed - J_urinary = 0.6 - 0.0706 = 0.529. At 3650 days the base run is at that steady state (Cu_hepatocyte 185.8 mg). Lowering ATP7B changes the pool size and barely changes the flux.
+  - No value of k_bile can fix this. Changing k_bile scales the pool, not the steady flux.
+  - The assumption offers two other structures, and only one helps:
+    - Faster-than-linear excretion (ATP7B relocalizing under copper load) would reach the same mass-balance flux sooner. It cannot lower steady-state bile, so it does not address this misfit.
+    - Saturation can. It gives biliary excretion a maximum that is proportional to ATP7B_activity.
+  - So bile becomes k_bile*ATP7B_activity*Cu_hepatocyte*(K_bile + Cu_hep_ref)/(K_bile + Cu_hepatocyte).
+    - Near healthy copper it behaves like the old linear term.
+    - The maximum is k_bile*ATP7B_activity*(K_bile + Cu_hep_ref).
+  - k_bile is kept with its old meaning: the per-mg rate at healthy copper. test-e767cf4dac perturbs k_bile, so it must still act.
+  - Everything else is unchanged: every pool, every other flux, and every parameter name and value. The pools now start at the base component's healthy values instead of the rounded 0.3 / 2.7 / 10, as instructed. The difference is under 0.1%.
+
+  CALIBRATION (nothing perturbed)
+  - Cu_hep_ref = 10.00008063 mg, the base healthy Cu_hepatocyte. At that pool the factor (K_bile + Cu_hep_ref)/(K_bile + Cu_hepatocyte) is exactly 1.
+  - So bile = 0.057*1*10.00008063 = 0.5700046 mg/day. The healthy J_biliary is 0.570004596. Match.
+  - No other rate expression changed, so the base steady state still holds:
+    - NCC balance: 0.6 + 0.005*10.00008 = 0.65000 = 2.167*0.29995404.
+    - Hepatocyte balance: 2.067*0.29995404 = 0.62000 = (0.005 + 0.057)*10.00008. The Cp_load and Cp_turnover terms cancel: 0.68*10.00008/20.00008 = 0.340001 and 0.126*2.6984236 = 0.340001.
+    - J_urinary = 0.1*0.29995404 = 0.0299954. Match.
+  - K_bile = 50 mg is a guess; its basis is below. It does not affect the healthy state.
+
+  PREDICTION FOR THE MISFIT. Hand calculation, not run.
+  - Biliary maximum at ATP7B x0.05: 0.057*0.05*(50 + 10) = 0.171 mg/day. J_biliary can never exceed this, so its ratio is at most 0.30 at any time.
+  - Rough integration of dH/dt ≈ 0.5723 - 0.0002307*H - 0.171*H/(50 + H) (NCC treated as quasi-steady) gives Cu_hepatocyte ≈ 1000 mg at 3650 days.
+  - That makes J_biliary ≈ 0.16 mg/day, a ratio of about 0.29, so "decreased".
+  - Sufficient condition: the maximum 0.00285*(K_bile + 10) must be below 0.9*0.570 = 0.513, i.e. K_bile < 170 mg. Then the test agrees at any duration.
+
+  HOW LITTLE THIS SHOWS
+  - The new maximum is proportional to ATP7B_activity by construction. For any K_bile below 170 mg the claim could not have disagreed. The agreement mainly restates the structural choice; it is not evidence for it.
+  - It does remove the dependence on run length that the assumption's standing notes.
+
+  WHAT IT MIGHT BREAK OR CHANGE. Hand estimates.
+  - Wilson runs (ATP7B x0.05, 3650 days):
+    - Cu_hepatocyte ≈ 1000 mg (about 100x), against 186 mg under linear bile. It is not yet at steady state: about 1760 mg, with a time constant of roughly 4300 days.
+    - Urine becomes the main exit. Cu_plasma_NCC and J_urinary rise about 8.8x, against 2.35x before.
+    - Cu_plasma_Cp is about 0.27 (ratio about 0.10, against 0.095 before).
+    - All Wilson direction tests still agree.
+    - Nothing in the material checks these sizes. The model still has no hepatocyte injury and no storage limit, so a 100-fold hepatic load runs far outside the context the base component was written for.
+    - test-4b570bf31a still agrees through linear release from a bigger pool. That is not the claim's "limited storage capacity" mechanism.
+  - test-37cd9563b2 (180 days): J_biliary ratio about 0.2, against 0.43 before. Still decreased.
+  - High intake (test-d82359df15, diet_Cu x4.875): Cu_hepatocyte about 40 mg, against 26.6 before. Still increased.
+    - The healthy biliary maximum is 3.42 mg/day. Absorbed copper well above about 3 mg/day would pile up in the liver, emptied only through urine. That is a new prediction for healthy people that nothing here tests.
+  - Iron test (test-0eabbc5fbd): Cu_hepatocyte ratio about 1.6, against 1.46. Still increased. The absorption component's note that hepatic copper is exactly proportional to J_absorbed no longer holds.
+  - Menkes tests: hepatic copper falls a little faster, because the per-mg bile rate rises as the pool falls. Cp and total plasma copper still decrease.
+  - Healthy value-range tests read only intestinal outputs, so they are unaffected.
+model:
+  file: v4.ant
+  format: antimony
+  sha256: 893de894340e68d8460cba68f16770414ff713ca97a0bb3a509ccb1d43f9b8e0
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: 'Changed by proposal-constrain-hepatic-uptake-from-exchangeable-copper on 2026-12-22. Was 2.067;
+    before that: Hand-set to balance the healthy steady state. No source.'
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: Vmax_Cp_load
+  units: mg/day
+  basis: Hand-set so loading is 0.34 mg/day at 10 mg hepatocyte copper, matching the linear component
+    in health. The maximum, twice the healthy rate, is a guess.
+- name: K_Cp_load
+  units: mg
+  basis: 'Guess: half-maximal loading at the healthy hepatocyte copper content. No source.'
+- name: K_bile
+  units: mg
+  basis: Written by the worker. Guess, no source. The healthy biliary maximum is 0.057*(50+10) = 3.42
+    mg/day, about 6x the healthy flux. The misfit (test-56c16bb06b) requires only K_bile < 170 mg. Smaller
+    values were not used because the healthy liver would then fail to clear the diet_Cu x4.875 intake
+    (1.6 mg/day absorbed) without a large hepatic build-up. That reasoning comes from model behaviour,
+    not from data.
+- name: Cu_hep_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_hepatocyte (10.000080632806263,
+    given here as 10.00008063). It makes the saturation factor exactly 1 at the healthy state, so k_bile
+    keeps its base meaning and value. The 10 mg pool size behind it is a hand-set value from the base
+    component.
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+evidence:
+- Changed by proposal-worker-test-b6ab6834d7-ebf222 on 2026-12-21. Model taken from copper-hepatic-systemic-saturable-cp@v1.
+- Changed by proposal-worker-test-56c16bb06b-1116ca on 2026-12-22. Model taken from copper-hepatic-systemic-saturable-biliary-excretion@v1.
+created: '2026-12-22'
