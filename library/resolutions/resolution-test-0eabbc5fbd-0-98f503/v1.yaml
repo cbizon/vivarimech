@@ -1,0 +1,24 @@
+id: resolution-test-0eabbc5fbd-0-98f503
+version: 1
+tests:
+- test-0eabbc5fbd@v1
+decision: cause_identified
+status: accepted
+reason: |-
+  The healthy and perturbed arms give exactly the same Cu_hepatocyte (10.000080632806263 mg, ratio 1.0). That is what you get when the perturbation never reaches the copper model. It is not a weak biological effect. copper-iron-status-signal@v1 writes Cu_uptake_iron_factor, and by the 5000-day reading that factor should be about 1.8. But its own description and assume-struct-worker-iron-status-signal-5 both say the wiring is "not yet done": copper-intestinal-absorption@v2 still reads f_uptake where it should read f_uptake*Cu_uptake_iron_factor. So diet_Fe moves Fe_store and nothing downstream sees it. None of the available changes can fix this:
+  - No parameter in the material changes the result. Raising g_Cu_uptake only changes a value no other component reads.
+  - No recorded alternative component reads the factor. Swapping copper-hepatic-systemic for -limited-storage or -saturable-cp, or the intestinal component for its mucosal-copper-block twin, leaves the iron store disconnected.
+  - Changing diet_Cu or f_uptake directly to force a rise would hide the missing link. That is the kind of parameter fix that hides a structural problem.
+  The conflict should stay open until the edit to the uptake expression in copper-intestinal-absorption is made and reviewed on purpose, as the component asks.
+  Once wired, this test can hardly fail. The component's description says any g_Cu_uptake > 0 raises J_absorbed, and with linear hepatic rates (plus saturable ceruloplasmin loading) Cu_hepatocyte must then rise. A later agreement would show that the wiring works, not that the biology is right. The informative test is the enterocyte-copper half of the same passage, which separates the uptake route (assume-struct-worker-iron-status-signal-1) from an ATP7A-export route.
+  Decision: I accepted this as a cause. The conflict stays open.
+
+  - **What the test shows:** Cu_hepatocyte comes out exactly the same in both arms (10.000080632806263, ratio 1.0). That points to the diet_Fe × 0.2 perturbation never reaching the copper model, not to a weak biological effect.
+  - **The likely reason:** The candidate gives a specific structural explanation. copper-iron-status-signal@v1 writes Cu_uptake_iron_factor, but copper-intestinal-absorption@v2 still reads f_uptake instead of f_uptake*Cu_uptake_iron_factor. assume-struct-worker-iron-status-signal-5 records that this wiring is "not yet done." That is a fault in the model, not something that excuses the miss, so it belongs as a cause rather than an explanation.
+  - **What I couldn't check:** The material doesn't let me verify the candidate's statements about component descriptions, such as the factor being about 1.8 at day 5000. The exactly identical outputs do strongly support the claim that nothing is connected.
+  - **No parameter fix:** I agree with not changing anything now. Raising g_Cu_uptake would change a value nothing reads. Changing diet_Cu or f_uptake to force a rise would hide the missing link. The fix is a deliberate, reviewed edit to the uptake expression in copper-intestinal-absorption.
+  - **What a later agreement would mean:** Once the link is wired, this test will tell us little. Any g_Cu_uptake > 0 raises absorption, and with linear hepatic handling Cu_hepatocyte must then rise. So agreement would only show the wiring works, not that the biology is right. The enterocyte-copper half of the same passage is the better test, because it can tell the uptake route (assume-struct-worker-iron-status-signal-1) apart from an ATP7A-export route.
+assumptions:
+- assume-struct-worker-iron-status-signal-5
+new_versions: []
+created: '2026-12-22'
