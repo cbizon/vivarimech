@@ -1,0 +1,48 @@
+id: work-20261222T110420Z-8307f61de4f5
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-2ee5d3e946@v1
+  score: 8
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 8307f61de4f5
+actions:
+- wrote: test
+  ref: test-b2b3ef3875@v1
+  outcome: uninformative
+notes: |-
+  The claim is about a change over time within the diseased animal: hepatic copper in the LEC rat falls after hepatitis begins. The model cannot represent this, for two reasons.
+
+  1. The model has no hepatitis and no hepatocyte injury. assume-struct-no-hepatocyte-injury says hepatocytes store any amount of copper without injury and release it at a fixed fractional rate. None of the hepatic components given (copper-hepatic-systemic v3 and its alternatives) has an event or state for the onset of hepatitis, cell death, or the loss of stored copper that follows. So the claim's turning point, "after the onset of hepatitis", has nothing in the model to map onto.
+
+  2. The test design cannot express the claim. A test compares one observable between a healthy arm and a perturbed arm. The claim compares the perturbed animal with itself at two times, before and after hepatitis.
+     - Even after the decline, LEC-rat hepatic copper is not stated to drop below that of control rats. A Cu_hepatocyte comparison between arms (ATP7B_activity reduced against healthy) would read "increased" at any duration. It would therefore test the earlier part of the passage (copper rising up to hepatitis), not this proposition.
+     - Under reduced ATP7B_activity, Cu_hepatocyte in copper-hepatic-systemic v3 rises monotonically toward a steady state (the description gives about 1000 mg at 3650 days, still rising). No choice of duration produces a decline that a direction test between arms could pick up.
+
+  A parameter change should not be used to force a test. For example, raising k_release would make hepatic copper fall overall rather than after an injury event, so it would not represent the post-hepatitis drop, and it would hide the structural gap. That gap is real and worth recording against assume-struct-no-hepatocyte-injury. The claim is qualitative evidence that hepatic copper in this Wilson model does not keep rising, which the current hepatic components cannot reproduce. Testing it would need two things:
+  - a hepatocyte injury or storage-limit structure (assume-struct-hepatocyte-storage-limited, copper-hepatic-systemic-limited-storage, is the closest existing idea, but its quadratic release rises steadily and has no hepatitis onset or drop in the pool);
+  - a comparison that reads one arm at two times, which the current test format does not offer.
+llm:
+  calls: 1
+  cost_usd: 0.5311994
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T11:04:20+00:00'
+  code_version:
+    commit: a8ee9b3b7ea285eb5f6b19f0bbd2c88426f3d2c4
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
