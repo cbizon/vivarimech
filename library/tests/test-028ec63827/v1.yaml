@@ -1,0 +1,89 @@
+id: test-028ec63827
+version: 1
+compares:
+  claim: claim-29fa0f42e5@v1
+  model:
+  - biomodels-biomd0000000736@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0008846
+      label: atransferrinemia
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: iron
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    No mapping was made. If one were attempted, it would set a girl with congenital atransferrinemia (human, child, possible TF variant of uncertain significance) to the healthy adult mouse model with total transferrin lowered. The model can only do that through initial conditions, not through a parameter multiplier.
+
+    One point for whoever adds transferrin turnover later. Total_Tf__conc in the healthy model is 3.87e-5 (molar, read as mol/L). Multiplying by an ~80 kDa transferrin mass gives 3.87e-5 × 80,000 g/mol ≈ 3.1 g/L ≈ 310 mg/dL. That falls within the human normal range the paper quotes (204–360 mg/dL). The model's own rule multiplies by 80, not 80,000, and labels the result "mg/ml". It reports 0.0031, so the unit label and the factor do not agree. That should be checked before Total_Tf__mg_ml is used as a value_range observable.
+  source_details:
+  - A 13-year-old girl born of second-degree consanguinity presented with heart failure, severe anemia,
+    and diabetes mellitus.
+  - Iron studies revealed low TIBC, elevated ferritin, low transferrin saturation, and undetectable transferrin
+    levels (<75 mg/dL).
+  - 'Laboratory investigations reveal severe anaemia, elevated serum ferritin, low serum iron, reduced
+    TIBC, low transferrin saturation, and transferrin levels typically below 75 mg/dL (normal: 204-360
+    mg/dL) [1,4].'
+prediction: null
+observed:
+  statement: In a girl with atransferrinemia, transferrin levels were undetectable (<75 mg/dL).
+  supports: null
+  passage: A 13-year-old girl born of second-degree consanguinity presented with heart failure, severe
+    anemia, and diabetes mellitus. Her clinical course included heart failure at six months, diabetes
+    at age seven, and progressive LV systolic dysfunction. Iron studies revealed low TIBC, elevated ferritin,
+    low transferrin saturation, and undetectable transferrin levels (<75 mg/dL). Echocardiography showed
+    severe biventricular systolic dysfunction. There was an incidentally detected 4 mm PDA (Fig. 4). As
+    the age advanced, heart failure worsened disproportionately. Cardiac MRI confirmed myocardial iron
+    overload, and genetic testing identified a novel mutation, confirming the diagnosis. This highlights
+    the importance of early recognition and genetic analysis in hereditary atransferrinemia.
+  span: undetectable transferrin levels (<75 mg/dL)
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-4bf6f4d2
+- assume-bridge-human-to-model-4bf6f4d2
+run:
+  timestamp: '2026-12-22T09:38:18+00:00'
+  code_version:
+    commit: 037f296c96b3c9e74c48fed9e8fe656d245b1037
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-29fa0f42e5
+      model:
+      - biomodels-biomd0000000736
+      mapping: |-
+        No mapping was made. If one were attempted, it would set a girl with congenital atransferrinemia (human, child, possible TF variant of uncertain significance) to the healthy adult mouse model with total transferrin lowered. The model can only do that through initial conditions, not through a parameter multiplier.
+
+        One point for whoever adds transferrin turnover later. Total_Tf__conc in the healthy model is 3.87e-5 (molar, read as mol/L). Multiplying by an ~80 kDa transferrin mass gives 3.87e-5 × 80,000 g/mol ≈ 3.1 g/L ≈ 310 mg/dL. That falls within the human normal range the paper quotes (204–360 mg/dL). The model's own rule multiplies by 80, not 80,000, and labels the result "mg/ml". It reports 0.0031, so the unit label and the factor do not agree. That should be checked before Total_Tf__mg_ml is used as a value_range observable.
+      source_details:
+      - A 13-year-old girl born of second-degree consanguinity presented with heart failure, severe anemia,
+        and diabetes mellitus.
+      - Iron studies revealed low TIBC, elevated ferritin, low transferrin saturation, and undetectable
+        transferrin levels (<75 mg/dL).
+      - 'Laboratory investigations reveal severe anaemia, elevated serum ferritin, low serum iron, reduced
+        TIBC, low transferrin saturation, and transferrin levels typically below 75 mg/dL (normal: 204-360
+        mg/dL) [1,4].'
+      uninformative_because: |-
+        The claim says that in atransferrinemia, transferrin is undetectable (<75 mg/dL). The model has no parameter that can put it in that state. In biomodels-biomd0000000736, transferrin exists only as the species Tf, Fe1Tf and Fe2Tf. No reaction makes or clears transferrin: every reaction that releases iron from Fe1Tf or Fe2Tf gives back Tf. So total transferrin (Total_Tf__conc) is conserved and is fixed only by the starting amounts of those species. A test can only multiply parameters, and none of the model's rate parameters changes total transferrin. Total_Tf__conc and Total_Tf__mg_ml do appear in the parameter list, but they are assignment rules computed from the species. Multiplying them would change no dynamics and would just copy the multiplier into the readout.
+
+        Even if we got around this by lowering the starting transferrin amount, the claim could not test anything. Low transferrin is what defines the disease, so it would be both the perturbation and the result, and the comparison would only echo the input. To represent atransferrinemia, the model would need a structural change: transferrin synthesis and clearance, with a parameter for the synthesis rate. Until then, this claim has nothing to test.
+    claim: claim-29fa0f42e5@v1
+    components:
+    - biomodels-biomd0000000736@v1
+uninformative_because: |-
+  The claim says that in atransferrinemia, transferrin is undetectable (<75 mg/dL). The model has no parameter that can put it in that state. In biomodels-biomd0000000736, transferrin exists only as the species Tf, Fe1Tf and Fe2Tf. No reaction makes or clears transferrin: every reaction that releases iron from Fe1Tf or Fe2Tf gives back Tf. So total transferrin (Total_Tf__conc) is conserved and is fixed only by the starting amounts of those species. A test can only multiply parameters, and none of the model's rate parameters changes total transferrin. Total_Tf__conc and Total_Tf__mg_ml do appear in the parameter list, but they are assignment rules computed from the species. Multiplying them would change no dynamics and would just copy the multiplier into the readout.
+
+  Even if we got around this by lowering the starting transferrin amount, the claim could not test anything. Low transferrin is what defines the disease, so it would be both the perturbation and the result, and the comparison would only echo the input. To represent atransferrinemia, the model would need a structural change: transferrin synthesis and clearance, with a parameter for the synthesis rate. Until then, this claim has nothing to test.
