@@ -1,0 +1,141 @@
+id: test-46ebc0bb7b
+version: 1
+compares:
+  claim: claim-3ae2e890ac@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 0.5
+    duration_days: 5000.0
+    interval_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a cross-sectional study of healthy young women. Serum ferritin (SF) was regressed on haem iron (HI) and non-haem iron (NHI) intake. Only the abstract sentence was used; the full text was not read. Intakes, units of the β coefficients and covariates are not known.
+
+    Model: the healthy adult model, compared with the same model after diet_Fe in copper-iron-status-signal is multiplied by 0.5. The run lasts 5000 days, about 5 iron-store time constants (1/k_Fe_loss = 1000 days). This follows the steady-state reading used in assume-bridge-worker-iron-deprived-rat-as-reduced-diet-fe-steady-state. SF is read as Fe_store, by direction only.
+
+    Why the perturbation lowers intake: the component's stated context runs from healthy iron status down to deficiency and excludes overload. A between-person positive association is symmetric, so the lower-intake side is tested.
+
+    Hand estimate, not run: Fe_store(t) = 1000*(0.5 + 0.5*e^(-t/1000)). At t = 5000 that is 1000*(0.5 + 0.5*0.0067) ≈ 503 mg, a ratio of about 0.50.
+
+    What is lost:
+    - The model's diet_Fe is total iron, with one absorbed fraction (f_Fe_abs). It cannot separate non-haem from haem iron, so it cannot address the passage's point that HI is the stronger predictor. That point is a separate claim in any case. Halving diet_Fe stands for lower non-haem intake only if one accepts that the model treats all dietary iron alike.
+    - A cross-sectional association between people is read as a within-person change in intake held to steady state.
+    - Iron absorption in the model is open-loop, with no hepcidin feedback (assume-struct-worker-iron-status-signal-4). Store size is therefore exactly proportional to intake. The small observed β (0.037) suggests a much weaker dependence, so no magnitude should be compared.
+    - Ferritin is a protein concentration. Fe_store is an iron mass with no ferritin, inflammation or plasma volume.
+    - Sex and age are not represented. The iron parameters are general adult guesses.
+prediction:
+  observable: Fe_store
+  healthy: 1000.0
+  perturbed: 503.4500314065988
+  ratio: 0.5034500314065988
+  direction: decreased
+observed:
+  statement: In healthy young women, non-haem iron intake is positively associated with serum ferritin.
+  supports: null
+  passage: Both HI and NHI were positively associated with SF with HI was found to be a stronger predictor
+    (β = 0.128, p = 0.009) than NHI (β = 0.037, p = 0.028).
+  span: Both HI and NHI were positively associated with SF
+  expected: decreased
+  reading: '''NHI [was] positively associated with SF'' is read as: lower non-haem iron intake goes with
+    lower serum ferritin. In the model, Fe_store at steady state is lower when diet_Fe is lowered. The
+    β value and p-value are not used, because their units and covariates are unknown.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-iron-status-signal-diet-fe
+- assume-bridge-worker-serum-ferritin-as-fe-store-direction
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+run:
+  timestamp: '2026-12-22T08:31:15+00:00'
+  code_version:
+    commit: f6709225b024ece226bd4d7b17e22f7c7acb48c1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-3ae2e890ac
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: a cross-sectional study of healthy young women. Serum ferritin (SF) was regressed on haem iron (HI) and non-haem iron (NHI) intake. Only the abstract sentence was used; the full text was not read. Intakes, units of the β coefficients and covariates are not known.
+
+        Model: the healthy adult model, compared with the same model after diet_Fe in copper-iron-status-signal is multiplied by 0.5. The run lasts 5000 days, about 5 iron-store time constants (1/k_Fe_loss = 1000 days). This follows the steady-state reading used in assume-bridge-worker-iron-deprived-rat-as-reduced-diet-fe-steady-state. SF is read as Fe_store, by direction only.
+
+        Why the perturbation lowers intake: the component's stated context runs from healthy iron status down to deficiency and excludes overload. A between-person positive association is symmetric, so the lower-intake side is tested.
+
+        Hand estimate, not run: Fe_store(t) = 1000*(0.5 + 0.5*e^(-t/1000)). At t = 5000 that is 1000*(0.5 + 0.5*0.0067) ≈ 503 mg, a ratio of about 0.50.
+
+        What is lost:
+        - The model's diet_Fe is total iron, with one absorbed fraction (f_Fe_abs). It cannot separate non-haem from haem iron, so it cannot address the passage's point that HI is the stronger predictor. That point is a separate claim in any case. Halving diet_Fe stands for lower non-haem intake only if one accepts that the model treats all dietary iron alike.
+        - A cross-sectional association between people is read as a within-person change in intake held to steady state.
+        - Iron absorption in the model is open-loop, with no hepcidin feedback (assume-struct-worker-iron-status-signal-4). Store size is therefore exactly proportional to intake. The small observed β (0.037) suggests a much weaker dependence, so no magnitude should be compared.
+        - Ferritin is a protein concentration. Fe_store is an iron mass with no ferritin, inflammation or plasma volume.
+        - Sex and age are not represented. The iron parameters are general adult guesses.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 0.5
+        duration_days: 5000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Fe_store
+        expected: decreased
+        tolerance: 0.1
+        reading: '''NHI [was] positively associated with SF'' is read as: lower non-haem iron intake goes
+          with lower serum ferritin. In the model, Fe_store at steady state is lower when diet_Fe is lowered.
+          The β value and p-value are not used, because their units and covariates are unknown.'
+      could_have_disagreed: No. In copper-iron-status-signal, iron absorption is a fixed fraction of diet_Fe
+        and loss is linear in Fe_store. The steady state is therefore Fe_store = f_Fe_abs*diet_Fe/k_Fe_loss,
+        which is proportional to intake by construction. Any factor below 1 lowers Fe_store, whatever
+        the parameter values. Agreement restates the open-loop structure and says nothing about how strongly
+        intake drives stores in people. The weak observed coefficient hints that the model's proportional
+        response, with no hepcidin feedback, overstates it. A claim giving a numeric intake–ferritin slope,
+        or showing absorption adapting to stores, could expose that. This claim cannot.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-iron-status-signal-diet-fe
+      - assume-bridge-worker-serum-ferritin-as-fe-store-direction
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+    claim: claim-3ae2e890ac@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: No. In copper-iron-status-signal, iron absorption is a fixed fraction of diet_Fe
+  and loss is linear in Fe_store. The steady state is therefore Fe_store = f_Fe_abs*diet_Fe/k_Fe_loss,
+  which is proportional to intake by construction. Any factor below 1 lowers Fe_store, whatever the parameter
+  values. Agreement restates the open-loop structure and says nothing about how strongly intake drives
+  stores in people. The weak observed coefficient hints that the model's proportional response, with no
+  hepcidin feedback, overstates it. A claim giving a numeric intake–ferritin slope, or showing absorption
+  adapting to stores, could expose that. This claim cannot.
