@@ -1708,3 +1708,33 @@ def test_an_nhanes_observation_is_a_function_of_the_people_and_the_query():
 def test_a_claim_from_a_dataset_has_depth_three():
     from mech_vivarium import passages
     assert passages._depth({"dataset": ["dataset-a@v1"], "where": "dataset"}, "mean 110.0") == 3
+
+
+def _dialled(perturbation, assumptions=()):
+    return {"context": {"conditions": {"perturbation": perturbation}}, "assumptions": list(assumptions)}
+
+
+def test_an_inherited_defect_moves_to_the_body_wide_dial():
+    from mech_vivarium import germline
+    gut = {"component": "copper-intestinal-absorption", "parameter": "ATP7A_activity", "factor": 0.05}
+    brain = {"component": "copper-brain-copper", "parameter": "ATP7A_activity", "factor": 0.05}
+    diet = {"component": "copper-intestinal-absorption", "parameter": "diet_Cu", "factor": 2.0}
+    moved, _ = germline.germline_perturbation(_dialled([gut, brain, diet]))
+    assert moved == [diet, {"component": "copper-gene-function", "parameter": "ATP7A_germline", "factor": 0.05}]
+    # tissues given different factors are not one inherited defect
+    assert germline.germline_perturbation(_dialled([gut, {**brain, "factor": 0.5}]))[0] is None
+    # a claim about one tissue keeps its tissue dial
+    assert germline.germline_perturbation(_dialled([gut], ["assume-bridge-worker-atp7a-required-as-near-knockout"]))[0] is None
+    # the uptake fraction stands for CTR1 only where a bridging assumption says so
+    uptake = {"component": "copper-intestinal-absorption", "parameter": "f_uptake", "factor": 0.5}
+    assert germline.germline_perturbation(_dialled([uptake]))[0] is None
+    assert germline.germline_perturbation(_dialled([uptake], ["assume-bridge-worker-his120gln-as-partial-f-uptake"]))[0] == [
+        {"component": "copper-gene-function", "parameter": "CTR1_germline", "factor": 0.5}]
+
+
+def test_an_older_tissue_model_is_made_to_read_the_gene_dial():
+    from mech_vivarium import germline
+    text = "model m()\n  ATP7B_activity = 1.0;  // dial\n  bile: H -> ; k * ATP7B_activity * H;\nend\n"
+    changed = germline.reading_gene_function(text, "copper-hepatic-systemic")
+    assert "  ATP7B_activity = 1.0;  // dial\n  ATP7B_function = 1.0;" in changed
+    assert "bile: H -> ; k * ATP7B_activity * ATP7B_function * H;" in changed

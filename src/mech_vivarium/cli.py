@@ -87,6 +87,8 @@ def main(argv=None):
     cmd.add_argument("--model")
     cmd = commands.add_parser("import-nhanes", help="record NHANES files as datasets and summary observations as passages")
     cmd.add_argument("--model")
+    cmd = commands.add_parser("remap-germline", help="re-run tests of inherited defects with the body-wide gene dial")
+    cmd.add_argument("--model", required=True)
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
     cmd.add_argument("--model", nargs="+", required=True,
@@ -189,6 +191,19 @@ def main(argv=None):
                  if args.command == "import-trial" else nhanes.import_nhanes(root, args.model))
         for action in found:
             print(f"  {action}")
+    elif args.command == "remap-germline":
+        from mech_vivarium import germline
+        model = worker.current_model(root, args.model)
+        for entry in germline.update_alternatives(root, model):
+            print(f"alternative {entry['from']} -> {entry['to']}, now reads the gene dial")
+        print(f"{len(germline.note_bridges(root))} bridging assumptions noted")
+        for entry in germline.remap(root, model):
+            if "left" in entry:
+                print(f"left {entry['left']}: {entry['why']}")
+            else:
+                moved = "" if entry["outcome_before"] == entry["outcome_after"] else "  OUTCOME CHANGED"
+                print(f"{entry['from']} {entry['outcome_before']} {entry['ratio_before']} -> "
+                      f"{entry['to']} {entry['outcome_after']} {entry['ratio_after']}{moved}")
     elif args.command == "reconcile":
         print(f"{len(stale_tests(root))} stale tests")
         for entry in reconcile(root):

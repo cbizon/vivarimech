@@ -1,0 +1,199 @@
+"""Moving tests of inherited defects from per-tissue gene dials onto the body-wide dial.
+
+Before copper-gene-function existed, a test of an inherited defect lowered a gene's activity
+in whichever tissue components the person writing it chose. Such a test is re-run with the
+gene's germline dial instead, and the old test is retired in favour of the new one.
+
+A test is left alone when the thing it describes acts on one tissue: a tissue-specific
+knockout, a cell line, or a statement about one transport step. Those are named by the
+bridging assumptions in ``LOCAL``.
+"""
+
+import datetime
+import re
+
+from mech_vivarium import records
+from mech_vivarium.runner import run_test
+
+GENES = "copper-gene-function"
+# per-tissue dial -> the germline dial that replaces it
+DIALS = {
+    ("copper-intestinal-absorption", "ATP7A_activity"): "ATP7A_germline",
+    ("copper-brain-copper", "ATP7A_activity"): "ATP7A_germline",
+    ("copper-hepatic-systemic", "ATP7B_activity"): "ATP7B_germline",
+    ("copper-brain-copper", "CTR1_activity"): "CTR1_germline",
+    # Before the gut named CTR1, a CTR1 defect was put onto the uptake fraction. With
+    # CTR1_uptake_dependence at 1 the two are the same multiplier.
+    ("copper-intestinal-absorption", "f_uptake"): "CTR1_germline",
+}
+# The uptake fraction is only a stand-in for CTR1 where a bridging assumption says so.
+CTR1_AS_UPTAKE = {
+    "assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake", "assume-bridge-worker-his120gln-as-partial-f-uptake",
+    "assume-bridge-worker-ctr1-arg95his-as-reduced-ctr1-everywhere", "assume-bridge-worker-ctr1-germline-defect-as-gut-and-barrier-ctr1",
+    "assume-bridge-worker-ctr1-heterozygote-as-half-ctr1-everywhere", "assume-bridge-worker-slc31a1-dee-as-reduced-ctr1-gut-and-barrier",
+}
+# Bridging assumptions under which the dial really is one tissue's.
+LOCAL = {
+    "assume-bridge-worker-atp7a-required-as-near-knockout",                    # a statement about the enterocyte export step
+    "assume-bridge-worker-barrier-transport-claim-as-reduced-brain-atp7a",     # a statement about the barrier step
+    "assume-bridge-worker-ctr1-knockout-as-reduced-f-uptake",                  # an intestine-specific knockout mouse
+    "assume-bridge-worker-ctr1-ko-neuroblastoma-as-barrier-ctr1-dbh-activity",  # a cell line
+}
+
+
+def germline_perturbation(test: dict) -> tuple[list[dict] | None, str]:
+    """The test's perturbation with per-tissue gene dials replaced by germline ones.
+
+    Returns ``(None, why)`` when the test should be left as it is.
+    """
+    perturbation = (test["context"]["conditions"] or {}).get("perturbation") or []
+    assumptions = set(test["assumptions"])
+    if assumptions & LOCAL:
+        return None, f"describes one tissue ({sorted(assumptions & LOCAL)[0]})"
+    kept, genes = [], {}
+    for multiplier in perturbation:
+        key = (multiplier["component"], multiplier["parameter"])
+        if key not in DIALS or (multiplier["parameter"] == "f_uptake" and not assumptions & CTR1_AS_UPTAKE):
+            kept.append(multiplier)
+            continue
+        genes.setdefault(DIALS[key], set()).add(float(multiplier["factor"]))
+    if not genes:
+        return None, "no per-tissue gene dial"
+    uneven = {gene: sorted(factors) for gene, factors in genes.items() if len(factors) > 1}
+    if uneven:
+        return None, f"the tissues were given different factors {uneven}"
+    return [*kept, *[{"component": GENES, "parameter": gene, "factor": factors.pop()} for gene, factors in sorted(genes.items())]], ""
+
+
+def remap(root, model: list[str]) -> list[dict]:
+    """Re-run every live test of the model that set an inherited defect tissue by tissue.
+
+    ``model`` is the component ids of the model as it stands. Runs against an undecided
+    alternative are re-mapped too, once ``update_alternatives`` has made it read the dial.
+    Runs against an alternative that was adopted or rejected are history and are left alone.
+    """
+    undecided = {c["id"] for c in records.latest(root, "components") if c.get("alternative_to") and not c.get("adopted_as")}
+    today = datetime.date.today().isoformat()
+    done = []
+    for test in records.latest(root, "tests"):
+        spec = test["run"]["inputs"]["spec"]
+        if not set(spec["model"]) <= set(model) | undecided:
+            continue
+        perturbation, why = germline_perturbation(test)
+        if perturbation is None:
+            if why != "no per-tissue gene dial":
+                done.append({"left": records.ref(test), "why": why})
+            continue
+        before = ", ".join(f"{m['parameter']} in {m['component']} x{m['factor']}" for m in spec["conditions"]["perturbation"])
+        after = ", ".join(f"{m['parameter']} in {m['component']} x{m['factor']}" for m in perturbation)
+        new = run_test(root, {
+            **spec, "model": sorted({*spec["model"], GENES}),
+            "conditions": {**spec["conditions"], "perturbation": perturbation},
+            "mapping": f"{spec['mapping'].rstrip()}\n\nRe-mapped on {today}. The defect is inherited, so it is now set once, "
+                       f"body-wide, where before it was set tissue by tissue. Was: {before}. Now: {after}. Every tissue "
+                       f"that reads the gene is affected, including tissues this test did not name when it was written.",
+        })
+        if new["id"] != test["id"]:
+            records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": [records.ref(new)]})
+        done.append({"from": records.ref(test), "to": records.ref(new), "outcome_before": test["outcome"],
+                     "outcome_after": new["outcome"],
+                     "ratio_before": (test["prediction"] or {}).get("ratio"), "ratio_after": (new["prediction"] or {}).get("ratio")})
+    return done
+
+
+# How a tissue model written before the gene dial is made to read it: what each rate expression
+# gains, and what is declared. Applied to alternatives that were live when the bases changed.
+READS = {
+    "copper-hepatic-systemic": {
+        "inputs": {"ATP7B_function": "body-wide ATP7B function; 1 is normal"},
+        "replace": {"ATP7B_activity": "ATP7B_activity * ATP7B_function"},
+        "parameters": {},
+    },
+    "copper-intestinal-absorption": {
+        "inputs": {"ATP7A_function": "body-wide ATP7A function; 1 is normal", "CTR1_function": "body-wide CTR1 function; 1 is normal"},
+        "replace": {"ATP7A_activity": "ATP7A_activity * ATP7A_function",
+                    "f_uptake": "f_uptake * (1 - CTR1_uptake_dependence * (1 - CTR1_function))"},
+        "parameters": {"CTR1_uptake_dependence": 1.0},
+    },
+}
+
+
+def reading_gene_function(text: str, base_id: str) -> str:
+    """Antimony ``text`` of a tissue model, changed so it reads body-wide gene function."""
+    rule = READS[base_id]
+    lines = []
+    for line in text.splitlines():
+        code, mark, comment = line.partition("//")
+        declares = re.match(r"\s*(\w+)\s*=[^=]", code)
+        if not (declares and declares.group(1) in rule["replace"]):  # leave the dial's own declaration alone
+            for name, expression in rule["replace"].items():
+                code = re.sub(rf"\b{name}\b", expression, code)
+        lines.append(code + mark + comment)
+        if declares and declares.group(1) == next(iter(rule["replace"])):
+            indent = re.match(r"\s*", code).group(0)
+            lines += [f"{indent}{name} = 1.0;  // input from {GENES}: {meaning}" for name, meaning in rule["inputs"].items()]
+            lines += [f"{indent}{name} = {value};  // added with the gene dial" for name, value in rule["parameters"].items()]
+    return "\n".join(lines) + "\n"
+
+
+def update_alternatives(root, model: list[str]) -> list[dict]:
+    """Give every undecided alternative of a tissue component a version that reads the gene dial.
+
+    Without this an alternative written before the dial would, if adopted, drop it without
+    saying so. Each new version is checked to sit where the old one sat with nothing perturbed.
+    """
+    from mech_vivarium import composite
+    from mech_vivarium.changes import _write_component, sync_parameter_assumptions
+
+    updated = []
+    for alternative in records.latest(root, "components"):
+        base_id = alternative.get("alternative_to")
+        if base_id not in READS or alternative.get("adopted_as"):
+            continue
+        rule = READS[base_id]
+        if set(rule["inputs"]) <= {port["name"] for port in alternative["inputs"]}:
+            continue
+        base = records.read(root, "components", base_id)
+        text = reading_gene_function(composite.model_path(root, alternative).read_text(), base_id)
+        swapped = [alternative["id"] if component_id == base_id else component_id for component_id in model]
+
+        def healthy():
+            return composite.run(root, [records.read(root, "components", cid) for cid in swapped], duration=3650.0, interval=60.0)["healthy"]
+
+        before = healthy()
+        new = _write_component(
+            root, alternative, text,
+            inputs=[*alternative["inputs"], *[{"name": name, "units": "relative", "description": "Read from the model."}
+                                               for name in rule["inputs"]]],
+            parameters=[*alternative["parameters"], *[p for p in base["parameters"] if p["name"] in rule["parameters"]
+                                                      and p["name"] not in {q["name"] for q in alternative["parameters"]}]],
+            evidence=[*(alternative.get("evidence") or []),
+                      f"Changed on {datetime.date.today().isoformat()} to read body-wide gene function, as {records.ref(base)} does."])
+        after = healthy()
+        moved = {name: (before[name], after[name]) for name in before if abs(after[name] - before[name]) > 1e-6 * max(abs(before[name]), 1e-9)}
+        if moved:
+            raise ValueError(f"{records.ref(new)} does not sit where {records.ref(alternative)} sat with nothing perturbed: {moved}")
+        sync_parameter_assumptions(root, new["id"])
+        updated.append({"from": records.ref(alternative), "to": records.ref(new)})
+    return updated
+
+
+def note_bridges(root) -> list[str]:
+    """Say on each bridging assumption that names a per-tissue gene dial how it is applied now."""
+    from mech_vivarium.changes import _revise
+
+    noted = []
+    for assumption in records.latest(root, "assumptions"):
+        if assumption["kind"] != "bridging" or assumption["id"] in LOCAL or "body-wide" in assumption["standing"]:
+            continue
+        names = [parameter for (_, parameter) in DIALS if parameter != "f_uptake" and parameter in assumption["claim"]]
+        if assumption["id"] in CTR1_AS_UPTAKE:
+            names.append("f_uptake")
+        if not names:
+            continue
+        dials = sorted({DIALS[key] for key in DIALS if key[1] in names})
+        _revise(root, assumption, standing=f"{assumption['standing'].rstrip()}\nSince {GENES} was added, an inherited defect is "
+                                           f"applied body-wide through {', '.join(dials)} in {GENES}, not through the tissue "
+                                           f"parameters this text names. The factor is unchanged.")
+        noted.append(assumption["id"])
+    return noted

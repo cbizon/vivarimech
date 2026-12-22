@@ -234,6 +234,10 @@ parameters, then compares one observable. Time is in days.
   something the model represents. Give the reason; leave perturbation empty and comparison null.
 - decision "test": give the perturbation that maps the claim's setting onto the model (a disease as
   reduced transporter activity, and so on), the duration, and the comparison.
+  - An inherited defect of a gene belongs to the whole body. If the model has a component that
+    writes a body-wide function for that gene, perturb that component's parameter for the gene, once.
+    Use a tissue component's own activity parameter only for something that acts on that tissue
+    alone: a tissue-specific knockout, a cell line, a drug acting there, a claim about one step.
   - kind "direction": expected is increased, decreased or unchanged, perturbed arm against healthy arm.
   - kind "ratio_range": low and high bound the perturbed/healthy ratio; leave one null for a
     one-sided bound. Use only if the claim gives numbers.
