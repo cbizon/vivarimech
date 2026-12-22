@@ -1,0 +1,105 @@
+id: test-93becf8fd7
+version: 1
+compares:
+  claim: claim-da75dac2fb@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v5
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source is a human clinical study of Wilson disease patients (PMID:15607310).
+    Only one abstract sentence was read; the full text was not. The setting is variation between patients
+    within the disease. The model has one deterministic individual and no apo-ceruloplasmin pool, so neither
+    the variation nor the apo/holo split carries over.
+prediction: null
+observed:
+  statement: In patients with Wilson's disease, differences in the ability to incorporate copper into
+    ceruloplasmin may contribute to variation in ceruloplasmin concentrations.
+  supports: null
+  passage: Differences in the ability to incorporate copper into ceruloplasmin may have a role in ceruloplasmin
+    concentrations in patients with Wilson's disease.
+  span: Differences in the ability to incorporate copper into ceruloplasmin may have a role in ceruloplasmin
+    concentrations in patients with Wilson's disease.
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+run:
+  timestamp: '2026-12-22T22:40:10+00:00'
+  code_version:
+    commit: 254b9a007692a40fb6598b972d6235fa1aefa07b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-da75dac2fb
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: No mapping was made. The source is a human clinical study of Wilson disease patients (PMID:15607310).
+        Only one abstract sentence was read; the full text was not. The setting is variation between patients
+        within the disease. The model has one deterministic individual and no apo-ceruloplasmin pool,
+        so neither the variation nor the apo/holo split carries over.
+      uninformative_because: |-
+        The claim is about variation between patients who all have Wilson disease. It says that patients who differ in how well they load copper onto ceruloplasmin may differ in ceruloplasmin concentration. Testing this needs two Wilson patients compared with each other. In this test format the healthy arm is the unperturbed model, so the only possible comparison is Wilson against health. That tests a different claim, that ceruloplasmin is low in Wilson disease, and earlier tests already cover it (claim-9a87870486, claim-42f542c4a8, claim-796c0232d5).
+
+        The model also cannot express the quantity the source measures. The paper separates apo-ceruloplasmin from holo-ceruloplasmin by native gel electrophoresis. In copper-plasma-concentrations, Cp_serum is defined as Cu_plasma_Cp divided by Cu_per_Cp, which assumes every ceruloplasmin molecule carries a full load of copper (assume-struct-hand-plasma-concentrations-3). The model's ceruloplasmin concentration is therefore copper incorporation multiplied by a constant. It has no apo-ceruloplasmin pool, so it cannot represent the clinical immunoassay concentration, which counts apo-ceruloplasmin too.
+
+        A stand-in test is possible: lower Vmax_Cp_load or ATP7B_germline and check that Cp_serum falls. That result would hold by definition and could not have disagreed. It would also look like support for a hedged claim ('may have a role') whose data were never read.
+
+        To become testable, the claim would need two things:
+        - a component with a separate apo-ceruloplasmin pool, so that measured ceruloplasmin can differ from loaded copper;
+        - a test design that compares two Wilson arms with different residual loading ability, for example ATP7B_germline at 0.05 against 0.2.
+    claim: claim-da75dac2fb@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v5
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The claim is about variation between patients who all have Wilson disease. It says that patients who differ in how well they load copper onto ceruloplasmin may differ in ceruloplasmin concentration. Testing this needs two Wilson patients compared with each other. In this test format the healthy arm is the unperturbed model, so the only possible comparison is Wilson against health. That tests a different claim, that ceruloplasmin is low in Wilson disease, and earlier tests already cover it (claim-9a87870486, claim-42f542c4a8, claim-796c0232d5).
+
+  The model also cannot express the quantity the source measures. The paper separates apo-ceruloplasmin from holo-ceruloplasmin by native gel electrophoresis. In copper-plasma-concentrations, Cp_serum is defined as Cu_plasma_Cp divided by Cu_per_Cp, which assumes every ceruloplasmin molecule carries a full load of copper (assume-struct-hand-plasma-concentrations-3). The model's ceruloplasmin concentration is therefore copper incorporation multiplied by a constant. It has no apo-ceruloplasmin pool, so it cannot represent the clinical immunoassay concentration, which counts apo-ceruloplasmin too.
+
+  A stand-in test is possible: lower Vmax_Cp_load or ATP7B_germline and check that Cp_serum falls. That result would hold by definition and could not have disagreed. It would also look like support for a hedged claim ('may have a role') whose data were never read.
+
+  To become testable, the claim would need two things:
+  - a component with a separate apo-ceruloplasmin pool, so that measured ceruloplasmin can differ from loaded copper;
+  - a test design that compares two Wilson arms with different residual loading ability, for example ATP7B_germline at 0.05 against 0.2.
