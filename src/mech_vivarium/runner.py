@@ -17,7 +17,7 @@ claim was read as something the model can be compared to:
       tolerance: 0.1
       reading: prose
     # or a range, for a claim that gives numbers:
-    #   {kind: ratio_range, observable: ..., low: 5, high: 50, reading: ...}
+    #   {kind: ratio_range, observable: ..., low: 5, high: 50, reading: ...}   (either bound may be left out)
     #   {kind: value_range, observable: ..., arm: healthy, low: 2, high: 4, reading: ...}
     could_have_disagreed: prose    # optional
     assumptions: [ids]             # beyond those the claim already carries
@@ -110,7 +110,11 @@ def _judge(comparison: dict, healthy: float, perturbed: float) -> tuple[dict, bo
         ratio = perturbed / healthy
         direction = "increased" if ratio > 1 + tolerance else "decreased" if ratio < 1 - tolerance else "unchanged"
         return {"direction": direction}, direction == comparison["expected"]
-    low, high = float(comparison["low"]), float(comparison["high"])
+    if comparison.get("low") is None and comparison.get("high") is None:
+        raise ValueError("a range needs a low bound, a high bound or both")
+    # A range may be one-sided: "less than 4.8" has no low bound.
+    low = float("-inf") if comparison.get("low") is None else float(comparison["low"])
+    high = float("inf") if comparison.get("high") is None else float(comparison["high"])
     if low > high:
         raise ValueError(f"range low {low} is above high {high}")
     if kind == "ratio_range":
@@ -163,13 +167,13 @@ def _method(comparison: dict) -> dict:
     kind = comparison.get("kind", "direction")
     fields = {"direction": ("tolerance",), "ratio_range": ("low", "high"), "value_range": ("arm", "low", "high")}[kind]
     return {"kind": "direction_vs_healthy_arm" if kind == "direction" else kind,
-            **{field: comparison[field] for field in fields}, "description": METHODS[kind]}
+            **{field: comparison.get(field) for field in fields}, "description": METHODS[kind]}
 
 
 def _expected(comparison: dict):
     if comparison.get("kind", "direction") == "direction":
         return comparison["expected"]
-    return {"low": comparison["low"], "high": comparison["high"]}
+    return {"low": comparison.get("low"), "high": comparison.get("high")}
 
 
 def identity(claim_id: str, spec: dict) -> str:

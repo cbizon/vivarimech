@@ -1090,3 +1090,12 @@ def test_a_review_that_finds_one_claim_changes_nothing(root):
     with pytest.raises(ValueError, match="naming claims of the passage"):
         worker.apply_review(root, test, {"verdict": "bundled", "note": "", "parts": [{**review(fraction, amount)["parts"][0], "claim": "claim-nope"}]})
     assert [group[0]["id"] for group in worker.review_groups(root)] == [test["id"]]
+
+
+def test_a_range_may_be_one_sided(root):
+    below = run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=None, high=5))
+    above = run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=5, high=None))
+    assert (below["outcome"], above["outcome"]) == ("disagrees_unresolved", "agrees")
+    assert above["observed"]["expected"] == {"low": 5, "high": None}
+    with pytest.raises(ValueError, match="a low bound, a high bound or both"):
+        run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=None, high=None))

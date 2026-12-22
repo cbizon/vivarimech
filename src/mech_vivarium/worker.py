@@ -164,7 +164,8 @@ parameters, then compares one observable. Time is in days.
 - decision "test": give the perturbation that maps the claim's setting onto the model (a disease as
   reduced transporter activity, and so on), the duration, and the comparison.
   - kind "direction": expected is increased, decreased or unchanged, perturbed arm against healthy arm.
-  - kind "ratio_range": low and high bound the perturbed/healthy ratio. Use only if the claim gives numbers.
+  - kind "ratio_range": low and high bound the perturbed/healthy ratio; leave one null for a
+    one-sided bound. Use only if the claim gives numbers.
   - kind "value_range": low and high bound the value of one arm, in the observable's units. Use only if
     the claim gives numbers you can convert to those units, and show the conversion in "reading".
 - mapping: how the source's setting (species, patients, system, time) was mapped onto the simulation,
@@ -186,6 +187,17 @@ def decide_claim(root, claim: dict, model: list[str], ask=llm.ask) -> tuple[dict
             {"claim": t["compares"]["claim"], "conditions": t["context"]["conditions"], "mapping": t["context"]["mapping"]}
             for t in records.latest(root, "tests") if t["context"]["conditions"]][:6])
     return ask(SYSTEM, prompt, CLAIM_SCHEMA)
+
+
+def _check_comparison(comparison: dict):
+    """A decision must give what its kind of comparison needs. A range may be one-sided."""
+    kind = comparison["kind"]
+    if kind == "direction" and comparison.get("expected") is None:
+        raise ValueError("a direction comparison needs expected")
+    if kind != "direction" and comparison.get("low") is None and comparison.get("high") is None:
+        raise ValueError(f"a {kind} comparison needs a low bound, a high bound or both")
+    if kind == "value_range" and comparison.get("arm") is None:
+        raise ValueError("a value_range comparison needs arm")
 
 
 def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) -> list[dict]:
@@ -221,8 +233,7 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) ->
                               **{field: comparison[field] for field in fields[comparison["kind"]]},
                               **({"tolerance": TOLERANCE} if comparison["kind"] == "direction" else {}),
                               "reading": comparison["reading"]}
-        if any(spec["comparison"][field] is None for field in fields[comparison["kind"]]):
-            raise ValueError(f"a {comparison['kind']} comparison needs {fields[comparison['kind']]}")
+        _check_comparison(spec["comparison"])
         spec["could_have_disagreed"] = decision["could_have_disagreed"]
         spec["assumptions"] = sorted(set(assumptions))
     test = run_test(root, spec)
@@ -274,7 +285,8 @@ other claims are listed too. Look at what the comparison actually checks.
   that claim's id and the comparison that tests that claim alone. The simulated conditions and the
   observable stay the same; only the claim and the comparison change.
   - kind "direction": expected is increased, decreased or unchanged, perturbed arm against healthy.
-  - kind "ratio_range": low and high bound the perturbed/healthy ratio.
+  - kind "ratio_range": low and high bound the perturbed/healthy ratio; leave one null for a
+    one-sided bound such as "less than 4.8".
   - kind "value_range": low and high bound one arm's value; give arm.
   - reading: which words of that claim were read as this comparison.
   - could_have_disagreed: whether this model could have failed this part.
@@ -329,8 +341,7 @@ def apply_review(root, test: dict, decision: dict) -> list[dict]:
                       **{field: part[field] for field in fields[part["kind"]]},
                       **({"tolerance": old["comparison"].get("tolerance", TOLERANCE)} if part["kind"] == "direction" else {}),
                       "reading": part["reading"]}
-        if any(comparison[field] is None for field in fields[part["kind"]]):
-            raise ValueError(f"a {part['kind']} comparison needs {fields[part['kind']]}")
+        _check_comparison(comparison)
         written.append(run_test(root, {**json.loads(json.dumps(old)), "claim": part["claim"], "comparison": comparison,
                                        "could_have_disagreed": part["could_have_disagreed"]}))
     refs = [records.ref(new) for new in written]
