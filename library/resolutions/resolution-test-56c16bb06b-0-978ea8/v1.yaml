@@ -1,0 +1,77 @@
+id: resolution-test-56c16bb06b-0-978ea8
+version: 1
+tests:
+- test-56c16bb06b@v1
+decision: changes_model
+status: accepted
+reason: |-
+  WHY THIS STRUCTURE
+  - test-56c16bb06b (ATP7B_activity x0.05, read at 3650 days) expects J_biliary to be decreased. The model gives a ratio of 0.929, which counts as "unchanged".
+  - The cause is linear bile. With bile = k_bile*ATP7B_activity*Cu_hepatocyte, there is no ceiling on biliary flux. Cu_hepatocyte grows until bile carries away almost everything absorbed: J_biliary = J_absorbed - J_urinary = 0.6 - 0.0706 = 0.529. At 3650 days the base run is at that steady state (Cu_hepatocyte 185.8 mg). Lowering ATP7B changes the pool size and barely changes the flux.
+  - No value of k_bile can fix this. Changing k_bile scales the pool, not the steady flux.
+  - The assumption offers two other structures, and only one helps:
+    - Faster-than-linear excretion (ATP7B relocalizing under copper load) would reach the same mass-balance flux sooner. It cannot lower steady-state bile, so it does not address this misfit.
+    - Saturation can. It gives biliary excretion a maximum that is proportional to ATP7B_activity.
+  - So bile becomes k_bile*ATP7B_activity*Cu_hepatocyte*(K_bile + Cu_hep_ref)/(K_bile + Cu_hepatocyte).
+    - Near healthy copper it behaves like the old linear term.
+    - The maximum is k_bile*ATP7B_activity*(K_bile + Cu_hep_ref).
+  - k_bile is kept with its old meaning: the per-mg rate at healthy copper. test-e767cf4dac perturbs k_bile, so it must still act.
+  - Everything else is unchanged: every pool, every other flux, and every parameter name and value. The pools now start at the base component's healthy values instead of the rounded 0.3 / 2.7 / 10, as instructed. The difference is under 0.1%.
+
+  CALIBRATION (nothing perturbed)
+  - Cu_hep_ref = 10.00008063 mg, the base healthy Cu_hepatocyte. At that pool the factor (K_bile + Cu_hep_ref)/(K_bile + Cu_hepatocyte) is exactly 1.
+  - So bile = 0.057*1*10.00008063 = 0.5700046 mg/day. The healthy J_biliary is 0.570004596. Match.
+  - No other rate expression changed, so the base steady state still holds:
+    - NCC balance: 0.6 + 0.005*10.00008 = 0.65000 = 2.167*0.29995404.
+    - Hepatocyte balance: 2.067*0.29995404 = 0.62000 = (0.005 + 0.057)*10.00008. The Cp_load and Cp_turnover terms cancel: 0.68*10.00008/20.00008 = 0.340001 and 0.126*2.6984236 = 0.340001.
+    - J_urinary = 0.1*0.29995404 = 0.0299954. Match.
+  - K_bile = 50 mg is a guess; its basis is below. It does not affect the healthy state.
+
+  PREDICTION FOR THE MISFIT. Hand calculation, not run.
+  - Biliary maximum at ATP7B x0.05: 0.057*0.05*(50 + 10) = 0.171 mg/day. J_biliary can never exceed this, so its ratio is at most 0.30 at any time.
+  - Rough integration of dH/dt ≈ 0.5723 - 0.0002307*H - 0.171*H/(50 + H) (NCC treated as quasi-steady) gives Cu_hepatocyte ≈ 1000 mg at 3650 days.
+  - That makes J_biliary ≈ 0.16 mg/day, a ratio of about 0.29, so "decreased".
+  - Sufficient condition: the maximum 0.00285*(K_bile + 10) must be below 0.9*0.570 = 0.513, i.e. K_bile < 170 mg. Then the test agrees at any duration.
+
+  HOW LITTLE THIS SHOWS
+  - The new maximum is proportional to ATP7B_activity by construction. For any K_bile below 170 mg the claim could not have disagreed. The agreement mainly restates the structural choice; it is not evidence for it.
+  - It does remove the dependence on run length that the assumption's standing notes.
+
+  WHAT IT MIGHT BREAK OR CHANGE. Hand estimates.
+  - Wilson runs (ATP7B x0.05, 3650 days):
+    - Cu_hepatocyte ≈ 1000 mg (about 100x), against 186 mg under linear bile. It is not yet at steady state: about 1760 mg, with a time constant of roughly 4300 days.
+    - Urine becomes the main exit. Cu_plasma_NCC and J_urinary rise about 8.8x, against 2.35x before.
+    - Cu_plasma_Cp is about 0.27 (ratio about 0.10, against 0.095 before).
+    - All Wilson direction tests still agree.
+    - Nothing in the material checks these sizes. The model still has no hepatocyte injury and no storage limit, so a 100-fold hepatic load runs far outside the context the base component was written for.
+    - test-4b570bf31a still agrees through linear release from a bigger pool. That is not the claim's "limited storage capacity" mechanism.
+  - test-37cd9563b2 (180 days): J_biliary ratio about 0.2, against 0.43 before. Still decreased.
+  - High intake (test-d82359df15, diet_Cu x4.875): Cu_hepatocyte about 40 mg, against 26.6 before. Still increased.
+    - The healthy biliary maximum is 3.42 mg/day. Absorbed copper well above about 3 mg/day would pile up in the liver, emptied only through urine. That is a new prediction for healthy people that nothing here tests.
+  - Iron test (test-0eabbc5fbd): Cu_hepatocyte ratio about 1.6, against 1.46. Still increased. The absorption component's note that hepatic copper is exactly proportional to J_absorbed no longer holds.
+  - Menkes tests: hepatic copper falls a little faster, because the per-mg bile rate rises as the pool falls. Cp and total plasma copper still decrease.
+  - Healthy value-range tests read only intestinal outputs, so they are unaffected.
+  Decision: Accept candidate 0 (replace copper-hepatic-systemic with copper-hepatic-systemic-saturable-biliary-excretion).
+
+  Why this is the right thing to change:
+  - The misfit in test-56c16bb06b comes from the structure, not a parameter value. With bile = k_bile*ATP7B_activity*Cu_hepatocyte, there is no ceiling on biliary flux. By about 3650 days, mass balance forces J_biliary toward J_absorbed - J_urinary, whatever the ATP7B level. Lowering ATP7B makes the pool bigger but leaves the flux almost unchanged (ratio 0.929). No value of k_bile can fix this, so a parameter change here would hide the problem.
+  - Saturation is one of the alternative structures the assumption already offers, and it is the only one of them that can lower steady-state bile flux. The faster-than-linear option cannot.
+  - Healthy calibration is preserved by construction. At Cu_hep_ref the factor is 1 and J_biliary = 0.570004596. k_bile keeps its old meaning, so test-e767cf4dac still acts on it.
+
+  What the regression shows:
+  - 43 tests unchanged, 1 newly agreeing (test-56c16bb06b, ratio 0.929 to 0.286), 0 newly disagreeing.
+  - The run's 0.286 matches the proposer's hand estimate of about 0.29.
+  - All Wilson, Menkes, iron and high-intake direction tests still agree.
+
+  Limits to record with the acceptance:
+  - The new agreement is weak evidence. For any K_bile below 170 mg, the biliary maximum (proportional to ATP7B_activity) keeps the ratio below 0.9, so the test could not have disagreed. It mostly restates the structural choice.
+  - K_bile = 50 mg is a guess. Nothing in the material constrains it.
+  - The size changes are large and untested. Wilson Cu_hepatocyte goes from about 18.6x to about 103x baseline. Cu_plasma_NCC and J_urinary go from about 2.35x to about 8.85x. Hepatic copper is not at steady state at 3650 days. The model still has no hepatocyte injury and no storage limit, so it runs well outside the context the base component was written for.
+  - test-4b570bf31a still agrees through linear release from a bigger pool, not through the claim's limited-storage mechanism.
+  - New untested prediction for healthy people: with a biliary maximum of about 3.42 mg/day, absorbed copper well above about 3 mg/day would pile up in the liver and leave only through urine. A test should be added for this.
+  - The absorption component's note that hepatic copper is exactly proportional to J_absorbed no longer holds and should be updated.
+assumptions: []
+new_versions:
+- copper-hepatic-systemic@v3
+regression: proposal-worker-test-56c16bb06b-1116ca@v2
+created: '2026-12-22'
