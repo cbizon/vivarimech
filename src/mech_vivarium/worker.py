@@ -131,8 +131,8 @@ REVIEW_SCHEMA = _object(
 
 
 STRUCTURE_SCHEMA = _object(
-    ["name", "reason", "assumption", "model", "new_parameters"],
-    name=STRING, reason=STRING,
+    ["component", "name", "reason", "assumption", "model", "new_parameters", "new_inputs"],
+    component=STRING, name=STRING, reason=STRING, new_inputs={"type": "array", "items": STRING},
     assumption=_object(["claim", "alternative", "standing"], claim=STRING, alternative=STRING, standing=STRING),
     model=STRING,
     new_parameters={"type": "array", "items": _object(["name", "units", "basis"], name=STRING, units=STRING, basis=STRING)},
@@ -306,13 +306,19 @@ ANTIMONY_NOTES = """Antimony, as used here:
 - `Y := expression;` for a quantity computed from others (a flux, a total).
 - Use `^` for powers. No events, no piecewise, no functions other than arithmetic."""
 
-STRUCTURE_TASK = """An assumption this component rests on has been named as the cause of misfits the model
-cannot fix by changing a number. Write an alternative component that replaces the assumption.
+STRUCTURE_TASK = """An assumption has been named as the cause of misfits the model cannot fix by changing a
+number. Write an alternative to one of the model's components that replaces the assumption.
 
+- component: the id of the model component your alternative replaces. Usually the one the
+  assumption applies to; but if the fault is that another component ignores something this one
+  writes, replace that other component.
 - model: the complete Antimony text of the alternative. Change as little as you can: keep every
   pool, flux and parameter the misfits do not concern, with the same names and values.
-- It must still define every output of the base component, and read every input, by the same
-  names, so it can be swapped in.
+- It must still define every output of the component it replaces, and read every input, by the
+  same names, so it can be swapped in.
+- new_inputs: it may also read quantities that OTHER components of the model write. List their
+  names, and declare each as a parameter in the Antimony with its healthy value as the default.
+  Otherwise leave the list empty.
 - Calibrate it. With nothing perturbed it must sit at the same steady state as the base component:
   choose the new parameters so that every flux and pool is unchanged at the healthy values, and
   start the pools at those values. Show the arithmetic in "reason".
@@ -348,14 +354,19 @@ def _test_brief(test: dict) -> dict:
             "model_gave": test["prediction"], "outcome": test["outcome"]}
 
 
-def decide_structure(root, assumption: dict, base: dict, ask=llm.ask) -> tuple[dict, dict]:
-    others = [t for t in records.latest(root, "tests") if t["prediction"]
-              and any(reference.rpartition("@v")[0] == base["id"] for reference in t["run"]["depends_on"])]
+def decide_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    components = model_components(root, model)
+    others = [t for t in records.latest(root, "tests") if t["prediction"] and t["outcome"] == "agrees"
+              and {reference.rpartition("@v")[0] for reference in t["compares"]["model"]} <= set(model)]
+    healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
     prompt = STRUCTURE_TASK + "\n\n" + _dump(
-        assumption_named_as_the_cause=assumption, base_component=_component_brief(root, base),
-        base_model_source=composite.model_path(root, base).read_text(),
+        assumption_named_as_the_cause=assumption,
+        model_components=[{**_component_brief(root, c), "model_source": composite.model_path(root, c).read_text()
+                           if c["model"]["format"] == "antimony" else "(not Antimony; cannot be replaced)"}
+                          for c in components],
+        healthy_values_of_what_the_model_writes=healthy,
         misfits=[_test_brief(t) for t in blamed_tests(root, assumption["id"])],
-        other_tests_that_depend_on_the_component=[_test_brief(t) for t in others][:20])
+        tests_that_agree_now_and_should_not_break=[_test_brief(t) for t in others][:25])
     return ask(SYSTEM, prompt, STRUCTURE_SCHEMA, effort="high")
 
 
@@ -381,8 +392,16 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     missing += [port["name"] for port in base["inputs"] if port["name"] not in ids["parameters"]]
     if missing:
         raise ValueError(f"the proposed model lacks inputs or outputs of {base['id']}: {missing}")
+    written_elsewhere = {port["name"]: port for cid in model if cid != base["id"]
+                         for port in records.read(root, "components", cid)["outputs"]}
+    new_inputs = [name for name in proposal.get("new_inputs") or [] if name not in {port["name"] for port in base["inputs"]}]
+    bad_inputs = [name for name in new_inputs if name not in written_elsewhere or name not in ids["parameters"]]
+    if bad_inputs:
+        raise ValueError(f"new_inputs must be written by another component of the model and be parameters of the "
+                         f"proposed model: {bad_inputs}")
     kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
-    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in {k["name"] for k in kept}]
+    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
+             and p["name"] not in {k["name"] for k in kept}]
     unknown = [p["name"] for p in proposal["new_parameters"] if p["name"] not in ids["parameters"]]
     if unknown:
         raise ValueError(f"new_parameters names parameters the model does not have: {unknown}")
@@ -391,7 +410,9 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     directory.mkdir(parents=True)
     (directory / "v1.ant").write_text(text)
     component = {
-        **{key: base[key] for key in ("inputs", "outputs", "context")},
+        **{key: base[key] for key in ("outputs", "context")},
+        "inputs": [*base["inputs"], *[{"name": name, "units": written_elsewhere[name]["units"],
+                                       "description": "Read from the model."} for name in new_inputs]],
         "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
         "description": f"Alternative to {base['id']} written by the worker: {proposal['name']}. {proposal['reason']}",
         "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": "worker",
@@ -440,12 +461,14 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
 def work_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
     """Write an alternative for a blamed assumption, test it, and adopt it if the tests support it."""
     usage = []
-    base_id = next((cid for cid in assumption["applies_to"] if cid in model), None)
-    if base_id is None:
+    if not set(assumption["applies_to"]) & set(model):
         raise ValueError(f"{assumption['id']} applies to no component of the model")
-    base = records.read(root, "components", base_id)
-    proposal, used = decide_structure(root, assumption, base, ask=ask)
+    proposal, used = decide_structure(root, assumption, model, ask=ask)
     usage.append(used)
+    base_id = proposal["component"]
+    if base_id not in model:
+        raise ValueError(f"the proposal replaces {base_id!r}, which is not a component of the model")
+    base = records.read(root, "components", base_id)
     alternative, actions = build_alternative(root, model, base, assumption, proposal)
     actions += run_against_alternative(root, alternative)
     tests = blamed_tests(root, assumption["id"])
@@ -507,7 +530,7 @@ def decide_extension(root, test: dict, model: list[str], ask=llm.ask) -> tuple[d
     return ask(SYSTEM, prompt, EXTEND_SCHEMA, effort="high")
 
 
-def build_component(root, model: list[str], claim: dict, proposal: dict) -> tuple[dict, list[dict]]:
+def build_component(root, model: list[str], claim: dict, proposal: dict, prefix: str = "copper") -> tuple[dict, list[dict]]:
     """Check a proposed new component and write it, with its assumptions.
 
     It must load, read only what the model writes, write only new names, and with the
@@ -515,7 +538,7 @@ def build_component(root, model: list[str], claim: dict, proposal: dict) -> tupl
     ``ValueError`` if not.
     """
     slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
-    component_id = f"copper-{slug}" if not slug.startswith("copper-") else slug
+    component_id = slug if slug.startswith(f"{prefix}-") else f"{prefix}-{slug}"
     if records.versions(root, "components", component_id):
         raise ValueError(f"a component {component_id} already exists")
     components = model_components(root, model)
@@ -618,7 +641,7 @@ def work_gap(root, test: dict, model, ask=llm.ask) -> tuple[list[dict], str, lis
     usage.append(used)
     if proposal["decision"] == "out_of_scope":
         return [], f"Out of scope: {proposal['reason']}", usage
-    component, actions = build_component(root, ids, claim, proposal)
+    component, actions = build_component(root, ids, claim, proposal, prefix=model if isinstance(model, str) else "copper")
     if isinstance(model, str):
         updated = add_to_model(root, model, component, f"Added {component['id']} so that {records.ref(claim)} could be tested.")
         actions.append({"wrote": "model", "ref": records.ref(updated)})
@@ -966,7 +989,38 @@ def fingerprint(item: dict) -> str:
     return hashlib.sha1(f"{item['kind']}|{item['target']}|{item['why']}".encode()).hexdigest()[:12]
 
 
-def next_item(root, kinds=None) -> dict | None:
+def default_model(root) -> str | None:
+    """The model that untagged records belong to: the first one the library had."""
+    models = sorted(records.latest(root, "models"), key=lambda m: (records.read(root, "models", m["id"], 1)["created"], m["id"]))
+    return models[0]["id"] if models else None
+
+
+def belongs(root, item: dict, model_id: str) -> bool:
+    """Whether a queue item is work for this model.
+
+    Passages, claims and the tests of those claims carry the model they were gathered
+    for in their context; ones with no tag belong to the library's first model.
+    Assumptions and alternatives belong to the model whose components they concern.
+    """
+    components = set(records.read(root, "models", model_id)["components"])
+    first = default_model(root) == model_id
+
+    def tagged(context):
+        return context.get("model") == model_id if context.get("model") else first
+
+    record = records.read_ref(root, {"passage": "passages", "claim": "claims", "gap": "tests", "conflict": "tests",
+                                     "assumption": "assumptions", "structure": "assumptions",
+                                     "alternative": "components"}[item["kind"]], item["target"])
+    if item["kind"] in ("passage", "claim"):
+        return tagged(record["context"])
+    if item["kind"] in ("gap", "conflict"):
+        return tagged(record["context"]["source_context"])
+    if item["kind"] == "alternative":
+        return record["alternative_to"] in components
+    return bool(components & set(record["applies_to"])) or (not record["applies_to"] and first)
+
+
+def next_item(root, kinds=None, model_id: str | None = None) -> dict | None:
     """The top queue item, of the given kinds if any, not already worked in its current state.
 
     Every item is worked once per target. A target names a record version, so an item
@@ -974,7 +1028,8 @@ def next_item(root, kinds=None) -> dict | None:
     assumption when it is revised. It does not come back because the worker's own
     output changed the counts around it.
     """
-    return next((item for item in pending(root) if not kinds or item["kind"] in kinds), None)
+    return next((item for item in pending(root) if (not kinds or item["kind"] in kinds)
+                 and (model_id is None or belongs(root, item, model_id))), None)
 
 
 def pending(root) -> list[dict]:
@@ -1066,7 +1121,7 @@ def work(root, model: list[str], items: int, max_usd: float | None = None, commi
     """
     spent = 0.0
     for _ in range(items):
-        item = next_item(root, kinds)
+        item = next_item(root, kinds, model if isinstance(model, str) else None)
         if item is None or (max_usd is not None and spent >= max_usd):
             break
         record = do_item(root, item, model, ask)

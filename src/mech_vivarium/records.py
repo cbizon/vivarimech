@@ -27,7 +27,7 @@ FIELDS = {
     # Which components make up a model under test.
     "models": (
         {"id", "version", "name", "components", "created"},
-        {"note"},
+        {"note", "species"},
     ),
     "assumptions": (
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},

@@ -31,12 +31,14 @@ def _all_versions(root, kind: str) -> dict:
             for path in sorted(directory.iterdir()) if path.is_dir()}
 
 
-def _base_model(root) -> list[dict]:
-    """The components of the model under test: the latest ``models`` record if there is one,
-    otherwise every component that is neither a named alternative nor an unmodified import."""
-    models = records.latest(root, "models")
-    if models:
-        return [records.read(root, "components", component_id) for component_id in models[0]["components"]]
+def _base_model(root, model_id: str | None = None) -> list[dict]:
+    """The components of the model under test: the named ``models`` record, or the library's
+    first one, or failing that every component that is neither a named alternative nor an
+    unmodified import."""
+    model_id = model_id or worker.default_model(root)
+    if model_id:
+        return [records.read(root, "components", component_id)
+                for component_id in records.read(root, "models", model_id)["components"]]
     return [c for c in records.latest(root, "components") if not c.get("alternative_to") and not c.get("source")]
 
 
@@ -87,11 +89,11 @@ def structure(root, component: dict) -> dict:
     }
 
 
-def build_data(root) -> dict:
+def build_data(root, model_id: str | None = None) -> dict:
     root = Path(root)
     all_records = {kind: _all_versions(root, kind) for kind in FIELDS}
     components = [version for versions in all_records["components"].values() for version in versions]
-    model = _base_model(root)
+    model = _base_model(root, model_id)
     pending = {(item["kind"], item["target"]) for item in worker.pending(root)}
     commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
     return {
@@ -99,6 +101,8 @@ def build_data(root) -> dict:
         "commit": commit.stdout.strip() or None,
         "records": all_records,
         "model": [records.ref(component) for component in model],
+        "model_id": model_id or worker.default_model(root),
+        "models": [{"id": m["id"], "name": m["name"], "components": len(m["components"])} for m in records.latest(root, "models")],
         "model_source": {records.ref(c): composite.model_path(root, c).read_text()
                          for c in components if c["model"]["format"] == "antimony"},
         "structure": {records.ref(c): structure(root, c) for c in components if c["model"]["format"] == "antimony"},
@@ -115,13 +119,13 @@ def build_data(root) -> dict:
     }
 
 
-def render(root) -> str:
-    data = json.dumps(build_data(root), default=str).replace("</", "<\\/")
+def render(root, model_id: str | None = None) -> str:
+    data = json.dumps(build_data(root, model_id), default=str).replace("</", "<\\/")
     return TEMPLATE.read_text().replace("/*DATA*/null", data)
 
 
-def build(root, out: Path) -> Path:
+def build(root, out: Path, model_id: str | None = None) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(root))
+    out.write_text(render(root, model_id))
     return out

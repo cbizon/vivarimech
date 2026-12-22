@@ -36,6 +36,7 @@ def main(argv=None):
     cmd.add_argument("source", type=Path, help="disorder YAML; with --fetch-to, a disorder name such as Menkes_Disease")
     cmd.add_argument("--commit", required=True, help="dismech commit the file is from")
     cmd.add_argument("--fetch-to", type=Path, help="download the disorder at that commit into this directory")
+    cmd.add_argument("--model", help="the models record these passages are gathered for")
     cmd.add_argument("--select", nargs="+", required=True, help="YAML path prefixes, e.g. biochemical/0")
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
@@ -48,6 +49,13 @@ def main(argv=None):
     cmd.add_argument("--file", type=Path, help="SBML file already on disk; without it the entry is downloaded")
     cmd.add_argument("--download-to", type=Path, help="directory for the downloaded file")
     cmd.add_argument("--claims", nargs="*", default=["reactions"], choices=["reactions", "parameters"])
+    cmd.add_argument("--species-id", default="NCBITaxon:9606")
+    cmd.add_argument("--species-label", default="Homo sapiens")
+
+    cmd = commands.add_parser("new-model", help="record which components make up a model under test")
+    cmd.add_argument("model_id")
+    cmd.add_argument("--name", required=True)
+    cmd.add_argument("--components", nargs="+", required=True)
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
 
@@ -78,6 +86,7 @@ def main(argv=None):
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
+    cmd.add_argument("--model", help="the models record to show (default: the library's first)")
 
     commands.add_parser("migrate-passages", help="one-off: turn whole-quote claims into passages and atomic claims")
 
@@ -101,7 +110,7 @@ def main(argv=None):
     if args.command == "import-dismech":
         source = fetch_disorder(str(args.source), args.commit, args.fetch_to) if args.fetch_to else args.source
         written = import_evidence(source, args.commit, root,
-                                  {"id": args.species_id, "label": args.species_label}, args.select)
+                                  {"id": args.species_id, "label": args.species_label}, args.select, args.model)
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
             for record_id in ids:
@@ -119,6 +128,14 @@ def main(argv=None):
                                                 {"id": args.species_id, "label": args.species_label}, args.claims)
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
+    elif args.command == "new-model":
+        for component_id in args.components:
+            records.read(root, "components", component_id)
+        import datetime
+        model = records.append(root, "models", {"id": args.model_id, "name": args.name, "components": args.components,
+                                                "species": {"id": args.species_id, "label": args.species_label},
+                                                "created": datetime.date.today().isoformat()})
+        print(records.ref(model))
     elif args.command == "parameter-assumptions":
         for reference in sync_parameter_assumptions(root, args.component):
             print(reference)
@@ -159,7 +176,7 @@ def main(argv=None):
             for action in record["actions"]:
                 print(f"  {action}")
     elif args.command == "site":
-        print(site.build(root, args.out))
+        print(site.build(root, args.out, args.model))
     elif args.command == "migrate-passages":
         for passage_id, claim_ids in migrate.passages_from_claims(root).items():
             passage = records.read(root, "passages", passage_id)
