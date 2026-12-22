@@ -1,0 +1,49 @@
+id: work-20261222T182845Z-c2b031271ea1
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-e3791563a6@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: c2b031271ea1
+actions:
+- wrote: test
+  ref: test-b5c72139ca@v1
+  outcome: uninformative
+notes: |-
+  The claim reports a fitted parameter in another model: AFbil = 0.101 (RSE 24.8%), a multiplier on biliary elimination in Wilson disease heterozygotes in the VTX-801 radiocopper model. It is not a measured quantity, and our model has no observable it maps onto.
+
+  The nearest construction would be to multiply ATP7B_activity by 0.101 in copper-hepatic-systemic and read J_biliary. That would only check our own wiring, for two reasons:
+  - At the first instant the J_biliary ratio is exactly 0.101, because bile is k_bile*ATP7B_activity*Cu_hepatocyte*(saturation factor), and the hepatocyte pool starts at its healthy value.
+  - At later times the ratio drifts upward as Cu_hepatocyte grows, but the ceiling is still k_bile*ATP7B_activity*(K_bile + Cu_hep_ref). How far it drifts depends on the guessed K_bile and on run length, not on anything the source measured.
+
+  Neither reading compares the model with the source's data. The source estimated AFbil from 64Cu tracer kinetics over at most 96 h. Our model has no tracer, no labelled pools, no plasma volume and no separate tracer-exchange kinetics, so the fit itself cannot be reproduced. The claim is therefore not something this model can agree or disagree with.
+
+  Two points are worth recording for whoever reviews the structure. These are observations, not tests:
+  1. The paper fits separate factors for heterozygotes: AFcp = 0.369 for ceruloplasmin binding and AFbil = 0.101 for biliary excretion. That is direct computational evidence against assume-struct-single-atp7b-activity, under which one ATP7B activity scales both processes equally. It is not independent of modelling choices, though. The authors chose to split the factors, and the uncertainties are large: an RSE of 24.8% from three carriers.
+  2. If the source's numbers are taken at face value, they do not fit the existing heterozygote-carrier mapping, which (by its slug) represents carriers as half ATP7B activity. A biliary factor near 0.1 means carriers lose about 90% of biliary activity in that model, not 50%. Our model cannot settle this, because it cannot estimate the factor.
+llm:
+  calls: 2
+  cost_usd: 0.38893469999999997
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T18:28:45+00:00'
+  code_version:
+    commit: 75e5847fd1ff400bdc1a84f2e9273630d7f75aa6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
