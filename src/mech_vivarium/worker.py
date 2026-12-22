@@ -195,10 +195,27 @@ def _component_brief(root, component: dict) -> dict:
     }
 
 
-def _assumption_briefs(root, kinds=("structural", "bridging", "data")) -> list[dict]:
+# The most assumptions and other tests a prompt carries. The library grows without limit and a
+# prompt that lists all of it grows with it: late in the first long run a conflict step cost ten
+# times what it did at the start.
+MAX_ASSUMPTIONS, MAX_OTHER_TESTS = 60, 40
+
+
+def _assumption_briefs(root, kinds=("structural", "bridging", "data"), components=(), named=()) -> list[dict]:
+    """Assumptions worth showing: those named, then those that apply to the given components, then
+    the mapping assumptions most tests have used. Capped."""
+    assumptions = [a for a in records.latest(root, "assumptions") if a["kind"] in kinds]
+    used = {}
+    for test in records.latest(root, "tests"):
+        for assumption_id in test["assumptions"]:
+            used[assumption_id] = used.get(assumption_id, 0) + 1
+    wanted, components = set(named), set(components)
+
+    def rank(a):
+        return (a["id"] not in wanted, not (components & set(a["applies_to"])), -used.get(a["id"], 0), a["id"])
+
     return [{"id": a["id"], "kind": a["kind"], "claim": a["claim"], "applies_to": a["applies_to"],
-             "standing": a["standing"]}
-            for a in records.latest(root, "assumptions") if a["kind"] in kinds]
+             "standing": a["standing"][:400]} for a in sorted(assumptions, key=rank)[:MAX_ASSUMPTIONS]]
 
 
 def _dump(**material) -> str:
@@ -262,7 +279,7 @@ def decide_claim(root, claim: dict, model: list[str], ask=llm.ask, details=()) -
     prompt = CLAIM_TASK + "\n\n" + _dump(
         claim=claim, passage_the_claim_was_drawn_from=passage,
         conditions_stated_in_the_paper=list(details) or "The paper's full text was not read.", model_components=[_component_brief(root, c) for c in components],
-        existing_assumptions=_assumption_briefs(root),
+        existing_assumptions=_assumption_briefs(root, components=model, named=claim["assumptions"]),
         earlier_tests_of_the_same_source=[
             {"claim": t["compares"]["claim"], "conditions": t["context"]["conditions"], "mapping": t["context"]["mapping"]}
             for t in records.latest(root, "tests") if t["context"]["conditions"]][:6])
@@ -937,11 +954,17 @@ def propose_resolutions(root, test: dict, ask=llm.ask) -> tuple[dict, dict]:
         test={key: test[key] for key in ("id", "compares", "context", "prediction", "observed", "method", "outcome",
                                          "assumptions")},
         components_and_alternatives=[_component_brief(root, c) for c in relevant],
-        assumptions=_assumption_briefs(root),
-        other_tests=[{"test": records.ref(t), "observable": (t["prediction"] or {}).get("observable"),
-                      "expected": t["observed"]["expected"], "outcome": t["outcome"], "model": t["compares"]["model"],
+        assumptions=_assumption_briefs(root, components=used, named=test["assumptions"]),
+        # Only tests of the same model that share a component with this one, nearest first: the same
+        # observable, then the rest. Runs against alternatives and untestable claims are left out.
+        other_tests=[{"test": records.ref(t), "observable": t["prediction"]["observable"],
+                      "expected": t["observed"]["expected"], "outcome": t["outcome"],
                       "conditions": t["context"]["conditions"]}
-                     for t in records.latest(root, "tests")])
+                     for t in sorted((t for t in records.latest(root, "tests")
+                                      if t["prediction"] and t["id"] != test["id"]
+                                      and {r.rpartition("@v")[0] for r in t["compares"]["model"]} <= used),
+                                     key=lambda t: (t["prediction"]["observable"] != test["prediction"]["observable"],
+                                                    t["id"]))[:MAX_OTHER_TESTS]])
     return ask(SYSTEM, prompt, PROPOSE_SCHEMA)
 
 

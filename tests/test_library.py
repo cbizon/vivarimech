@@ -1602,3 +1602,21 @@ def test_table_rows_are_split_and_tested_before_softer_material(root):
     (hard,), (vague,) = passages.claims_of(root, row["id"]), passages.claims_of(root, soft["id"])
     score = {item["target"]: item["score"] for item in queue(root) if item["kind"] == "claim"}
     assert (score[records.ref(hard)], score[records.ref(vague)]) == (2, 0)  # neither matches a component; depth decides
+
+
+def test_prompts_do_not_grow_with_the_library(tested):
+    seen = {}
+
+    def capture(system, prompt, schema, **options):
+        seen["prompt"] = prompt
+        raise llm.Declined("stop here")
+
+    for index in range(200):  # a library with many more assumptions than a prompt should carry
+        records.append(tested, "assumptions", assumption(id=f"assume-extra-{index}", kind="bridging"))
+    test = conflict_test(tested)
+    with pytest.raises(llm.Declined):
+        worker.propose_resolutions(tested, test, ask=capture)
+    shown = worker._assumption_briefs(tested, components=[HEPATIC], named=test["assumptions"])
+    assert len(shown) == worker.MAX_ASSUMPTIONS
+    assert {a["id"] for a in shown[:len(test["assumptions"])]} == set(test["assumptions"])  # the test's own come first
+    assert seen["prompt"].count("assume-extra-") < 2 * worker.MAX_ASSUMPTIONS and len(seen["prompt"]) < 120_000
