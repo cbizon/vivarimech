@@ -1112,3 +1112,93 @@ def test_a_value_sitting_on_a_bound_has_not_cleared_it(root):
     assert on_bound["prediction"]["on_bound"] is True and on_bound["outcome"] == "disagrees_unresolved"
     clear = run_test(root, {**exact, "comparison": {**exact["comparison"], "high": 5.0}})
     assert clear["outcome"] == "agrees" and "on_bound" not in clear["prediction"]
+
+
+# --- the worker writes a new structure ---------------------------------------
+
+def saturable_uptake(vmax=2.16):
+    """An alternative intestinal component: uptake saturates in dietary copper."""
+    text = composite.model_path(REPO / "library", records.read(REPO / "library", "components", INTESTINE, 1)).read_text()
+    text = text.replace("f_uptake = 0.6;", f"Vmax_uptake = {vmax};\n  Km_uptake = 2.4;")
+    text = text.replace("uptake: -> Cu_enterocyte; f_uptake * diet_Cu;", "uptake: -> Cu_enterocyte; Vmax_uptake * diet_Cu / (Km_uptake + diet_Cu);")
+    text = text.replace("J_fecal_gut := (1 - f_uptake) * diet_Cu + k_shed * Cu_enterocyte;",
+                        "J_fecal_gut := diet_Cu - Vmax_uptake * diet_Cu / (Km_uptake + diet_Cu) + k_shed * Cu_enterocyte;")
+    assert "f_uptake" not in text
+    return {"name": "Saturable uptake", "reason": "Uptake saturates, so the fraction falls as intake rises.", "model": text,
+            "assumption": {"claim": "Enterocyte copper uptake saturates in dietary copper.", "alternative": "Uptake is a fixed fraction.",
+                           "standing": "Unexamined."},
+            "new_parameters": [{"name": "Vmax_uptake", "units": "mg/day", "basis": "Calibrated to 0.72 mg/day at 1.2 mg/day intake."},
+                               {"name": "Km_uptake", "units": "mg/day", "basis": "A guess."}]}
+
+
+UNREGULATED = "assume-struct-absorption-unregulated"
+
+
+def blamed_conflict(root):
+    test, fraction, amount = bundled_test(root)
+    (action,) = worker.apply_review(root, test, review(fraction, amount))
+    disagreeing = next(records.read_ref(root, "tests", e["test"]) for e in action["with"] if e["outcome"] != "agrees")
+    resolve(root, resolution(disagreeing, decision="cause_identified", status="accepted", assumptions=[UNREGULATED]))
+    return disagreeing
+
+
+def test_a_blamed_assumption_with_no_alternative_asks_for_a_structure(root):
+    disagreeing = blamed_conflict(root)
+    (item,) = [item for item in queue(root) if item["kind"] == "structure"]
+    assert item["target"] == f"{UNREGULATED}@v1" and item["category"] == 1
+    assert [t["id"] for t in worker.blamed_tests(root, UNREGULATED)] == [disagreeing["id"]]
+
+
+def test_a_proposed_structure_is_checked_and_written(root):
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    written, actions = worker.build_alternative(root, MODEL, base, assumption, saturable_uptake())
+    assert written["id"] == f"{INTESTINE}-saturable-uptake" and written["alternative_to"] == INTESTINE
+    assert written["differs_by"] == [UNREGULATED] and written["written_by"] == "worker"
+    names = {p["name"] for p in written["parameters"]}
+    assert {"Vmax_uptake", "Km_uptake", "k_shed"} <= names and "f_uptake" not in names
+    new = records.read(root, "assumptions", "assume-struct-worker-saturable-uptake-intestinal-absorption")
+    assert new["applies_to"] == [written["id"]] and new["alternative_component"] == INTESTINE
+    assert f"assume-param-{written['id']}-vmax-uptake@v1" in [a["ref"] for a in actions]
+    healthy = composite.run(root, [written, records.read(root, "components", HEPATIC)], duration=365, interval=30)["healthy"]
+    assert healthy["J_absorbed"] == pytest.approx(0.6, rel=0.01)
+    assert f"{written['id']}@v1" in {item["target"] for item in queue(root) if item["kind"] == "alternative"}
+
+
+def test_a_structure_that_moves_the_healthy_state_is_rejected(root):
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    with pytest.raises(ValueError, match="does not sit at the base steady state"):
+        worker.build_alternative(root, MODEL, base, assumption, saturable_uptake(vmax=4.0))
+    rejected = records.read(root, "components", f"{INTESTINE}-saturable-uptake")
+    assert rejected["adopted_as"] == "rejected" and "Rejected at validation" in rejected["description"]
+    assert not [item for item in queue(root) if item["kind"] == "alternative" and INTESTINE in item["target"]]
+
+    broken = saturable_uptake()
+    broken["name"], broken["model"] = "No output", broken["model"].replace("J_absorbed :=", "J_gone :=")
+    with pytest.raises(ValueError, match="lacks inputs or outputs.*J_absorbed"):
+        worker.build_alternative(root, MODEL, base, assumption, broken)
+    garbage = {**saturable_uptake(), "name": "Garbage", "model": "this is not antimony ->"}
+    with pytest.raises(ValueError, match="does not load"):
+        worker.build_alternative(root, MODEL, base, assumption, garbage)
+
+
+def test_worker_writes_tests_and_adopts_a_structure(root):
+    disagreeing = blamed_conflict(root)
+
+    def scripted(system, prompt, schema, **options):
+        answer = saturable_uptake() if schema is worker.STRUCTURE_SCHEMA else {"choice": 0, "reason": "The regression is clean."}
+        return answer, {"model": "none", "cost_usd": 0.0}
+
+    item = next(item for item in queue(root) if item["kind"] == "structure")
+    record = worker.do_item(root, item, MODEL, ask=scripted)
+    assert "error" not in record and record["llm"]["calls"] == 2
+    wrote = [a.get("wrote") for a in record["actions"]]
+    assert wrote[0] == "component" and "change" in wrote and wrote[-1] == "resolution"
+
+    intestine = records.read(root, "components", INTESTINE)
+    assert intestine["version"] == 2 and "Vmax_uptake" in composite.model_path(root, intestine).read_text()
+    assert records.read(root, "components", f"{INTESTINE}-saturable-uptake")["adopted_as"] == f"{INTESTINE}@v2"
+    assert records.read(root, "assumptions", UNREGULATED)["applies_to"] == [HEPATIC]
+    assert conflicts(root) == []  # the fractional-absorption test now agrees
+    rerun = records.read(root, "tests", disagreeing["id"])
+    assert rerun["outcome"] == "agrees" and rerun["prediction"]["ratio"] < 4.875
+    assert not [i for i in queue(root) if i["kind"] in ("structure", "alternative") and INTESTINE in i["target"]]

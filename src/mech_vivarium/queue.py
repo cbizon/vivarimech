@@ -78,7 +78,17 @@ def queue(root) -> list[dict]:
                           "why": f"{assumption['kind']} assumption; {weight} records rest on it, {attention} tests "
                                  f"have borne on it, it explains {len(view['explains'])} misfits."})
 
+    for assumption in records.latest(root, "assumptions"):
+        blamed = views[assumption["id"]]["blamed"]
+        offered = [c["id"] for c in components if assumption["id"] in (c.get("differs_by") or [])]
+        if blamed and not offered and assumption["applies_to"]:
+            items.append({"category": 1, "kind": "structure", "target": records.ref(assumption), "score": len(blamed),
+                          "why": f"Named as the cause of {len(blamed)} misfits, and no alternative component drops "
+                                 "it. A different structure has to be written before those conflicts can close."})
+
     for component in components:
+        if component.get("adopted_as"):
+            continue
         if component.get("alternative_to") and not separating_tests(root, component):
             items.append({"category": 3, "kind": "alternative", "target": records.ref(component), "score": 1,
                           "why": f"Alternative to {component['alternative_to']} "

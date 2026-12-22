@@ -72,7 +72,7 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "assumption", "alternative", "passage", "claim"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")

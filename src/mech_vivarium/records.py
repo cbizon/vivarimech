@@ -22,7 +22,12 @@ import yaml
 FIELDS = {
     "components": (
         {"id", "version", "name", "description", "model", "inputs", "outputs", "parameters", "context", "created"},
-        {"evidence", "alternative_to", "differs_by", "source"},
+        {"evidence", "alternative_to", "differs_by", "source", "adopted_as", "written_by"},
+    ),
+    # Which components make up a model under test.
+    "models": (
+        {"id", "version", "name", "components", "created"},
+        {"note"},
     ),
     "assumptions": (
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},

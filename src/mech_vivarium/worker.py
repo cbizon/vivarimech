@@ -29,12 +29,15 @@ import hashlib
 import json
 import re
 import subprocess
+import tempfile
+from pathlib import Path
 
 from mech_vivarium import composite, llm, passages, pubmed, records
-from mech_vivarium.changes import accept
+from mech_vivarium.changes import accept, sync_parameter_assumptions
 from mech_vivarium.queue import queue
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import resolve
+from mech_vivarium.roadrunner_process import model_ids
 from mech_vivarium.runner import run_metadata, run_test
 
 TOLERANCE = 0.1
@@ -124,6 +127,15 @@ REVIEW_SCHEMA = _object(
         expected={"enum": ["increased", "decreased", "unchanged", None]}, low=NULLABLE_NUMBER, high=NULLABLE_NUMBER,
         arm={"enum": ["healthy", "perturbed", None]}, reading=STRING, could_have_disagreed=STRING)},
     note=STRING,
+)
+
+
+STRUCTURE_SCHEMA = _object(
+    ["name", "reason", "assumption", "model", "new_parameters"],
+    name=STRING, reason=STRING,
+    assumption=_object(["claim", "alternative", "standing"], claim=STRING, alternative=STRING, standing=STRING),
+    model=STRING,
+    new_parameters={"type": "array", "items": _object(["name", "units", "basis"], name=STRING, units=STRING, basis=STRING)},
 )
 
 
@@ -270,6 +282,168 @@ def decide_split(root, passage: dict, earlier_tests=(), ask=llm.ask) -> tuple[di
                             for index, a in enumerate(passage["attachments"])]}
     return ask(SYSTEM, SPLIT_TASK + "\n\n" + _dump(passage=shown, earlier_tests=list(earlier_tests)), SPLIT_SCHEMA,
                model="sonnet", effort="medium")
+
+
+# --- structure ---------------------------------------------------------------
+
+ANTIMONY_NOTES = """Antimony, as used here:
+- `model name()` ... `end`. Amounts are mg and time is days.
+- `compartment c = 1;` then `species X in c; X = 10;` for a pool and its starting amount.
+- `k = 0.5;` for a parameter. Put the meaning and units in a `//` comment on the line.
+- `label: A -> B; rate_expression;` for a flux. `-> A` is an inflow and `A ->` is a loss.
+- `Y := expression;` for a quantity computed from others (a flux, a total).
+- Use `^` for powers. No events, no piecewise, no functions other than arithmetic."""
+
+STRUCTURE_TASK = """An assumption this component rests on has been named as the cause of misfits the model
+cannot fix by changing a number. Write an alternative component that replaces the assumption.
+
+- model: the complete Antimony text of the alternative. Change as little as you can: keep every
+  pool, flux and parameter the misfits do not concern, with the same names and values.
+- It must still define every output of the base component, and read every input, by the same
+  names, so it can be swapped in.
+- Calibrate it. With nothing perturbed it must sit at the same steady state as the base component:
+  choose the new parameters so that every flux and pool is unchanged at the healthy values, and
+  start the pools at those values. Show the arithmetic in "reason".
+- new_parameters: every parameter you add, with units and an honest basis. If a value is a guess,
+  say so. If a value comes from what a claim reports, say which.
+- assumption: the assumption the alternative makes in place of the old one. claim states it;
+  alternative states what would be true if it were wrong; standing says how well it is supported,
+  which is usually: unexamined, written to fit these misfits.
+- name: two or three words for the alternative, such as "saturable uptake".
+- reason: why this structure, what it predicts for the misfits, and what it might break.
+Do not add anything the misfits do not call for.
+
+""" + ANTIMONY_NOTES
+
+
+def blamed_tests(root, assumption_id: str) -> list[dict]:
+    """The live tests whose accepted resolution names this assumption as the cause."""
+    live = {test["id"]: test for test in records.latest(root, "tests")}
+    found = {}
+    for resolution in records.latest(root, "resolutions"):
+        if resolution["decision"] == "cause_identified" and resolution["status"] == "accepted" \
+                and assumption_id in resolution["assumptions"]:
+            for reference in resolution["tests"]:
+                test = live.get(reference.rpartition("@v")[0])
+                if test and test["outcome"] == "disagrees_unresolved":
+                    found[test["id"]] = test
+    return list(found.values())
+
+
+def _test_brief(test: dict) -> dict:
+    return {"test": records.ref(test), "claim": test["observed"]["statement"], "conditions": test["context"]["conditions"],
+            "expected": test["observed"]["expected"], "method": {k: v for k, v in test["method"].items() if k != "description"},
+            "model_gave": test["prediction"], "outcome": test["outcome"]}
+
+
+def decide_structure(root, assumption: dict, base: dict, ask=llm.ask) -> tuple[dict, dict]:
+    others = [t for t in records.latest(root, "tests") if t["prediction"]
+              and any(reference.rpartition("@v")[0] == base["id"] for reference in t["run"]["depends_on"])]
+    prompt = STRUCTURE_TASK + "\n\n" + _dump(
+        assumption_named_as_the_cause=assumption, base_component=_component_brief(root, base),
+        base_model_source=composite.model_path(root, base).read_text(),
+        misfits=[_test_brief(t) for t in blamed_tests(root, assumption["id"])],
+        other_tests_that_depend_on_the_component=[_test_brief(t) for t in others][:20])
+    return ask(SYSTEM, prompt, STRUCTURE_SCHEMA, effort="high")
+
+
+def build_alternative(root, model: list[str], base: dict, assumption: dict, proposal: dict) -> tuple[dict, list[dict]]:
+    """Check a proposed alternative component and write it, with its assumption.
+
+    It must load, offer the base component's inputs and outputs, and with nothing
+    perturbed sit at the base model's steady state. Raises ``ValueError`` if not.
+    """
+    slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
+    alt_id = f"{base['id']}-{slug}"
+    if records.versions(root, "components", alt_id):
+        raise ValueError(f"a component {alt_id} already exists")
+    text = proposal["model"].strip() + "\n"
+    with tempfile.TemporaryDirectory() as directory:
+        probe = Path(directory) / "probe.ant"
+        probe.write_text(text)
+        try:
+            ids = model_ids(str(probe))
+        except Exception as problem:  # Antimony and RoadRunner raise their own error types
+            raise ValueError(f"the proposed model does not load: {problem}") from None
+    missing = [port["name"] for port in base["outputs"] if port["name"] not in ids["readable"]]
+    missing += [port["name"] for port in base["inputs"] if port["name"] not in ids["parameters"]]
+    if missing:
+        raise ValueError(f"the proposed model lacks inputs or outputs of {base['id']}: {missing}")
+    kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
+    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in {k["name"] for k in kept}]
+    unknown = [p["name"] for p in proposal["new_parameters"] if p["name"] not in ids["parameters"]]
+    if unknown:
+        raise ValueError(f"new_parameters names parameters the model does not have: {unknown}")
+
+    directory = records.record_path(root, "components", alt_id, 1).parent
+    directory.mkdir(parents=True)
+    (directory / "v1.ant").write_text(text)
+    component = {
+        **{key: base[key] for key in ("inputs", "outputs", "context")},
+        "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
+        "description": f"Alternative to {base['id']} written by the worker: {proposal['name']}. {proposal['reason']}",
+        "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": "worker",
+        "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
+        "parameters": [*kept, *[{**p, "basis": f"Written by the worker. {p['basis']}"} for p in added]],
+        "evidence": [], "created": datetime.date.today().isoformat(),
+    }
+    written = records.append(root, "components", component)
+
+    # With nothing perturbed it must sit where the base model sits, and stay there.
+    def healthy(component_ids, duration):
+        components = [records.read(root, "components", cid) for cid in component_ids]
+        return composite.run(root, components, duration=duration, interval=30.0)["healthy"]
+
+    swapped = [alt_id if component_id == base["id"] else component_id for component_id in model]
+    try:
+        reference, late, early = healthy(model, 3650.0), healthy(swapped, 3650.0), healthy(swapped, 1800.0)
+        off = {name: (late[name], reference[name]) for name in reference
+               if abs(late[name] - reference[name]) > 0.1 * max(abs(reference[name]), 1e-9)}
+        drifting = {name: (early[name], late[name]) for name in late
+                    if abs(late[name] - early[name]) > 0.02 * max(abs(late[name]), 1e-9)}
+        if off or drifting:
+            raise ValueError(f"with nothing perturbed the alternative does not sit at the base steady state: "
+                             f"off {off}, still moving {drifting}")
+    except Exception as problem:
+        # The record is append-only, so the failed attempt stays; mark it so it is never offered.
+        records.append(root, "components", {**written, "adopted_as": "rejected", "description":
+                                            f"{written['description']}\nRejected at validation: {problem}"})
+        raise ValueError(str(problem)) from None
+
+    new = proposal["assumption"]
+    assumption_id = f"assume-struct-worker-{slug}-{base['id'].removeprefix('copper-')}"
+    records.append(root, "assumptions", {
+        "id": assumption_id, "claim": new["claim"], "kind": "structural", "context": base["context"],
+        "applies_to": [alt_id], "evidence": {"for": [], "against": []}, "alternative": new["alternative"],
+        "alternative_component": base["id"],
+        "standing": f"Written by the worker as the alternative to {assumption['id']}. {new['standing']}",
+        "created": datetime.date.today().isoformat(),
+    })
+    actions = [{"wrote": "component", "ref": records.ref(written)}, {"wrote": "assumption", "ref": f"{assumption_id}@v1"}]
+    actions += [{"wrote": "assumption", "ref": reference} for reference in sync_parameter_assumptions(root, alt_id)]
+    return written, actions
+
+
+def work_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Write an alternative for a blamed assumption, test it, and adopt it if the tests support it."""
+    usage = []
+    base_id = next((cid for cid in assumption["applies_to"] if cid in model), None)
+    if base_id is None:
+        raise ValueError(f"{assumption['id']} applies to no component of the model")
+    base = records.read(root, "components", base_id)
+    proposal, used = decide_structure(root, assumption, base, ask=ask)
+    usage.append(used)
+    alternative, actions = build_alternative(root, model, base, assumption, proposal)
+    actions += run_against_alternative(root, alternative)
+    tests = blamed_tests(root, assumption["id"])
+    candidate = {"kind": "change", "reason": proposal["reason"], "assumptions": [],
+                 "changes": [{"component": None, "parameter": None, "value": None,
+                              "replace": base_id, "with": alternative["id"]}]}
+    evaluated = regress_candidates(root, tests[0], [candidate])
+    decided, used = decide_resolution(tests[0], evaluated, ask=ask)
+    usage.append(used)
+    actions += apply_resolution(root, tests[0], evaluated, decided["choice"], decided["reason"])
+    return actions, f"{proposal['reason']}\nDecision: {decided['reason']}", usage
 
 
 # --- reviewing a test against its claim --------------------------------------
@@ -642,6 +816,9 @@ def do_item(root, item: dict, model: list[str], ask=llm.ask) -> dict:
             decision = call(decide_claim, root, claim, model)
             notes = decision["reason"]
             actions = apply_claim_decision(root, claim, decision, model)
+        elif item["kind"] == "structure":
+            actions, notes, used = work_structure(root, records.read_ref(root, "assumptions", item["target"]), model, ask)
+            usage.extend(used)
         elif item["kind"] == "alternative":
             actions = run_against_alternative(root, records.read_ref(root, "components", item["target"]))
         elif item["kind"] == "conflict":
