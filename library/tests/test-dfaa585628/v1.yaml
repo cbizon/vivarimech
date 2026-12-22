@@ -1,0 +1,79 @@
+id: test-dfaa585628
+version: 1
+compares:
+  claim: claim-772bf6a3ba@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    evidence_source: OTHER
+  mapping: 'No mapping was made. The source is a review sentence (PMID:29737252) citing ref. 53, and the
+    full text was not read. It gives no species, system, conditions or numbers. To represent the claim,
+    the model would need three things: separate holo- and apo-ceruloplasmin protein pools, a copper-transfer
+    flux from holo-CP to a tissue compartment, and protein synthesis and degradation terms kept separate
+    from copper loading and unloading. copper-hepatic-systemic has none of these.'
+prediction: null
+observed:
+  statement: Conversion of holo-CP to apo-CP by copper transfer at the cell surface occurs with no change
+    in the total amount of ceruloplasmin.
+  supports: null
+  passage: Recent research suggests that the transfer of Cu from holo-CP occurred at the cell surface
+    by interacting with reductase and transporters, producing apo-CP, with no change in the total amount
+    of CP [53].
+  span: with no change in the total amount of CP
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-22T19:46:52+00:00'
+  code_version:
+    commit: 020568b73a6ea157ccd4e038c26b5479f2b4b0b7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-772bf6a3ba
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The source is a review sentence (PMID:29737252) citing ref. 53, and
+        the full text was not read. It gives no species, system, conditions or numbers. To represent the
+        claim, the model would need three things: separate holo- and apo-ceruloplasmin protein pools,
+        a copper-transfer flux from holo-CP to a tissue compartment, and protein synthesis and degradation
+        terms kept separate from copper loading and unloading. copper-hepatic-systemic has none of these.'
+      uninformative_because: |-
+        The claim is about ceruloplasmin protein. Holo-CP gives up its copper at the cell surface, which turns it into apo-CP, and the total amount of CP protein stays the same. The model cannot represent any part of this:
+        - copper-hepatic-systemic has no ceruloplasmin protein pool. It has no apo-CP pool and no total-CP quantity. Its only ceruloplasmin output is Cu_plasma_Cp, the mass of copper bound to ceruloplasmin.
+        - The model has no peripheral cells, no cell-surface reductase and no transporter that takes copper from holo-CP. Copper leaves Cu_plasma_Cp only through one lumped first-order term, k_Cp_turnover. That term does not separate copper transfer from protein turnover.
+
+        The claim is that total CP stays constant while holo-CP turns into apo-CP. The model has no observable for total CP, so it cannot test this. Using Cu_plasma_Cp as a stand-in (assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration) would not help. That bridge equates CP-bound copper with CP concentration, and this claim says the two separate: copper leaves while the protein stays. Also, no parameter stands for the cell-surface transfer, so no perturbation would put the claim's setting into the model.
+    claim: claim-772bf6a3ba@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about ceruloplasmin protein. Holo-CP gives up its copper at the cell surface, which turns it into apo-CP, and the total amount of CP protein stays the same. The model cannot represent any part of this:
+  - copper-hepatic-systemic has no ceruloplasmin protein pool. It has no apo-CP pool and no total-CP quantity. Its only ceruloplasmin output is Cu_plasma_Cp, the mass of copper bound to ceruloplasmin.
+  - The model has no peripheral cells, no cell-surface reductase and no transporter that takes copper from holo-CP. Copper leaves Cu_plasma_Cp only through one lumped first-order term, k_Cp_turnover. That term does not separate copper transfer from protein turnover.
+
+  The claim is that total CP stays constant while holo-CP turns into apo-CP. The model has no observable for total CP, so it cannot test this. Using Cu_plasma_Cp as a stand-in (assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration) would not help. That bridge equates CP-bound copper with CP concentration, and this claim says the two separate: copper leaves while the protein stays. Also, no parameter stands for the cell-surface transfer, so no perturbation would put the claim's setting into the model.
