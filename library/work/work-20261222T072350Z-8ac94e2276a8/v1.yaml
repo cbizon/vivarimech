@@ -1,0 +1,41 @@
+id: work-20261222T072350Z-8ac94e2276a8
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-d599f24734@v1
+  score: 4
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp''].'
+fingerprint: 8ac94e2276a8
+actions:
+- wrote: test
+  ref: test-86bc14b7e7@v1
+  outcome: uninformative
+notes: |-
+  The claim is about iron deposits in the liver. The model has no hepatic iron pool. The only iron in the model is Fe_store in copper-iron-status-signal, a single body iron store. That store is fed by diet_Fe through f_Fe_abs and drained by k_Fe_loss, and it reads nothing from the copper components. Wilson disease enters the model as reduced ATP7B_activity in copper-hepatic-systemic, which has no path to Fe_store. So a Wilson run would give Fe_store, Fe_status and Cu_uptake_iron_factor exactly equal to the healthy run. That 'unchanged' result would be fixed by how the model is wired, not by anything it computes, so running it as a test would record nothing new.
+
+  Three further problems:
+  - Fe_store is total body storage iron, not liver iron. The claim's 'deposits' are a tissue finding, and the model has no tissue form of iron.
+  - The component's stated range covers iron levels from deficiency up to normal (Fe_status at or below about 1) and says it does not apply to iron overload. Rising iron is the direction this claim is about.
+  - The assumption assume-struct-worker-iron-status-signal-2 says iron affects copper only at the gut. The material contains no route the other way, from copper to iron.
+
+  Making this claim testable would need a structural addition, not a parameter change. The model would need a hepatic iron pool and a coupling from copper handling to iron handling, for example iron export that depends on ceruloplasmin ferroxidase and reads Cu_plasma_Cp. That coupling is a hypothesis; the claim's passage does not state it. Forcing a test now would only record a disagreement that is already known from the wiring.
+llm:
+  calls: 1
+  cost_usd: 0.3153394
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T07:23:50+00:00'
+  code_version:
+    commit: 4ea5d58ef755a33065226bc56c35c3ddff7398eb
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
