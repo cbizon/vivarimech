@@ -1,0 +1,45 @@
+id: work-20261222T111956Z-631d0aa78850
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-a4bca9a63f@v1
+  score: 8
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 631d0aa78850
+actions:
+- wrote: test
+  ref: test-75c2313abf@v1
+  outcome: uninformative
+notes: |-
+  The claim is about how labelled copper moves over time after one dose: 67Cu released from an antibody conjugate shows up in ceruloplasmin, and by a median of 4 days (range 2–7) most blood radioactivity is ceruloplasmin-bound. The model cannot represent this, for three reasons.
+  - It tracks total copper masses only. It has no tracer or labelled species, so no output can say what fraction of blood radioactivity is ceruloplasmin-bound.
+  - It cannot give a dose. A test differs only by fixed parameter multipliers held for the whole run, so there is no way to deliver a single 67Cu bolus or to represent copper released from a chelate–antibody conjugate.
+  - It has no whole-blood pool. Plasma is split into Cu_plasma_NCC and Cu_plasma_Cp, and blood cells are not represented.
+
+  The closest output, Cu_plasma_Cp as a share of Cu_plasma_total, is the wrong quantity. In the healthy model it is already about 2.70 of 3.00 mg at steady state, under every parameter set. Comparing it would 'agree' with 'most is ceruloplasmin' at any time point, and the 2–7 day timing, which is the actual content of the claim, would never be checked. That test could not disagree, so it is not offered.
+
+  What it would take: a tracer layer that copies the hepatic-systemic structure, fed by a pulse into the NCC pool. With that, the time for tracer to cross 50% ceruloplasmin-bound would depend on k_hepatic_uptake, the hepatocyte pool's residence time (about 10 mg against about 0.96 mg/day of total outflow, so roughly 10 days), Vmax_Cp_load/K_Cp_load and k_Cp_turnover. This claim could then constrain those parameters, including the k_Cp_turnover guess it was found for. That is a suggestion for a model extension. No test is run here.
+llm:
+  calls: 1
+  cost_usd: 0.5352714000000001
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T11:19:56+00:00'
+  code_version:
+    commit: 78cfa25857787b88227c023a1a48e729de9474f5
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
