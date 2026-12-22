@@ -5,9 +5,9 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import biomodels_import, records
+from mech_vivarium import biomodels_import, records, worker
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
-from mech_vivarium.dismech_import import import_evidence
+from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
@@ -33,8 +33,9 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
 
     cmd = commands.add_parser("import-dismech", help="import evidence blocks from a DisMech disorder YAML as claims")
-    cmd.add_argument("source", type=Path)
-    cmd.add_argument("--commit", required=True, help="dismech commit the file was copied from")
+    cmd.add_argument("source", type=Path, help="disorder YAML; with --fetch-to, a disorder name such as Menkes_Disease")
+    cmd.add_argument("--commit", required=True, help="dismech commit the file is from")
+    cmd.add_argument("--fetch-to", type=Path, help="download the disorder at that commit into this directory")
     cmd.add_argument("--select", nargs="+", required=True, help="YAML path prefixes, e.g. biochemical/0")
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
@@ -66,6 +67,12 @@ def main(argv=None):
     cmd.add_argument("proposal", type=Path)
 
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
+    cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
+    cmd.add_argument("--model", nargs="+", required=True, help="component ids that make up the model under test")
+    cmd.add_argument("--items", type=int, default=1)
+    cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
+    cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
+
     commands.add_parser("queue", help="list open work, ranked")
     commands.add_parser("state", help="print the current-state view as markdown")
 
@@ -80,7 +87,8 @@ def main(argv=None):
     root = args.library
 
     if args.command == "import-dismech":
-        written = import_evidence(args.source, args.commit, root,
+        source = fetch_disorder(str(args.source), args.commit, args.fetch_to) if args.fetch_to else args.source
+        written = import_evidence(source, args.commit, root,
                                   {"id": args.species_id, "label": args.species_label}, args.select)
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
@@ -129,6 +137,14 @@ def main(argv=None):
         print(f"{len(stale_tests(root))} stale tests")
         for entry in reconcile(root):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
+    elif args.command == "work":
+        for record in worker.work(root, args.model, args.items, args.max_usd, args.commit):
+            item = record["item"]
+            print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
+            if "error" in record:
+                print(f"  ERROR {record['error']}")
+            for action in record["actions"]:
+                print(f"  {action}")
     elif args.command == "queue":
         for item in queue(root):
             print(f"{item['category']}  {item['score']:5.1f}  {item['kind']:11s} {item['target']}\n      {item['why']}")

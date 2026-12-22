@@ -37,7 +37,15 @@ FIELDS = {
     ),
     "resolutions": (
         {"id", "version", "tests", "decision", "status", "reason", "assumptions", "new_versions", "created"},
+        {"regression"},
+    ),
+    "requests": (
+        {"id", "version", "for", "need", "searches", "claims", "rejected", "found", "created"},
         set(),
+    ),
+    "work": (
+        {"id", "version", "item", "fingerprint", "actions", "notes", "llm", "run"},
+        {"error"},
     ),
     "changes": (
         {"id", "version", "proposal", "regression", "new_versions", "assumptions", "reconciled", "run"},
