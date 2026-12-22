@@ -1,0 +1,160 @@
+id: copper-hepatic-systemic-biliary-copper-recirculation
+version: 1
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+name: Hepatic and plasma copper handling, saturable ceruloplasmin loading, saturable biliary excretion,
+  body-wide gene function, CTR1-dependent hepatic uptake, biliary copper recirculation
+description: |-
+  Alternative to copper-hepatic-systemic written by the worker: biliary copper recirculation. WHY THIS STRUCTURE
+  - In the current model, J_biliary can only carry away what J_absorbed brings in. At steady state, J_biliary = J_absorbed - J_urinary = 0.6 - 0.01589 = 0.58411 mg/day. The test window is 0.61 to 3.6 mg/day. Changing a number cannot fix this: J_absorbed is held to 0.48–0.67 by test-2f8ff6db14, and the assumption record notes that this cap gets J_biliary only to about the lower edge.
+  - This alternative drops the second half of the assumption. That half says J_absorbed is the only copper that reaches the liver to leave in bile. Instead, a fixed fraction f_bile_reabsorbed of biliary copper is reabsorbed and returns to the liver by the portal route. Gross bile output (J_biliary) can then exceed absorption, while net loss from the body stays the same.
+
+  WHY THIS COMPONENT, NOT THE INTESTINAL ONE
+  - The assumption is filed against copper-intestinal-absorption, and physically the reabsorption happens in the gut. Putting it there, though, would mean enterocyte uptake reads J_biliary and the reabsorbed copper leaves in J_absorbed. Two problems follow:
+    - J_absorbed would rise to about J_biliary + J_urinary. That breaks test-2f8ff6db14, which reads J_absorbed as apparent (net) absorption.
+    - The mucosal block would shift Cu_enterocyte.
+  - J_absorbed now does two jobs: it is net absorption for the tests and portal inflow for the liver. Those two only coincide when no bile is reabsorbed.
+  - So the recirculation is lumped into the hepatic component. Reabsorbed copper goes straight back to Cu_hepatocyte, which assumes complete first-pass hepatic extraction. That is a simplification, and I state it as one.
+
+  CHANGES
+  - bile now carries the gross flux J_biliary = (base bile expression)/(1 - f_bile_reabsorbed).
+  - A new flux, bile_reabsorption: -> Cu_hepatocyte; f_bile_reabsorbed*J_biliary.
+  - The net hepatocyte loss to bile is therefore exactly the base bile expression. k_bile keeps its value of 0.057 and its old meaning, now read as the rate constant for net (non-reabsorbed) biliary loss.
+  - Every other flux, parameter and name is unchanged.
+  - Pools now start at the healthy steady state, as the instructions require: NCC 0.15890062, Cp 2.73809591, hepatocyte 10.29851256 mg. The base component started at 0.29995404, 2.69842358 and 10.00008063, which are not its steady state. That is why the misfit run showed 0.58167 at day 30 rather than 0.58411.
+  - Cu_hep_ref keeps its value of 10.00008063.
+
+  CALIBRATION (nothing perturbed, f = 0.5)
+  - Net bile = 0.057*10.298513*(50+10.00008)/(50+10.298513) = 0.587015*0.995051 = 0.584111 mg/day. This is unchanged.
+  - Gross J_biliary = 0.584111/(1-0.5) = 1.168222 mg/day.
+  - Reabsorbed = 0.5*1.168222 = 0.584111 mg/day.
+  - Hepatocyte in = uptake 4*0.158901 = 0.635602, plus Cp turnover 0.126*2.738096 = 0.345000, plus reabsorbed 0.584111, giving 1.564713.
+  - Hepatocyte out = release 0.005*10.298513 = 0.051493, plus gross bile 1.168222, plus Cp loading 0.68*10.298513/20.298513 = 0.345001, giving 1.564716. This balances to rounding.
+  - Plasma NCC: 0.6 + 0.051493 = 0.651493 in, and (4 + 0.1)*0.158901 = 0.651493 out.
+  - Body balance: J_absorbed 0.6 = net bile 0.584111 + J_urinary 0.015890.
+  - Every pool and every flux the misfit does not concern is unchanged. J_biliary goes from 0.584 to 1.168 mg/day, inside the 0.61–3.6 window.
+  - f_bile_reabsorbed values between 1 - 0.58411/0.61 = 0.042 and 1 - 0.58411/3.6 = 0.838 would all pass. Reaching the 1.7 mg/day mean mentioned in the assumption record would need f = 0.656.
+
+  WHAT IT PREDICTS, AND HOW LITTLE AGREEMENT SHOWS
+  - Because the reabsorbed copper goes straight back to the hepatocyte, the net hepatocyte loss is the base bile expression. So the pool dynamics are identical to the base component under every perturbation.
+  - The only observable that changes is J_biliary, which is multiplied by 1/(1-f) = 2 everywhere.
+  - Every agreeing test that reads a pool, or a ratio of J_biliary, therefore gives the same result:
+    - Wilson ratio: 0.2817
+    - diet_Cu x4.875 ratio: 2.66
+    - cholestasis results: unchanged
+  - The misfit test cannot disagree for any f in the window. f was chosen knowing the window, so agreement shows only that recirculation can reconcile the perfusion values with net absorption. It does not show that recirculation happens.
+  - What would decide it: the fraction of labelled biliary copper reabsorbed when given into the duodenum, or biliary output and endogenous fecal copper (by IV isotope) measured in the same people.
+
+  WHAT IT MIGHT BREAK OR MISREPRESENT
+  - test-2ee2f454b9 (endogenous fecal copper 0.81 vs 2.46 mg/d) reads J_biliary. With recirculation, J_biliary is gross bile, not endogenous fecal loss: 1.168 and 3.106 mg/day, against net 0.584 and 1.553. The direction still agrees, but that test's choice of observable should be reviewed.
+  - Reabsorption skips the enterocyte, so ATP7A loss, CTR1 loss, zinc, iron and the mucosal block do not affect it. In a Menkes perturbation, gross bile would stay doubled, even though real reabsorption should also need ATP7A.
+  - f is held constant regardless of bile amount or intake.
+  - General knowledge, not checked against a source, holds that biliary copper is poorly reabsorbed. A high f therefore needs evidence before it is trusted.
+alternative_to: copper-hepatic-systemic
+differs_by:
+- assume-hypothesis-6f9c8eed30-2
+written_by: worker
+written_for:
+- claim-0384608801@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 0757fa8e44417c72d1c1bba758a3cfefbab539b704d8a43e47546b570b95ed7d
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: 'Changed by proposal-constrain-hepatic-uptake-from-exchangeable-copper on 2026-12-22. Was 2.067;
+    before that: Hand-set to balance the healthy steady state. No source.'
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: Vmax_Cp_load
+  units: mg/day
+  basis: Hand-set so loading is 0.34 mg/day at 10 mg hepatocyte copper, matching the linear component
+    in health. The maximum, twice the healthy rate, is a guess.
+- name: K_Cp_load
+  units: mg
+  basis: 'Guess: half-maximal loading at the healthy hepatocyte copper content. No source.'
+- name: K_bile
+  units: mg
+  basis: Written by the worker. Guess, no source. The healthy biliary maximum is 0.057*(50+10) = 3.42
+    mg/day, about 6x the healthy flux. The misfit (test-56c16bb06b) requires only K_bile < 170 mg. Smaller
+    values were not used because the healthy liver would then fail to clear the diet_Cu x4.875 intake
+    (1.6 mg/day absorbed) without a large hepatic build-up. That reasoning comes from model behaviour,
+    not from data.
+- name: Cu_hep_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_hepatocyte (10.000080632806263,
+    given here as 10.00008063). It makes the saturation factor exactly 1 at the healthy state, so k_bile
+    keeps its base meaning and value. The 10 mg pool size behind it is a hand-set value from the base
+    component.
+- name: CTR1_hepatic_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 0.5, half of hepatic copper uptake depends on CTR1. From general knowledge
+    that mice lacking Ctr1 in the liver keep roughly half their liver copper; no source checked.'
+- name: f_bile_reabsorbed
+  units: fraction
+  basis: Written by the worker. A guess with no source. Chosen knowing the misfit. Any value from 0.042
+    to 0.838 puts healthy J_biliary inside test-6f9c8eed30's 0.61 to 3.6 mg/day window, and 0.5 sits inside
+    that window. The 1.7 mg/day mean cited in the assumption record would need 0.656. General knowledge,
+    unchecked, says biliary copper is poorly reabsorbed, which argues for a smaller value. No measurement
+    in the material constrains it.
+evidence: []
+created: '2026-12-22'
