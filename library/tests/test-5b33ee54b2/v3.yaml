@@ -1,0 +1,102 @@
+id: test-5b33ee54b2
+version: 3
+compares:
+  claim: claim-633fd438cd@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic-saturable-cp@v2
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: ATP7A_activity
+      factor: 0.05
+    duration_days: 180
+    interval_days: 30
+  source_context:
+    disease:
+      id: MONDO:0010651
+      label: Menkes disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: Menkes disease patients (infants) are mapped to the healthy adult model with intestinal ATP7A
+    activity held at 5% of normal for 180 days. ATP7A outside the gut is not represented. Run against
+    copper-hepatic-systemic-saturable-cp in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.99837781208436
+  perturbed: 0.672468752811402
+  ratio: 0.22427752436705997
+  direction: decreased
+observed:
+  statement: In people with Menkes disease, copper levels in plasma or serum are low.
+  supports: null
+  passage: Affected individuals manifest low copper and ceruloplasmin levels in plasma or serum, as well
+    as in cerebrospinal fluid.
+  span: low copper and ceruloplasmin levels in plasma or serum
+  expected: decreased
+  reading: '''Low copper levels in plasma or serum'' is read as total plasma copper lower than in the
+    healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-281593fc
+- assume-bridge-human-clinical-eea3da3e
+- assume-bridge-menkes-as-residual-atp7a
+- assume-struct-absorption-unregulated
+run:
+  timestamp: '2026-12-22T06:56:06+00:00'
+  code_version:
+    commit: 0ccac924aa69d282b25b829e1c4308ffd1e36d75
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-hepatic-systemic-saturable-cp@v2
+  - copper-intestinal-absorption@v3
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-633fd438cd
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-saturable-cp
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: ATP7A_activity
+          factor: 0.05
+        duration_days: 180
+        interval_days: 30
+      mapping: Menkes disease patients (infants) are mapped to the healthy adult model with intestinal
+        ATP7A activity held at 5% of normal for 180 days. ATP7A outside the gut is not represented. Run
+        against copper-hepatic-systemic-saturable-cp in place of copper-hepatic-systemic.
+      comparison:
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: '''Low copper levels in plasma or serum'' is read as total plasma copper lower than in
+          the healthy arm.'
+      could_have_disagreed: Barely. Every pool downstream of absorption scales with absorbed copper in
+        a linear model, so any reduction in ATP7A export gives this.
+      assumptions:
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-struct-absorption-unregulated
+    claim: claim-633fd438cd@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic-saturable-cp@v2
+    - copper-iron-status-signal@v1
+could_have_disagreed: Barely. Every pool downstream of absorption scales with absorbed copper in a linear
+  model, so any reduction in ATP7A export gives this.

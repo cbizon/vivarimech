@@ -1,0 +1,59 @@
+id: resolution-test-0eabbc5fbd-0-ea359e
+version: 1
+tests:
+- test-0eabbc5fbd@v1
+decision: changes_model
+status: accepted
+reason: |-
+  Alternative to copper-intestinal-absorption written by the worker: iron-scaled uptake. WHY THIS STRUCTURE
+  test-0eabbc5fbd ("In iron-deprived rats, hepatic copper levels increase") disagrees because no copper component reads Cu_uptake_iron_factor. copper-iron-status-signal writes the factor, but nothing uses it. Changing a parameter value cannot fix this. The only fix is a wiring change, which is what assume-struct-worker-iron-status-signal-5 asks for: copper-intestinal-absorption must read f_uptake*Cu_uptake_iron_factor wherever it now reads f_uptake. That happens in two places:
+  - J_uptake
+  - J_fecal_gut, through J_uptake, so mass balance still closes
+
+  Nothing else changes. The pool, the export and shed fluxes, the mucosal block (K_block, Cu_ent_ref), and every parameter name and value are the same as copper-intestinal-absorption v2. The component reads one new input, Cu_uptake_iron_factor, declared with its healthy value of 1. It adds no new parameters.
+
+  CALIBRATION (nothing perturbed)
+  - Cu_uptake_iron_factor = 1 in health. From copper-iron-status-signal: Fe_store = 0.1*10/0.001 = 1000 mg, Fe_status = 1000/1000 = 1, and the factor is 1 + 1.0*(1 - 1) = 1.
+  - J_uptake = 0.6*1*1.2*(0.1+0.1)/(0.1+0.1) = 0.72 mg/day.
+  - Steady state: 0.72 = (6.0*1.0 + 1.2)*Cu_enterocyte, so Cu_enterocyte = 0.1 mg. The pool starts at 0.1.
+  - J_absorbed = 6.0*1.0*0.1 = 0.6 mg/day.
+  - J_fecal_gut = 1.2 - 0.72 + 1.2*0.1 = 0.6 mg/day.
+  All of these match the healthy values given. In every test that does not perturb copper-iron-status-signal, the factor stays exactly 1, so those tests give the same numbers as now. That covers every test in the "should not break" list: the Wilson ATP7B tests, the Menkes ATP7A tests, the diet_Cu tests, and the zinc test.
+
+  PREDICTION FOR THE MISFIT (diet_Fe x 0.2, read at 5000 days)
+  Iron side:
+  - The Fe_store steady state is 200 mg, with a time constant of 1/0.001 = 1000 days.
+  - At 5000 days, Fe_store = 200 + 800*e^-5 = about 205.4 mg.
+  - So Fe_status = about 0.205 and the factor = 1 + 1.0*(1 - 0.205) = about 1.79. The full steady-state value would be 1.8.
+
+  Enterocyte:
+  - Multiplying uptake by F acts like multiplying diet_Cu by F in the existing quadratic: r^2 + r - 2F = 0, where r = Cu_enterocyte/0.1.
+  - With F = 1.79: r = (-1 + sqrt(1 + 14.36))/2 = about 1.46.
+  - So Cu_enterocyte is about 0.146 mg and J_absorbed about 0.876 mg/day, a ratio of about 1.46.
+  - The mucosal block damps the effect: a 1.8x rise in uptake capacity gives only about 1.46x in absorption.
+
+  Liver:
+  - In copper-hepatic-systemic at steady state, Cp_load and Cp_turnover cancel.
+  - The NCC balance gives NCC = (A + 0.005H)/2.167. The hepatocyte balance gives 2.067*NCC = (0.005 + 0.057)*H.
+  - Together these give H = A*(2.067/2.167)/(0.062 - 0.005*2.067/2.167) = 16.67*A. At A = 0.6 that is 10.0, which checks.
+  - So Cu_hepatocyte is exactly proportional to J_absorbed at steady state. The saturable ceruloplasmin loading does not change this. The note in copper-iron-status-signal that the hepatic rise would be "a little more" than the absorption rise is wrong: the rise is the same.
+  - The hepatic time constant is roughly 17 days, short next to the 1000-day iron time constant. So Cu_hepatocyte is about 16.67*0.876 = about 14.6 mg, a ratio of about 1.46. That is "increased", well outside the 0.1 tolerance.
+  - I have not run this. These are hand calculations.
+
+  HOW LITTLE THIS SHOWS
+  - With the wiring in place, any g_Cu_uptake > 0 raises J_absorbed, and Cu_hepatocyte is proportional to J_absorbed. So the hepatic claim could not have disagreed.
+  - The model will agree with test-0eabbc5fbd, but that agreement teaches almost nothing about whether iron really acts on copper uptake.
+  - The size of the effect (1.46x) depends on two guesses: g_Cu_uptake = 1 and K_block = 0.1. No claim constrains the size.
+  - The claim is about rats. The components are labelled human, with a 1000-day iron time constant. The test is read at 5000 days, which is a steady-state reading and not the length of a rat study.
+
+  WHAT IT MIGHT BREAK
+  - No current test perturbs iron, so no agreeing test changes.
+  - The change partly relaxes assume-struct-absorption-unregulated: copper absorption now responds to one systemic signal (iron), but still not to body copper status. The note on the base component still holds: Wilson disease or parenteral copper loading would not lower absorption.
+  - In the assumption's own context the factor stays at or above 1. In iron overload (Fe_status > 1) the linear factor falls below 1, and above Fe_status = 1 + 1/g_Cu_uptake it would go negative and make uptake negative. That range is excluded by the assumption's context and is not handled here.
+  - This route predicts that Cu_enterocyte rises in iron deprivation (about 1.46x). An ATP7A-induction route would lower it. A claim about enterocyte copper in iron-deprived animals is the test that could tell the two apart. This hepatic claim cannot.
+  Decision: Accept. This is a structural (wiring) change, not a parameter fit. The misfit came from copper-iron-status-signal writing Cu_uptake_iron_factor with no copper component reading it, so the iron perturbation could not reach Cu_hepatocyte (ratio exactly 1.0). The replacement, copper-intestinal-absorption-iron-scaled-uptake, reads f_uptake*Cu_uptake_iron_factor in J_uptake and, through it, in J_fecal_gut, as assume-struct-worker-iron-status-signal-5 requires. All parameter names and values are kept, and the factor is exactly 1 in health. Regression: 38 unchanged, 1 newly agreeing (test-0eabbc5fbd, ratio about 1.46), 0 newly disagreeing. Caveats to record: (1) The agreement is nearly uninformative. With the factor wired in, any g_Cu_uptake > 0 raises J_absorbed, and at steady state Cu_hepatocyte is proportional to J_absorbed, so this test could not have disagreed. The 1.46x size rests on the unconstrained values g_Cu_uptake = 1 and K_block = 0.1. (2) The claim is about rats, the components are labelled human, and the test is read at a 5000-day steady state. (3) The linear factor goes negative above Fe_status = 1 + 1/g_Cu_uptake. That is outside the assumption's context but nothing guards against it. (4) assume-struct-absorption-unregulated is only partly relaxed: absorption still does not respond to copper status. (5) An ATP7A-induction route, also named in the source passage, is not ruled out. The passage's report that enterocyte copper rises matches this uptake route's prediction, but only as a direction and only from this one passage, so a dedicated enterocyte-copper test in iron deprivation is still needed.
+assumptions: []
+new_versions:
+- copper-intestinal-absorption@v3
+regression: proposal-worker-test-0eabbc5fbd-59a721@v2
+created: '2026-12-22'
