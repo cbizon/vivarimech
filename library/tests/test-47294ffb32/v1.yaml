@@ -1,0 +1,88 @@
+id: test-47294ffb32
+version: 1
+compares:
+  claim: claim-08082f1572@v1
+  model:
+  - biomodels-biomd0000000736@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0006507
+      label: hereditary hemochromatosis
+    species: null
+    model: iron
+    evidence_source: null
+  mapping: No mapping was made. The source is a review sentence about human patients; its full text was
+    not read and it gives no numbers. The model is an adult mouse iron-distribution model fitted to an
+    adequate-iron diet. It has no blood-loss route, no treatment timing, and no outcomes of disease or
+    death.
+prediction: null
+observed:
+  statement: In hereditary hemochromatosis, early diagnosis by genetic testing together with periodic
+    phlebotomy therapy can prevent the most serious complications of the disease (liver cirrhosis, liver
+    cancer, and death).
+  supports: null
+  passage: Early diagnosis by genetic testing and therapy by periodic phlebotomy can prevent the most
+    serious complications, which include liver cirrhosis, liver cancer, and death.
+  span: Early diagnosis by genetic testing and therapy by periodic phlebotomy can prevent the most serious
+    complications, which include liver cirrhosis, liver cancer, and death.
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-22T09:31:43+00:00'
+  code_version:
+    commit: 18cd733c32bba6a223b3c0b6793520191a26e976
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-08082f1572
+      model:
+      - biomodels-biomd0000000736
+      mapping: No mapping was made. The source is a review sentence about human patients; its full text
+        was not read and it gives no numbers. The model is an adult mouse iron-distribution model fitted
+        to an adequate-iron diet. It has no blood-loss route, no treatment timing, and no outcomes of
+        disease or death.
+      uninformative_because: |-
+        The claim says that early genetic diagnosis plus periodic phlebotomy prevents liver cirrhosis, liver cancer and death in hereditary hemochromatosis. The model cannot test this, for three reasons.
+
+        1. The outcomes are not in the model. biomodels-biomd0000000736 is a mass-action model of iron distribution in mice. Its outputs are iron pools (FeDuo, FeRBC, FeSpleen, FeLiver, FeRest, FeBM, NTBI and the transferrin species). It has no liver injury, fibrosis, cirrhosis, cancer or survival. Reading FeLiver as a stand-in for cirrhosis would need a new bridge from iron load to tissue damage. Nothing in the material supports that bridge, and the test would then be about liver iron, not about the complications the claim names.
+
+        2. The treatment is not in the model. Phlebotomy removes red-cell iron from the body. The model has no path from RBC iron to the outside: RBC iron goes only to the spleen and is recycled. The only losses are DuoLoss and RestLoss. Any multiplier used to stand for phlebotomy would bend an unrelated rate (for example, raising kRestLoss) and would hide the missing structure. It would not represent the treatment.
+
+        3. The test design does not fit the claim. The claim compares treated with untreated patients who both have the disease. Early diagnosis also matters, so it is about when treatment starts. A test here compares an unperturbed healthy arm with one perturbed arm, using fixed multipliers held for the whole run. It cannot put the disease in both arms, and it cannot start a treatment partway through a run.
+
+        Testing this claim would need three changes:
+        - a component that removes RBC iron to the outside at a set rate;
+        - a way to put the hemochromatosis perturbation (for example, the raised-Ki mapping in assume-bridge-worker-worker-low-hepcidin-as-raised-ki) in both arms;
+        - an outcome linked to liver damage.
+
+        None of these exist in the material.
+    claim: claim-08082f1572@v1
+    components:
+    - biomodels-biomd0000000736@v1
+uninformative_because: |-
+  The claim says that early genetic diagnosis plus periodic phlebotomy prevents liver cirrhosis, liver cancer and death in hereditary hemochromatosis. The model cannot test this, for three reasons.
+
+  1. The outcomes are not in the model. biomodels-biomd0000000736 is a mass-action model of iron distribution in mice. Its outputs are iron pools (FeDuo, FeRBC, FeSpleen, FeLiver, FeRest, FeBM, NTBI and the transferrin species). It has no liver injury, fibrosis, cirrhosis, cancer or survival. Reading FeLiver as a stand-in for cirrhosis would need a new bridge from iron load to tissue damage. Nothing in the material supports that bridge, and the test would then be about liver iron, not about the complications the claim names.
+
+  2. The treatment is not in the model. Phlebotomy removes red-cell iron from the body. The model has no path from RBC iron to the outside: RBC iron goes only to the spleen and is recycled. The only losses are DuoLoss and RestLoss. Any multiplier used to stand for phlebotomy would bend an unrelated rate (for example, raising kRestLoss) and would hide the missing structure. It would not represent the treatment.
+
+  3. The test design does not fit the claim. The claim compares treated with untreated patients who both have the disease. Early diagnosis also matters, so it is about when treatment starts. A test here compares an unperturbed healthy arm with one perturbed arm, using fixed multipliers held for the whole run. It cannot put the disease in both arms, and it cannot start a treatment partway through a run.
+
+  Testing this claim would need three changes:
+  - a component that removes RBC iron to the outside at a set rate;
+  - a way to put the hemochromatosis perturbation (for example, the raised-Ki mapping in assume-bridge-worker-worker-low-hepcidin-as-raised-ki) in both arms;
+  - an outcome linked to liver damage.
+
+  None of these exist in the material.
