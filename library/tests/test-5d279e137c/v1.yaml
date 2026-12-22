@@ -1,0 +1,95 @@
+id: test-5d279e137c
+version: 1
+compares:
+  claim: claim-3efd9ad439@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was run. The setting is one human Wilson disease patient after an emergent living-donor
+    liver transplant for fulminant hepatic failure, with urinary copper read three years later. The obvious
+    mapping is ATP7B_activity in copper-hepatic-systemic set back to 1 (donor hepatocytes) and held for
+    3 years (1095 days). That is a factor of 1, so the run is the healthy arm. Everything that makes the
+    patient different from a healthy adult is lost: the disease history, the explanted copper-loaded liver,
+    copper stores outside the liver, the partial graft, the immunosuppression, and the donor''s genotype
+    (not stated). The paper''s full text was not read.'
+prediction: null
+observed:
+  statement: In a Wilson's disease patient who received an emergent living donor liver transplant for
+    fulminant hepatic failure, urinary copper excretion was normal three years after transplant.
+  supports: null
+  passage: The recipient continues to do well three years later with normal ceruloplasmin and urinary
+    copper excretion.
+  span: normal ceruloplasmin and urinary copper excretion
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+run:
+  timestamp: '2026-12-22T19:38:15+00:00'
+  code_version:
+    commit: 943b1965e6b674a9659c4ed3f24c6fcb0446e6a0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-3efd9ad439
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was run. The setting is one human Wilson disease patient after an emergent
+        living-donor liver transplant for fulminant hepatic failure, with urinary copper read three years
+        later. The obvious mapping is ATP7B_activity in copper-hepatic-systemic set back to 1 (donor hepatocytes)
+        and held for 3 years (1095 days). That is a factor of 1, so the run is the healthy arm. Everything
+        that makes the patient different from a healthy adult is lost: the disease history, the explanted
+        copper-loaded liver, copper stores outside the liver, the partial graft, the immunosuppression,
+        and the donor''s genotype (not stated). The paper''s full text was not read.'
+      uninformative_because: |-
+        The claim is about a Wilson disease patient whose liver was replaced. The transplanted liver comes from a donor with working ATP7B, so in model terms the liver after transplant has ATP7B_activity = 1. A test can only multiply parameters and hold them for the whole run. Under that rule, the patient three years after transplant is the healthy model: every factor is 1, and the perturbed arm is the same as the healthy arm. Comparing J_urinary between two identical runs gives a ratio of exactly 1 whatever the model's structure or values, so "normal urinary copper" would agree by construction.
+
+        The model can't represent the parts of the setting that would make this a real test:
+        - the disease history before transplant (years at low ATP7B, then a switch back to normal), because perturbations can't change over time;
+        - removal of the copper-loaded liver with the explant;
+        - copper stored outside the liver (brain, cornea, kidney) washing out through urine after transplant, because the model has no peripheral tissues;
+        - a partial living-donor graft and its regrowth;
+        - the donor's ATP7B genotype. Living donors are often relatives who may carry one faulty copy, but neither the abstract nor the material says so, and I have not assumed it.
+
+        So the model has the observable (J_urinary) but no way to set up the claim's condition as anything other than the healthy arm. No perturbation is given and no comparison is made.
+    claim: claim-3efd9ad439@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about a Wilson disease patient whose liver was replaced. The transplanted liver comes from a donor with working ATP7B, so in model terms the liver after transplant has ATP7B_activity = 1. A test can only multiply parameters and hold them for the whole run. Under that rule, the patient three years after transplant is the healthy model: every factor is 1, and the perturbed arm is the same as the healthy arm. Comparing J_urinary between two identical runs gives a ratio of exactly 1 whatever the model's structure or values, so "normal urinary copper" would agree by construction.
+
+  The model can't represent the parts of the setting that would make this a real test:
+  - the disease history before transplant (years at low ATP7B, then a switch back to normal), because perturbations can't change over time;
+  - removal of the copper-loaded liver with the explant;
+  - copper stored outside the liver (brain, cornea, kidney) washing out through urine after transplant, because the model has no peripheral tissues;
+  - a partial living-donor graft and its regrowth;
+  - the donor's ATP7B genotype. Living donors are often relatives who may carry one faulty copy, but neither the abstract nor the material says so, and I have not assumed it.
+
+  So the model has the observable (J_urinary) but no way to set up the claim's condition as anything other than the healthy arm. No perturbation is given and no comparison is made.
