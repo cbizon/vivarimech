@@ -1,0 +1,45 @@
+id: work-20261222T192129Z-9117ff1f4463
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-93aed78820@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 9117ff1f4463
+actions:
+- wrote: test
+  ref: test-3b6bc1f5e5@v1
+  outcome: uninformative
+notes: |-
+  The claim is about how much of an intravenous 64Cu tracer dose the liver takes up, measured over hours in four Wilson disease patients. The model has nothing to read that against:
+  - There is no tracer or labelled copper pool. Tracer copper cannot be told apart from the copper already in the body.
+  - There is no way to give a bolus dose into plasma.
+  - Hepatic uptake flux (k_hepatic_uptake × Cu_plasma_NCC) is not an output of copper-hepatic-systemic. The outputs are Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, Cu_hepatocyte, J_biliary and J_urinary.
+
+  The nearest output, Cu_hepatocyte, is the wrong quantity. It is the total copper stored in hepatocytes. Under the Wilson mapping (ATP7B_activity ×0.05) it rises about 100-fold because copper builds up over years. Tracer uptake in the patients falls. Reading 'liver uptake impaired' as a change in Cu_hepatocyte would mix up stored copper with the rate at which new copper enters. The direction would also come from the build-up, not from uptake.
+
+  There is a structural point worth recording, separate from this decision. In copper-hepatic-systemic, hepatic uptake is first order in Cu_plasma_NCC. Its rate constant k_hepatic_uptake does not depend on ATP7B_activity or Cu_hepatocyte. So if a tracer pool were added and the Wilson mapping applied, the fraction of tracer the liver takes up would be unchanged by construction. The total uptake flux would actually rise, because Cu_plasma_NCC rises. The model as written therefore cannot show impaired hepatic uptake in Wilson disease. If a tracer is added, this claim would probably show a real structural conflict. It should not be fixed by changing a parameter.
+llm:
+  calls: 1
+  cost_usd: 0.3142594
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T19:21:29+00:00'
+  code_version:
+    commit: a2d35a37cb63b4a75d5fe967d57969b2af6f898a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
