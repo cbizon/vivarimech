@@ -1,0 +1,96 @@
+id: test-b6ab6834d7
+version: 2
+compares:
+  claim: claim-dismech-1a7f417f1f@v1
+  model:
+  - copper-intestinal-absorption@v1
+  - copper-hepatic-systemic@v2
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650
+    interval_days: 30
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    evidence_source: null
+    species: null
+  mapping: Wilson disease patients are mapped to a healthy adult model with ATP7B activity held at 5%
+    of normal for ten years, compared to the same model unperturbed. The source describes diagnosed patients;
+    age, treatment and variant are not given and are not represented.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.698423577398255
+  perturbed: 0.25605756404873375
+  ratio: 0.0948915382275222
+  direction: decreased
+observed:
+  statement: The diagnosis of WD is commonly made on the basis of typical clinical and laboratory findings,
+    including low serum ceruloplasmin, increased urinary copper excretion, and increased hepatic copper
+    content.
+  supports: SUPPORT
+  expected: decreased
+  reading: '''Low serum ceruloplasmin'' is read as ceruloplasmin-bound plasma copper lower than in the
+    healthy arm. The model tracks ceruloplasmin copper, not the protein.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-struct-cp-loading-linear
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-22T00:44:53+00:00'
+  code_version:
+    commit: 194ac153700efb6043881e93618cbad9d7ee5aca
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-hepatic-systemic@v2
+  - copper-intestinal-absorption@v1
+  inputs:
+    spec:
+      claim: claim-dismech-1a7f417f1f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650
+        interval_days: 30
+      mapping: Wilson disease patients are mapped to a healthy adult model with ATP7B activity held at
+        5% of normal for ten years, compared to the same model unperturbed. The source describes diagnosed
+        patients; age, treatment and variant are not given and are not represented.
+      comparison:
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '''Low serum ceruloplasmin'' is read as ceruloplasmin-bound plasma copper lower than
+          in the healthy arm. The model tracks ceruloplasmin copper, not the protein.'
+      could_have_disagreed: Yes. With linear loading, accumulated hepatocyte copper can restore ceruloplasmin
+        loading, so the model does not have to give a decrease.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-struct-cp-loading-linear
+      - assume-struct-single-atp7b-activity
+    claim: claim-dismech-1a7f417f1f@v1
+    components:
+    - copper-intestinal-absorption@v1
+    - copper-hepatic-systemic@v2
+could_have_disagreed: Yes. With linear loading, accumulated hepatocyte copper can restore ceruloplasmin
+  loading, so the model does not have to give a decrease.

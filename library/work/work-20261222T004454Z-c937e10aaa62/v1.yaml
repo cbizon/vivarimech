@@ -1,0 +1,81 @@
+id: work-20261222T004454Z-c937e10aaa62
+version: 1
+item:
+  category: 1
+  kind: conflict
+  target: test-b6ab6834d7@v1
+  score: 1
+  why: Disagrees with claim-dismech-1a7f417f1f@v1; 0 candidate resolutions, none accepted.
+fingerprint: c937e10aaa62
+actions:
+- wrote: change
+  ref: proposal-worker-test-b6ab6834d7-ebf222@v1
+  new_versions:
+  - copper-hepatic-systemic@v2
+  reconciled:
+  - before: test-2e6f2940a4@v1
+    after: test-2e6f2940a4@v2
+    outcome_before: agrees
+    outcome_after: agrees
+    as_regression_predicted: true
+  - before: test-64d57506cb@v1
+    after: test-64d57506cb@v2
+    outcome_before: agrees
+    outcome_after: agrees
+    as_regression_predicted: true
+  - before: test-8bd893c9fa@v1
+    after: test-8bd893c9fa@v2
+    outcome_before: agrees
+    outcome_after: agrees
+    as_regression_predicted: true
+  - before: test-b6ab6834d7@v1
+    after: test-b6ab6834d7@v2
+    outcome_before: disagrees_unresolved
+    outcome_after: agrees
+    as_regression_predicted: true
+  - before: test-eab534c5b5@v1
+    after: test-eab534c5b5@v2
+    outcome_before: agrees
+    outcome_after: agrees
+    as_regression_predicted: true
+  - before: test-ee6a024ddb@v1
+    after: test-ee6a024ddb@v2
+    outcome_before: agrees
+    outcome_after: agrees
+    as_regression_predicted: true
+  - before: test-fc72b590f0@v1
+    after: test-fc72b590f0@v2
+    outcome_before: agrees
+    outcome_after: agrees
+    as_regression_predicted: true
+- wrote: resolution
+  ref: resolution-test-b6ab6834d7-0-c29ebc@v1
+  status: accepted
+  decision: changes_model
+- wrote: resolution
+  ref: resolution-test-b6ab6834d7-1-a581d7@v1
+  status: candidate
+  decision: changes_model
+- wrote: resolution
+  ref: resolution-test-b6ab6834d7-2-c3396e@v1
+  status: candidate
+  decision: model_unchanged
+notes: |-
+  The misfit comes from the structure, not from a parameter value. With linear loading (k_Cp_load x ATP7B_activity x Cu_hepatocyte), the roughly 18.6-fold rise in hepatocyte copper cancels most of the 20-fold cut in ATP7B, so Cu_plasma_Cp stays at 0.93 of healthy. Candidate 0 replaces that assumption (assume-struct-cp-loading-linear) with saturable loading. Biologically this fits, because ATP7B is the transporter that puts copper into ceruloplasmin, so loading should be capped by ATP7B activity however much copper is in the liver. The regression is clean: test-b6ab6834d7 now agrees (ratio 0.095) and no stored test newly disagrees. Hepatocyte copper, urinary copper, biliary copper and non-ceruloplasmin copper are essentially unchanged. One thing should be checked: test-64d57506cb (Cu_plasma_Cp) and test-fc72b590f0 (Cu_plasma_total) still agree, but their ratios move from about 0.24 to about 0.39 and 0.37. These may be the low-hepatocyte-copper runs the proposal warned about; their conditions are not in the material. Caveats: the saturating form, Vmax_Cp_load and K_Cp_load are guesses. The roughly 10% floor depends on healthy loading (0.34 mg/day) sitting at about half the implied maximum (0.68 mg/day), so the decrease is robust but its size is not. The model tracks ceruloplasmin-bound copper, not the protein the claim names. The 5% residual in assume-bridge-wilson-as-residual-atp7b has not been tested. Candidate 1 was rejected because it keeps linear loading and reaches the right direction by capping liver storage, which could hide the structural problem. Its new agreement is marginal (0.63), and urinary and non-ceruloplasmin copper rise about 8-fold. Candidate 2 identifies the correct assumption, but now that a targeted structural fix has a clean regression, keeping the conflict open only as an explanation is not the better choice.
+  Data that would decide: In the same untreated Wilson disease patients: ceruloplasmin-bound serum copper as a fraction of healthy, paired with liver copper content as a multiple of healthy. If ceruloplasmin-bound copper is clearly reduced (below about 0.5 of healthy) while liver copper is more than about five times healthy, loading is limited by ATP7B itself whatever the hepatocyte copper, which supports the saturable-loading swap. If ceruloplasmin-bound copper is low only in patients whose liver copper has plateaued or fallen with liver injury, that supports the limited-storage swap.
+llm:
+  calls: 2
+  cost_usd: 0.32088
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T00:44:54+00:00'
+  code_version:
+    commit: 194ac153700efb6043881e93618cbad9d7ee5aca
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
