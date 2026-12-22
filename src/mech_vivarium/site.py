@@ -68,11 +68,12 @@ def structure(root, component: dict) -> dict:
     Each reaction carries its rate law and the parameters that appear in it, so a
     diagram can show which flux a transporter gates.
     """
-    path = composite.model_path(root, component)
-    text = path.read_text()
+    text = composite.model_text(root, component)
     antimony.clearPreviousLoads()
-    if antimony.loadAntimonyString(text) < 0:
-        raise ValueError(f"Antimony failed to load {path}: {antimony.getLastError()}")
+    path = composite.model_path(root, component)
+    loaded = antimony.loadAntimonyString(text) if component["model"]["format"] == "antimony" else antimony.loadSBMLFile(str(path))
+    if loaded < 0:
+        raise ValueError(f"Antimony failed to load the model of {records.ref(component)}: {antimony.getLastError()}")
     module = antimony.getMainModuleName()
     parameters = {parameter["name"] for parameter in component["parameters"]}
     names, rates = antimony.getReactionNames(module), antimony.getReactionRates(module)
@@ -103,12 +104,11 @@ def build_data(root, model_id: str | None = None) -> dict:
         "model": [records.ref(component) for component in model],
         "model_id": model_id or worker.default_model(root),
         "models": [{"id": m["id"], "name": m["name"], "components": len(m["components"])} for m in records.latest(root, "models")],
-        "model_source": {records.ref(c): composite.model_path(root, c).read_text()
-                         for c in components if c["model"]["format"] == "antimony"},
-        "structure": {records.ref(c): structure(root, c) for c in components if c["model"]["format"] == "antimony"},
+        "model_source": {records.ref(c): composite.model_text(root, c) for c in components},
+        "structure": {records.ref(c): structure(root, c) for c in components},
         "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
                                               for p in c["parameters"]}
-                             for c in components if c["model"]["format"] == "antimony"},
+                             for c in components},
         "assumption_views": records.assumption_views(root),
         "separating": {records.ref(c): separating_tests(root, c)
                        for c in records.latest(root, "components") if c.get("alternative_to")},

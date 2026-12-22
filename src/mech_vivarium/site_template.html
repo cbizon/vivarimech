@@ -259,6 +259,7 @@ const PAGES = {
     const past = COMPONENTS.filter(c => c.adopted_as);
     return `<h1>Model</h1><p class="sub">The components under test, how they connect, their alternatives, and how the model behaves under the perturbations the tests used.</p>
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Colour shows each pool at the end of the run against the healthy arm. Hover an arrow for its rate law.</p>
+    ${R.models && R.models[D.model_id] ? `<p>${link(D.model_id, "How this model grew")}</p>` : ""}
     <h2>Components</h2>${table(["Component", "Reads", "Writes", "Parameters", "Tests depending on it"], D.model.map(ref => { const c = get(ref); return [link(ref), c.inputs.map(p => esc(p.name)).join(", ") || '<span class="muted">nothing</span>', c.outputs.map(p => esc(p.name)).join(", "), c.parameters.length, TESTS.filter(t => dependsOn(t, c.id)).length]; }))}
     <p class="muted">Components are coupled where one writes a quantity another reads.</p>
     <h2>Alternatives</h2><p class="muted">Each test of the model is also run with an alternative swapped in. Those runs are not counted as tests of the model; they are there to find a claim on which the two differ.</p>
@@ -466,6 +467,9 @@ const DETAIL = {
     <h2>Searches</h2>${table(["Source", "Query", "Matches", "Read"], q.searches.map(s => [esc(s.source), esc(s.query), s.matches, s.read.map(id => sourceLink("PMID:" + id)).join(", ") || '<span class="muted">none</span>']))}
     <h2>Passages kept</h2>${(q.passages || q.claims).map(c => link(c)).join("<br>") || '<p class="muted">None.</p>'}
     <h2>Quotes rejected</h2>${gen(q.rejected)}${raw(q)}`,
+  models: m => `<h1>Model: ${esc(m.name)}</h1><p class="sub"><span class="id">${refOf(m)}</span></p>${versionsBar(m)}
+    ${m.note ? `<p class="prose">${linkify(m.note)}</p>` : ""}<h2>Components</h2>${m.components.map(id => link(id)).join("<br>")}
+    <h2>How it grew</h2>${table(["Version", "Components", "Why"], versionsOf(m.id).map(v => ["v" + v.version, v.components.length, linkify(v.note || "")]))}${raw(m)}`,
   work: w => `<h1>Work: ${esc(w.item.kind)}</h1><p class="sub"><span class="id">${refOf(w)}</span> · ${esc(w.run.timestamp)} · ${w.llm.calls} LLM calls, $${(w.llm.cost_usd || 0).toFixed(2)}</p>
     <h2>Item</h2><p>${link(w.item.target)}</p><p class="muted">${linkify(w.item.why)}</p>
     ${w.error ? `<h2>Error</h2><p class="prose">${esc(w.error)}</p>` : ""}
@@ -840,7 +844,7 @@ function route() {
     const versions = R[first][second] || [];
     const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
     html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
-    section = {components: "model", requests: "sources", passages: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+    section = {components: "model", models: "model", requests: "sources", passages: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
   } else html = (PAGES[first] || PAGES[""])();
   document.getElementById("main").innerHTML = html;
   document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");

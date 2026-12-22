@@ -14,6 +14,11 @@ import tempfile
 TIMEOUT_SECONDS = 300
 
 
+class Declined(RuntimeError):
+    """The model's own safeguards declined the request. Not an error in the request's form, and
+    not something to work around: the caller records it and moves on."""
+
+
 def ask(system: str, prompt: str, schema: dict, model: str = "opus", effort: str = "medium") -> tuple[dict, dict]:
     """Returns ``(answer, usage)``. ``answer`` conforms to ``schema``. Raises if the call fails or times out."""
     command = ["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(schema), "--tools", "",
@@ -32,7 +37,10 @@ def ask(system: str, prompt: str, schema: dict, model: str = "opus", effort: str
         raise RuntimeError(f"claude returned nothing (exit {process.returncode}): {stderr.strip()[:500]}")
     result = json.loads(stdout)
     if result.get("is_error"):
-        raise RuntimeError(f"claude call failed: {result.get('result')}")
+        message = str(result.get("result"))
+        if "safeguards flagged" in message:
+            raise Declined(" ".join(message.split())[:300])
+        raise RuntimeError(f"claude call failed: {message}")
     answer = result.get("structured_output")
     if answer is None:
         answer = json.loads(result["result"])

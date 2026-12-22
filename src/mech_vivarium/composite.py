@@ -14,6 +14,7 @@ applies to both, and composes with the perturbation by multiplication.
 import hashlib
 from pathlib import Path
 
+import antimony
 from process_bigraph import Composite
 
 from mech_vivarium.document import ARMS, make_core
@@ -29,6 +30,21 @@ def model_path(root, component: dict) -> Path:
     if digest != component["model"]["sha256"]:
         raise ValueError(f"{path} does not match the sha256 pinned by {ref(component)}")
     return path
+
+
+def model_text(root, component: dict) -> str:
+    """The component's model as Antimony text, converting from SBML if that is how it is stored.
+
+    Antimony is what a person or the worker reads and edits; an imported SBML model is
+    shown and proposed against in the same form.
+    """
+    path = model_path(root, component)
+    if component["model"]["format"] == "antimony":
+        return path.read_text()
+    antimony.clearPreviousLoads()
+    if antimony.loadSBMLFile(str(path)) < 0:
+        raise ValueError(f"Antimony could not read {path}: {antimony.getLastError()}")
+    return antimony.getAntimonyString(antimony.getMainModuleName())
 
 
 def parameter_value(root, component: dict, parameter: str) -> float:

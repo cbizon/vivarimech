@@ -155,6 +155,10 @@ EXTEND_SCHEMA = _object(
 
 def _component_brief(root, component: dict) -> dict:
     return {
+        # A model the library imported has parameter names and nothing else to say what they do,
+        # so its equations are shown. A component written here documents itself.
+        **({"model_source": composite.model_text(root, component), "source": component["source"]}
+           if component.get("source") else {}),
         "id": component["id"], "version": component["version"], "name": component["name"],
         "description": component["description"], "alternative_to": component.get("alternative_to"),
         "differs_by": component.get("differs_by"), "context": component["context"],
@@ -361,9 +365,7 @@ def decide_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> t
     healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
     prompt = STRUCTURE_TASK + "\n\n" + _dump(
         assumption_named_as_the_cause=assumption,
-        model_components=[{**_component_brief(root, c), "model_source": composite.model_path(root, c).read_text()
-                           if c["model"]["format"] == "antimony" else "(not Antimony; cannot be replaced)"}
-                          for c in components],
+        model_components=[{**_component_brief(root, c), "model_source": composite.model_text(root, c)} for c in components],
         healthy_values_of_what_the_model_writes=healthy,
         misfits=[_test_brief(t) for t in blamed_tests(root, assumption["id"])],
         tests_that_agree_now_and_should_not_break=[_test_brief(t) for t in others][:25])
@@ -1094,6 +1096,9 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
         # The decision named something that does not exist or left out something required. That is
         # an outcome of the step, not a crash: record it so the item is not retried unchanged.
         error = f"{type(problem).__name__}: {problem}"
+    except llm.Declined as problem:
+        # The model declined to answer. The item is left undone and is not asked again another way.
+        error = f"Declined by the model's safeguards, and left undone: {problem}"
 
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     record = {
