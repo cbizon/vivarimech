@@ -453,10 +453,11 @@ def fingerprint(item: dict) -> str:
     return hashlib.sha1(f"{item['kind']}|{item['target']}|{item['why']}".encode()).hexdigest()[:12]
 
 
-def next_item(root) -> dict | None:
-    """The top queue item that has not already been worked in its current state."""
+def next_item(root, kinds=None) -> dict | None:
+    """The top queue item, of the given kinds if any, not already worked in its current state."""
     done = {work["fingerprint"] for work in records.latest(root, "work")}
-    return next((item for item in queue(root) if fingerprint(item) not in done), None)
+    return next((item for item in queue(root)
+                 if fingerprint(item) not in done and (not kinds or item["kind"] in kinds)), None)
 
 
 def do_item(root, item: dict, model: list[str], ask=llm.ask) -> dict:
@@ -522,11 +523,15 @@ def commit_work(root, work: dict):
     git("commit", "-m", f"Work {work['item']['kind']} {work['item']['target']}\n\n" + "\n".join(lines))
 
 
-def work(root, model: list[str], items: int, max_usd: float | None = None, commit: bool = False, ask=llm.ask):
-    """Do up to ``items`` queue items, stopping early at the spending limit or an empty queue."""
+def work(root, model: list[str], items: int, max_usd: float | None = None, commit: bool = False, ask=llm.ask,
+         kinds=None):
+    """Do up to ``items`` queue items, stopping early at the spending limit or an empty queue.
+
+    ``kinds`` restricts the work to some kinds of item; the order within them is still the queue's.
+    """
     spent = 0.0
     for _ in range(items):
-        item = next_item(root)
+        item = next_item(root, kinds)
         if item is None or (max_usd is not None and spent >= max_usd):
             break
         record = do_item(root, item, model, ask)

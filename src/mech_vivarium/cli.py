@@ -72,6 +72,8 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "assumption", "alternative", "claim"],
+                     help="only take items of these kinds")
 
     commands.add_parser("queue", help="list open work, ranked")
     commands.add_parser("state", help="print the current-state view as markdown")
@@ -138,7 +140,7 @@ def main(argv=None):
         for entry in reconcile(root):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
     elif args.command == "work":
-        for record in worker.work(root, args.model, args.items, args.max_usd, args.commit):
+        for record in worker.work(root, args.model, args.items, args.max_usd, args.commit, kinds=args.kind):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:
