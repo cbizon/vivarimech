@@ -1,0 +1,83 @@
+id: test-3043a03d80
+version: 1
+compares:
+  claim: claim-602e2d6bba@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The patient is one human with Wilson''s disease who had an emergent living-donor
+    liver transplant for fulminant hepatic failure. Ceruloplasmin was normal three years later. The only
+    part of this the model can stand for is the end state: a liver with normal ATP7B. That is the model''s
+    unperturbed healthy state. Several things cannot be represented: the transplant as an event, the removal
+    of the copper-loaded native liver, the fulminant failure, immunosuppression, and the donor''s genotype.
+    The paper''s full text was not read.'
+prediction: null
+observed:
+  statement: In a Wilson's disease patient who received an emergent living donor liver transplant for
+    fulminant hepatic failure, serum ceruloplasmin was normal three years after transplant.
+  supports: null
+  passage: The recipient continues to do well three years later with normal ceruloplasmin and urinary
+    copper excretion.
+  span: The recipient continues to do well three years later with normal ceruloplasmin
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+run:
+  timestamp: '2026-12-22T19:44:24+00:00'
+  code_version:
+    commit: a637536c8d3ca39e057062c19b287f5204b5d5b7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-602e2d6bba
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The patient is one human with Wilson''s disease who had an emergent
+        living-donor liver transplant for fulminant hepatic failure. Ceruloplasmin was normal three years
+        later. The only part of this the model can stand for is the end state: a liver with normal ATP7B.
+        That is the model''s unperturbed healthy state. Several things cannot be represented: the transplant
+        as an event, the removal of the copper-loaded native liver, the fulminant failure, immunosuppression,
+        and the donor''s genotype. The paper''s full text was not read.'
+      uninformative_because: |-
+        The model does have a ceruloplasmin-related output (Cu_plasma_Cp, via the bridge assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration). The problem is the intervention. The claim's setting cannot be written as a fixed set of parameter multipliers that tests anything.
+        - A liver transplant replaces the patient's ATP7B-deficient liver with a donor liver. In copper-hepatic-systemic, the closest mapping for the transplanted patient is ATP7B_activity = 1, which is the healthy arm. The perturbed arm would then be the same as the healthy arm, and the ratio for any observable would be exactly 1.
+        - The disease history before the transplant cannot be represented either. That history is years at reduced ATP7B, then removal of the copper-loaded liver, then a normal liver with whatever extrahepatic copper is left. A test runs two arms with constant multipliers from the same healthy starting state. There is no time-varying perturbation, no way to reset Cu_hepatocyte to a new organ's value, and no extrahepatic copper pool to carry over.
+        - The donor's ATP7B genotype could have given a non-trivial mapping, for example a heterozygous relative as a partial reduction. But the material does not say who the donor was, and inventing that would add an unsupported number.
+        - So the only test that could be run (no perturbation, expect "unchanged") would agree by construction. Recording it as an agreement would overstate what the model has shown.
+    claim: claim-602e2d6bba@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The model does have a ceruloplasmin-related output (Cu_plasma_Cp, via the bridge assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration). The problem is the intervention. The claim's setting cannot be written as a fixed set of parameter multipliers that tests anything.
+  - A liver transplant replaces the patient's ATP7B-deficient liver with a donor liver. In copper-hepatic-systemic, the closest mapping for the transplanted patient is ATP7B_activity = 1, which is the healthy arm. The perturbed arm would then be the same as the healthy arm, and the ratio for any observable would be exactly 1.
+  - The disease history before the transplant cannot be represented either. That history is years at reduced ATP7B, then removal of the copper-loaded liver, then a normal liver with whatever extrahepatic copper is left. A test runs two arms with constant multipliers from the same healthy starting state. There is no time-varying perturbation, no way to reset Cu_hepatocyte to a new organ's value, and no extrahepatic copper pool to carry over.
+  - The donor's ATP7B genotype could have given a non-trivial mapping, for example a heterozygous relative as a partial reduction. But the material does not say who the donor was, and inventing that would add an unsupported number.
+  - So the only test that could be run (no perturbation, expect "unchanged") would agree by construction. Recording it as an agreement would overstate what the model has shown.
