@@ -1,0 +1,22 @@
+id: resolution-test-d08f76216b-0-00ba0d
+version: 1
+tests:
+- test-d08f76216b@v1
+decision: changes_model
+status: candidate
+reason: |-
+  Swap copper-hepatic-systemic for copper-hepatic-systemic-iron-gated-ceruloplasmin-loading. In that component, ceruloplasmin loading is multiplied by 1 - g_Cp_iron*(1 - Fe_status). The swap is needed because in the current model iron reaches copper only through enterocyte uptake. Iron depletion therefore raises J_absorbed and hepatocyte copper, and the saturable loading term then raises Cu_plasma_Cp; the run gives a ratio of 1.16. No parameter value can reverse that sign. Setting g_Cu_uptake to 0 only brings the ratio to 1.0, which is still a disagreement.
+
+  The component's own hand calculation at Fe_status 0.503 gives Cu_plasma_Cp at about 0.58x healthy, which is "decreased". It leaves Cu_hepatocyte and Cu_enterocyte unchanged at steady state, so the rat iron tests should keep agreeing. When Fe_status is 1, every number is the same as now. The same swap already agrees on the sibling serum-copper test from this source row (test-7a5d8ed574).
+
+  copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading has the same term with a parameter named g_Fe_Cp. It should give the same numbers, so it is not proposed separately.
+
+  This would not be strong evidence:
+  - The iron term was added with the sign this claim asks for, and to fit a claim from the same table row. For any g_Cp_iron above about 0.53, this test could not have disagreed, so agreement would count the same source twice.
+  - Nothing in the material supports iron-dependent ceruloplasmin loading.
+  - The component's own notes say, from general knowledge that has not been checked, that iron-deficient rats may show raised serum ceruloplasmin. If so, this term gets the sign wrong in exactly the setting it was added for.
+  - The size of the effect rests entirely on the guessed g_Cp_iron = 1. With that value, loading stops completely when iron stores are fully depleted.
+assumptions: []
+new_versions: []
+regression: proposal-worker-test-d08f76216b-9ebb82@v1
+created: '2026-12-22'
