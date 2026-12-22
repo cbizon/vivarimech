@@ -1,0 +1,126 @@
+id: test-e3b95e09b4
+version: 1
+compares:
+  claim: claim-248c248c76@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    No mapping was made.
+
+    The intended mapping would have been:
+    - weanling mice → the healthy adult human model;
+    - 8800 vs 80 ppm dietary iron → diet_Fe multiplied by 110, held for 35 days (5 weeks);
+    - serum ceruloplasmin activity → Cu_plasma_Cp, by direction only.
+
+    It fails at the perturbation step. copper-iron-status-signal is defined only for iron deficiency. Under a 110-fold intake its linear uptake factor drives copper uptake negative within the study period (Fe_store ≈ 4750 mg, factor ≈ -2.75 at day 35).
+
+    Other losses that would remain even with a valid iron-excess mechanism:
+    - species: mouse against a human-labelled model;
+    - age: weanling, growing animals against adult steady-state parameters;
+    - the iron component's 1000-day time constant against a 5-week study;
+    - the paper's "variable Cu" diets, which are not specified.
+
+    The paper's full text was not read.
+prediction: null
+observed:
+  statement: In weanling mice fed a high-iron diet (about 8800 ppm vs about 80 ppm) for 5 weeks, serum
+    ceruloplasmin activity was reduced.
+  supports: null
+  passage: 'Table 2 (Animal studies of high dietary or oral iron exposure and associated copper-related
+    and physiological outcomes.) :: HFe approximately 8800 ppm vs. adequate Fe approximately 80 ppm, with
+    variable Cu [102] :: Rodent Model = Weanling mouse; Exposure Period = 5 wk; BW/Growth = ↓; Hb/Hematology
+    = ↓; Fe/Mineral Status = Hepatic Cu ↓; serum ceruloplasmin activity ↓; Copper (Cu)-Related Assessment
+    = Hepatic Cu; ceruloplasmin activity; intestinal Cu handling; Main Interpretation = Excess dietary
+    Fe impaired Cu homeostasis and was investigated as an intestinal Cu-absorption defect.'
+  span: serum ceruloplasmin activity ↓
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-model-organism-param-copper-hepatic-systemic-k-cp-load
+run:
+  timestamp: '2026-12-22T09:40:42+00:00'
+  code_version:
+    commit: f764c7a6064daa07d1539b08a0369623b30f80f6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-248c248c76
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        No mapping was made.
+
+        The intended mapping would have been:
+        - weanling mice → the healthy adult human model;
+        - 8800 vs 80 ppm dietary iron → diet_Fe multiplied by 110, held for 35 days (5 weeks);
+        - serum ceruloplasmin activity → Cu_plasma_Cp, by direction only.
+
+        It fails at the perturbation step. copper-iron-status-signal is defined only for iron deficiency. Under a 110-fold intake its linear uptake factor drives copper uptake negative within the study period (Fe_store ≈ 4750 mg, factor ≈ -2.75 at day 35).
+
+        Other losses that would remain even with a valid iron-excess mechanism:
+        - species: mouse against a human-labelled model;
+        - age: weanling, growing animals against adult steady-state parameters;
+        - the iron component's 1000-day time constant against a 5-week study;
+        - the paper's "variable Cu" diets, which are not specified.
+
+        The paper's full text was not read.
+      uninformative_because: |-
+        The model has a readout that could stand for serum ceruloplasmin activity: Cu_plasma_Cp, through assume-bridge-worker-cp-copper-as-ceruloplasmin-oxidase-activity. What it cannot represent is the exposure, iron excess.
+
+        - The only route from iron to copper is Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status) in copper-iron-status-signal. Its stated condition says it covers healthy iron status down to deficiency and "does not apply to iron overload."
+        - Mapping the diet to the model means multiplying diet_Fe by 8800/80 = 110. Over 35 days: dFe_store/dt = 0.1*1100 - 0.001*Fe_store, so Fe_store(35) ≈ 1000 + 109000*(1 - e^-0.035) ≈ 4750 mg. That gives Fe_status ≈ 4.75 and a factor of 1 + 1*(1 - 4.75) ≈ -2.75.
+        - Copper uptake into the enterocyte would therefore be negative. Any diet_Fe multiplier that pushes Fe_status above 2 does the same.
+        - With a smaller multiplier the factor stays positive. Even then, the fall in uptake comes only from extending a deficiency-side line past the healthy point, a direction nobody chose or checked. The fall in Cu_plasma_Cp that would follow is an artefact of that extension, not a representation of iron excess.
+
+        Running the test would turn a structural gap (no mechanism for iron excess) into an apparent agreement. Under the rules, that is worse than leaving the gap open.
+
+        What is needed is a structural change, not a parameter change: an explicit, reviewed mechanism by which excess iron reduces copper absorption. The passage says the study investigated "an intestinal Cu-absorption defect," which points to where it would go, but the material gives no mechanism or size. Once that exists, this claim could be tested as a direction in Cu_plasma_Cp. The paired claim in the same table row (hepatic Cu ↓) is a separate claim with the same problem.
+    claim: claim-248c248c76@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The model has a readout that could stand for serum ceruloplasmin activity: Cu_plasma_Cp, through assume-bridge-worker-cp-copper-as-ceruloplasmin-oxidase-activity. What it cannot represent is the exposure, iron excess.
+
+  - The only route from iron to copper is Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status) in copper-iron-status-signal. Its stated condition says it covers healthy iron status down to deficiency and "does not apply to iron overload."
+  - Mapping the diet to the model means multiplying diet_Fe by 8800/80 = 110. Over 35 days: dFe_store/dt = 0.1*1100 - 0.001*Fe_store, so Fe_store(35) ≈ 1000 + 109000*(1 - e^-0.035) ≈ 4750 mg. That gives Fe_status ≈ 4.75 and a factor of 1 + 1*(1 - 4.75) ≈ -2.75.
+  - Copper uptake into the enterocyte would therefore be negative. Any diet_Fe multiplier that pushes Fe_status above 2 does the same.
+  - With a smaller multiplier the factor stays positive. Even then, the fall in uptake comes only from extending a deficiency-side line past the healthy point, a direction nobody chose or checked. The fall in Cu_plasma_Cp that would follow is an artefact of that extension, not a representation of iron excess.
+
+  Running the test would turn a structural gap (no mechanism for iron excess) into an apparent agreement. Under the rules, that is worse than leaving the gap open.
+
+  What is needed is a structural change, not a parameter change: an explicit, reviewed mechanism by which excess iron reduces copper absorption. The passage says the study investigated "an intestinal Cu-absorption defect," which points to where it would go, but the material gives no mechanism or size. Once that exists, this claim could be tested as a direction in Cu_plasma_Cp. The paired claim in the same table row (hepatic Cu ↓) is a separate claim with the same problem.

@@ -1,0 +1,43 @@
+id: work-20261222T094042Z-12193118674d
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-248c248c76@v1
+  score: 4
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp''].'
+fingerprint: 12193118674d
+actions:
+- wrote: test
+  ref: test-e3b95e09b4@v1
+  outcome: uninformative
+notes: |-
+  The model has a readout that could stand for serum ceruloplasmin activity: Cu_plasma_Cp, through assume-bridge-worker-cp-copper-as-ceruloplasmin-oxidase-activity. What it cannot represent is the exposure, iron excess.
+
+  - The only route from iron to copper is Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status) in copper-iron-status-signal. Its stated condition says it covers healthy iron status down to deficiency and "does not apply to iron overload."
+  - Mapping the diet to the model means multiplying diet_Fe by 8800/80 = 110. Over 35 days: dFe_store/dt = 0.1*1100 - 0.001*Fe_store, so Fe_store(35) ≈ 1000 + 109000*(1 - e^-0.035) ≈ 4750 mg. That gives Fe_status ≈ 4.75 and a factor of 1 + 1*(1 - 4.75) ≈ -2.75.
+  - Copper uptake into the enterocyte would therefore be negative. Any diet_Fe multiplier that pushes Fe_status above 2 does the same.
+  - With a smaller multiplier the factor stays positive. Even then, the fall in uptake comes only from extending a deficiency-side line past the healthy point, a direction nobody chose or checked. The fall in Cu_plasma_Cp that would follow is an artefact of that extension, not a representation of iron excess.
+
+  Running the test would turn a structural gap (no mechanism for iron excess) into an apparent agreement. Under the rules, that is worse than leaving the gap open.
+
+  What is needed is a structural change, not a parameter change: an explicit, reviewed mechanism by which excess iron reduces copper absorption. The passage says the study investigated "an intestinal Cu-absorption defect," which points to where it would go, but the material gives no mechanism or size. Once that exists, this claim could be tested as a direction in Cu_plasma_Cp. The paired claim in the same table row (hepatic Cu ↓) is a separate claim with the same problem.
+llm:
+  calls: 1
+  cost_usd: 0.45969140000000003
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T09:40:42+00:00'
+  code_version:
+    commit: f764c7a6064daa07d1539b08a0369623b30f80f6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
