@@ -49,6 +49,7 @@ def main(argv=None):
     cmd.add_argument("--file", type=Path, help="SBML file already on disk; without it the entry is downloaded")
     cmd.add_argument("--download-to", type=Path, help="directory for the downloaded file")
     cmd.add_argument("--claims", nargs="*", default=["reactions"], choices=["reactions", "parameters"])
+    cmd.add_argument("--model", help="the models record the model's claims are gathered for")
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
 
@@ -125,7 +126,8 @@ def main(argv=None):
             parser.error("give --file, or --download-to to fetch the entry")
         sbml = args.file or biomodels_import.fetch(args.model_id, args.download_to)
         written = biomodels_import.import_model(sbml, args.model_id, root,
-                                                {"id": args.species_id, "label": args.species_label}, args.claims)
+                                                {"id": args.species_id, "label": args.species_label}, args.claims,
+                                                getattr(args, "model", None))
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
     elif args.command == "new-model":

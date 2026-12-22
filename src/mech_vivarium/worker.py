@@ -55,6 +55,17 @@ Rules:
   that is the case.
 - A parameter change that hides a structural problem is worse than an open conflict."""
 
+def model_for(root, component_ids) -> dict | None:
+    """The models record that holds any of these components, if there is one."""
+    wanted = set(component_ids)
+    return next((m for m in records.latest(root, "models") if wanted & set(m["components"])), None)
+
+
+def species_for(root, component_ids) -> dict:
+    """The species a model describes; human unless its record says otherwise."""
+    return (model_for(root, component_ids) or {}).get("species") or HUMAN
+
+
 STRING, NUMBER = {"type": "string"}, {"type": "number"}
 NULLABLE_STRING, NULLABLE_NUMBER = {"type": ["string", "null"]}, {"type": ["number", "null"]}
 
@@ -238,7 +249,8 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) ->
         if not records.versions(root, "assumptions", assumption_id):
             records.append(root, "assumptions", {
                 "id": assumption_id, "claim": new["claim"], "kind": "bridging",
-                "context": {"disease": claim["context"].get("disease"), "species": HUMAN, "condition": new["condition"]},
+                "context": {"disease": claim["context"].get("disease"), "species": species_for(root, model),
+                            "condition": new["condition"]},
                 "applies_to": [], "evidence": {"for": [], "against": []}, "alternative": new["alternative"],
                 "standing": f"Written by the worker to run a test of {records.ref(claim)}. {new['standing']}",
                 "created": datetime.date.today().isoformat(),
@@ -585,7 +597,7 @@ def build_component(root, model: list[str], claim: dict, proposal: dict, prefix:
                     "description": "Read from the model."} for name in inputs],
         "outputs": outputs,
         "parameters": [{**p, "basis": f"Written by the worker. {p['basis']}"} for p in proposal["parameters"] if p["name"] not in inputs],
-        "context": {"species": HUMAN, "condition": proposal["condition"]},
+        "context": {"species": species_for(root, model), "condition": proposal["condition"]},
         "evidence": [], "created": datetime.date.today().isoformat(),
     })
     try:
@@ -954,7 +966,8 @@ def apply_extraction(root, assumption: dict, need: str, searches: list[dict], ar
             continue
         source = item["evidence_source"]
         bridge, new = passages.bridging_assumption(
-            root, source, f"the subject of {assumption['id']}", "literature search", HUMAN,
+            root, source, f"the subject of {assumption['id']}", "literature search",
+            species_for(root, assumption["applies_to"]),
             assumption["id"].removeprefix("assume-"), {"requested_for": assumption["id"]},
             f"Unexamined. Written when literature found for {assumption['id']} was tagged {source}.")
         if new:
@@ -966,7 +979,9 @@ def apply_extraction(root, assumption: dict, need: str, searches: list[dict], ar
              "explanation": "Found by a search made for an assumption and selected by the worker from the abstract; "
                             "the paper itself was not read. Context terms are those of the assumption, not terms "
                             "read from the paper."},
-            {**context, "species": HUMAN if source == "HUMAN_CLINICAL" else None}, [bridge] if bridge else [])
+            {**context, "species": HUMAN if source == "HUMAN_CLINICAL" else None,
+             **({"model": home["id"]} if (home := model_for(root, assumption["applies_to"])) else {})},
+            [bridge] if bridge else [])
         kept.append(records.ref(passage))
         if status != "unchanged":
             actions.append({"wrote": "passage", "ref": records.ref(passage)})
