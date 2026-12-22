@@ -1,0 +1,107 @@
+id: test-b5fe8de383
+version: 1
+compares:
+  claim: claim-e4745eb008@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    evidence_source: null
+  mapping: |-
+    No mapping was made. If the test framework later allows a shared baseline perturbation in both arms, chelation could be set up as follows. Both arms would get ATP7B_activity x0.05 (assume-bridge-wilson-as-residual-atp7b). The treated arm would add a multiplier above 1 on k_urine in copper-hepatic-systemic. The comparison would be Cu_hepatocyte or Cu_plasma_NCC, expected to decrease against untreated Wilson.
+
+    That setup would lose a lot:
+    - the drug, its dose and its pharmacokinetics
+    - chelation in tissue as opposed to plasma
+    - liver injury and prognosis
+    - the "early" timing in the passage, which belongs to a separate claim
+
+    The paper's full text was not read, and no dose or duration is available.
+prediction: null
+observed:
+  statement: In Wilson disease, copper chelators such as D-penicillamine are an effective first-line treatment.
+  supports: null
+  passage: Patients with Wilson disease are well-treated first-line with copper chelators like D-penicillamine
+    that facilitate the removal of circulating copper bound to albumin and increase in urinary copper
+    excretion. Early chelation therapy improves prognosis.
+  span: Patients with Wilson disease are well-treated first-line with copper chelators like D-penicillamine
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-22T08:12:27+00:00'
+  code_version:
+    commit: 6ee349581128e339a4c79559a20970d74d8a8b09
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-e4745eb008
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        No mapping was made. If the test framework later allows a shared baseline perturbation in both arms, chelation could be set up as follows. Both arms would get ATP7B_activity x0.05 (assume-bridge-wilson-as-residual-atp7b). The treated arm would add a multiplier above 1 on k_urine in copper-hepatic-systemic. The comparison would be Cu_hepatocyte or Cu_plasma_NCC, expected to decrease against untreated Wilson.
+
+        That setup would lose a lot:
+        - the drug, its dose and its pharmacokinetics
+        - chelation in tissue as opposed to plasma
+        - liver injury and prognosis
+        - the "early" timing in the passage, which belongs to a separate claim
+
+        The paper's full text was not read, and no dose or duration is available.
+      uninformative_because: |-
+        The claim is that chelators such as D-penicillamine are an effective first-line treatment for Wilson disease. "Effective" is a comparison between treated and untreated patients, and it is judged by clinical outcome (prognosis). This test design cannot express that, for three reasons.
+
+        1. The healthy arm cannot be set to "Wilson disease, untreated". The two arms may differ only by multipliers on parameters, and the healthy arm is the unperturbed model. The comparison the claim needs is treated against untreated disease, which would mean ATP7B_activity x0.05 in both arms and a chelator term in one. The best this design allows is "Wilson plus chelator" against healthy. The claim makes no prediction about that comparison. "Effective" does not mean returned to normal, and the claim gives no numbers.
+
+        2. The model has no chelator and no clinical outcome. No component has a drug, a copper–chelator complex, or a term for chelator-driven urinary excretion. No observable stands for prognosis, liver injury or neurological state. assume-struct-no-hepatocyte-injury states outright that copper injury is not modelled. The nearest stand-in would be a multiplier above 1 on k_urine in copper-hepatic-systemic. That turns up urinary loss of non-ceruloplasmin copper, which is roughly what the passage says D-penicillamine does. But it is a stand-in chosen to have something to run, not a represented mechanism.
+
+        3. Even with that stand-in, "effective" has no direction to read against the healthy arm. Hand estimate under copper-hepatic-systemic v3, ATP7B_activity x0.05 (not run):
+        - Bile can carry at most 0.171 mg/day.
+        - So urine has to clear about 0.43 mg/day through k_release*Cu_hepatocyte*k_urine/(k_urine + k_hepatic_uptake).
+        - Even with infinite k_urine, that needs Cu_hepatocyte of at least about 86 mg, against 10 mg in health.
+        - So hepatic copper is "increased" against healthy for any k_urine multiplier. J_urinary is "increased" for any multiplier as well.
+        - Neither direction says anything about whether the treatment works. Choosing a direction or a tolerance would mean inventing the claim's content.
+
+        A side point that bears on later chelation claims but does not test this one: hepatic copper release to plasma is limited by k_release, an unconstrained guess. Because of that, raising urinary clearance in this model cannot bring Wilson hepatic copper close to normal. This is a structural limit, not evidence about chelators.
+    claim: claim-e4745eb008@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is that chelators such as D-penicillamine are an effective first-line treatment for Wilson disease. "Effective" is a comparison between treated and untreated patients, and it is judged by clinical outcome (prognosis). This test design cannot express that, for three reasons.
+
+  1. The healthy arm cannot be set to "Wilson disease, untreated". The two arms may differ only by multipliers on parameters, and the healthy arm is the unperturbed model. The comparison the claim needs is treated against untreated disease, which would mean ATP7B_activity x0.05 in both arms and a chelator term in one. The best this design allows is "Wilson plus chelator" against healthy. The claim makes no prediction about that comparison. "Effective" does not mean returned to normal, and the claim gives no numbers.
+
+  2. The model has no chelator and no clinical outcome. No component has a drug, a copper–chelator complex, or a term for chelator-driven urinary excretion. No observable stands for prognosis, liver injury or neurological state. assume-struct-no-hepatocyte-injury states outright that copper injury is not modelled. The nearest stand-in would be a multiplier above 1 on k_urine in copper-hepatic-systemic. That turns up urinary loss of non-ceruloplasmin copper, which is roughly what the passage says D-penicillamine does. But it is a stand-in chosen to have something to run, not a represented mechanism.
+
+  3. Even with that stand-in, "effective" has no direction to read against the healthy arm. Hand estimate under copper-hepatic-systemic v3, ATP7B_activity x0.05 (not run):
+  - Bile can carry at most 0.171 mg/day.
+  - So urine has to clear about 0.43 mg/day through k_release*Cu_hepatocyte*k_urine/(k_urine + k_hepatic_uptake).
+  - Even with infinite k_urine, that needs Cu_hepatocyte of at least about 86 mg, against 10 mg in health.
+  - So hepatic copper is "increased" against healthy for any k_urine multiplier. J_urinary is "increased" for any multiplier as well.
+  - Neither direction says anything about whether the treatment works. Choosing a direction or a tolerance would mean inventing the claim's content.
+
+  A side point that bears on later chelation claims but does not test this one: hepatic copper release to plasma is limited by k_release, an unconstrained guess. Because of that, raising urinary clearance in this model cannot bring Wilson hepatic copper close to normal. This is a structural limit, not evidence about chelators.
