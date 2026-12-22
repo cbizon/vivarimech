@@ -1,0 +1,92 @@
+id: test-4ee9ac1fc1
+version: 1
+compares:
+  claim: claim-a9016a00e1@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The source is a human clinical cohort of PBC and PSC patients, staged
+    by liver histology, with hepatic copper measured in µg/g dry liver. Only the abstract sentence was
+    read, not the full text. The model is a single healthy adult. It has no disease stage, no liver mass
+    and no variation between patients. Three things are lost, so no test was built: the stage variable,
+    the concentration units, and the within-cohort conditional structure of the claim ("all patients above
+    X had stage Y").'
+prediction: null
+observed:
+  statement: In patients with primary biliary cirrhosis or primary sclerosing cholangitis, all patients
+    with hepatic copper above 150 micrograms/g dry weight had stage III or IV disease.
+  supports: null
+  passage: All patients with stage I and II disease had hepatic Cu < 150 micrograms/g dry weight, and
+    all patients with hepatic Cu > 150 micrograms/g dry weight had stage III and IV disease.
+  span: all patients with hepatic Cu > 150 micrograms/g dry weight had stage III and IV disease
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-cu-hep-ref
+run:
+  timestamp: '2026-12-22T11:21:22+00:00'
+  code_version:
+    commit: 882fcd40d2d76a371ff1a8b9a8b35909809bf2b6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-a9016a00e1
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The source is a human clinical cohort of PBC and PSC patients, staged
+        by liver histology, with hepatic copper measured in µg/g dry liver. Only the abstract sentence
+        was read, not the full text. The model is a single healthy adult. It has no disease stage, no
+        liver mass and no variation between patients. Three things are lost, so no test was built: the
+        stage variable, the concentration units, and the within-cohort conditional structure of the claim
+        ("all patients above X had stage Y").'
+      uninformative_because: |-
+        The claim links hepatic copper concentration to histological stage within a cohort of PBC and PSC patients: every patient above 150 µg/g dry weight had stage III or IV disease. The model cannot represent either side of that link.
+        - Nothing in the model stands for disease stage. The components have no fibrosis, no cirrhosis, no bile-duct injury and no cholestasis that worsens over time. Cholestasis has only been represented as a fixed multiplier on k_bile (assume-bridge-worker-cholestasis-as-reduced-k-bile, assume-bridge-worker-adult-cholestatic-liver-lesions-as-reduced-k-bile), and no factor value corresponds to a histological stage.
+        - The model cannot express a threshold in µg/g dry weight. Cu_hepatocyte is a mass in mg, and the model has no liver mass, so 150 µg/g cannot be converted. The existing biopsy bridge (assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper) allows a direction comparison only.
+        - The claim does not compare two groups. It states which stages the high-copper patients fell into. A test has a healthy arm and a perturbed arm. To pit early against late disease, the healthy arm would have to stand for early PBC/PSC, and nothing in the material supports that.
+        - The nearest test the model could run is k_bile reduced against healthy, reading Cu_hepatocyte. That would be a different proposition: cholestasis raises hepatic copper. The model would also agree by construction, because with saturable bile any k_bile factor below 1 raises Cu_hepatocyte. Running it under this claim's id would overstate what was tested.
+    claim: claim-a9016a00e1@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim links hepatic copper concentration to histological stage within a cohort of PBC and PSC patients: every patient above 150 µg/g dry weight had stage III or IV disease. The model cannot represent either side of that link.
+  - Nothing in the model stands for disease stage. The components have no fibrosis, no cirrhosis, no bile-duct injury and no cholestasis that worsens over time. Cholestasis has only been represented as a fixed multiplier on k_bile (assume-bridge-worker-cholestasis-as-reduced-k-bile, assume-bridge-worker-adult-cholestatic-liver-lesions-as-reduced-k-bile), and no factor value corresponds to a histological stage.
+  - The model cannot express a threshold in µg/g dry weight. Cu_hepatocyte is a mass in mg, and the model has no liver mass, so 150 µg/g cannot be converted. The existing biopsy bridge (assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper) allows a direction comparison only.
+  - The claim does not compare two groups. It states which stages the high-copper patients fell into. A test has a healthy arm and a perturbed arm. To pit early against late disease, the healthy arm would have to stand for early PBC/PSC, and nothing in the material supports that.
+  - The nearest test the model could run is k_bile reduced against healthy, reading Cu_hepatocyte. That would be a different proposition: cholestasis raises hepatic copper. The model would also agree by construction, because with saturable bile any k_bile factor below 1 raises Cu_hepatocyte. Running it under this claim's id would overstate what was tested.
