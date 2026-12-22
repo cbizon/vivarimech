@@ -1,0 +1,48 @@
+id: work-20261222T175917Z-5abf03fd71d3
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-82b42dc6c4@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 5abf03fd71d3
+actions:
+- wrote: test
+  ref: test-91aece2f5a@v1
+  outcome: uninformative
+notes: |-
+  The claim reports kloss, a Patlak tracer-kinetic rate constant (0.003 ± 0.002 min⁻¹, n = 3). It was fitted to 64Cu PET data in liver taken 30 to 90 minutes after an intravenous bolus. The model has nothing this number can be compared against:
+  - There is no tracer. copper-hepatic-systemic has one well-mixed Cu_hepatocyte pool and cannot tell newly arrived 64Cu from resident copper. The 30–90 min window, the arterial input function and the Patlak linearisation cannot be reproduced.
+  - kloss is a fractional rate constant, not a pool or a flux. None of the listed outputs (Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, Cu_hepatocyte, J_biliary, J_urinary) is a fractional loss rate. A test can compare only one listed observable, and the closest quantity, (bile + release + ceruloplasmin loading)/Cu_hepatocyte, is not an output.
+  - The claim is a healthy baseline with no contrast, so no perturbation maps onto it. The word "marginal" is relative to K inside the same Patlak fit, not to any other condition.
+
+  For the record, here is a mismatch that a tracer-capable model would have to deal with. The model's per-mg hepatocyte loss rates at the healthy state are:
+  - k_bile + k_release = 0.057 + 0.005 = 0.062 /day, which is 0.062/1440 ≈ 4.3e-5 min⁻¹.
+  - Adding ceruloplasmin loading (0.34 mg/day from 10 mg, so 0.034 /day) gives about 0.096 /day ≈ 6.7e-5 min⁻¹.
+
+  kloss = 0.003 min⁻¹ is 4.32 /day, roughly 45 to 70 times faster. That does not show the model is wrong. In a Patlak fit, kloss describes how fast a small, recently loaded, exchangeable tracer compartment loses tracer over an hour. It is not the turnover of total liver copper, which turns over on a scale of weeks to months. Comparing the two directly would be a category error. Tuning k_bile or k_release toward 4.32 /day to 'match' would hide that structural difference and would break the healthy steady state.
+llm:
+  calls: 2
+  cost_usd: 0.3883287
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T17:59:17+00:00'
+  code_version:
+    commit: 705494ad1c13d5bdef036bcff00df994f5969204
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
