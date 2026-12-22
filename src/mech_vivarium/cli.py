@@ -23,7 +23,7 @@ def print_report(report: dict):
             print(f"  {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
     for entry in report["tests"]:
         print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
-              f"{entry['before']['ratio']:.3f}x -> {entry['after']['ratio']:.3f}x")
+              f"{entry['before'].get('value', entry['before']['ratio']):.3g} -> {entry['after'].get('value', entry['after']['ratio']):.3g}")
     print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
 
 
