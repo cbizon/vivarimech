@@ -1,0 +1,154 @@
+id: copper-intestinal-absorption-saturable-luminal-uptake
+version: 2
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export, saturable
+  luminal uptake
+description: |-
+  Alternative to copper-intestinal-absorption written by the worker: saturable luminal uptake. NOTE FIRST: the misfits list I was given is empty. Every listed test agrees with the current model. So no misfit calls for this alternative, and none can be resolved by it. I have written it because I was asked to replace the named assumption. It should be treated as a candidate that is ready to swap in, not as a fix. It should not be adopted on the strength of this material.
+
+  WHY THIS STRUCTURE
+  - The assumption's own alternative gives two options. One is saturation of luminal transport that depends only on luminal copper. The other is a signal from body copper status, possibly with biliary reabsorption.
+  - I chose luminal saturation. It needs no new inputs and no back-coupling to copper-hepatic-systemic, so it changes the least.
+  - The mucosal-block factor (K_block + Cu_ent_ref)/(K_block + Cu_enterocyte) is replaced by (K_lum + diet_Cu_ref)/(K_lum + diet_Cu). Uptake now depends on intake but not on enterocyte copper.
+  - K_block and Cu_ent_ref are removed. They existed only to express the replaced assumption, and no listed test perturbs them.
+  - Everything else is kept from v4 with the same names and values: the pool, the iron factor (input Cu_uptake_iron_factor), the zinc-trapped export (input Zn_enterocyte, K_Zn_MT, Zn_ent_ref), shedding, ATP7A_activity, and the expressions for J_absorbed and J_fecal_gut.
+
+  CALIBRATION (nothing perturbed)
+  - Saturation factor = (4.4 + 1.2)/(4.4 + 1.2) = 1. The zinc factor = (5 + 0.6944444)/(5 + 0.6944444) = 1. Cu_uptake_iron_factor = 1.
+  - J_uptake = 0.6*1*1.2*1 = 0.72 mg/day.
+  - Losses = (6.0*1*1 + 1.2)*0.1 = 0.72 mg/day. So Cu_enterocyte = 0.1 mg is at steady state, and the pool starts there.
+  - J_absorbed = 6.0*0.1 = 0.6 mg/day.
+  - J_fecal_gut = 1.2 - 0.72 + 1.2*0.1 = 0.6 mg/day.
+  - All match the healthy values. Nothing downstream changes in health.
+
+  CHOICE OF K_lum
+  - At diet_Cu x4.875 the export is linear and there is no block, so the J_absorbed ratio equals the uptake ratio: 4.875*(K + 1.2)/(K + 5.85).
+  - Setting that ratio to the current model's 2.6623 gives 4.875K + 5.85 = 2.6623K + 15.574, so K = 4.39. I used 4.4.
+  - With K = 4.4 the ratio is 4.875*5.6/10.25 = 2.663. test-77a66db01e (increased) and test-893cf29d3d (below 4.875) keep their numbers.
+  - This value was matched to the base model's output, not to data. Because of that, those two tests cannot tell the two mechanisms apart.
+  - The low-intake bound named in the assumption's standing (test-fdeece4598, ratio ≥ 0.33 at x0.317) holds for K_lum ≤ 19.6 mg/day: 0.317(K + 1.2) ≥ 0.33(K + 0.3804). K = 4.4 gives 0.317*5.6/4.78 = 0.371. That test is not in my list, so this is a check only.
+
+  HOW LITTLE THIS SHOWS
+  - Any K_lum > 0 makes fractional absorption fall with intake. The direction is built in, just as it was under the mucosal block.
+  - The diet_Cu tests show that some damping exists. They do not choose between the mechanisms.
+
+  PREDICTED CHANGES TO TESTS THAT AGREE NOW (hand estimates, not run)
+  - ATP7A x0.05 (test-7f51fafaa0, Menkes plasma tests):
+    - With no block, uptake stays at 0.72, so Cu_enterocyte = 0.72/1.5 = 0.48 mg (4.8x, against about 2.6x under the block).
+    - J_absorbed = 0.3*0.48 = 0.144, a ratio of 0.24 (against 0.132).
+    - Hepatic copper and Cp fall less. My rough steady-state estimate is a Cp and total-plasma ratio of about 0.35–0.4, against about 0.20.
+    - All are still "decreased".
+  - ATP7A x0.01 (test-19b39e86dd): Cu_enterocyte = 0.72/1.26 = 0.571, J_absorbed = 0.0343, ratio 0.057. Still decreased.
+  - f_uptake x0.05 (test-3b4428a14d): the J_absorbed ratio is 0.05 (against about 0.095). Cp falls more. Still decreased.
+  - diet_Fe x0.2 (test-0eabbc5fbd, 5000 days):
+    - The iron factor is about 1.795. With no block, J_absorbed rises by 1.795x rather than about 1.47x.
+    - Cu_hepatocyte should rise by more than the current 1.61. Still increased.
+  - Zinc:
+    - At diet_Zn x15 the zinc factor is 0.3694. Cu_enterocyte = 0.72/(2.216 + 1.2) = 0.211 and J_absorbed = 0.467, a ratio of about 0.78 (against 0.60). Still below 0.9, so test-b8ba4d69fe should still read "decreased" (it is not in my list).
+    - Copper uptake is now exactly unchanged under zinc deprivation, which matches the untested 65Cu luminal-disappearance report better than v4 did.
+    - K_Zn_MT = 5 was partly chosen to soften a block-mediated uptake change that no longer exists. Its stated basis is now weaker.
+  - The healthy value-range tests (test-572f48d57f, test-80747f0956) are unaffected.
+
+  WHAT WOULD TELL THE MECHANISMS APART
+  - Enterocyte copper under ATP7A loss: about 4.8x here against about 2.6x under the block.
+  - Luminal copper uptake under ATP7A loss: unchanged here, but lowered under the block.
+  - Enterocyte copper in iron deprivation: about 1.8x here against about 1.47x.
+  - No claim in the material measures any of these.
+
+  WHAT IT MIGHT BREAK
+  - Enterocyte copper is now unbounded by feedback when export is blocked. That may overstate enterocyte copper accumulation in Menkes.
+  - It still ignores body copper status, so it has the same blind spot as the old assumption for non-dietary copper loading.
+alternative_to: copper-intestinal-absorption
+differs_by:
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+written_by: worker
+written_for: []
+model:
+  file: v2.ant
+  format: antimony
+  sha256: 66c8d5ad137c7b8f2b4ba09c6b44615323c6e12244a3bb55325aac8b4af9af41
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_Zn_MT
+  units: mg
+  basis: Written by the worker. Guess, no source. The misfit needs only K_Zn_MT below about 37 mg. I chose
+    5 mg rather than a value equal to the healthy pool (0.694 mg) so that zinc deprivation changes copper
+    uptake by under 10%. That matches what the assumption's note says an untested 65Cu luminal-disappearance
+    claim reports. So the value is partly fitted to that untested claim. Nothing constrains the size of
+    the zinc effect.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+- name: K_lum
+  units: mg/day
+  basis: 'Written by the worker. Written by the worker. Not from data. Chosen as 4.4 so that the J_absorbed
+    ratio at diet_Cu x4.875 (2.663) matches the mucosal-block component''s 2.662: 4.875(K+1.2) = 2.6623(K+5.85)
+    gives K = 4.39. The only material constraint is K_lum ≤ about 19.6 mg/day, from test-fdeece4598 as
+    reported in the replaced assumption''s standing. No source checked for luminal transporter saturation.'
+- name: diet_Cu_ref
+  units: mg/day
+  basis: Written by the worker. Written by the worker. Not a free value. It is the healthy diet_Cu (1.2
+    mg/day), used so the saturation factor is exactly 1 in health and f_uptake keeps its base meaning
+    and value. The 1.2 mg/day intake is itself a general-knowledge value with no source checked.
+- name: CTR1_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 1, meaning all enterocyte copper uptake depends on CTR1. No source.
+    Mice lacking intestinal Ctr1 take copper into enterocytes but cannot use it, so the true picture is
+    not a simple loss of uptake.'
+evidence:
+- Changed on 2026-12-22 to read body-wide gene function, as copper-intestinal-absorption@v5 does.
+created: '2026-12-22'
