@@ -1,0 +1,180 @@
+"""Accept a proposed change: write the new versions and re-run what depended on them.
+
+Accepting is three steps, recorded together as one ``changes`` record:
+
+1. Regress. The check is run fresh against the current head, so the report that
+   justifies the change is always about the versions being replaced.
+2. Write new versions. A parameter change is the next version of the component with
+   the value edited in its model file. A swap makes the alternative's model the next
+   version of the base component. Assumptions follow: the ones the new version drops
+   stop applying to the component, the ones it brings start applying, and parameter
+   assumptions are brought in line with the new model.
+3. Reconcile. Tests that depend on a replaced version are stale. Each is re-run from its
+   stored spec against the new versions and stored as the next version of that test.
+
+Nothing is deleted. The old component version, its model file and the old test
+versions stay, so any earlier state can be rebuilt and re-run.
+"""
+
+import datetime
+import hashlib
+import re
+
+from mech_vivarium import composite, records
+from mech_vivarium.regression import proposal_changes, regress
+from mech_vivarium.runner import run_metadata, run_test
+
+
+def _today() -> str:
+    return datetime.date.today().isoformat()
+
+
+def _write_component(root, component: dict, model_text: str, **fields) -> dict:
+    """Append the next version of a component with a new model file."""
+    version = component["version"] + 1
+    directory = records.record_path(root, "components", component["id"], version).parent
+    file_name = f"v{version}.ant"
+    with (directory / file_name).open("x") as handle:
+        handle.write(model_text)
+    model = {"file": file_name, "format": "antimony", "sha256": hashlib.sha256(model_text.encode()).hexdigest()}
+    return records.append(root, "components", {**component, **fields, "model": model, "created": _today()})
+
+
+def _revise(root, assumption: dict, **fields) -> dict:
+    return records.append(root, "assumptions", {**assumption, **fields, "created": _today()})
+
+
+def sync_parameter_assumptions(root, component_id: str, note: str = "") -> list[str]:
+    """Bring parameter assumptions in line with the latest version of a component.
+
+    Writes one for each parameter that has none, a new version where the value
+    changed, and a new version that no longer applies where the parameter is gone.
+    """
+    component = records.read(root, "components", component_id)
+    existing = {a["parameter"]["name"]: a for a in records.latest(root, "assumptions")
+                if (a.get("parameter") or {}).get("component") == component_id}
+    written = []
+    for parameter in component["parameters"]:
+        name = parameter["name"]
+        value = composite.parameter_value(root, component, name)
+        claim = (f"{name} in {component['name'].lower()} is about {value:g} {parameter['units']}, "
+                 "and is a constant.")
+        described = {"component": component_id, "name": name, "value": value, "units": parameter["units"]}
+        if name not in existing:
+            written.append(records.append(root, "assumptions", {
+                "id": f"assume-param-{component_id}-{name.replace('_', '-').lower()}",
+                "claim": claim,
+                "kind": "parameter",
+                "context": component["context"],
+                "applies_to": [component_id],
+                "evidence": {"for": [], "against": []},
+                "alternative": "None stated.",
+                "standing": f"Unexamined. {parameter['basis']}",
+                "parameter": described,
+                "created": _today(),
+            }))
+        elif existing[name]["parameter"]["value"] != value or component_id not in existing[name]["applies_to"]:
+            written.append(_revise(root, existing[name], claim=claim, parameter=described, applies_to=[component_id],
+                                   standing=f"{existing[name]['standing'].rstrip()}\n{note} {parameter['basis']}".strip()))
+    current = {parameter["name"] for parameter in component["parameters"]}
+    for name, assumption in existing.items():
+        if name not in current and assumption["applies_to"]:
+            written.append(_revise(root, assumption, applies_to=[],
+                                   standing=f"{assumption['standing'].rstrip()}\n{note} {name} is not a parameter of "
+                                            f"{records.ref(component)}, so this no longer applies.".strip()))
+    return [records.ref(assumption) for assumption in written]
+
+
+def _apply_parameter(root, change: dict, note: str) -> dict:
+    component = records.read(root, "components", change["component"])
+    name, value = change["parameter"], float(change["value"])
+    old = composite.parameter_value(root, component, name)
+    text = composite.model_path(root, component).read_text()
+    pattern = re.compile(rf"^(\s*{re.escape(name)}\s*=\s*)([^;]+)(;)", re.MULTILINE)
+    if len(pattern.findall(text)) != 1:
+        raise ValueError(f"expected exactly one assignment of {name} in the model of {records.ref(component)}")
+    parameters = [{**p, "basis": f"{note} Was {old:g}; before that: {p['basis']}"} if p["name"] == name else p
+                  for p in component["parameters"]]
+    written = _write_component(root, component, pattern.sub(rf"\g<1>{value:g}\g<3>", text), parameters=parameters)
+    if composite.parameter_value(root, written, name) != value:
+        raise RuntimeError(f"{records.ref(written)} does not carry {name} = {value}")
+    return written
+
+
+def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
+    base = records.read(root, "components", change["replace"])
+    alternative = records.read(root, "components", change["with"])
+    if alternative.get("alternative_to") != base["id"]:
+        raise ValueError(f"{alternative['id']} is not recorded as an alternative to {base['id']}")
+    text = composite.model_path(root, alternative).read_text()
+    written = _write_component(
+        root, base, text,
+        name=alternative["name"], description=alternative["description"], inputs=alternative["inputs"],
+        outputs=alternative["outputs"], parameters=alternative["parameters"],
+        evidence=[*(base.get("evidence") or []), f"{note} Model taken from {records.ref(alternative)}."],
+    )
+    revised = []
+    dropped = set(alternative.get("differs_by") or [])
+    for assumption in records.latest(root, "assumptions"):
+        if assumption.get("parameter"):
+            continue
+        applies = set(assumption["applies_to"])
+        if assumption["id"] in dropped and base["id"] in applies:
+            revised.append(_revise(root, assumption, applies_to=sorted(applies - {base["id"]}),
+                                   standing=f"{assumption['standing'].rstrip()}\n{note} Dropped from "
+                                            f"{records.ref(written)}; it still describes {records.ref(base)}."))
+        elif alternative["id"] in applies and base["id"] not in applies:
+            revised.append(_revise(root, assumption, applies_to=sorted(applies | {base["id"]}),
+                                   standing=f"{assumption['standing'].rstrip()}\n{note} Now also rests under "
+                                            f"{records.ref(written)}."))
+    return written, [records.ref(assumption) for assumption in revised]
+
+
+def stale_tests(root) -> list[dict]:
+    """Stored tests that depend on a component version that is no longer the latest."""
+    latest = {component["id"]: records.ref(component) for component in records.latest(root, "components")}
+    return [test for test in records.latest(root, "tests")
+            if any(latest[reference.rpartition("@v")[0]] != reference for reference in test["run"]["depends_on"])]
+
+
+def reconcile(root) -> list[dict]:
+    """Re-run every stale test against the latest versions, as its next version."""
+    reconciled = []
+    for test in stale_tests(root):
+        rerun = run_test(root, test["run"]["inputs"]["spec"])
+        reconciled.append({"before": records.ref(test), "after": records.ref(rerun),
+                           "outcome_before": test["outcome"], "outcome_after": rerun["outcome"]})
+    return reconciled
+
+
+def accept(root, proposal: dict) -> dict:
+    changes = proposal_changes(proposal)
+    if stale_tests(root):
+        raise RuntimeError("there are stale tests; reconcile before accepting another change")
+    report = regress(root, proposal)
+    note = f"Changed by {proposal['id']} on {_today()}."
+
+    new_versions, assumptions = [], []
+    for change in changes:  # swaps first, so a parameter change in the same proposal edits the new model
+        if "replace" in change:
+            written, revised = _apply_swap(root, change, note)
+            new_versions.append(records.ref(written))
+            assumptions.extend(revised)
+    for change in changes:
+        if "parameter" in change:
+            new_versions.append(records.ref(_apply_parameter(root, change, note)))
+    for component_id in sorted({reference.rpartition("@v")[0] for reference in new_versions}):
+        assumptions.extend(sync_parameter_assumptions(root, component_id, note))
+
+    predicted = {entry["test"]: entry["after"]["outcome"] for entry in report["tests"]}
+    reconciled = [{**entry, "as_regression_predicted": predicted.get(entry["before"]) == entry["outcome_after"]}
+                  for entry in reconcile(root)]
+    return records.append(root, "changes", {
+        "id": proposal["id"],
+        "proposal": proposal,
+        "regression": records.ref(report),
+        "new_versions": new_versions,
+        "assumptions": assumptions,
+        "reconciled": reconciled,
+        "run": run_metadata(),
+    })

@@ -11,8 +11,10 @@ import pytest
 import yaml
 
 from mech_vivarium import composite, records
+from mech_vivarium.changes import accept, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
+from mech_vivarium.queue import queue, separating_tests, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import replay, run_test
@@ -275,8 +277,9 @@ def test_regression_reports_a_newly_agreeing_test(tested):
     report = regress(tested, proposal(0.05))
     assert by_observable(report) == {"Cu_plasma_Cp": "newly_agreeing", "Cu_hepatocyte": "unchanged", "J_urinary": "unchanged"}
     assert report["summary"] == {"unchanged": 2, "newly_disagreeing": 0, "newly_agreeing": 1}
-    assert report["change"]["from"] == pytest.approx(0.005)
-    assert report["change"]["assumptions"] == ["assume-param-copper-hepatic-systemic-k-release"]
+    (change,) = report["changes"]
+    assert change["from"] == pytest.approx(0.005)
+    assert change["assumptions"] == ["assume-param-copper-hepatic-systemic-k-release"]
 
 
 def test_regression_reports_a_newly_disagreeing_test(tested):
@@ -363,3 +366,167 @@ def test_resolution_must_name_what_its_decision_needs(root):
     with pytest.raises(ValueError, match="status must be one of"):
         resolve(root, resolution(disagreeing, status="final"))
     assert records.latest(root, "resolutions") == []
+
+
+# --- range comparisons -----------------------------------------------------
+
+def ranged(name, **comparison):
+    changed = spec(name)
+    changed["comparison"] = {"observable": changed["comparison"]["observable"], "reading": "r", **comparison}
+    return changed
+
+
+def test_ratio_range_comparison(root):
+    inside = run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=5, high=50))
+    outside = run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=2, high=5))
+    assert (inside["outcome"], outside["outcome"]) == ("agrees", "disagrees_unresolved")
+    assert inside["id"] != outside["id"] != run_test(root, spec("wilson-hepatic-copper"))["id"]
+    assert inside["method"] == {"kind": "ratio_range", "low": 5, "high": 50, "description": inside["method"]["description"]}
+    assert inside["observed"]["expected"] == {"low": 5, "high": 50}
+
+
+def test_value_range_comparison_reads_one_arm(root):
+    healthy = run_test(root, ranged("wilson-hepatic-copper", kind="value_range", arm="healthy", low=5, high=15))
+    perturbed = run_test(root, ranged("wilson-hepatic-copper", kind="value_range", arm="perturbed", low=5, high=15))
+    assert (healthy["outcome"], perturbed["outcome"]) == ("agrees", "disagrees_unresolved")
+    with pytest.raises(ValueError, match="unknown comparison kind"):
+        run_test(root, ranged("wilson-hepatic-copper", kind="vibes", low=1, high=2))
+    with pytest.raises(ValueError, match="above high"):
+        run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=9, high=2))
+
+
+# --- alternatives and joint changes ----------------------------------------
+
+SATURABLE, LIMITED = f"{HEPATIC}-saturable-cp", f"{HEPATIC}-limited-storage"
+
+
+def swap(alternative, proposal_id="proposal-swap"):
+    return {"id": proposal_id, "reason": "test", "changes": [{"replace": HEPATIC, "with": alternative}]}
+
+
+def test_alternatives_match_the_base_component_in_health(root):
+    intestine = records.read(root, "components", INTESTINE)
+    base = composite.run(root, [intestine, records.read(root, "components", HEPATIC)], duration=365, interval=30)
+    for alternative in (SATURABLE, LIMITED):
+        other = composite.run(root, [intestine, records.read(root, "components", alternative)], duration=365, interval=30)
+        assert other["healthy"] == pytest.approx(base["healthy"], rel=0.02)
+
+
+def test_regression_over_a_component_swap(tested):
+    report = regress(tested, swap(SATURABLE))
+    assert by_observable(report) == {"Cu_plasma_Cp": "newly_agreeing", "Cu_hepatocyte": "unchanged", "J_urinary": "unchanged"}
+    assert report["changes"] == [{"replace": f"{HEPATIC}@v1", "with": f"{SATURABLE}@v1",
+                                  "assumptions": ["assume-struct-cp-loading-linear"]}]
+    with pytest.raises(ValueError, match="not recorded as an alternative"):
+        regress(tested, swap(INTESTINE))
+
+
+def test_changes_in_one_proposal_are_evaluated_together(tested):
+    release = {"component": HEPATIC, "parameter": "k_release", "value": 0.0002}
+    alone = regress(tested, {"id": "p-release", "reason": "test", "changes": [release]})
+    joint = regress(tested, {"id": "p-joint", "reason": "test", "changes": [{"replace": HEPATIC, "with": SATURABLE}, release]})
+    assert by_observable(alone)["Cu_plasma_Cp"] == "unchanged"
+    assert by_observable(joint) == {"Cu_plasma_Cp": "newly_agreeing", "Cu_hepatocyte": "unchanged", "J_urinary": "newly_disagreeing"}
+    gone = {"component": HEPATIC, "parameter": "k_Cp_load", "value": 0.05}
+    with pytest.raises(KeyError, match="k_Cp_load"):  # sound alone, incompatible with the swap
+        regress(tested, {"id": "p-clash", "reason": "test", "changes": [{"replace": HEPATIC, "with": SATURABLE}, gone]})
+
+
+# --- accepting a change ----------------------------------------------------
+
+def test_accepting_a_parameter_change_writes_versions_and_reconciles(tested):
+    old = {test["id"]: test for test in records.latest(tested, "tests")}
+    change = accept(tested, proposal(0.05))
+    component = records.read(tested, "components", HEPATIC)
+    assert change["new_versions"] == [f"{HEPATIC}@v2"] and component["version"] == 2
+    assert composite.parameter_value(tested, component, "k_release") == 0.05
+    assert composite.parameter_value(tested, records.read(tested, "components", HEPATIC, 1), "k_release") == 0.005
+    assert "proposal-x" in next(p for p in component["parameters"] if p["name"] == "k_release")["basis"]
+
+    assumption = records.read(tested, "assumptions", "assume-param-copper-hepatic-systemic-k-release")
+    assert assumption["version"] == 2 and assumption["parameter"]["value"] == 0.05
+    assert change["assumptions"] == ["assume-param-copper-hepatic-systemic-k-release@v2"]
+
+    assert len(change["reconciled"]) == 3 and all(entry["as_regression_predicted"] for entry in change["reconciled"])
+    outcomes = {entry["before"]: (entry["outcome_before"], entry["outcome_after"]) for entry in change["reconciled"]}
+    assert ("disagrees_unresolved", "agrees") in outcomes.values()
+    for test in records.latest(tested, "tests"):
+        if HEPATIC in str(test["run"]["depends_on"]):
+            assert test["version"] == 2 and f"{HEPATIC}@v2" in test["run"]["depends_on"]
+        else:
+            assert test == old[test["id"]]
+    assert stale_tests(tested) == [] and conflicts(tested) == []
+
+
+def test_old_test_versions_still_replay_after_a_change(tested):
+    before = [test for test in records.latest(tested, "tests") if test["prediction"]]
+    accept(tested, proposal(0.05))
+    for test in before:
+        assert replay(tested, test)["prediction"] == pytest.approx(test["prediction"])
+
+
+def test_accepting_a_swap_moves_assumptions(tested):
+    change = accept(tested, swap(SATURABLE))
+    component = records.read(tested, "components", HEPATIC)
+    assert component["version"] == 2 and {p["name"] for p in component["parameters"]} >= {"Vmax_Cp_load", "K_Cp_load"}
+    assert composite.model_path(tested, component).read_text() == \
+        composite.model_path(tested, records.read(tested, "components", SATURABLE)).read_text()
+
+    def applies(assumption_id):
+        return records.read(tested, "assumptions", assumption_id)["applies_to"]
+
+    assert applies("assume-struct-cp-loading-linear") == []
+    assert applies("assume-struct-cp-loading-saturable") == [HEPATIC, SATURABLE]
+    assert applies("assume-struct-no-hepatocyte-injury") == [HEPATIC]
+    assert applies("assume-param-copper-hepatic-systemic-k-cp-load") == []
+    assert applies("assume-param-copper-hepatic-systemic-vmax-cp-load") == [HEPATIC]
+    assert all(entry["as_regression_predicted"] for entry in change["reconciled"])
+    assert conflicts(tested) == []
+
+
+def test_accept_refuses_while_tests_are_stale(tested):
+    component = records.read(tested, "components", HEPATIC)
+    records.append(tested, "components", component)  # a new version nobody reconciled
+    assert len(stale_tests(tested)) == 3
+    with pytest.raises(RuntimeError, match="stale tests"):
+        accept(tested, proposal(0.05))
+
+
+def test_parameter_assumptions_are_already_in_sync(root):
+    assert sync_parameter_assumptions(root, HEPATIC) == []
+
+
+# --- work queue ------------------------------------------------------------
+
+def test_queue_orders_work_by_category(tested):
+    items = queue(tested)
+    assert [item["category"] for item in items] == sorted(item["category"] for item in items)
+    assert items[0]["kind"] == "conflict" and items[0]["target"].startswith("test-")
+    kinds = {item["category"]: item["kind"] for item in items}
+    assert kinds == {1: "conflict", 2: "assumption", 3: "alternative", 4: "claim", 5: "claim"}
+    untested = [item for item in items if item["kind"] == "claim"]
+    assert len(untested) == len(records.latest(tested, "claims")) - 5
+    assert {item["target"] for item in items if item["category"] == 3} == {f"{SATURABLE}@v1", f"{LIMITED}@v1"}
+
+
+def test_heavily_used_untested_assumptions_rank_first_within_their_category(tested):
+    assumptions = [item for item in queue(tested) if item["kind"] == "assumption"]
+    scores = [item["score"] for item in assumptions]
+    assert scores == sorted(scores, reverse=True)
+    tested_ids = {a for test in records.latest(tested, "tests") for a in test["assumptions"]}
+    assert assumptions[0]["target"].rpartition("@v")[0] not in tested_ids
+
+
+def test_alternative_leaves_the_queue_once_a_claim_separates_it(tested):
+    against_alternative = {**spec("wilson-ceruloplasmin"), "model": [INTESTINE, SATURABLE]}
+    against_alternative["conditions"]["perturbation"][0]["component"] = SATURABLE
+    assert run_test(tested, against_alternative)["outcome"] == "agrees"
+    saturable = records.read(tested, "components", SATURABLE)
+    assert [entry["claim"] for entry in separating_tests(tested, saturable)] == ["claim-dismech-1a7f417f1f@v1"]
+    assert {item["target"] for item in queue(tested) if item["category"] == 3} == {f"{LIMITED}@v1"}
+
+
+def test_state_view_names_the_open_conflict(tested):
+    text = state_markdown(tested)
+    assert "## Open conflicts" in text and "Cu_plasma_Cp expected decreased" in text
+    assert f"`{SATURABLE}@v1` (alternative to {HEPATIC})" in text

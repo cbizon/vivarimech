@@ -1,43 +1,30 @@
 """Command line for the record library: import, test, replay, regress, resolve."""
 
 import argparse
-import datetime
 from pathlib import Path
 
 import yaml
 
-from mech_vivarium import composite, records
+from mech_vivarium import records
+from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import import_evidence
+from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import replay, run_test
 
 
-def parameter_assumptions(root, component_id: str) -> list[str]:
-    """One parameter assumption per fixed parameter of a component, read from its model."""
-    component = records.read(root, "components", component_id)
-    written = []
-    for parameter in component["parameters"]:
-        assumption_id = f"assume-param-{component_id}-{parameter['name'].replace('_', '-').lower()}"
-        if records.versions(root, "assumptions", assumption_id):
-            continue
-        value = composite.parameter_value(root, component, parameter["name"])
-        records.append(root, "assumptions", {
-            "id": assumption_id,
-            "claim": f"{parameter['name']} in {component['name'].lower()} is about {value:g} {parameter['units']}, "
-                     "and is a constant.",
-            "kind": "parameter",
-            "context": component["context"],
-            "applies_to": [component_id],
-            "evidence": {"for": [], "against": []},
-            "alternative": "None stated.",
-            "standing": f"Unexamined. {parameter['basis']}",
-            "parameter": {"component": component_id, "name": parameter["name"], "value": value,
-                          "units": parameter["units"]},
-            "created": datetime.date.today().isoformat(),
-        })
-        written.append(assumption_id)
-    return written
+def print_report(report: dict):
+    print(records.ref(report))
+    for change in report["changes"]:
+        if "replace" in change:
+            print(f"  replace {change['replace']} with {change['with']}")
+        else:
+            print(f"  {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
+    for entry in report["tests"]:
+        print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
+              f"{entry['before']['ratio']:.3f}x -> {entry['after']['ratio']:.3f}x")
+    print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
 
 
 def main(argv=None):
@@ -64,6 +51,13 @@ def main(argv=None):
     cmd = commands.add_parser("regress", help="re-run dependent stored tests under a proposed parameter change")
     cmd.add_argument("proposal", type=Path)
 
+    cmd = commands.add_parser("accept", help="regress a proposal, write the new versions, re-run stale tests")
+    cmd.add_argument("proposal", type=Path)
+
+    commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
+    commands.add_parser("queue", help="list open work, ranked")
+    commands.add_parser("state", help="print the current-state view as markdown")
+
     cmd = commands.add_parser("resolve", help="record what was decided about one or more tests")
     cmd.add_argument("resolution", type=Path)
 
@@ -82,8 +76,8 @@ def main(argv=None):
             for record_id in ids:
                 print(f"  {record_id}")
     elif args.command == "parameter-assumptions":
-        for assumption_id in parameter_assumptions(root, args.component):
-            print(assumption_id)
+        for reference in sync_parameter_assumptions(root, args.component):
+            print(reference)
     elif args.command == "test":
         for path in args.specs:
             test = run_test(root, yaml.safe_load(path.read_text()))
@@ -99,12 +93,23 @@ def main(argv=None):
             raise SystemExit(1)
     elif args.command == "regress":
         report = regress(root, yaml.safe_load(args.proposal.read_text()))
-        change = report["change"]
-        print(f"{records.ref(report)}: {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
-        for entry in report["tests"]:
-            print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
-                  f"{entry['before']['ratio']:.3f}x -> {entry['after']['ratio']:.3f}x")
-        print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
+        print_report(report)
+    elif args.command == "accept":
+        change = accept(root, yaml.safe_load(args.proposal.read_text()))
+        print_report(records.read_ref(root, "regressions", change["regression"]))
+        print(f"{records.ref(change)}: new versions {change['new_versions']}")
+        for entry in change["reconciled"]:
+            flag = "" if entry["as_regression_predicted"] else "  NOT AS THE REGRESSION PREDICTED"
+            print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}{flag}")
+    elif args.command == "reconcile":
+        print(f"{len(stale_tests(root))} stale tests")
+        for entry in reconcile(root):
+            print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
+    elif args.command == "queue":
+        for item in queue(root):
+            print(f"{item['category']}  {item['score']:5.1f}  {item['kind']:11s} {item['target']}\n      {item['why']}")
+    elif args.command == "state":
+        print(state_markdown(root), end="")
     elif args.command == "resolve":
         resolution = resolve(root, yaml.safe_load(args.resolution.read_text()))
         print(f"{records.ref(resolution)}  {resolution['status']} {resolution['decision']}  {resolution['tests']}")
