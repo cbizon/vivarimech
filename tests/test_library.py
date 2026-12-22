@@ -833,3 +833,14 @@ def test_site_is_one_self_contained_page(tested, tmp_path_factory):
     assert "/*DATA*/null" not in html and "<script src" not in html and 'rel="stylesheet"' not in html
     payload = html.split("const D = ", 1)[1].split(";\nconst R = D.records;", 1)[0]
     assert json.loads(payload)["records"]["claims"]
+
+
+def test_structure_reads_pools_fluxes_and_what_gates_them(root, components):
+    intestine, hepatic = (site.structure(root, component) for component in components)
+    assert [s["id"] for s in hepatic["species"]] == ["Cu_hepatocyte", "Cu_plasma_Cp", "Cu_plasma_NCC"]
+    bile = next(r for r in hepatic["reactions"] if r["id"] == "bile")
+    assert bile["reactants"] == ["Cu_hepatocyte"] and bile["products"] == [] and "ATP7B_activity" in bile["parameters"]
+    absorb = next(r for r in hepatic["reactions"] if r["id"] == "absorb")
+    export = next(r for r in intestine["reactions"] if r["id"] == "export")
+    # what lets the diagram join the two components: the input is the upstream reaction's rate
+    assert absorb["rate"] in hepatic["inputs"] and intestine["rules"][absorb["rate"]] == export["rate"]

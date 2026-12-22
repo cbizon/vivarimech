@@ -131,6 +131,15 @@ version in it. It has a page per record with links between them, the model's tim
 courses under each perturbation the tests used, sources and data requests, the
 trail, and the next steps.
 
+- It leads with diagrams, with the tables underneath: the model as pools and fluxes
+  drawn from the model files, coloured by a chosen perturbation; a map from sources
+  through claims and tests to model observables; a grid of which observables were
+  tested under which disease; assumptions plotted by weight against attention; each
+  test as a number line with the expected band; open work as lanes; the trail as a
+  timeline.
+- The model diagram is generated, not drawn by hand. Two components are joined where
+  one's input is the rate of the other's reaction. It reads Antimony only, so an
+  imported SBML component has no diagram.
 - It is derived and is not committed. Build it again after the library changes.
 - "The model" is every component that is not a named alternative and not an
   unmodified import, since the library still has no record that says which

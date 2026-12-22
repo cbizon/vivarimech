@@ -7,8 +7,11 @@ is not part of it; build it again whenever the library changes.
 
 import datetime
 import json
+import re
 import subprocess
 from pathlib import Path
+
+import antimony
 
 from mech_vivarium import composite, records, worker
 from mech_vivarium.changes import stale_tests
@@ -53,6 +56,33 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
     return scenarios
 
 
+def structure(root, component: dict) -> dict:
+    """Species, reactions and assignment rules of an Antimony component, for drawing it.
+
+    Each reaction carries its rate law and the parameters that appear in it, so a
+    diagram can show which flux a transporter gates.
+    """
+    path = composite.model_path(root, component)
+    text = path.read_text()
+    antimony.clearPreviousLoads()
+    if antimony.loadAntimonyString(text) < 0:
+        raise ValueError(f"Antimony failed to load {path}: {antimony.getLastError()}")
+    module = antimony.getMainModuleName()
+    parameters = {parameter["name"] for parameter in component["parameters"]}
+    names, rates = antimony.getReactionNames(module), antimony.getReactionRates(module)
+    reactants, products = antimony.getReactantNames(module), antimony.getProductNames(module)
+    species = sorted({name for side in (*reactants, *products) for name in side})
+    return {
+        "species": [{"id": name, "compartment": antimony.getCompartmentForSymbol(module, name)} for name in species],
+        "reactions": [{"id": names[i], "reactants": list(reactants[i]), "products": list(products[i]), "rate": rates[i],
+                       "parameters": sorted(parameters & set(re.findall(r"[A-Za-z_]\w*", rates[i])))}
+                      for i in range(len(names))],
+        "rules": {name: "".join(expression.split())
+                  for name, expression in re.findall(r"^\s*(\w+)\s*:=\s*([^;]+);", text, re.MULTILINE)},
+        "inputs": [port["name"] for port in component["inputs"]],
+    }
+
+
 def build_data(root) -> dict:
     root = Path(root)
     all_records = {kind: _all_versions(root, kind) for kind in FIELDS}
@@ -67,6 +97,7 @@ def build_data(root) -> dict:
         "model": [records.ref(component) for component in model],
         "model_source": {records.ref(c): composite.model_path(root, c).read_text()
                          for c in components if c["model"]["format"] == "antimony"},
+        "structure": {records.ref(c): structure(root, c) for c in components if c["model"]["format"] == "antimony"},
         "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
                                               for p in c["parameters"]}
                              for c in components if c["model"]["format"] == "antimony"},
