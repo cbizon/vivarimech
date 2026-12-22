@@ -68,8 +68,9 @@ def queue(root) -> list[dict]:
                                  + (f" Cause identified: {', '.join(conflict['cause'])}; no fix available yet."
                                     if conflict["cause"] else "")})
 
+    views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
-        view = records.assumption_view(root, assumption["id"])
+        view = views[assumption["id"]]
         weight, attention = len(view["dependents"]), len(view["coverage"])
         if weight:
             items.append({"category": 2, "kind": "assumption", "target": records.ref(assumption),
@@ -141,8 +142,9 @@ def state_markdown(root) -> str:
     lines += ["", "## Load-bearing assumptions", "", "| weight | attention | explains | kind | assumption |",
               "|---|---|---|---|---|"]
     rows = []
+    views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
-        view = records.assumption_view(root, assumption["id"])
+        view = views[assumption["id"]]
         rows.append((len(view["dependents"]), len(view["coverage"]), len(view["explains"]), assumption))
     for weight, attention, explains, assumption in sorted(rows, key=lambda row: (-row[0], row[1], row[3]["id"]))[:15]:
         lines.append(f"| {weight} | {attention} | {explains} | {assumption['kind']} | {assumption['claim'][:110]} |")

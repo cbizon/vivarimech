@@ -101,8 +101,7 @@ def build_data(root) -> dict:
         "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
                                               for p in c["parameters"]}
                              for c in components if c["model"]["format"] == "antimony"},
-        "assumption_views": {assumption_id: records.assumption_view(root, assumption_id)
-                             for assumption_id in all_records["assumptions"]},
+        "assumption_views": records.assumption_views(root),
         "separating": {records.ref(c): separating_tests(root, c)
                        for c in records.latest(root, "components") if c.get("alternative_to")},
         "conflicts": conflicts(root),

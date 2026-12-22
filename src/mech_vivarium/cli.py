@@ -189,8 +189,9 @@ def main(argv=None):
                 print(f"           {entry['status']:9s} {entry['decision']:15s} {entry['resolution']}")
     elif args.command == "assumptions":
         rows = []
+        views = records.assumption_views(root)
         for assumption in records.latest(root, "assumptions"):
-            view = records.assumption_view(root, assumption["id"])
+            view = views[assumption["id"]]
             rows.append((len(view["dependents"]), len(view["coverage"]), len(view["explains"]),
                          assumption["kind"], assumption["id"]))
         print("weight attention explains kind        id")

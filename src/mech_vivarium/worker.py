@@ -608,25 +608,18 @@ def fingerprint(item: dict) -> str:
 def next_item(root, kinds=None) -> dict | None:
     """The top queue item, of the given kinds if any, not already worked in its current state.
 
-    An assumption is taken again when the counts that rank it change. Anything else is
-    worked once per target: a conflict comes back when its test is re-run as a new
-    version, not when the worker's own candidate resolutions are added to it.
+    Every item is worked once per target. A target names a record version, so an item
+    comes back when the record changes: a conflict when its test is re-run, an
+    assumption when it is revised. It does not come back because the worker's own
+    output changed the counts around it.
     """
     return next((item for item in pending(root) if not kinds or item["kind"] in kinds), None)
 
 
 def pending(root) -> list[dict]:
     """The queue, in order, without the items already worked in their current state."""
-    worked = records.latest(root, "work")
-    fingerprints = {work["fingerprint"] for work in worked}
-    targets = {(work["item"]["kind"], work["item"]["target"]) for work in worked}
-
-    def done(item):
-        if item["kind"] == "assumption":
-            return fingerprint(item) in fingerprints
-        return (item["kind"], item["target"]) in targets
-
-    return [item for item in queue(root) if not done(item)]
+    targets = {(work["item"]["kind"], work["item"]["target"]) for work in records.latest(root, "work")}
+    return [item for item in queue(root) if (item["kind"], item["target"]) not in targets]
 
 
 def do_item(root, item: dict, model: list[str], ask=llm.ask) -> dict:
