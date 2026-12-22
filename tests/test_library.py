@@ -1408,3 +1408,14 @@ def test_a_test_of_the_smaller_model_pulls_in_what_an_alternative_reads(tested):
     orphan = {**alternative, "inputs": [{"name": "Cu_spleen", "units": "mg", "description": "x"}]}
     with pytest.raises(KeyError, match="Cu_spleen.*no component"):
         composite.with_providers(tested, [orphan])
+
+
+def test_an_imported_sbml_model_reads_as_antimony(tmp_path):
+    biomodels_import.import_model(PETERSON, "BIOMD0000000613", tmp_path, HUMAN, [])
+    component = records.read(tmp_path, "components", "biomodels-biomd0000000613")
+    text = composite.model_text(tmp_path, component)
+    assert text.lstrip().startswith("//") or "model " in text
+    assert "PTH" in text and ("->" in text or "=>" in text)
+    drawn = site.structure(tmp_path, component)
+    assert len(drawn["reactions"]) == 58 and all("rate" in r for r in drawn["reactions"])
+    assert "model_source" in worker._component_brief(tmp_path, component)
