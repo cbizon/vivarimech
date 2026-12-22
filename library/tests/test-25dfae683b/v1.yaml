@@ -1,0 +1,99 @@
+id: test-25dfae683b
+version: 1
+compares:
+  claim: claim-5aabc1c989@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: Not mapped. The source is human Wilson disease patients (a family with two affected members)
+    given an oral 65Cu dose, with serum enrichment followed to 72 hours. The model has no isotope or tracer
+    state and no dosing event, so neither the dose nor the observable has a counterpart in the model.
+    Only the abstract sentence was available; the dose size and sampling times were not read.
+prediction: null
+observed:
+  statement: In patients with Wilson's disease (ATP7B deficiency), serum 65Cu percent enrichment after
+    an oral 65Cu stable isotope dose decreases markedly and approaches zero by 72 hours.
+  supports: null
+  passage: The diagnosis of Wilson's disease was confirmed in the two symptomatic members by the unequivocal
+    decrease observed in the 65Cu percent enrichment, which approached zero by 72 hours.
+  span: the unequivocal decrease observed in the 65Cu percent enrichment, which approached zero by 72
+    hours
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-f32f96fd
+run:
+  timestamp: '2026-12-22T19:31:06+00:00'
+  code_version:
+    commit: 2860acadd6e519db145a40e8098b4fbf702dd064
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-5aabc1c989
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: Not mapped. The source is human Wilson disease patients (a family with two affected members)
+        given an oral 65Cu dose, with serum enrichment followed to 72 hours. The model has no isotope
+        or tracer state and no dosing event, so neither the dose nor the observable has a counterpart
+        in the model. Only the abstract sentence was available; the dose size and sampling times were
+        not read.
+      uninformative_because: |-
+        The claim is about serum 65Cu percent enrichment: the share of plasma copper that carries the label, measured over 72 hours after one oral dose of the isotope. The model has no way to represent this:
+        - It tracks only total copper mass in each pool. There is no labeled versus unlabeled copper, so it has nothing that stands for percent enrichment.
+        - A test can only multiply parameters and hold them for the whole run. There is no way to give a single dose at time zero, so the pulse-and-washout timecourse the claim describes cannot be set up.
+
+        Nearby observables would test a different proposition:
+        - Cu_plasma_Cp is ceruloplasmin-bound copper mass.
+        - Cu_plasma_total is total plasma copper mass.
+        Both are steady-state masses, not the fraction of plasma copper that came from a recent dose. The fall in enrichment in Wilson disease is usually explained by labeled copper failing to be loaded onto ceruloplasmin and secreted. The model's Cp loading flux is not an output. Reading Cu_plasma_Cp in its place would repeat the ceruloplasmin tests already run from other claims, under a different label.
+
+        Testing this claim would need two additions:
+        - A tracer copy of the copper pools (intestinal, NCC, hepatocyte, Cp) that follows the same rate laws.
+        - Either a way to give a dose at time zero or an initial-condition pulse in the tracer pools.
+
+        With those, enrichment could be read as the ratio of tracer to total plasma copper at 72 hours. Neither exists in the components given.
+    claim: claim-5aabc1c989@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about serum 65Cu percent enrichment: the share of plasma copper that carries the label, measured over 72 hours after one oral dose of the isotope. The model has no way to represent this:
+  - It tracks only total copper mass in each pool. There is no labeled versus unlabeled copper, so it has nothing that stands for percent enrichment.
+  - A test can only multiply parameters and hold them for the whole run. There is no way to give a single dose at time zero, so the pulse-and-washout timecourse the claim describes cannot be set up.
+
+  Nearby observables would test a different proposition:
+  - Cu_plasma_Cp is ceruloplasmin-bound copper mass.
+  - Cu_plasma_total is total plasma copper mass.
+  Both are steady-state masses, not the fraction of plasma copper that came from a recent dose. The fall in enrichment in Wilson disease is usually explained by labeled copper failing to be loaded onto ceruloplasmin and secreted. The model's Cp loading flux is not an output. Reading Cu_plasma_Cp in its place would repeat the ceruloplasmin tests already run from other claims, under a different label.
+
+  Testing this claim would need two additions:
+  - A tracer copy of the copper pools (intestinal, NCC, hepatocyte, Cp) that follows the same rate laws.
+  - Either a way to give a dose at time zero or an initial-condition pulse in the tracer pools.
+
+  With those, enrichment could be read as the ratio of tracer to total plasma copper at 72 hours. Neither exists in the components given.
