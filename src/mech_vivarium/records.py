@@ -20,11 +20,11 @@ import yaml
 FIELDS = {
     "components": (
         {"id", "version", "name", "description", "model", "inputs", "outputs", "parameters", "context", "created"},
-        {"evidence"},
+        {"evidence", "alternative_to", "differs_by", "source"},
     ),
     "assumptions": (
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},
-        {"parameter"},
+        {"parameter", "alternative_component"},
     ),
     "claims": (
         {"id", "version", "statement", "kind", "source", "supports", "about", "context", "data", "depth",
@@ -37,11 +37,23 @@ FIELDS = {
     ),
     "resolutions": (
         {"id", "version", "tests", "decision", "status", "reason", "assumptions", "new_versions", "created"},
+        {"regression"},
+    ),
+    "requests": (
+        {"id", "version", "for", "need", "searches", "claims", "rejected", "found", "created"},
+        set(),
+    ),
+    "work": (
+        {"id", "version", "item", "fingerprint", "actions", "notes", "llm", "run"},
+        {"error"},
+    ),
+    "changes": (
+        {"id", "version", "proposal", "regression", "new_versions", "assumptions", "reconciled", "run"},
         set(),
     ),
     "regressions": (
-        {"id", "version", "proposal", "change", "tests", "not_dependent", "summary", "run"},
-        set(),
+        {"id", "version", "proposal", "tests", "not_dependent", "summary", "run"},
+        {"change", "changes"},  # "change" is the single-change form written before proposals took a list
     ),
 }
 

@@ -1,0 +1,31 @@
+// Normal plasma and hepatocyte copper handling. Amounts in mg, time in days.
+// Alternative to copper-hepatic-systemic: ceruloplasmin loading saturates in hepatocyte copper.
+model copper_hepatic_systemic_saturable_cp()
+  compartment plasma = 1;
+  compartment hepatocyte = 1;
+  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.3;     // non-ceruloplasmin-bound
+  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.7;       // ceruloplasmin-bound
+  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10;
+
+  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day
+  k_hepatic_uptake = 2.067;  // plasma NCC -> hepatocyte, /day
+  k_release = 0.005;         // hepatocyte -> plasma NCC, /day
+  k_urine = 0.1;             // urinary loss of plasma NCC, /day
+  k_bile = 0.057;            // ATP7B-dependent biliary excretion, /day
+  Vmax_Cp_load = 0.68;       // maximal ATP7B-dependent ceruloplasmin loading, mg/day
+  K_Cp_load = 10;            // hepatocyte copper at half-maximal loading, mg
+  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism, copper back to hepatocyte, /day
+  ATP7B_activity = 1.0;      // relative ATP7B function; 1 is normal
+
+  absorb: -> Cu_plasma_NCC; J_absorbed;
+  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake * Cu_plasma_NCC;
+  release: Cu_hepatocyte -> Cu_plasma_NCC; k_release * Cu_hepatocyte;
+  urine: Cu_plasma_NCC -> ; k_urine * Cu_plasma_NCC;
+  bile: Cu_hepatocyte -> ; k_bile * ATP7B_activity * Cu_hepatocyte;
+  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load * ATP7B_activity * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);
+  Cp_turnover: Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover * Cu_plasma_Cp;
+
+  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;
+  J_biliary := k_bile * ATP7B_activity * Cu_hepatocyte;
+  J_urinary := k_urine * Cu_plasma_NCC;
+end

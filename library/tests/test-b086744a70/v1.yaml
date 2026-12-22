@@ -1,0 +1,141 @@
+id: test-b086744a70
+version: 1
+compares:
+  claim: claim-dismech-f375a79848@v1
+  model:
+  - copper-intestinal-absorption@v1
+  - copper-hepatic-systemic@v2
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    evidence_source: OTHER
+    species: null
+  mapping: |-
+    I mapped Wilson disease patients onto the healthy adult model with ATP7B activity held at 5% of normal for ten years (3650 days), and compared that against the unperturbed model. This reuses the Wilson mapping from earlier tests of this source so the results can be compared. I read 24-hour urinary copper as the model's J_urinary near steady state. My hand estimate, not a model run, is that the effective time constant for hepatocyte copper loss is about a year when ATP7B is perturbed, so ten years is close to steady state.
+
+    What is lost:
+    - **Patient details.** Age at diagnosis, genotype, residual ATP7B activity and treatment status are not represented.
+    - **Hepatocyte injury.** In patients, injury and necrosis release copper into plasma. The model has no injury, so plasma non-ceruloplasmin copper rises only through the fixed-fraction release of stored hepatocyte copper (k_release).
+    - **Kidney and other tissues.** The model has no renal handling beyond a linear k_urine and no peripheral tissues.
+    - **Evidence quality.** The source sentence is a review-level diagnostic statement, not data.
+prediction:
+  observable: J_urinary
+  healthy: 0.02999540393004298
+  perturbed: 0.07055107815369037
+  ratio: 2.352062946651216
+  direction: increased
+observed:
+  statement: The diagnosis of WD is commonly made on the basis of typical clinical and laboratory findings,
+    including low serum ceruloplasmin, increased urinary copper excretion, and increased hepatic copper
+    content.
+  supports: SUPPORT
+  expected: increased
+  reading: '"increased urinary copper excretion" is read as J_urinary in the perturbed (Wilson) arm being
+    higher than in the healthy arm after 3650 days. The claim gives no magnitude, so I used no ratio or
+    value bounds.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+- assume-struct-absorption-unregulated
+- assume-struct-biliary-excretion-linear
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-22T00:48:40+00:00'
+  code_version:
+    commit: 0b7171a7645a7b1f07fe46c83284094a53317fd0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-hepatic-systemic@v2
+  - copper-intestinal-absorption@v1
+  inputs:
+    spec:
+      claim: claim-dismech-f375a79848
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: |-
+        I mapped Wilson disease patients onto the healthy adult model with ATP7B activity held at 5% of normal for ten years (3650 days), and compared that against the unperturbed model. This reuses the Wilson mapping from earlier tests of this source so the results can be compared. I read 24-hour urinary copper as the model's J_urinary near steady state. My hand estimate, not a model run, is that the effective time constant for hepatocyte copper loss is about a year when ATP7B is perturbed, so ten years is close to steady state.
+
+        What is lost:
+        - **Patient details.** Age at diagnosis, genotype, residual ATP7B activity and treatment status are not represented.
+        - **Hepatocyte injury.** In patients, injury and necrosis release copper into plasma. The model has no injury, so plasma non-ceruloplasmin copper rises only through the fixed-fraction release of stored hepatocyte copper (k_release).
+        - **Kidney and other tissues.** The model has no renal handling beyond a linear k_urine and no peripheral tissues.
+        - **Evidence quality.** The source sentence is a review-level diagnostic statement, not data.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_urinary
+        expected: increased
+        tolerance: 0.1
+        reading: '"increased urinary copper excretion" is read as J_urinary in the perturbed (Wilson)
+          arm being higher than in the healthy arm after 3650 days. The claim gives no magnitude, so I
+          used no ratio or value bounds.'
+      could_have_disagreed: |-
+        Only weakly, and the result rests on a parameter nobody has constrained.
+
+        How the model produces urinary copper:
+        - J_urinary = k_urine × Cu_plasma_NCC.
+        - Cu_plasma_NCC is set by absorbed copper plus release from hepatocytes (k_release × Cu_hepatocyte), balanced against hepatic uptake and urinary loss.
+        - Cutting ATP7B lowers biliary excretion, so hepatocyte copper builds up (by my hand estimate, roughly 18-fold to about 185 mg). The released copper then raises plasma non-ceruloplasmin copper and urinary copper, by my rough estimate about twofold.
+
+        The parameter it depends on:
+        - The rise comes entirely from k_release, whose own basis reads "Guess... nothing constrains it."
+        - If k_release were zero, J_urinary would be the same in both arms, because absorption is unregulated and nothing else feeds plasma non-ceruloplasmin copper. The model would then disagree with the claim.
+        - With any positive k_release and a ten-year run, the increase is close to guaranteed by how the model is built.
+
+        So agreement mainly shows that k_release > 0 combined with hepatocyte copper buildup produces the expected direction. It does not test how urinary copper rises in patients, where hepatocyte injury is thought to contribute.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+      - assume-struct-absorption-unregulated
+      - assume-struct-biliary-excretion-linear
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-dismech-f375a79848@v1
+    components:
+    - copper-intestinal-absorption@v1
+    - copper-hepatic-systemic@v2
+could_have_disagreed: |-
+  Only weakly, and the result rests on a parameter nobody has constrained.
+
+  How the model produces urinary copper:
+  - J_urinary = k_urine × Cu_plasma_NCC.
+  - Cu_plasma_NCC is set by absorbed copper plus release from hepatocytes (k_release × Cu_hepatocyte), balanced against hepatic uptake and urinary loss.
+  - Cutting ATP7B lowers biliary excretion, so hepatocyte copper builds up (by my hand estimate, roughly 18-fold to about 185 mg). The released copper then raises plasma non-ceruloplasmin copper and urinary copper, by my rough estimate about twofold.
+
+  The parameter it depends on:
+  - The rise comes entirely from k_release, whose own basis reads "Guess... nothing constrains it."
+  - If k_release were zero, J_urinary would be the same in both arms, because absorption is unregulated and nothing else feeds plasma non-ceruloplasmin copper. The model would then disagree with the claim.
+  - With any positive k_release and a ten-year run, the increase is close to guaranteed by how the model is built.
+
+  So agreement mainly shows that k_release > 0 combined with hepatocyte copper buildup produces the expected direction. It does not test how urinary copper rises in patients, where hepatocyte injury is thought to contribute.

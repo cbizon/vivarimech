@@ -1,0 +1,143 @@
+"""The work queue and the current-state view. Both are derived; neither is stored.
+
+Work is ordered by how much it could change the library, in the design's five
+categories:
+
+1. Open conflicts.
+2. Assumptions carrying much weight with little attention.
+3. Components with a live alternative and no data that separates them.
+4. Untested claims that bear on components shared across diseases.
+5. Other untested claims.
+
+Within a category, items are ordered by a count over the record graph. Nothing here
+scores belief.
+"""
+
+from mech_vivarium import records
+from mech_vivarium.changes import stale_tests
+from mech_vivarium.resolutions import conflicts
+
+TERM_GROUPS = ("cell_types", "anatomy", "genes")
+
+
+def _terms(context: dict) -> set[str]:
+    return {term["id"] for group in TERM_GROUPS for term in context.get(group) or []}
+
+
+def bears_on(claim: dict, components: list[dict]) -> list[str]:
+    """Components whose context shares a cell type, anatomy or gene term with the claim.
+
+    This is the whole of context matching so far: exact identifier overlap.
+    """
+    terms = _terms(claim["context"])
+    return [component["id"] for component in components if terms & _terms(component["context"])]
+
+
+def _diseases_by_component(root) -> dict[str, set]:
+    """Which diseases have been tested against each component."""
+    found: dict[str, set] = {}
+    for test in records.latest(root, "tests"):
+        disease = (test["context"]["source_context"].get("disease") or {}).get("id")
+        for reference in test["run"]["depends_on"]:
+            found.setdefault(reference.rpartition("@v")[0], set()).add(disease)
+    return found
+
+
+def separating_tests(root, alternative: dict) -> list[dict]:
+    """Claims tested against both a component and its alternative, with different outcomes."""
+    by_claim: dict[str, dict] = {}
+    for test in records.latest(root, "tests"):
+        ids = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
+        for side, component_id in (("base", alternative["alternative_to"]), ("alternative", alternative["id"])):
+            if component_id in ids and test["outcome"] != "uninformative":
+                by_claim.setdefault(test["compares"]["claim"], {})[side] = test
+    return [{"claim": claim, "base": records.ref(sides["base"]), "alternative": records.ref(sides["alternative"])}
+            for claim, sides in by_claim.items()
+            if len(sides) == 2 and sides["base"]["outcome"] != sides["alternative"]["outcome"]]
+
+
+def queue(root) -> list[dict]:
+    components = records.latest(root, "components")
+    items = []
+
+    for conflict in conflicts(root):
+        if conflict["open"]:
+            items.append({"category": 1, "kind": "conflict", "target": conflict["test"], "score": 1,
+                          "why": f"Disagrees with {conflict['claim']}; {len(conflict['resolutions'])} candidate "
+                                 "resolutions, none accepted."})
+
+    for assumption in records.latest(root, "assumptions"):
+        view = records.assumption_view(root, assumption["id"])
+        weight, attention = len(view["dependents"]), len(view["coverage"])
+        if weight:
+            items.append({"category": 2, "kind": "assumption", "target": records.ref(assumption),
+                          "score": weight / (1 + attention),
+                          "why": f"{assumption['kind']} assumption; {weight} records rest on it, {attention} tests "
+                                 f"have borne on it, it explains {len(view['explains'])} misfits."})
+
+    for component in components:
+        if component.get("alternative_to") and not separating_tests(root, component):
+            items.append({"category": 3, "kind": "alternative", "target": records.ref(component), "score": 1,
+                          "why": f"Alternative to {component['alternative_to']} "
+                                 f"(differs by {component.get('differs_by')}); no claim has been tested against "
+                                 "both with different outcomes."})
+
+    tested = {test["compares"]["claim"].rpartition("@v")[0] for test in records.latest(root, "tests")}
+    diseases = _diseases_by_component(root)
+    for claim in records.latest(root, "claims"):
+        if claim["id"] in tested:
+            continue
+        matched = bears_on(claim, components)
+        shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
+        items.append({"category": 4 if shared else 5, "kind": "claim", "target": records.ref(claim),
+                      "score": len(matched),
+                      "why": f"Untested. Context matches {matched or 'no component'}"
+                             f"{'; shared across diseases: ' + str(shared) if shared else ''}."})
+
+    return sorted(items, key=lambda item: (item["category"], -item["score"], item["target"]))
+
+
+def state_markdown(root) -> str:
+    """The always-current view: components, load-bearing assumptions and open work."""
+    lines = ["# Library state", "", "## Components", ""]
+    for component in records.latest(root, "components"):
+        alternative = f" (alternative to {component['alternative_to']})" if component.get("alternative_to") else ""
+        lines.append(f"- `{records.ref(component)}`{alternative}: {component['name']}")
+
+    tests = records.latest(root, "tests")
+    counts = {}
+    for test in tests:
+        counts[test["outcome"]] = counts.get(test["outcome"], 0) + 1
+    lines += ["", "## Records", "",
+              f"- claims: {len(records.latest(root, 'claims'))}",
+              f"- tests: {len(tests)} ({', '.join(f'{count} {outcome}' for outcome, count in sorted(counts.items()))})",
+              f"- stale tests: {len(stale_tests(root))}",
+              f"- assumptions: {len(records.latest(root, 'assumptions'))}",
+              f"- accepted changes: {len(records.latest(root, 'changes'))}"]
+
+    lines += ["", "## Open conflicts", ""]
+    open_conflicts = [conflict for conflict in conflicts(root) if conflict["open"]]
+    for conflict in open_conflicts:
+        test = records.read_ref(root, "tests", conflict["test"])
+        prediction = test["prediction"]
+        gave = (f"{prediction[test['method']['arm']]:.3g} in the {test['method']['arm']} arm"
+                if test["method"]["kind"] == "value_range" else f"{prediction['ratio']:.3g}x healthy")
+        lines.append(f"- `{conflict['test']}`: {prediction['observable']} expected {test['observed']['expected']}, "
+                     f"model gave {gave}. Claim: \"{test['observed']['statement'][:120]}\"")
+    if not open_conflicts:
+        lines.append("None.")
+
+    lines += ["", "## Load-bearing assumptions", "", "| weight | attention | explains | kind | assumption |",
+              "|---|---|---|---|---|"]
+    rows = []
+    for assumption in records.latest(root, "assumptions"):
+        view = records.assumption_view(root, assumption["id"])
+        rows.append((len(view["dependents"]), len(view["coverage"]), len(view["explains"]), assumption))
+    for weight, attention, explains, assumption in sorted(rows, key=lambda row: (-row[0], row[1], row[3]["id"]))[:15]:
+        lines.append(f"| {weight} | {attention} | {explains} | {assumption['kind']} | {assumption['claim'][:110]} |")
+
+    items = queue(root)
+    lines += ["", "## Open work", ""]
+    for category in range(1, 6):
+        lines.append(f"- category {category}: {sum(1 for item in items if item['category'] == category)}")
+    return "\n".join(lines) + "\n"

@@ -5,14 +5,17 @@ the real record store.
 """
 
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
-from mech_vivarium import composite, records
+from mech_vivarium import biomodels_import, composite, llm, pubmed, records, worker
+from mech_vivarium.changes import accept, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
+from mech_vivarium.queue import queue, separating_tests, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import replay, run_test
@@ -25,11 +28,25 @@ WILSON = [{"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}]
 MENKES = [{"component": INTESTINE, "parameter": "ATP7A_activity", "factor": 0.05}]
 
 
+# The library keeps changing as work is done on it, so the tests run against it as it
+# stood at one commit: both copper components at v1, the two hepatic alternatives, the
+# DisMech claims, and no tests.
+LIBRARY_SNAPSHOT = "e61d0a7"
+
+
+@pytest.fixture(scope="session")
+def snapshot(tmp_path_factory):
+    directory = tmp_path_factory.mktemp("snapshot")
+    paths = [f"library/{kind}" for kind in ("components", "assumptions", "claims")]
+    archive = subprocess.run(["git", "-C", str(REPO), "archive", LIBRARY_SNAPSHOT, *paths], check=True, capture_output=True)
+    subprocess.run(["tar", "-x", "-C", str(directory)], input=archive.stdout, check=True)
+    return directory / "library"
+
+
 @pytest.fixture
-def root(tmp_path):
-    """A library holding the repository's components, assumptions and claims, and no tests."""
-    for kind in ("components", "assumptions", "claims"):
-        shutil.copytree(REPO / "library" / kind, tmp_path / kind)
+def root(tmp_path, snapshot):
+    """A library holding the snapshot's components, assumptions and claims, and no tests."""
+    shutil.copytree(snapshot, tmp_path, dirs_exist_ok=True)
     return tmp_path
 
 
@@ -275,8 +292,9 @@ def test_regression_reports_a_newly_agreeing_test(tested):
     report = regress(tested, proposal(0.05))
     assert by_observable(report) == {"Cu_plasma_Cp": "newly_agreeing", "Cu_hepatocyte": "unchanged", "J_urinary": "unchanged"}
     assert report["summary"] == {"unchanged": 2, "newly_disagreeing": 0, "newly_agreeing": 1}
-    assert report["change"]["from"] == pytest.approx(0.005)
-    assert report["change"]["assumptions"] == ["assume-param-copper-hepatic-systemic-k-release"]
+    (change,) = report["changes"]
+    assert change["from"] == pytest.approx(0.005)
+    assert change["assumptions"] == ["assume-param-copper-hepatic-systemic-k-release"]
 
 
 def test_regression_reports_a_newly_disagreeing_test(tested):
@@ -363,3 +381,422 @@ def test_resolution_must_name_what_its_decision_needs(root):
     with pytest.raises(ValueError, match="status must be one of"):
         resolve(root, resolution(disagreeing, status="final"))
     assert records.latest(root, "resolutions") == []
+
+
+# --- range comparisons -----------------------------------------------------
+
+def ranged(name, **comparison):
+    changed = spec(name)
+    changed["comparison"] = {"observable": changed["comparison"]["observable"], "reading": "r", **comparison}
+    return changed
+
+
+def test_ratio_range_comparison(root):
+    inside = run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=5, high=50))
+    outside = run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=2, high=5))
+    assert (inside["outcome"], outside["outcome"]) == ("agrees", "disagrees_unresolved")
+    assert inside["id"] != outside["id"] != run_test(root, spec("wilson-hepatic-copper"))["id"]
+    assert inside["method"] == {"kind": "ratio_range", "low": 5, "high": 50, "description": inside["method"]["description"]}
+    assert inside["observed"]["expected"] == {"low": 5, "high": 50}
+
+
+def test_value_range_comparison_reads_one_arm(root):
+    healthy = run_test(root, ranged("wilson-hepatic-copper", kind="value_range", arm="healthy", low=5, high=15))
+    perturbed = run_test(root, ranged("wilson-hepatic-copper", kind="value_range", arm="perturbed", low=5, high=15))
+    assert (healthy["outcome"], perturbed["outcome"]) == ("agrees", "disagrees_unresolved")
+    with pytest.raises(ValueError, match="unknown comparison kind"):
+        run_test(root, ranged("wilson-hepatic-copper", kind="vibes", low=1, high=2))
+    with pytest.raises(ValueError, match="above high"):
+        run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=9, high=2))
+
+
+# --- alternatives and joint changes ----------------------------------------
+
+SATURABLE, LIMITED = f"{HEPATIC}-saturable-cp", f"{HEPATIC}-limited-storage"
+
+
+def swap(alternative, proposal_id="proposal-swap"):
+    return {"id": proposal_id, "reason": "test", "changes": [{"replace": HEPATIC, "with": alternative}]}
+
+
+def test_alternatives_match_the_base_component_in_health(root):
+    intestine = records.read(root, "components", INTESTINE)
+    base = composite.run(root, [intestine, records.read(root, "components", HEPATIC)], duration=365, interval=30)
+    for alternative in (SATURABLE, LIMITED):
+        other = composite.run(root, [intestine, records.read(root, "components", alternative)], duration=365, interval=30)
+        assert other["healthy"] == pytest.approx(base["healthy"], rel=0.02)
+
+
+def test_regression_over_a_component_swap(tested):
+    report = regress(tested, swap(SATURABLE))
+    assert by_observable(report) == {"Cu_plasma_Cp": "newly_agreeing", "Cu_hepatocyte": "unchanged", "J_urinary": "unchanged"}
+    assert report["changes"] == [{"replace": f"{HEPATIC}@v1", "with": f"{SATURABLE}@v1",
+                                  "assumptions": ["assume-struct-cp-loading-linear"]}]
+    with pytest.raises(ValueError, match="not recorded as an alternative"):
+        regress(tested, swap(INTESTINE))
+
+
+def test_changes_in_one_proposal_are_evaluated_together(tested):
+    release = {"component": HEPATIC, "parameter": "k_release", "value": 0.0002}
+    alone = regress(tested, {"id": "p-release", "reason": "test", "changes": [release]})
+    joint = regress(tested, {"id": "p-joint", "reason": "test", "changes": [{"replace": HEPATIC, "with": SATURABLE}, release]})
+    assert by_observable(alone)["Cu_plasma_Cp"] == "unchanged"
+    assert by_observable(joint) == {"Cu_plasma_Cp": "newly_agreeing", "Cu_hepatocyte": "unchanged", "J_urinary": "newly_disagreeing"}
+    gone = {"component": HEPATIC, "parameter": "k_Cp_load", "value": 0.05}
+    with pytest.raises(KeyError, match="k_Cp_load"):  # sound alone, incompatible with the swap
+        regress(tested, {"id": "p-clash", "reason": "test", "changes": [{"replace": HEPATIC, "with": SATURABLE}, gone]})
+
+
+# --- accepting a change ----------------------------------------------------
+
+def test_accepting_a_parameter_change_writes_versions_and_reconciles(tested):
+    old = {test["id"]: test for test in records.latest(tested, "tests")}
+    change = accept(tested, proposal(0.05))
+    component = records.read(tested, "components", HEPATIC)
+    assert change["new_versions"] == [f"{HEPATIC}@v2"] and component["version"] == 2
+    assert composite.parameter_value(tested, component, "k_release") == 0.05
+    assert composite.parameter_value(tested, records.read(tested, "components", HEPATIC, 1), "k_release") == 0.005
+    assert "proposal-x" in next(p for p in component["parameters"] if p["name"] == "k_release")["basis"]
+
+    assumption = records.read(tested, "assumptions", "assume-param-copper-hepatic-systemic-k-release")
+    assert assumption["version"] == 2 and assumption["parameter"]["value"] == 0.05
+    assert change["assumptions"] == ["assume-param-copper-hepatic-systemic-k-release@v2"]
+
+    assert len(change["reconciled"]) == 3 and all(entry["as_regression_predicted"] for entry in change["reconciled"])
+    outcomes = {entry["before"]: (entry["outcome_before"], entry["outcome_after"]) for entry in change["reconciled"]}
+    assert ("disagrees_unresolved", "agrees") in outcomes.values()
+    for test in records.latest(tested, "tests"):
+        if HEPATIC in str(test["run"]["depends_on"]):
+            assert test["version"] == 2 and f"{HEPATIC}@v2" in test["run"]["depends_on"]
+        else:
+            assert test == old[test["id"]]
+    assert stale_tests(tested) == [] and conflicts(tested) == []
+
+
+def test_old_test_versions_still_replay_after_a_change(tested):
+    before = [test for test in records.latest(tested, "tests") if test["prediction"]]
+    accept(tested, proposal(0.05))
+    for test in before:
+        assert replay(tested, test)["prediction"] == pytest.approx(test["prediction"])
+
+
+def test_accepting_a_swap_moves_assumptions(tested):
+    change = accept(tested, swap(SATURABLE))
+    component = records.read(tested, "components", HEPATIC)
+    assert component["version"] == 2 and {p["name"] for p in component["parameters"]} >= {"Vmax_Cp_load", "K_Cp_load"}
+    assert composite.model_path(tested, component).read_text() == \
+        composite.model_path(tested, records.read(tested, "components", SATURABLE)).read_text()
+
+    def applies(assumption_id):
+        return records.read(tested, "assumptions", assumption_id)["applies_to"]
+
+    assert applies("assume-struct-cp-loading-linear") == []
+    assert applies("assume-struct-cp-loading-saturable") == [HEPATIC, SATURABLE]
+    assert applies("assume-struct-no-hepatocyte-injury") == [HEPATIC]
+    assert applies("assume-param-copper-hepatic-systemic-k-cp-load") == []
+    assert applies("assume-param-copper-hepatic-systemic-vmax-cp-load") == [HEPATIC]
+    assert all(entry["as_regression_predicted"] for entry in change["reconciled"])
+    assert conflicts(tested) == []
+
+
+def test_accept_refuses_while_tests_are_stale(tested):
+    component = records.read(tested, "components", HEPATIC)
+    records.append(tested, "components", component)  # a new version nobody reconciled
+    assert len(stale_tests(tested)) == 3
+    with pytest.raises(RuntimeError, match="stale tests"):
+        accept(tested, proposal(0.05))
+
+
+def test_parameter_assumptions_are_already_in_sync(root):
+    assert sync_parameter_assumptions(root, HEPATIC) == []
+
+
+# --- work queue ------------------------------------------------------------
+
+def test_queue_orders_work_by_category(tested):
+    items = queue(tested)
+    assert [item["category"] for item in items] == sorted(item["category"] for item in items)
+    assert items[0]["kind"] == "conflict" and items[0]["target"].startswith("test-")
+    kinds = {item["category"]: item["kind"] for item in items}
+    assert kinds == {1: "conflict", 2: "assumption", 3: "alternative", 4: "claim", 5: "claim"}
+    untested = [item for item in items if item["kind"] == "claim"]
+    assert len(untested) == len(records.latest(tested, "claims")) - 5
+    assert {item["target"] for item in items if item["category"] == 3} == {f"{SATURABLE}@v1", f"{LIMITED}@v1"}
+
+
+def test_heavily_used_untested_assumptions_rank_first_within_their_category(tested):
+    assumptions = [item for item in queue(tested) if item["kind"] == "assumption"]
+    scores = [item["score"] for item in assumptions]
+    assert scores == sorted(scores, reverse=True)
+    tested_ids = {a for test in records.latest(tested, "tests") for a in test["assumptions"]}
+    assert assumptions[0]["target"].rpartition("@v")[0] not in tested_ids
+
+
+def test_alternative_leaves_the_queue_once_a_claim_separates_it(tested):
+    against_alternative = {**spec("wilson-ceruloplasmin"), "model": [INTESTINE, SATURABLE]}
+    against_alternative["conditions"]["perturbation"][0]["component"] = SATURABLE
+    assert run_test(tested, against_alternative)["outcome"] == "agrees"
+    saturable = records.read(tested, "components", SATURABLE)
+    assert [entry["claim"] for entry in separating_tests(tested, saturable)] == ["claim-dismech-1a7f417f1f@v1"]
+    assert {item["target"] for item in queue(tested) if item["category"] == 3} == {f"{LIMITED}@v1"}
+
+
+def test_state_view_names_the_open_conflict(tested):
+    text = state_markdown(tested)
+    assert "## Open conflicts" in text and "Cu_plasma_Cp expected decreased" in text
+    assert f"`{SATURABLE}@v1` (alternative to {HEPATIC})" in text
+
+
+# --- BioModels import ------------------------------------------------------
+
+PETERSON = SOURCES / "model.xml"  # BIOMD0000000613, already vendored for the CKD-MBD prototype
+
+
+def test_biomodels_entry_becomes_a_component_and_claims(tmp_path):
+    written = biomodels_import.import_model(PETERSON, "BIOMD0000000613", tmp_path, HUMAN, ["reactions", "parameters"])
+    component = records.read(tmp_path, "components", "biomodels-biomd0000000613")
+    assert written["components"] == [component["id"]]
+    assert component["source"]["id"] == "BIOMD0000000613" and component["source"]["publications"] == ["PMID:19732857"]
+    assert component["context"]["species"] == {"id": "NCBITaxon:9606", "label": None}
+    assert composite.model_path(tmp_path, component).read_bytes() == PETERSON.read_bytes()
+
+    claims = records.latest(tmp_path, "claims")
+    reactions = [claim for claim in claims if claim["about"]["section"] == "reactions"]
+    parameters = [claim for claim in claims if claim["about"]["section"] == "parameters"]
+    assert len(reactions) == 58 and len(parameters) == len(component["parameters"]) > 100
+    assert {claim["kind"] for claim in claims} == {"assertion"} and {claim["depth"] for claim in claims} == {-1}
+    assert {tuple(claim["assumptions"]) for claim in claims} == {("assume-bridge-computational-biomd0000000613",)}
+    assert all(claim["source"]["reference"] == "PMID:19732857" for claim in claims)
+    assert any("->" in claim["statement"] and claim["about"]["reactants"] for claim in reactions)
+
+    again = biomodels_import.import_model(PETERSON, "BIOMD0000000613", tmp_path, HUMAN, ["reactions"])
+    assert again["components"] == again["claims"] == again["assumptions"] == []
+    assert len(again["skipped"]) == 59
+
+
+def test_imported_biomodels_component_runs_in_the_composite(tmp_path):
+    biomodels_import.import_model(PETERSON, "BIOMD0000000613", tmp_path, HUMAN, [])
+    component = records.read(tmp_path, "components", "biomodels-biomd0000000613")
+    outputs = {port["name"] for port in component["outputs"]}
+    scale = [{"component": component["id"], "parameter": "GFR", "factor": 0.3}]
+    result = composite.run(tmp_path, [component], perturbation=scale, duration=240, interval=24)
+    assert set(result["healthy"]) == outputs
+    assert result["perturbed"]["PTH"] > 1.05 * result["healthy"]["PTH"]  # low GFR raises PTH
+
+
+@pytest.mark.live
+def test_biomodels_search_reaches_the_api():
+    found = biomodels_import.search("Peterson2010 calcium homeostasis bone remodelling")
+    assert "BIOMD0000000613" in {model["id"] for model in found["models"]}
+
+
+# --- worker: applying decisions (no LLM involved) ---------------------------
+
+MODEL = [INTESTINE, HEPATIC]
+UNTESTED = "claim-dismech-f375a79848"  # Wilson urinary copper, readout evidence; no stored test
+
+
+def claim_decision(**overrides):
+    return {
+        "decision": "test", "reason": "bears on urinary copper", "mapping": "Wilson patients as 5% ATP7B for ten years.",
+        "perturbation": [{"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}],
+        "duration_days": 3650,
+        "comparison": {"kind": "direction", "observable": "J_urinary", "expected": "increased", "low": None,
+                       "high": None, "arm": None, "reading": "increased urinary copper excretion"},
+        "could_have_disagreed": "Yes, with a small release rate.",
+        "assumptions": ["assume-bridge-wilson-as-residual-atp7b"], "new_assumptions": [], **overrides,
+    }
+
+
+def test_worker_claim_decision_becomes_a_recorded_test(root):
+    claim = records.read(root, "claims", UNTESTED)
+    (action,) = worker.apply_claim_decision(root, claim, claim_decision(), MODEL)
+    test = records.read_ref(root, "tests", action["ref"])
+    assert action["outcome"] == test["outcome"] == "agrees"
+    assert test["context"]["conditions"]["interval_days"] == 30 and test["method"]["tolerance"] == 0.1
+    assert test["compares"]["claim"] == f"{UNTESTED}@v1"
+
+
+def test_worker_can_record_a_claim_as_uninformative(root):
+    claim = records.read(root, "claims", UNTESTED)
+    decision = claim_decision(decision="uninformative", reason="No such observable.", perturbation=[],
+                              duration_days=None, comparison=None)
+    (action,) = worker.apply_claim_decision(root, claim, decision, MODEL)
+    test = records.read_ref(root, "tests", action["ref"])
+    assert test["outcome"] == "uninformative" and test["uninformative_because"] == "No such observable."
+
+
+def test_worker_writes_the_new_assumption_a_test_needs(root):
+    claim = records.read(root, "claims", UNTESTED)
+    new = {"slug": "Wilson as zero ATP7B", "claim": "Wilson disease is complete ATP7B loss.", "alternative": "Residual activity.",
+           "standing": "A guess.", "condition": "ATP7B activity 0"}
+    actions = worker.apply_claim_decision(root, claim, claim_decision(new_assumptions=[new]), MODEL)
+    assert actions[0] == {"wrote": "assumption", "ref": "assume-bridge-worker-wilson-as-zero-atp7b@v1"}
+    written = records.read(root, "assumptions", "assume-bridge-worker-wilson-as-zero-atp7b")
+    assert written["kind"] == "bridging" and written["standing"].startswith("Written by the worker")
+    assert written["id"] in records.read_ref(root, "tests", actions[1]["ref"])["assumptions"]
+
+
+def test_worker_decision_naming_a_missing_observable_fails(root):
+    claim = records.read(root, "claims", UNTESTED)
+    bad = claim_decision()
+    bad["comparison"]["observable"] = "Cu_brain"
+    with pytest.raises(KeyError, match="Cu_brain"):
+        worker.apply_claim_decision(root, claim, bad, MODEL)
+    with pytest.raises(ValueError, match="needs a comparison"):
+        worker.apply_claim_decision(root, claim, claim_decision(comparison=None), MODEL)
+    assert records.latest(root, "tests") == []
+
+
+def test_worker_runs_stored_tests_against_an_alternative(tested):
+    actions = worker.run_against_alternative(tested, records.read(tested, "components", SATURABLE))
+    assert len(actions) == 3
+    flipped = [a for a in actions if a["outcome"] != a["base_outcome"]]
+    assert [(a["base_outcome"], a["outcome"]) for a in flipped] == [("disagrees_unresolved", "agrees")]
+    assert worker.run_against_alternative(tested, records.read(tested, "components", SATURABLE)) != []  # reruns add versions
+    assert {item["target"] for item in queue(tested) if item["category"] == 3} == {f"{LIMITED}@v1"}
+
+
+CANDIDATES = [
+    {"kind": "change", "reason": "Loading saturates.", "assumptions": [],
+     "changes": [{"component": None, "parameter": None, "value": None, "replace": HEPATIC, "with": SATURABLE}]},
+    {"kind": "change", "reason": "More release.", "assumptions": [],
+     "changes": [{"component": HEPATIC, "parameter": "k_release", "value": 0.05, "replace": None, "with": None}]},
+    {"kind": "explanation", "reason": "Residual activity is lower than 5%.", "changes": [],
+     "assumptions": ["assume-bridge-wilson-as-residual-atp7b"]},
+    {"kind": "change", "reason": "Not a parameter.", "assumptions": [],
+     "changes": [{"component": HEPATIC, "parameter": "k_nothing", "value": 1.0, "replace": None, "with": None}]},
+]
+
+
+def conflict_test(tested):
+    return next(test for test in records.latest(tested, "tests") if test["outcome"] == "disagrees_unresolved")
+
+
+def test_worker_regresses_every_proposed_change(tested):
+    evaluated = worker.regress_candidates(tested, conflict_test(tested), CANDIDATES)
+    assert [entry["report"]["summary"]["newly_agreeing"] for entry in evaluated[:2]] == [1, 1]
+    assert "report" not in evaluated[2] and "k_nothing" in evaluated[3]["invalid"]
+
+
+def test_worker_accepting_a_change_resolves_the_conflict_and_keeps_the_others(tested):
+    test = conflict_test(tested)
+    evaluated = worker.regress_candidates(tested, test, CANDIDATES)
+    actions = worker.apply_resolution(tested, test, evaluated, 0, "The structural change is the right one.")
+    assert records.read(tested, "components", HEPATIC)["version"] == 2
+    written = {a["ref"]: a for a in actions if a.get("wrote") == "resolution"}
+    assert sorted((a["status"], a["decision"]) for a in written.values()) == [
+        ("accepted", "changes_model"), ("candidate", "changes_model"), ("candidate", "model_unchanged")]
+    accepted = next(records.read_ref(tested, "resolutions", ref) for ref, a in written.items() if a["status"] == "accepted")
+    assert accepted["new_versions"] == [f"{HEPATIC}@v2"] and "Decision: The structural change" in accepted["reason"]
+    assert [a for a in actions if a.get("rejected")] == [{"rejected": "candidate", "index": 3, "why": evaluated[3]["invalid"]}]
+    assert conflicts(tested) == []
+
+
+def test_worker_can_leave_a_conflict_open_with_candidates(tested):
+    test = conflict_test(tested)
+    evaluated = worker.regress_candidates(tested, test, CANDIDATES)
+    worker.apply_resolution(tested, test, evaluated, -1, "Nothing separates them.")
+    (conflict,) = conflicts(tested)
+    assert conflict["open"] and len(conflict["resolutions"]) == 3
+    assert records.read(tested, "components", HEPATIC)["version"] == 1
+    with pytest.raises(ValueError, match="not a usable candidate"):
+        worker.apply_resolution(tested, test, evaluated, 3, "the invalid one")
+
+
+ARTICLES = [{"pmid": "111", "title": "Copper in bile", "abstract": "Biliary copper excretion was 1.2 mg per day in healthy adults. It fell in cholestasis."},
+            {"pmid": "222", "title": "Rats", "abstract": "In LEC rats hepatic copper rose with age."}]
+
+
+def test_worker_keeps_only_verbatim_quotes_and_records_the_request(root):
+    assumption = records.read(root, "assumptions", "assume-struct-biliary-excretion-linear")
+    extraction = {"note": "", "claims": [
+        {"pmid": "111", "quote": "Biliary copper excretion was 1.2 mg  per day in healthy adults.", "evidence_source": "HUMAN_CLINICAL",
+         "organism": "human", "relevance": "Gives the healthy flux."},
+        {"pmid": "222", "quote": "In LEC rats hepatic copper rose with age.", "evidence_source": "MODEL_ORGANISM",
+         "organism": "LEC rat", "relevance": "Accumulation."},
+        {"pmid": "111", "quote": "Biliary copper excretion doubled.", "evidence_source": "HUMAN_CLINICAL", "organism": "human", "relevance": "x"},
+        {"pmid": "999", "quote": "Anything.", "evidence_source": "OTHER", "organism": "not stated", "relevance": "x"}]}
+    searches = [{"source": "PubMed", "query": "biliary copper", "matches": 2, "read": ["111", "222"]}]
+    actions = worker.apply_extraction(root, assumption, "Biliary copper flux against hepatic copper.", searches, ARTICLES, extraction)
+    request = records.read_ref(root, "requests", actions[-1]["ref"])
+    assert request["found"] and len(request["claims"]) == 2 and request["for"] == records.ref(assumption)
+    assert [r["why"] for r in request["rejected"]] == ["not verbatim in the abstract", "no such abstract was fetched"]
+    human, rat = (records.read_ref(root, "claims", ref) for ref in request["claims"])
+    assert human["statement"] == "Biliary copper excretion was 1.2 mg per day in healthy adults."
+    assert (human["depth"], rat["depth"]) == (0, "unknown")
+    assert human["source"]["reference"] == "PMID:111" and human["context"]["cell_types"] == assumption["context"]["cell_types"]
+    assert rat["assumptions"] == ["assume-bridge-model-organism-struct-biliary-excretion-linear"]
+    assert records.read(root, "assumptions", rat["assumptions"][0])["kind"] == "bridging"
+
+
+def test_worker_records_a_search_that_found_nothing(root):
+    assumption = records.read(root, "assumptions", "assume-struct-biliary-excretion-linear")
+    actions = worker.apply_extraction(root, assumption, "need", [{"source": "PubMed", "query": "q", "matches": 0, "read": []}],
+                                      [], {"claims": [], "note": "No abstracts were found."})
+    request = records.read_ref(root, "requests", actions[-1]["ref"])
+    assert request["found"] is False and request["claims"] == [] and request["searches"][0]["matches"] == 0
+
+
+def test_worked_items_are_not_taken_again_until_something_changes(tested):
+    def never(*args, **kwargs):
+        raise AssertionError("an alternative item needs no LLM")
+
+    item = next(item for item in queue(tested) if item["kind"] == "alternative" and SATURABLE in item["target"])
+    record = worker.do_item(tested, item, MODEL, ask=never)
+    assert record["llm"] == {"calls": 0, "cost_usd": 0, "models": []} and len(record["actions"]) == 3
+    assert record["fingerprint"] == worker.fingerprint(item)
+    assert all(worker.fingerprint(i) != record["fingerprint"] for i in queue(tested))  # separated; it left the queue
+    top = worker.next_item(tested)
+    assert top["kind"] == "conflict"
+    records.append(tested, "work", {"id": "work-x", "item": top, "fingerprint": worker.fingerprint(top), "actions": [],
+                                    "notes": "", "llm": {"calls": 0, "cost_usd": 0, "models": []}, "run": record["run"]})
+    assert worker.next_item(tested)["target"] != top["target"]
+
+
+def test_a_conflict_left_open_is_not_worked_again_for_its_own_candidates(tested):
+    test = conflict_test(tested)
+    item = worker.next_item(tested, ["conflict"])
+    records.append(tested, "work", {"id": "work-y", "item": item, "fingerprint": worker.fingerprint(item), "actions": [],
+                                    "notes": "", "llm": {"calls": 0, "cost_usd": 0, "models": []},
+                                    "run": {"timestamp": "t"}})
+    worker.apply_resolution(tested, test, worker.regress_candidates(tested, test, CANDIDATES), -1, "open")
+    assert conflicts(tested)[0]["open"] and worker.next_item(tested, ["conflict"]) is None
+    rerun = run_test(tested, test["run"]["inputs"]["spec"])  # a new version of the test reopens it
+    assert worker.next_item(tested, ["conflict"])["target"] == records.ref(rerun)
+
+
+def test_a_decision_the_library_rejects_is_recorded_not_raised(tested):
+    def bad_claim_decision(system, prompt, schema, **options):
+        decision = claim_decision()
+        decision["comparison"]["observable"] = "Cu_brain"
+        return decision, {"model": "none", "cost_usd": 0.0}
+
+    item = next(item for item in queue(tested) if item["kind"] == "claim")
+    record = worker.do_item(tested, item, MODEL, ask=bad_claim_decision)
+    assert "Cu_brain" in record["error"] and record["actions"] == []
+    assert worker.fingerprint(item) in {w["fingerprint"] for w in records.latest(tested, "work")}
+
+
+# --- live: external services -----------------------------------------------
+
+@pytest.mark.live
+def test_pubmed_search_and_fetch():
+    found = pubmed.search("Wilson disease hepatic copper content", 3)
+    assert found["count"] > 10 and len(found["pmids"]) == 3
+    assert any(article["abstract"] for article in pubmed.fetch(found["pmids"]))
+
+
+@pytest.mark.live
+def test_llm_answers_in_the_schema():
+    answer, usage = llm.ask("Answer tersely.", "Is copper a metal?", {
+        "type": "object", "properties": {"answer": {"type": "boolean"}}, "required": ["answer"], "additionalProperties": False})
+    assert answer == {"answer": True} and usage["model"]
+
+
+@pytest.mark.live
+def test_worker_reads_a_claim_with_the_llm(root):
+    claim = records.read(root, "claims", UNTESTED)
+    decision, _ = worker.decide_claim(root, claim, MODEL)
+    actions = worker.apply_claim_decision(root, claim, decision, MODEL)
+    assert actions[-1]["wrote"] == "test"

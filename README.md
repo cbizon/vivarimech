@@ -148,43 +148,62 @@ sidecar:
 Items 1–3 are enough to generate the coupled normal-physiology composite. Items 5–7
 are enough to generate the perturbations and the readout.
 
-## Copper slice
+## Model library prototype
 
-The smallest thing that runs the library's loop end to end: a claim imported from
-DisMech is run against a normal copper model, the result is stored as a test record,
-and a proposed parameter change is checked against the stored tests.
+A prototype of the library described in `docs/mechanistic-model-library.md`, worked
+through for copper biology. Claims are imported or found, run against a normal copper
+model, and stored as replayable tests; disagreements are resolved by changing the
+model or naming the assumption that explains them; and a worker takes the
+highest-value open work from a queue.
 
 ```bash
+# sources
 uv run mech import-dismech src/mech_vivarium/dismech_sources/Wilsons_Disease.yaml \
     --commit a5307fe --select biochemical pathophysiology/1/evidence/3
-uv run mech parameter-assumptions copper-hepatic-systemic
+uv run mech search-biomodels copper
+uv run mech import-biomodels BIOMD0000000613 --file src/mech_vivarium/dismech_sources/model.xml
+
+# the loop, by hand
 uv run mech test examples/copper/tests/*.yaml
 uv run mech replay
 uv run mech regress examples/copper/proposals/raise-hepatocyte-release.yaml
+uv run mech accept examples/copper/proposals/adopt-saturable-cp-loading.yaml
+uv run mech resolve <resolution.yaml>
+
+# what is open
 uv run mech conflicts
-uv run mech assumptions
+uv run mech queue
+uv run mech state
+
+# the loop, by the worker (needs the `claude` CLI signed in)
+uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --items 5 --max-usd 5
 ```
 
 - `library/`: the record store. One YAML file per record version at
-  `library/<kind>/<id>/vN.yaml`, never rewritten. Kinds are `components`,
-  `assumptions`, `claims`, `tests`, `resolutions` and `regressions`.
-- `library/components/`: two components of normal copper handling, each an Antimony
-  model next to its record. `copper-intestinal-absorption` has ATP7A;
-  `copper-hepatic-systemic` has ATP7B. Wilson's is `ATP7B_activity x 0.05` and Menkes
-  is `ATP7A_activity x 0.05` on the perturbed arm of the same model.
-- `src/mech_vivarium/records.py`: the store.
-- `src/mech_vivarium/composite.py`: builds the twin-arm composite from component
-  records, using `RoadRunnerProcess`.
-- `src/mech_vivarium/dismech_import.py`: evidence blocks to claims, plus the bridging
-  assumption implied by `evidence_source`.
-- `src/mech_vivarium/runner.py`: claim + context to a test record; replay.
-- `src/mech_vivarium/resolutions.py`: what was decided about a disagreeing test, as
-  its own record; open conflicts.
-- `src/mech_vivarium/regression.py`: proposed parameter change to a regression report.
-- `examples/copper/`: the test contexts and change proposals that were run.
-- `src/mech_vivarium/dismech_sources/Wilsons_Disease.yaml`, `Menkes_Disease.yaml`:
-  copies from monarch-initiative/dismech commit `a5307fe`.
+  `library/<kind>/<id>/vN.yaml`, never rewritten. Kinds: `components`, `assumptions`,
+  `claims`, `tests`, `resolutions`, `regressions`, `changes`, `requests`, `work`.
+- `library/components/`: normal copper handling as `copper-intestinal-absorption`
+  (ATP7A) and `copper-hepatic-systemic` (ATP7B), plus two alternatives to the hepatic
+  component that each drop one structural assumption. Wilson's is
+  `ATP7B_activity x 0.05` and Menkes is `ATP7A_activity x 0.05` on the perturbed arm.
 
-What is stored now: 17 claims, 9 tests (7 agree, 1 disagrees, 1 uninformative) and 2
-regression reports. The numbers in the copper model are hand-set guesses, and each
-one has a parameter assumption saying so.
+| Module | What it does |
+|---|---|
+| `records.py` | The append-only store, and the derived view of an assumption |
+| `composite.py` | Twin-arm composite from component records, using `RoadRunnerProcess` |
+| `runner.py` | Claim + context to a test record; direction and range comparisons; replay |
+| `regression.py` | A proposal (parameter values and component swaps, together) against stored tests |
+| `changes.py` | Accept a proposal: new component versions, assumptions moved, stale tests re-run |
+| `resolutions.py` | What was decided about a disagreeing test; open conflicts |
+| `queue.py` | Ranked open work and the current-state view, both derived |
+| `dismech_import.py` | DisMech evidence blocks to claims and bridging assumptions |
+| `biomodels_import.py` | A BioModels entry to a component and claims |
+| `pubmed.py`, `llm.py` | PubMed E-utilities; one structured question to Claude through the `claude` CLI |
+| `worker.py` | Takes the top queue item and does it, leaving a `work` record |
+
+Tests that call an outside service (BioModels, PubMed, the LLM) are marked `live` and
+are not run by default: `uv run pytest -m live`.
+
+`docs/first-slice-notes.md` records what the first slice showed and the choices made
+where the design docs were ambiguous. `docs/prototype-notes.md` covers what was added
+after it.

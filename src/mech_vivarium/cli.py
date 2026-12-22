@@ -1,43 +1,30 @@
 """Command line for the record library: import, test, replay, regress, resolve."""
 
 import argparse
-import datetime
 from pathlib import Path
 
 import yaml
 
-from mech_vivarium import composite, records
-from mech_vivarium.dismech_import import import_evidence
+from mech_vivarium import biomodels_import, records, worker
+from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
+from mech_vivarium.dismech_import import fetch_disorder, import_evidence
+from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import replay, run_test
 
 
-def parameter_assumptions(root, component_id: str) -> list[str]:
-    """One parameter assumption per fixed parameter of a component, read from its model."""
-    component = records.read(root, "components", component_id)
-    written = []
-    for parameter in component["parameters"]:
-        assumption_id = f"assume-param-{component_id}-{parameter['name'].replace('_', '-').lower()}"
-        if records.versions(root, "assumptions", assumption_id):
-            continue
-        value = composite.parameter_value(root, component, parameter["name"])
-        records.append(root, "assumptions", {
-            "id": assumption_id,
-            "claim": f"{parameter['name']} in {component['name'].lower()} is about {value:g} {parameter['units']}, "
-                     "and is a constant.",
-            "kind": "parameter",
-            "context": component["context"],
-            "applies_to": [component_id],
-            "evidence": {"for": [], "against": []},
-            "alternative": "None stated.",
-            "standing": f"Unexamined. {parameter['basis']}",
-            "parameter": {"component": component_id, "name": parameter["name"], "value": value,
-                          "units": parameter["units"]},
-            "created": datetime.date.today().isoformat(),
-        })
-        written.append(assumption_id)
-    return written
+def print_report(report: dict):
+    print(records.ref(report))
+    for change in report["changes"]:
+        if "replace" in change:
+            print(f"  replace {change['replace']} with {change['with']}")
+        else:
+            print(f"  {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
+    for entry in report["tests"]:
+        print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
+              f"{entry['before']['ratio']:.3f}x -> {entry['after']['ratio']:.3f}x")
+    print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
 
 
 def main(argv=None):
@@ -46,9 +33,21 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
 
     cmd = commands.add_parser("import-dismech", help="import evidence blocks from a DisMech disorder YAML as claims")
-    cmd.add_argument("source", type=Path)
-    cmd.add_argument("--commit", required=True, help="dismech commit the file was copied from")
+    cmd.add_argument("source", type=Path, help="disorder YAML; with --fetch-to, a disorder name such as Menkes_Disease")
+    cmd.add_argument("--commit", required=True, help="dismech commit the file is from")
+    cmd.add_argument("--fetch-to", type=Path, help="download the disorder at that commit into this directory")
     cmd.add_argument("--select", nargs="+", required=True, help="YAML path prefixes, e.g. biochemical/0")
+    cmd.add_argument("--species-id", default="NCBITaxon:9606")
+    cmd.add_argument("--species-label", default="Homo sapiens")
+
+    cmd = commands.add_parser("search-biomodels", help="search BioModels for models")
+    cmd.add_argument("query")
+
+    cmd = commands.add_parser("import-biomodels", help="import a BioModels entry as a component and claims")
+    cmd.add_argument("model_id", help="e.g. BIOMD0000000613")
+    cmd.add_argument("--file", type=Path, help="SBML file already on disk; without it the entry is downloaded")
+    cmd.add_argument("--download-to", type=Path, help="directory for the downloaded file")
+    cmd.add_argument("--claims", nargs="*", default=["reactions"], choices=["reactions", "parameters"])
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
 
@@ -64,6 +63,21 @@ def main(argv=None):
     cmd = commands.add_parser("regress", help="re-run dependent stored tests under a proposed parameter change")
     cmd.add_argument("proposal", type=Path)
 
+    cmd = commands.add_parser("accept", help="regress a proposal, write the new versions, re-run stale tests")
+    cmd.add_argument("proposal", type=Path)
+
+    commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
+    cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
+    cmd.add_argument("--model", nargs="+", required=True, help="component ids that make up the model under test")
+    cmd.add_argument("--items", type=int, default=1)
+    cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
+    cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "assumption", "alternative", "claim"],
+                     help="only take items of these kinds")
+
+    commands.add_parser("queue", help="list open work, ranked")
+    commands.add_parser("state", help="print the current-state view as markdown")
+
     cmd = commands.add_parser("resolve", help="record what was decided about one or more tests")
     cmd.add_argument("resolution", type=Path)
 
@@ -75,15 +89,29 @@ def main(argv=None):
     root = args.library
 
     if args.command == "import-dismech":
-        written = import_evidence(args.source, args.commit, root,
+        source = fetch_disorder(str(args.source), args.commit, args.fetch_to) if args.fetch_to else args.source
+        written = import_evidence(source, args.commit, root,
                                   {"id": args.species_id, "label": args.species_label}, args.select)
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
             for record_id in ids:
                 print(f"  {record_id}")
+    elif args.command == "search-biomodels":
+        found = biomodels_import.search(args.query)
+        print(f"{found['matches']} matches")
+        for model in found["models"]:
+            print(f"  {model['id']}  {model['format']}  {model['name']}")
+    elif args.command == "import-biomodels":
+        if args.file is None and args.download_to is None:
+            parser.error("give --file, or --download-to to fetch the entry")
+        sbml = args.file or biomodels_import.fetch(args.model_id, args.download_to)
+        written = biomodels_import.import_model(sbml, args.model_id, root,
+                                                {"id": args.species_id, "label": args.species_label}, args.claims)
+        for kind, ids in written.items():
+            print(f"{kind}: {len(ids)}")
     elif args.command == "parameter-assumptions":
-        for assumption_id in parameter_assumptions(root, args.component):
-            print(assumption_id)
+        for reference in sync_parameter_assumptions(root, args.component):
+            print(reference)
     elif args.command == "test":
         for path in args.specs:
             test = run_test(root, yaml.safe_load(path.read_text()))
@@ -99,12 +127,31 @@ def main(argv=None):
             raise SystemExit(1)
     elif args.command == "regress":
         report = regress(root, yaml.safe_load(args.proposal.read_text()))
-        change = report["change"]
-        print(f"{records.ref(report)}: {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
-        for entry in report["tests"]:
-            print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
-                  f"{entry['before']['ratio']:.3f}x -> {entry['after']['ratio']:.3f}x")
-        print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
+        print_report(report)
+    elif args.command == "accept":
+        change = accept(root, yaml.safe_load(args.proposal.read_text()))
+        print_report(records.read_ref(root, "regressions", change["regression"]))
+        print(f"{records.ref(change)}: new versions {change['new_versions']}")
+        for entry in change["reconciled"]:
+            flag = "" if entry["as_regression_predicted"] else "  NOT AS THE REGRESSION PREDICTED"
+            print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}{flag}")
+    elif args.command == "reconcile":
+        print(f"{len(stale_tests(root))} stale tests")
+        for entry in reconcile(root):
+            print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
+    elif args.command == "work":
+        for record in worker.work(root, args.model, args.items, args.max_usd, args.commit, kinds=args.kind):
+            item = record["item"]
+            print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
+            if "error" in record:
+                print(f"  ERROR {record['error']}")
+            for action in record["actions"]:
+                print(f"  {action}")
+    elif args.command == "queue":
+        for item in queue(root):
+            print(f"{item['category']}  {item['score']:5.1f}  {item['kind']:11s} {item['target']}\n      {item['why']}")
+    elif args.command == "state":
+        print(state_markdown(root), end="")
     elif args.command == "resolve":
         resolution = resolve(root, yaml.safe_load(args.resolution.read_text()))
         print(f"{records.ref(resolution)}  {resolution['status']} {resolution['decision']}  {resolution['tests']}")

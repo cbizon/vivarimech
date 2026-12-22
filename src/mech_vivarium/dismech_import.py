@@ -14,6 +14,7 @@ assumption. The assumption is written at import, not left for a conflict to expo
 import datetime
 import hashlib
 import re
+import urllib.request
 from pathlib import Path
 
 import yaml
@@ -61,6 +62,15 @@ TERM_FIELDS = {
     "biological_processes": "biological_processes", "molecular_functions": "molecular_functions",
     "cellular_components": "cellular_components",
 }
+
+
+def fetch_disorder(name: str, commit: str, directory) -> Path:
+    """Download ``kb/disorders/<name>.yaml`` from monarch-initiative/dismech at a commit."""
+    url = f"https://raw.githubusercontent.com/monarch-initiative/dismech/{commit}/kb/disorders/{name}.yaml"
+    path = Path(directory) / f"{name}.yaml"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mech-prototype"}), timeout=60) as response:
+        path.write_bytes(response.read())
+    return path
 
 
 def _slug(text: str) -> str:

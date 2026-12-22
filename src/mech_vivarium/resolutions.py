@@ -9,7 +9,8 @@ made of it, and points at one or more tests:
     status: candidate              # candidate | accepted
     reason: prose
     assumptions: [ids]             # the assumptions that explain the misfit
-    new_versions: [component@vN]   # for changes_model
+    new_versions: [component@vN]   # for changes_model, once applied
+    regression: proposal@vN        # for a changes_model candidate that was not applied
 
 Several candidates can stand against the same test, which is how competing
 explanations stay open. A test is an open conflict while its latest version
@@ -54,9 +55,15 @@ def resolve(root, resolution: dict) -> dict:
             raise ValueError(f"model_unchanged explains a disagreement, but {agreeing} do not disagree")
         if not assumptions:
             raise ValueError("model_unchanged needs the assumption that explains the misfit")
+    regression = resolution.get("regression")
+    if regression:
+        records.read_ref(root, "regressions", regression)
     if resolution["decision"] == "changes_model":
-        if not new_versions:
-            raise ValueError("changes_model needs the new component versions")
+        if resolution["status"] == "accepted" and not new_versions:
+            raise ValueError("an accepted changes_model needs the new component versions")
+        if not new_versions and not regression:
+            raise ValueError("changes_model needs the new component versions, or the regression report of a "
+                             "change that was proposed and not applied")
         tested = {reference for test in tests for reference in test["compares"]["model"]}
         if set(new_versions) & tested:
             raise ValueError(f"new_versions {sorted(set(new_versions) & tested)} are the versions the tests ran against")
@@ -69,6 +76,7 @@ def resolve(root, resolution: dict) -> dict:
         "reason": resolution["reason"],
         "assumptions": assumptions,
         "new_versions": new_versions,
+        **({"regression": regression} if regression else {}),
         "created": datetime.date.today().isoformat(),
     })
 
