@@ -624,8 +624,9 @@ def build_component(root, model: list[str], claim, proposal: dict, prefix: str =
     (directory / "v1.ant").write_text(text)
     written = records.append(root, "components", {
         "id": component_id, "name": proposal["name"][:1].upper() + proposal["name"][1:],
-        "description": f"{proposal['description']}\nWritten {by} so that "
-                       f"{', '.join(records.ref(c) for c in claims)} could be tested. {proposal['reason']}",
+        "description": f"{proposal['description']}\nWritten {by}"
+                       + (f" so that {', '.join(records.ref(c) for c in claims)} could be tested. " if claims else ". ")
+                       + proposal["reason"],
         "written_by": author, "written_for": [records.ref(c) for c in claims],
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "inputs": [{"name": name, "units": next(port["units"] for c in components for port in c["outputs"] if port["name"] == name),

@@ -1,0 +1,78 @@
+id: copper-plasma-concentrations
+version: 1
+name: Plasma concentrations
+description: |-
+  Turns the model's plasma copper masses into the concentrations that laboratories report.
+  - One plasma volume divides each plasma copper pool.
+  - Ceruloplasmin protein is ceruloplasmin-bound copper divided by the copper content of the protein.
+  It adds no pool and no flux, so it changes nothing else in the model. Serum and plasma are treated as the same.
+  Written by hand. WHY IT IS NEEDED
+  - The model holds plasma copper as a mass in mg. Measurements are concentrations. Without a volume, a measured
+    value can only be compared by direction or as a ratio to healthy.
+  - Plasma volume is a parameter here, so a condition that changes it (pregnancy, for example) can be expressed.
+
+  VALUES IN HEALTH (plasma volume 3 L)
+  - Total copper: 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL = 15.2 micromol/L.
+  - Non-ceruloplasmin copper: 0.15890 mg / 3 L = 53.0 microgram/L = 0.83 micromol/L.
+  - Ceruloplasmin-bound copper: 2.7381 mg / 3 L = 91.3 microgram/dL.
+  - Ceruloplasmin: 91.3 / 0.315 = 290 mg/L = 29.0 mg/dL.
+
+  WHAT THIS EXPOSES
+  - The plasma copper masses were hand-set in the hepatic component, before any concentration was in view.
+    These concentrations are therefore predictions, and the first thing to check them against is measured
+    reference values.
+written_by: hand
+written_for: []
+model:
+  file: v1.ant
+  format: antimony
+  sha256: a370e9c97956974e273f2d2cc5159b2c5cfaa7fa702ad827a3132a9615a4dd77
+inputs:
+- name: Cu_plasma_total
+  units: mg
+  description: Read from the model.
+- name: Cu_plasma_NCC
+  units: mg
+  description: Read from the model.
+- name: Cu_plasma_Cp
+  units: mg
+  description: Read from the model.
+outputs:
+- name: Cu_serum
+  units: microgram/dL
+  description: Serum total copper concentration
+- name: Cu_serum_molar
+  units: micromol/L
+  description: Serum total copper concentration in molar units
+- name: Cu_serum_NCC
+  units: microgram/L
+  description: Serum non-ceruloplasmin copper concentration
+- name: Cu_serum_NCC_molar
+  units: micromol/L
+  description: Serum non-ceruloplasmin copper concentration in molar units
+- name: Cu_serum_Cp_bound
+  units: microgram/dL
+  description: Serum ceruloplasmin-bound copper concentration
+- name: Cp_serum
+  units: mg/dL
+  description: Serum ceruloplasmin protein concentration
+parameters:
+- name: V_plasma
+  units: L
+  basis: Written by hand. About 3 L in a 70 kg adult, from general knowledge. No source checked. It differs
+    with body size, sex and pregnancy.
+- name: Cu_per_Cp
+  units: microgram/mg
+  basis: Written by hand. 3.15 microgram of copper per mg of ceruloplasmin, the factor used to calculate
+    non-ceruloplasmin copper in the registry record of trial NCT03403205. It assumes every ceruloplasmin
+    molecule is fully loaded.
+- name: Cu_molar_mass
+  units: g/mol
+  basis: Written by hand. Atomic mass of copper. Not a free value.
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Adult human, in vivo.
+evidence: []
+created: '2026-12-22'
