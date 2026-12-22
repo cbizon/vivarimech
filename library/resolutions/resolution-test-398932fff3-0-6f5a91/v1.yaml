@@ -1,0 +1,31 @@
+id: resolution-test-398932fff3-0-6f5a91
+version: 1
+tests:
+- test-398932fff3@v1
+decision: changes_model
+status: candidate
+reason: |-
+  Make the mucosal block stronger by lowering K_block from 0.1 to 0.02 mg in copper-intestinal-absorption. Cu_ent_ref stays at 0.1, so the healthy state does not change: J_absorbed stays 0.6 mg/day at 1.2 mg/day. Only the response to intake changes.
+
+  Hand estimate, not run, using r^2 + k*r - d*(k+1) = 0 with k = 0.2 and d = 1.4:
+  - r = 1.20, so J_absorbed ≈ 0.72 mg/day, a fraction of about 42.9%.
+  - That is inside 0.488–0.732, but only by about 0.012. The model would still be about 18% above the claim's 0.61.
+  - The pass requires K_block ≤ about 0.049 mg (k ≤ 0.49).
+
+  Checks against other tests (hand estimates):
+  - test-bf0d758b18 (diet ×0.317, ratio ≥ 0.33): r ≈ 0.52. Still agrees.
+  - test-406cb71a6b (diet ×0.6542, 0.349–0.524): J ≈ 0.475. Still agrees.
+  - diet ×4.875 tests: J_absorbed rises less than now. Still increased, and still below 4.875 and 4.8.
+  - test-c57e2cc45f (zinc deprivation, expects unchanged): J ratio ≈ 1.07. Still unchanged at the 0.1 tolerance.
+  - Iron test: Cu_enterocyte ratio ≈ 1.37 instead of 1.46. Still increased.
+  - ATP7A knockdowns: absorption falls further. Still decreased.
+
+  Caveats:
+  - This pushes the block close to its strong limit (r = sqrt(d)).
+  - It is fitted to a single point. This test reads one arm, so it says nothing direct about how absorption changes with intake.
+  - Most of the gap comes from the healthy baseline level (50% fractional absorption at 1.2 mg/day), not from the dose-response. So this change may fix the right number for the wrong reason.
+  - The K_block value has no source.
+assumptions: []
+new_versions: []
+regression: proposal-worker-test-398932fff3-4ba93f@v1
+created: '2026-12-22'
