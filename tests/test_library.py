@@ -1321,3 +1321,13 @@ def test_a_gap_is_retested_before_the_model_is_widened_again(root):
     new = records.read_ref(root, "tests", record["actions"][-1]["ref"])
     assert new["prediction"]["observable"] == "Cu_brain" and "informed_the_model" not in new["context"]
     assert records.read(root, "tests", untestable["id"])["replaced_by"] == [records.ref(new)]
+
+
+def test_retiring_an_alternative_does_not_make_its_runs_stale(tested):
+    worker.run_against_alternative(tested, records.read(tested, "components", LIMITED))
+    assert stale_tests(tested) == []
+    records.append(tested, "components", {**records.read(tested, "components", LIMITED), "adopted_as": "rejected"})
+    assert stale_tests(tested) == []
+    accept(tested, swap(SATURABLE))  # which marks SATURABLE adopted; a second change must still be acceptable
+    assert stale_tests(tested) == []
+    accept(tested, proposal(0.05))

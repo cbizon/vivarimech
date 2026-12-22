@@ -51,6 +51,11 @@ def _describe(root, change: dict) -> dict:
     }
 
 
+def _judged(test: dict, result: dict) -> float:
+    method = test["method"]
+    return result["prediction"][method["arm"]] if method["kind"] == "value_range" else result["prediction"]["ratio"]
+
+
 def _status(before: str, after: str) -> str:
     if before == after:
         return "unchanged"
@@ -82,8 +87,9 @@ def regress(root, proposal: dict) -> dict:
             "claim": test["compares"]["claim"],
             "observable": test["prediction"]["observable"],
             "expected": test["observed"]["expected"],
-            "before": {"ratio": before["prediction"]["ratio"], "outcome": before["outcome"]},
-            "after": {"ratio": after["prediction"]["ratio"], "outcome": after["outcome"]},
+            # "value" is what the comparison judged: one arm's value for a value_range, else the ratio.
+            "before": {"ratio": before["prediction"]["ratio"], "value": _judged(test, before), "outcome": before["outcome"]},
+            "after": {"ratio": after["prediction"]["ratio"], "value": _judged(test, after), "outcome": after["outcome"]},
             "status": _status(before["outcome"], after["outcome"]),
         })
 

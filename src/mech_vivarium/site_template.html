@@ -444,13 +444,13 @@ const DETAIL = {
     <h2>Assumptions invoked</h2>${t.assumptions.length ? t.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}
     <h2>Resolutions</h2>${table(["Resolution", "Status", "Reason"], resolutions.map(r => [link(refOf(r)), badge(r.status), esc(cut(r.reason, 260))]))}
     <h2>Model</h2>${t.compares.model.map(r => link(r)).join("<br>")}<p class="muted">Depends on: ${t.run.depends_on.map(esc).join(", ") || "nothing"}</p>
-    <h2>Regression reports that re-ran it</h2>${table(["Report", "Before", "After", "Status"], regressions.map(g => { const e = g.tests.find(x => parseRef(x.test).id === t.id); return [link(refOf(g)), `${fmt(e.before.ratio)}× ${badge(e.before.outcome)}`, `${fmt(e.after.ratio)}× ${badge(e.after.outcome)}`, badge(e.status)]; }))}
+    <h2>Regression reports that re-ran it</h2>${table(["Report", "Before", "After", "Status"], regressions.map(g => { const e = g.tests.find(x => parseRef(x.test).id === t.id); return [link(refOf(g)), `${fmt(e.before.value ?? e.before.ratio)} ${badge(e.before.outcome)}`, `${fmt(e.after.value ?? e.after.ratio)} ${badge(e.after.outcome)}`, badge(e.status)]; }))}
     <h2>Run</h2>${gen({timestamp: t.run.timestamp, code_version: t.run.code_version, python: t.run.python, packages: t.run.packages})}${raw(t)}`;
   },
   regressions: g => `<h1>Regression report</h1><p class="sub"><span class="id">${refOf(g)}</span></p>${versionsBar(g)}<p class="prose">${linkify(g.proposal.reason)}</p>
     <h2>Proposed changes</h2>${gen(g.changes || [g.change])}
     <div class="tiles"><div class="tile"><b>${g.summary.unchanged}</b><span>unchanged</span></div><div class="tile"><b>${g.summary.newly_agreeing}</b><span>newly agreeing</span></div><div class="tile"><b>${g.summary.newly_disagreeing}</b><span>newly disagreeing</span></div><div class="tile"><b>${g.not_dependent.length}</b><span>tests not dependent</span></div></div>
-    <h2>Tests re-run</h2>${table(["Test", "Observable", "Before", "After", "Status"], g.tests.map(e => [link(e.test), esc(e.observable), `${fmt(e.before.ratio)}× ${badge(e.before.outcome)}`, `${fmt(e.after.ratio)}× ${badge(e.after.outcome)}`, badge(e.status)]))}${raw(g)}`,
+    <h2>Tests re-run</h2>${table(["Test", "Observable", "Before", "After", "Status"], g.tests.map(e => [link(e.test), esc(e.observable), `${fmt(e.before.value ?? e.before.ratio)} ${badge(e.before.outcome)}`, `${fmt(e.after.value ?? e.after.ratio)} ${badge(e.after.outcome)}`, badge(e.status)]))}${raw(g)}`,
   changes: c => `<h1>Accepted change</h1><p class="sub"><span class="id">${refOf(c)}</span></p><p class="prose">${linkify(c.proposal.reason)}</p>
     <h2>What changed</h2>${gen(c.proposal.changes || [c.proposal.change])}<p>Regression report: ${link(c.regression)}</p>
     <h2>New versions</h2>${c.new_versions.map(r => link(r)).join("<br>")}

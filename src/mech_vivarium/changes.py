@@ -134,9 +134,14 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
 
 def stale_tests(root) -> list[dict]:
     """Stored tests that depend on a component version that is no longer the latest."""
-    latest = {component["id"]: records.ref(component) for component in records.latest(root, "components")}
+    components = records.latest(root, "components")
+    latest = {component["id"]: records.ref(component) for component in components}
+    # An alternative that was adopted or rejected is finished with. Marking it so writes a new
+    # version of it, which must not make the runs against it look out of date.
+    retired = {component["id"] for component in components if component.get("adopted_as")}
     return [test for test in records.latest(root, "tests")
-            if any(latest[reference.rpartition("@v")[0]] != reference for reference in test["run"]["depends_on"])]
+            if any(latest[reference.rpartition("@v")[0]] != reference and reference.rpartition("@v")[0] not in retired
+                   for reference in test["run"]["depends_on"])]
 
 
 def reconcile(root) -> list[dict]:
