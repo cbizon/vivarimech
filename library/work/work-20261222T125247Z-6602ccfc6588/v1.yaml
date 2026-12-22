@@ -1,0 +1,48 @@
+id: work-20261222T125247Z-6602ccfc6588
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-ec2e10abe2@v1
+  score: 10
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 6602ccfc6588
+actions:
+- wrote: test
+  ref: test-5686e9e21a@v1
+  outcome: uninformative
+notes: |-
+  The claim reports a tracer quantity: the MIRD-style residence time of injected 64Cu activity in the blood pool of Atp7b−/− mice. The paper computes it as the integral of the non-decay-corrected blood time–activity curve over 24 h, divided by injected activity and multiplied by organ weight. The model has nothing that could stand for this:
+  - It has no tracer species and no bolus input.
+  - It has no blood or plasma volume, and it does not represent radioactive decay (64Cu half-life about 12.7 h).
+  - Its plasma outputs (Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total) are masses of total copper, not the fraction of an injected dose that stays in blood over hours.
+
+  A residence time is a property of how one labelled dose spreads and clears. The model's pools at steady state, or their slow change over days, do not give it. Making the test runnable would need a bridge that turns a pool-to-flux ratio into this quantity, and that bridge would be invented, not taken from the material.
+
+  The model's turnover rates are worth noting, but they are not a test. With k_hepatic_uptake = 4.0/day and k_urine = 0.1/day, non-ceruloplasmin plasma copper turns over in about 1/4.1 day, roughly 5.9 h. That is the same kind of quantity, but the PET number is not comparable to it: it is decay-uncorrected, normalized to injected activity and weighted by organ mass, and it comes from a mouse.
+
+  The claim is also a single value for the knockout arm alone. The paper's control value (0.384 ± 0.216 h) is a different claim, and the two overlap within their standard deviations. So even a direction comparison would not be supported by this span.
+llm:
+  calls: 2
+  cost_usd: 0.7530907
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T12:52:47+00:00'
+  code_version:
+    commit: 5a30000594f45802dbae851710b854b9eb2dfec7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
