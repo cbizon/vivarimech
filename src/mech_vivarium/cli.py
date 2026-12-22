@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import biomodels_import, records, site, worker
+from mech_vivarium import biomodels_import, migrate, records, site, worker
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
@@ -72,11 +72,13 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "assumption", "alternative", "claim"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "assumption", "alternative", "passage", "claim"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
+
+    commands.add_parser("migrate-passages", help="one-off: turn whole-quote claims into passages and atomic claims")
 
     commands.add_parser("queue", help="list open work, ranked")
     commands.add_parser("state", help="print the current-state view as markdown")
@@ -152,6 +154,13 @@ def main(argv=None):
                 print(f"  {action}")
     elif args.command == "site":
         print(site.build(root, args.out))
+    elif args.command == "migrate-passages":
+        for passage_id, claim_ids in migrate.passages_from_claims(root).items():
+            passage = records.read(root, "passages", passage_id)
+            decision, _ = worker.decide_split(root, passage, migrate.earlier_tests(root, claim_ids))
+            result = migrate.carry_over(root, passage_id, claim_ids, decision)
+            print(f"{passage_id}: {len(claim_ids)} old claims -> {len(result['claims'])} claims, "
+                  f"{len(result['carried'])} tests carried, not carried: {result['tests_not_carried'] or 'none'}")
     elif args.command == "queue":
         for item in queue(root):
             print(f"{item['category']}  {item['score']:5.1f}  {item['kind']:11s} {item['target']}\n      {item['why']}")

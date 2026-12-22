@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from mech_vivarium import biomodels_import, composite, llm, pubmed, records, site, worker
+from mech_vivarium import biomodels_import, composite, llm, migrate, passages, pubmed, records, site, worker
 from mech_vivarium.changes import accept, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
@@ -151,36 +151,45 @@ def test_model_file_must_match_pinned_hash(root, components):
 
 # --- DisMech import --------------------------------------------------------
 
-def test_import_makes_claims_and_bridging_assumptions(tmp_path):
+def test_import_makes_passages_and_bridging_assumptions(tmp_path):
     written = import_evidence(SOURCES / "Wilsons_Disease.yaml", "a5307fe", tmp_path, HUMAN,
                               ["pathophysiology/1/evidence/3", "biochemical/0/evidence/0"])
-    claims = {claim["source"]["via"]["path"]: claim for claim in records.latest(tmp_path, "claims")}
-    rat = claims["pathophysiology/1/evidence/3"]
-    assert rat["statement"] == "Liver repopulation restored biliary copper excretion capacity and lowered liver copper levels."
-    assert rat["kind"] == "derived_result"
-    assert rat["source"]["reference"] == "PMID:11273771"
-    assert rat["about"]["labels"] == ["Impaired Biliary Copper Excretion"]
+    by_path = {p["attachments"][0]["path"]: p for p in records.latest(tmp_path, "passages")}
+    rat = by_path["pathophysiology/1/evidence/3"]
+    assert rat["text"] == "Liver repopulation restored biliary copper excretion capacity and lowered liver copper levels."
+    assert rat["source"] == {"reference": "PMID:11273771", "title": rat["source"]["title"]}
+    (cited,) = rat["attachments"]
+    assert cited["about"]["labels"] == ["Impaired Biliary Copper Excretion"] and cited["evidence_source"] == "MODEL_ORGANISM"
     assert {"id": "CL:0000182", "label": "hepatocyte"} in rat["context"]["cell_types"]
     assert rat["context"]["disease"]["id"] == "MONDO:0010200"
     assert rat["assumptions"] == written["assumptions"]
+    assert records.latest(tmp_path, "claims") == []  # a passage is not a claim until it is split
 
     bridge = records.read(tmp_path, "assumptions", rat["assumptions"][0])
     assert bridge["kind"] == "bridging"
     assert "model organism" in bridge["claim"] and "Homo sapiens" in bridge["claim"]
 
-    untyped = claims["biochemical/0/evidence/0"]
-    assert untyped["kind"] == "assertion"
-    assert untyped["assumptions"] == []
-    assert untyped["about"]["presence"] == "Decreased"
+    untyped = by_path["biochemical/0/evidence/0"]
+    assert untyped["assumptions"] == [] and untyped["attachments"][0]["about"]["presence"] == "Decreased"
+
+
+def test_one_quote_cited_from_several_nodes_is_one_passage(tmp_path):
+    written = import_evidence(SOURCES / "Wilsons_Disease.yaml", "a5307fe", tmp_path, HUMAN, ["biochemical"])
+    sentence = next(p for p in records.latest(tmp_path, "passages") if p["text"].startswith("The diagnosis of WD"))
+    cited_for = [a["about"]["labels"][0] for a in sentence["attachments"]]
+    assert sorted(set(cited_for)) == ["24-Hour Urinary Copper", "Ceruloplasmin", "Hepatic Copper"] and len(cited_for) == 6
+    assert sentence["version"] == 6 and sentence["id"] in written["passages"] and sentence["id"] in written["updated"]
 
 
 def test_import_is_repeatable_and_shares_bridges(tmp_path):
     select = ["pathophysiology/1"]
     first = import_evidence(SOURCES / "Wilsons_Disease.yaml", "a5307fe", tmp_path, HUMAN, select)
+    count = len(records.latest(tmp_path, "passages"))
     again = import_evidence(SOURCES / "Wilsons_Disease.yaml", "a5307fe", tmp_path, HUMAN, select)
-    assert again["claims"] == [] and again["assumptions"] == []
-    assert sorted(again["skipped"]) == sorted(first["claims"])
-    assert len(first["assumptions"]) < len(first["claims"])
+    assert again["passages"] == [] and again["updated"] == [] and again["assumptions"] == []
+    assert sorted(again["skipped"]) == sorted(set(first["passages"]) | set(first["updated"]))
+    assert len(records.latest(tmp_path, "passages")) == count
+    assert len(first["assumptions"]) < count
 
 
 def test_import_fails_on_a_selection_that_matches_nothing(tmp_path):
@@ -191,11 +200,12 @@ def test_import_fails_on_a_selection_that_matches_nothing(tmp_path):
 def test_import_handles_the_whole_ckd_file(tmp_path):
     document = yaml.safe_load(CKD_MBD_DISORDER.read_text())
     sections = sorted({str(path[0]) for path, _, _ in evidence_blocks(document)})
-    written = import_evidence(CKD_MBD_DISORDER, "2521dcf", tmp_path, HUMAN, sections)
+    import_evidence(CKD_MBD_DISORDER, "2521dcf", tmp_path, HUMAN, sections)
     blocks = list(evidence_blocks(document))
+    stored = records.latest(tmp_path, "passages")
     assert len(blocks) == 93
-    assert 0 < len(written["claims"]) <= len(blocks)
-    sources = {claim["context"]["evidence_source"] for claim in records.latest(tmp_path, "claims")}
+    assert 0 < len(stored) <= len(blocks) == sum(len(p["attachments"]) for p in stored)
+    sources = {a["evidence_source"] for p in stored for a in p["attachments"]}
     assert {"MODEL_ORGANISM", "IN_VITRO", "COMPUTATIONAL", "HUMAN_CLINICAL"} <= sources
     kinds = {assumption["context"]["evidence_source"] for assumption in records.latest(tmp_path, "assumptions")}
     assert kinds == {"MODEL_ORGANISM", "IN_VITRO", "COMPUTATIONAL", "HUMAN_CLINICAL"}
@@ -721,14 +731,15 @@ def test_worker_keeps_only_verbatim_quotes_and_records_the_request(root):
     searches = [{"source": "PubMed", "query": "biliary copper", "matches": 2, "read": ["111", "222"]}]
     actions = worker.apply_extraction(root, assumption, "Biliary copper flux against hepatic copper.", searches, ARTICLES, extraction)
     request = records.read_ref(root, "requests", actions[-1]["ref"])
-    assert request["found"] and len(request["claims"]) == 2 and request["for"] == records.ref(assumption)
+    assert request["found"] and len(request["passages"]) == 2 and request["for"] == records.ref(assumption)
     assert [r["why"] for r in request["rejected"]] == ["not verbatim in the abstract", "no such abstract was fetched"]
-    human, rat = (records.read_ref(root, "claims", ref) for ref in request["claims"])
-    assert human["statement"] == "Biliary copper excretion was 1.2 mg per day in healthy adults."
-    assert (human["depth"], rat["depth"]) == (0, "unknown")
+    human, rat = (records.read_ref(root, "passages", ref) for ref in request["passages"])
+    assert human["text"] == "Biliary copper excretion was 1.2 mg per day in healthy adults."
     assert human["source"]["reference"] == "PMID:111" and human["context"]["cell_types"] == assumption["context"]["cell_types"]
+    assert human["attachments"][0]["requested_for"] == assumption["id"]
     assert rat["assumptions"] == ["assume-bridge-model-organism-struct-biliary-excretion-linear"]
     assert records.read(root, "assumptions", rat["assumptions"][0])["kind"] == "bridging"
+    assert {item["target"] for item in queue(root) if item["kind"] == "passage"} == set(request["passages"])
 
 
 def test_worker_records_a_search_that_found_nothing(root):
@@ -736,7 +747,7 @@ def test_worker_records_a_search_that_found_nothing(root):
     actions = worker.apply_extraction(root, assumption, "need", [{"source": "PubMed", "query": "q", "matches": 0, "read": []}],
                                       [], {"claims": [], "note": "No abstracts were found."})
     request = records.read_ref(root, "requests", actions[-1]["ref"])
-    assert request["found"] is False and request["claims"] == [] and request["searches"][0]["matches"] == 0
+    assert request["found"] is False and request["passages"] == [] and request["searches"][0]["matches"] == 0
 
 
 def test_worked_items_are_not_taken_again_until_something_changes(tested):
@@ -844,3 +855,107 @@ def test_structure_reads_pools_fluxes_and_what_gates_them(root, components):
     export = next(r for r in intestine["reactions"] if r["id"] == "export")
     # what lets the diagram join the two components: the input is the upstream reaction's rate
     assert absorb["rate"] in hepatic["inputs"] and intestine["rules"][absorb["rate"]] == export["rate"]
+
+
+# --- passages and atomic claims --------------------------------------------
+
+SENTENCE = ("The diagnosis of WD is commonly made on the basis of typical clinical and laboratory findings, including "
+            "low serum ceruloplasmin, increased urinary copper excretion, and increased hepatic copper content.")
+PARTS = [("Serum ceruloplasmin is low in Wilson disease.", "low serum ceruloplasmin"),
+         ("Urinary copper excretion is increased in Wilson disease.", "increased urinary copper excretion"),
+         ("Hepatic copper content is increased in Wilson disease.", "increased hepatic copper content")]
+
+
+def split_decision(tests=None, extra=()):
+    tests = tests or {}
+    return {"note": "", "claims": [{"statement": statement, "span": span, "attachments": [], "tests": tests.get(span, [])}
+                                   for statement, span in [*PARTS, *extra]]}
+
+
+def test_a_passage_splits_into_claims_tied_to_its_words(tmp_path):
+    import_evidence(SOURCES / "Wilsons_Disease.yaml", "a5307fe", tmp_path, HUMAN, ["biochemical"])
+    passage = next(p for p in records.latest(tmp_path, "passages") if p["text"] == SENTENCE)
+    assert passage in passages.unsplit(tmp_path)
+    actions = passages.apply_split(tmp_path, passage, split_decision(extra=[("Copper is blue.", "copper is blue")]))
+    claims = passages.claims_of(tmp_path, passage["id"])
+    assert {(c["statement"], c["span"]) for c in claims} == set(PARTS)
+    assert all(c["passage"] == f"{passage['id']}@v6" and c["span"] in SENTENCE and c["source"]["reference"] == "PMID:15205951" for c in claims)
+    split = records.read(tmp_path, "passages", passage["id"])["split"]
+    assert len(split["claims"]) == 3 and split["rejected"][0]["why"] == "span is not verbatim in the passage"
+    assert actions[-1] == {"wrote": "passage", "ref": f"{passage['id']}@v7", "claims": 3, "rejected": 1}
+    assert passage["id"] not in {p["id"] for p in passages.unsplit(tmp_path)}
+    assert {item["kind"] for item in queue(tmp_path) if item["category"] >= 4} == {"passage", "claim"}
+
+
+def test_a_test_of_an_atomic_claim_records_the_passage_and_the_words(root):
+    passage, _ = passages.add_passage(root, SENTENCE, {"reference": "PMID:15205951", "title": "Wilson disease."},
+                                      {"resource": "test"}, {"disease": {"id": "MONDO:0010200", "label": "Wilson disease"}}, [])
+    passages.apply_split(root, passage, split_decision())
+    hepatic = next(c for c in passages.claims_of(root, passage["id"]) if "Hepatic" in c["statement"])
+    test = run_test(root, {**spec("wilson-hepatic-copper"), "claim": hepatic["id"]})
+    assert test["observed"]["statement"] == "Hepatic copper content is increased in Wilson disease."
+    assert test["observed"]["passage"] == SENTENCE and test["observed"]["span"] == "increased hepatic copper content"
+    tested = {t["compares"]["claim"].rpartition("@v")[0] for t in records.latest(root, "tests")}
+    assert [c["id"] in tested for c in passages.claims_of(root, passage["id"])].count(True) == 1  # one part of three
+
+
+def test_migration_turns_whole_quote_claims_into_passages_and_carries_tests(tested):
+    old = {t["prediction"]["observable"] if t["prediction"] else "none": t for t in records.latest(tested, "tests")}
+    grouped = migrate.passages_from_claims(tested)
+    passage_id = next(pid for pid in grouped if records.read(tested, "passages", pid)["text"] == SENTENCE)
+    assert len(grouped[passage_id]) == 6 and len(records.read(tested, "passages", passage_id)["attachments"]) == 6
+    assert {t["id"] for t in map(dict, migrate.earlier_tests(tested, grouped[passage_id]))} == \
+        {old["Cu_plasma_Cp"]["id"], old["Cu_hepatocyte"]["id"], old["J_urinary"]["id"]}
+
+    decision = split_decision({"low serum ceruloplasmin": [old["Cu_plasma_Cp"]["id"]],
+                               "increased urinary copper excretion": [old["J_urinary"]["id"]],
+                               "increased hepatic copper content": [old["Cu_hepatocyte"]["id"]]})
+    result = migrate.carry_over(tested, passage_id, grouped[passage_id], decision)
+    assert len(result["claims"]) == 3 and len(result["carried"]) == 3 and result["tests_not_carried"] == []
+    assert sorted(e["outcome_after"] for e in result["carried"]) == ["agrees", "agrees", "disagrees_unresolved"]
+
+    current = records.latest(tested, "claims")
+    assert not any(c["id"] in grouped[passage_id] for c in current)
+    assert all("superseded_by" in records.read(tested, "claims", claim_id) for claim_id in grouped[passage_id])
+    live = {t["id"] for t in records.latest(tested, "tests")}
+    assert not live & {old["Cu_plasma_Cp"]["id"], old["Cu_hepatocyte"]["id"], old["J_urinary"]["id"]}
+    assert {e["to"].rpartition("@v")[0] for e in result["carried"]} <= live
+    assert len(records.latest(tested, "tests", include_superseded=True)) == len(live) + 3
+    (conflict,) = conflicts(tested)
+    assert conflict["claim"].rpartition("@v")[0] == next(c["id"] for c in current if "ceruloplasmin" in c["statement"])
+
+
+def test_migration_carries_resolutions_to_the_replacing_test(tested):
+    old = conflict_test(tested)
+    resolve(tested, resolution(old, status="accepted"))
+    grouped = migrate.passages_from_claims(tested)
+    passage_id = next(pid for pid in grouped if records.read(tested, "passages", pid)["text"] == SENTENCE)
+    result = migrate.carry_over(tested, passage_id, grouped[passage_id], split_decision({"low serum ceruloplasmin": [old["id"]]}))
+    (carried,) = result["carried"]
+    assert carried["to"] in records.read(tested, "resolutions", "resolution-x")["tests"]
+    (conflict,) = conflicts(tested)
+    assert conflict["test"] == carried["to"] and not conflict["open"]
+    assert len(result["tests_not_carried"]) == 2
+
+
+def test_worker_splits_a_passage_from_the_queue(root):
+    passage, _ = passages.add_passage(root, SENTENCE, {"reference": "PMID:15205951", "title": "Wilson disease."},
+                                      {"resource": "test"}, {}, [])
+
+    def scripted_split(system, prompt, schema, **options):
+        assert SENTENCE in prompt
+        return split_decision(), {"model": "none", "cost_usd": 0.0}
+
+    item = next(item for item in queue(root) if item["kind"] == "passage")
+    record = worker.do_item(root, item, MODEL, ask=scripted_split)
+    assert [a["wrote"] for a in record["actions"]] == ["claim", "claim", "claim", "passage"]
+    assert not [item for item in queue(root) if item["kind"] == "passage"]
+
+
+@pytest.mark.live
+def test_worker_splits_a_passage_with_the_llm(root):
+    passage, _ = passages.add_passage(root, SENTENCE, {"reference": "PMID:15205951", "title": "Wilson disease."},
+                                      {"resource": "test"}, {"disease": {"id": "MONDO:0010200", "label": "Wilson disease"}}, [])
+    decision, _ = worker.decide_split(root, passage)
+    passages.apply_split(root, passage, decision)
+    assert len(passages.claims_of(root, passage["id"])) == 3

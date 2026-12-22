@@ -213,7 +213,9 @@ def run_test(root, spec: dict) -> dict:
         "prediction": result["prediction"],
         "observed": {
             "statement": claim["statement"],
-            "supports": claim["supports"],
+            "supports": claim.get("supports"),
+            **({"passage": records.read_ref(root, "passages", claim["passage"])["text"], "span": claim.get("span")}
+               if claim.get("passage") else {}),
             "expected": _expected(comparison) if comparison else None,
             "reading": comparison["reading"] if comparison else None,
         },

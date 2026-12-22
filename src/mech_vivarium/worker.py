@@ -1,7 +1,9 @@
 """The worker: take the top item from the queue, do it, record the trail.
 
-There are four kinds of work, one per kind of queue item:
+There are five kinds of work, one per kind of queue item:
 
+- **passage**: draw the atomic claims out of a quoted passage, each tied to the words
+  it rests on.
 - **claim**: read an untested claim and write the context for a test of it, or say
   why it cannot test the model. Then run the test.
 - **conflict**: propose ways to resolve a disagreement (changes to the model, or an
@@ -10,7 +12,7 @@ There are four kinds of work, one per kind of queue item:
 - **alternative**: run every stored test of a component against its alternative, so
   the two can be told apart. No judgement is needed, so no LLM is called.
 - **assumption**: say what data would test an under-examined assumption, search
-  PubMed for it, and keep the claims found. Finding nothing is recorded too.
+  PubMed for it, and keep the passages found. Finding nothing is recorded too.
 
 The LLM supplies judgement as structured decisions. Everything that touches the
 library goes through the ``apply_*`` functions here, which take a decision as plain
@@ -28,9 +30,8 @@ import json
 import re
 import subprocess
 
-from mech_vivarium import composite, llm, pubmed, records
+from mech_vivarium import composite, llm, passages, pubmed, records
 from mech_vivarium.changes import accept
-from mech_vivarium.dismech_import import BRIDGES, CLAIM_KIND
 from mech_vivarium.queue import queue
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import resolve
@@ -105,6 +106,15 @@ EXTRACT_SCHEMA = _object(
 )
 
 
+SPLIT_SCHEMA = _object(
+    ["claims", "note"],
+    claims={"type": "array", "items": _object(
+        ["statement", "span", "attachments", "tests"], statement=STRING, span=STRING,
+        attachments={"type": "array", "items": {"type": "integer"}}, tests={"type": "array", "items": STRING})},
+    note=STRING,
+)
+
+
 # --- what the LLM is shown ---------------------------------------------------
 
 def _component_brief(root, component: dict) -> dict:
@@ -132,6 +142,8 @@ def _dump(**material) -> str:
 # --- claim -------------------------------------------------------------------
 
 CLAIM_TASK = """Decide whether this claim can test the model, and if so write the context for the test.
+The claim is one proposition drawn from a passage. Test that proposition only; other things the
+passage says are other claims with their own tests.
 
 A test runs the model twice, a healthy arm and a perturbed arm that differs only by multipliers on
 parameters, then compares one observable. Time is in days.
@@ -154,8 +166,9 @@ parameters, then compares one observable. Time is in days.
 
 def decide_claim(root, claim: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
     components = [records.read(root, "components", component_id) for component_id in model]
+    passage = records.read_ref(root, "passages", claim["passage"])["text"] if claim.get("passage") else None
     prompt = CLAIM_TASK + "\n\n" + _dump(
-        claim=claim, model_components=[_component_brief(root, c) for c in components],
+        claim=claim, passage_the_claim_was_drawn_from=passage, model_components=[_component_brief(root, c) for c in components],
         existing_assumptions=_assumption_briefs(root),
         earlier_tests_of_the_same_source=[
             {"claim": t["compares"]["claim"], "conditions": t["context"]["conditions"], "mapping": t["context"]["mapping"]}
@@ -203,6 +216,37 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) ->
     test = run_test(root, spec)
     actions.append({"wrote": "test", "ref": records.ref(test), "outcome": test["outcome"]})
     return actions
+
+
+# --- passage -----------------------------------------------------------------
+
+SPLIT_TASK = """Draw the atomic claims out of this passage.
+
+A passage is a quoted sentence or two from a source. It often says several things at once. Each
+separate thing it asserts is one claim, and each claim will be tested on its own.
+- statement: the proposition in plain words, complete enough to stand without the passage. Name
+  the disease, organism or setting the passage is about, taking it from the context given. Do not
+  add anything the passage does not say.
+- span: the exact words of the passage the claim rests on, copied character for character. It is
+  checked against the passage and the claim is dropped if it does not match.
+- attachments: the passage lists the places it was cited from, numbered from 0. Give the numbers
+  of the ones that cited it for this claim; leave the list empty if none did.
+- tests: only if earlier tests are listed: the ids of those that tested this claim. Each id goes
+  under at most one claim. Otherwise leave it empty.
+One claim per distinct assertion: "low A, increased B and increased C" is three claims. Do not
+split a single assertion into fragments, and do not make a claim of background that asserts
+nothing testable about biology (who was studied, what a method is). If the passage asserts
+nothing, return no claims and say why in note."""
+
+
+def decide_split(root, passage: dict, earlier_tests=(), ask=llm.ask) -> tuple[dict, dict]:
+    shown = {"text": passage["text"], "source": passage["source"], "context": passage["context"],
+             "cited_from": [{"number": index, **{key: a.get(key) for key in ("about", "supports", "explanation",
+                                                                              "relevance", "organism")
+                                                 if a.get(key) is not None}}
+                            for index, a in enumerate(passage["attachments"])]}
+    return ask(SYSTEM, SPLIT_TASK + "\n\n" + _dump(passage=shown, earlier_tests=list(earlier_tests)), SPLIT_SCHEMA,
+               model="sonnet", effort="medium")
 
 
 # --- alternative -------------------------------------------------------------
@@ -378,65 +422,42 @@ def _squash(text: str) -> str:
 
 def apply_extraction(root, assumption: dict, need: str, searches: list[dict], articles: list[dict],
                      extraction: dict) -> list[dict]:
-    """Keep the extracted claims whose quote is verbatim in its abstract; record the request."""
+    """Keep the extracted quotes that are verbatim in their abstract, as passages; record the request."""
     by_pmid = {article["pmid"]: article for article in articles}
-    today = datetime.date.today().isoformat()
     actions, kept, rejected = [], [], []
+    context = {key: assumption["context"][key] for key in ("cell_types", "anatomy", "genes")
+               if key in assumption["context"]}
     for item in extraction["claims"]:
         article = by_pmid.get(item["pmid"])
-        quote = _squash(item["quote"])
+        quote = passages.squash(item["quote"])
         if article is None or quote not in article["abstract"]:
             rejected.append({"pmid": item["pmid"], "quote": quote,
                              "why": "no such abstract was fetched" if article is None else "not verbatim in the abstract"})
             continue
-        claim_id = f"claim-pubmed-{hashlib.sha1(f'{item['pmid']}|{quote}'.encode()).hexdigest()[:10]}"
-        if records.versions(root, "claims", claim_id):
-            kept.append(f"{claim_id}@v{records.versions(root, 'claims', claim_id)[-1]}")
-            continue
         source = item["evidence_source"]
-        bridges = []
-        if source in BRIDGES:
-            bridge_id = f"assume-bridge-{source.lower().replace('_', '-')}-{assumption['id'].removeprefix('assume-')}"
-            if not records.versions(root, "assumptions", bridge_id):
-                text, alternative = BRIDGES[source]
-                fill = {"about": f"the subject of {assumption['id']}", "disease": "literature search",
-                        "species": HUMAN["label"]}
-                records.append(root, "assumptions", {
-                    "id": bridge_id, "claim": text.format(**fill), "kind": "bridging",
-                    "context": {"species": HUMAN, "evidence_source": source, "requested_for": assumption["id"]},
-                    "applies_to": [], "evidence": {"for": [], "against": []},
-                    "alternative": alternative.format(**fill),
-                    "standing": f"Unexamined. Written when literature found for {assumption['id']} was tagged {source}.",
-                    "created": today,
-                })
-                actions.append({"wrote": "assumption", "ref": f"{bridge_id}@v1"})
-            bridges.append(bridge_id)
-        context = {key: assumption["context"][key] for key in ("cell_types", "anatomy", "genes")
-                   if key in assumption["context"]}
-        written = records.append(root, "claims", {
-            "id": claim_id, "statement": quote, "kind": CLAIM_KIND[source],
-            "source": {"reference": f"PMID:{item['pmid']}", "title": article["title"],
-                       "via": {"resource": "PubMed abstract", "request": need}},
-            "supports": "SUPPORT",
-            "about": {"section": "literature", "labels": [assumption["id"]], "relevance": item["relevance"]},
-            "context": {**context, "evidence_source": source, "organism": item["organism"],
-                        "species": HUMAN if source == "HUMAN_CLINICAL" else None},
-            "data": None,
-            "depth": 0 if re.search(r"\d", quote) else "unknown",
-            "strength": f"A sentence from the abstract of PMID:{item['pmid']}, found by a search made for "
-                        f"{assumption['id']} and selected by the worker; the paper itself was not read. "
-                        f"Evidence source as judged from the abstract: {source}; organism or system: "
-                        f"{item['organism']}. Context terms are those of the assumption it was sought for, "
-                        "not terms read from the paper.",
-            "assumptions": bridges, "created": today,
-        })
-        kept.append(records.ref(written))
-        actions.append({"wrote": "claim", "ref": records.ref(written)})
+        bridge, new = passages.bridging_assumption(
+            root, source, f"the subject of {assumption['id']}", "literature search", HUMAN,
+            assumption["id"].removeprefix("assume-"), {"requested_for": assumption["id"]},
+            f"Unexamined. Written when literature found for {assumption['id']} was tagged {source}.")
+        if new:
+            actions.append({"wrote": "assumption", "ref": f"{bridge}@v1"})
+        passage, status = passages.add_passage(
+            root, quote, {"reference": f"PMID:{item['pmid']}", "title": article["title"]},
+            {"resource": "PubMed abstract", "request": need, "requested_for": assumption["id"],
+             "evidence_source": source, "organism": item["organism"], "relevance": item["relevance"],
+             "explanation": "Found by a search made for an assumption and selected by the worker from the abstract; "
+                            "the paper itself was not read. Context terms are those of the assumption, not terms "
+                            "read from the paper."},
+            {**context, "species": HUMAN if source == "HUMAN_CLINICAL" else None}, [bridge] if bridge else [])
+        kept.append(records.ref(passage))
+        if status != "unchanged":
+            actions.append({"wrote": "passage", "ref": records.ref(passage)})
 
     digest = hashlib.sha1(f"{records.ref(assumption)}|{need}".encode()).hexdigest()[:8]
     request = records.append(root, "requests", {
         "id": f"request-{digest}", "for": records.ref(assumption), "need": need, "searches": searches,
-        "claims": kept, "rejected": rejected, "found": bool(kept), "created": today,
+        "claims": [], "passages": kept, "rejected": rejected, "found": bool(kept),
+        "created": datetime.date.today().isoformat(),
     })
     actions.append({"wrote": "request", "ref": records.ref(request), "found": request["found"],
                     "note": extraction["note"]})
@@ -493,7 +514,12 @@ def do_item(root, item: dict, model: list[str], ask=llm.ask) -> dict:
         return answer
 
     try:
-        if item["kind"] == "claim":
+        if item["kind"] == "passage":
+            passage = records.read_ref(root, "passages", item["target"])
+            decision = call(decide_split, root, passage)
+            notes = decision["note"]
+            actions = passages.apply_split(root, passage, decision)
+        elif item["kind"] == "claim":
             claim = records.read_ref(root, "claims", item["target"])
             decision = call(decide_claim, root, claim, model)
             notes = decision["reason"]
