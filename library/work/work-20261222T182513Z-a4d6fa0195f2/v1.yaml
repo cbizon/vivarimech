@@ -1,0 +1,45 @@
+id: work-20261222T182513Z-a4d6fa0195f2
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-d4a548f43c@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: a4d6fa0195f2
+actions:
+- wrote: test
+  ref: test-e4f874bee1@v1
+  outcome: uninformative
+notes: |-
+  The claim gives a half-life, a kinetic quantity, for albumin-bound copper in plasma. The model does represent the rate behind it: Cu_plasma_NCC is cleared at k_hepatic_uptake + k_urine. But no output of the model is a half-life or clearance rate, and the harness cannot give a tracer dose. It can only scale parameters and compare one output between two runs.
+
+  The only stand-in would be to step down copper intake (for example diet_Cu or ATP7A_activity) and read Cu_plasma_NCC hours later. That fall is limited by the enterocyte pool, whose losses run at 6.0 + 1.2 = 7.2 per day (about 0.14 days, or 3.3 hours). It is also fed by k_release*Cu_hepatocyte. So the reading would mostly reflect gut and liver timing, not plasma clearance.
+
+  Hand check, not run: the model's implied half-life is ln2/(4.0 + 0.1) = 0.169 days, about 243 minutes (4 hours). The claim's 10–20 minutes is 0.00694–0.0139 days, which needs a clearance rate of 0.693/0.0139 to 0.693/0.00694, about 50–100 per day. That is 12–24 times the model's 4.1 per day.
+
+  This is a real conflict with k_hepatic_uptake. It should go to a parameter review (claim against k_hepatic_uptake), not a two-run test. Raising k_hepatic_uptake to match would also change the steady state of Cu_plasma_NCC, Cu_hepatocyte and J_urinary. That should be looked at openly, not tuned quietly.
+llm:
+  calls: 2
+  cost_usd: 0.3943107
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T18:25:13+00:00'
+  code_version:
+    commit: b890a08b0d17a3589d848567b9f1dc2cadd22958
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
