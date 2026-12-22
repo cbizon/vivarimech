@@ -101,7 +101,7 @@ const latest = id => versionsOf(id).at(-1);
 const get = ref => { const {id, v} = parseRef(ref); return v ? versionsOf(id)[v - 1] : latest(id); };
 // A superseded claim (replaced by claims drawn from its passage) and its tests are history.
 const SUPERSEDED = new Set(Object.values(R.claims).map(vs => vs.at(-1)).filter(c => c.superseded_by).map(c => c.id));
-const all = kind => Object.values(R[kind] || {}).map(vs => vs.at(-1)).filter(r => !(kind === "claims" && r.superseded_by) && !(kind === "tests" && SUPERSEDED.has(parseRef(r.compares.claim).id)));
+const all = kind => Object.values(R[kind] || {}).map(vs => vs.at(-1)).filter(r => !(kind === "claims" && r.superseded_by) && !(kind === "tests" && (r.duplicate_of || SUPERSEDED.has(parseRef(r.compares.claim).id))));
 const refOf = r => `${r.id}@v${r.version}`;
 
 function label(rec) {
@@ -190,7 +190,11 @@ const versionsBar = (rec, extra) => {
 };
 
 // ---------- derived lookups ----------
-const TESTS = all("tests"), CLAIMS = all("claims"), ASSUMPTIONS = all("assumptions"), COMPONENTS = all("components");
+// A test counts as evidence about the model only if it ran against the current model. Runs
+// against a named alternative are kept apart: they are there to tell the alternatives apart.
+const ALL_TESTS = all("tests"), MODEL_IDS = D.model.map(r => parseRef(r).id).sort().join("+");
+const isCurrent = t => t.compares.model.map(r => parseRef(r).id).sort().join("+") === MODEL_IDS;
+const TESTS = ALL_TESTS.filter(isCurrent), ALT_TESTS = ALL_TESTS.filter(t => !isCurrent(t)), CLAIMS = all("claims"), ASSUMPTIONS = all("assumptions"), COMPONENTS = all("components");
 const testsOfClaim = id => TESTS.filter(t => parseRef(t.compares.claim).id === id);
 // A claim is tested or not. Agreeing and disagreeing belong to its tests, not to the claim.
 const claimStatus = claim => testsOfClaim(claim.id).length ? "tested" : "untested";
@@ -230,14 +234,15 @@ const PAGES = {
       <div class="tile"><b>${D.model.length}</b><span>components in the model, ${COMPONENTS.filter(c => c.alternative_to).length} alternatives</span></div>
       <div class="tile"><b>${PASSAGES.length}</b><span>passages from ${new Set(PASSAGES.map(p => p.source.reference)).size} sources</span></div>
       <div class="tile"><b>${CLAIMS.length}</b><span>claims drawn from them, ${tested} tested</span></div>
-      <div class="tile"><b>${TESTS.length}</b><span>tests: ${by("agrees")} agree, ${by("disagrees_unresolved")} disagree, ${by("uninformative")} uninformative</span></div>
+      <div class="tile"><b>${TESTS.length}</b><span>tests of the model: ${by("agrees")} agree, ${by("disagrees_unresolved")} disagree, ${by("uninformative")} uninformative</span></div>
+      <div class="tile"><b>${ALT_TESTS.length}</b><span>runs of those tests against alternatives</span></div>
       <div class="tile"><b>${openConflicts.length}</b><span>open conflicts</span></div>
       <div class="tile"><b>${ASSUMPTIONS.length}</b><span>assumptions</span></div>
       <div class="tile"><b>${pendingQueue.length}</b><span>items of open work</span></div>
     </div>
     <h2>The model</h2><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Click a box for its component.</p>
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p><a href="#/model">Components, alternatives and time courses →</a></p>
-    <div class="two"><div><h2>How the tests came out</h2>${outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests")}</div>
+    <div class="two"><div><h2>How the tests came out</h2>${outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests of the model")}</div>
     <div><h2>How many of the claims are tested</h2>${outcomeBar(ordered(countBy(CLAIMS, claimStatus)), CLAIMS.length + " claims")}</div></div>
     <h2>Where the model has been pushed</h2><p class="muted">Each mark is one test of that quantity under that condition.</p>${coverageGrid()}
     <h2>Open conflicts</h2>${openConflicts.length ? openConflicts.map(c => { const t = get(c.test); return `<div class="card"><b>${link(c.test)}</b><blockquote>${esc(cut(t.observed.statement, 220))}</blockquote>${numberLine(t)}<p class="muted">${c.resolutions.length} candidate resolutions, none accepted.</p></div>`; }).join("") : '<p class="muted">None.</p>'}
@@ -251,7 +256,8 @@ const PAGES = {
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Colour shows each pool at the end of the run against the healthy arm. Hover an arrow for its rate law.</p>
     <h2>Components</h2>${table(["Component", "Reads", "Writes", "Parameters", "Tests depending on it"], D.model.map(ref => { const c = get(ref); return [link(ref), c.inputs.map(p => esc(p.name)).join(", ") || '<span class="muted">nothing</span>', c.outputs.map(p => esc(p.name)).join(", "), c.parameters.length, TESTS.filter(t => dependsOn(t, c.id)).length]; }))}
     <p class="muted">Components are coupled where one writes a quantity another reads.</p>
-    <h2>Alternatives</h2>${table(["Alternative", "To", "Drops", "Claims that separate it"], alternatives.map(c => [link(refOf(c)), link(c.alternative_to), (c.differs_by || []).map(a => link(a)).join("<br>"), (D.separating[refOf(c)] || []).length || '<span class="muted">none</span>']))}
+    <h2>Alternatives</h2><p class="muted">Each test of the model is also run with an alternative swapped in. Those runs are not counted as tests of the model; they are there to find a claim on which the two differ.</p>
+    ${table(["Alternative", "To", "Drops", "Runs against it", "Claims that separate it"], alternatives.map(c => { const runs = ALT_TESTS.filter(t => dependsOn(t, c.id)); return [link(refOf(c)), link(c.alternative_to), (c.differs_by || []).map(a => link(a)).join("<br>"), testGlyphs(runs) || '<span class="muted">none</span>', (D.separating[refOf(c)] || []).length || '<span class="muted">none</span>']; }))}
     <h2>Other components in the library</h2>${table(["Component", "Source"], COMPONENTS.filter(c => !D.model.includes(refOf(c)) && !c.alternative_to).map(c => [link(refOf(c)), gen(c.source)]))}
     <h2>Over time</h2>${D.scenarios.length ? `<p class="muted">The scenario chosen above, as time courses.</p><div id="scenarioView"></div>` : '<p class="muted">No tests have been run against the model yet.</p>'}`;
   },
@@ -268,11 +274,11 @@ const PAGES = {
     r => [link(refOf(r.rec)), r.rec.span ? `“${esc(cut(r.rec.span, 70))}”` : '<span class="muted">–</span>', sourceLink(r.rec.source.reference), esc(r.resource), claimTests(r.rec)],
     [["status", "Status", r => r.status], ["resource", "From", r => r.resource], ["kind", "Kind", r => r.kind]]),
 
-  tests: () => listPage("Tests", "One comparison each: a claim against the model in a stated context. Showing the latest version of every test." + "</p>" + outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests") + "<h2>Where the model has been pushed</h2>" + coverageGrid() + '<p class="sub">',
-    TESTS.map(t => ({rec: t, outcome: t.outcome, observable: t.prediction?.observable || "none", model: t.compares.model.map(r => parseRef(r).id).join(" + ")})),
-    ["Claim", "Observable", "Expected", "Model gave", "Outcome", "Test"],
-    r => [esc(cut(r.rec.observed.statement, 110)), esc(r.observable), esc(expected(r.rec)), esc(predicted(r.rec)), badge(r.outcome), `<a href="#/tests/${r.rec.id}"><span class="id">${refOf(r.rec)}</span></a>`],
-    [["outcome", "Outcome", r => r.outcome], ["observable", "Observable", r => r.observable], ["model", "Model", r => r.model]]),
+  tests: () => listPage("Tests", "One comparison each: one claim against the model in a stated context. The same comparison run twice is one test. The bar and the grid count tests of the current model only; runs against alternatives are in the list below, marked." + "</p>" + outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests of the model") + "<h2>Where the model has been pushed</h2>" + coverageGrid() + '<p class="sub">',
+    ALL_TESTS.map(t => ({rec: t, outcome: t.outcome, observable: t.prediction?.observable || "none", against: isCurrent(t) ? "the model" : "an alternative"})).sort((a, b) => (a.against > b.against) - (a.against < b.against)),
+    ["Claim", "Observable", "Expected", "Model gave", "Outcome", "Against", "Test"],
+    r => [esc(cut(r.rec.observed.statement, 110)), esc(r.observable), esc(expected(r.rec)), esc(predicted(r.rec)), badge(r.outcome), isCurrent(r.rec) ? "the model" : esc(r.rec.compares.model.map(x => parseRef(x).id.replace("copper-", "")).filter(x => !D.model.some(m => parseRef(m).id === "copper-" + x)).join(", ")), `<a href="#/tests/${r.rec.id}"><span class="id">${refOf(r.rec)}</span></a>`],
+    [["outcome", "Outcome", r => r.outcome], ["observable", "Observable", r => r.observable], ["against", "Against", r => r.against]]),
 
   sources: () => {
     const by = {};
@@ -352,7 +358,7 @@ const DETAIL = {
     const ref = refOf(c), values = D.parameter_values[ref] || {};
     const paramAssumption = name => ASSUMPTIONS.find(a => a.parameter && a.parameter.component === c.id && a.parameter.name === name);
     const resting = ASSUMPTIONS.filter(a => !a.parameter && a.applies_to.includes(c.id));
-    const tests = TESTS.filter(t => dependsOn(t, c.id));
+    const tests = ALL_TESTS.filter(t => dependsOn(t, c.id));
     const changes = all("changes").filter(ch => ch.new_versions.some(r => parseRef(r).id === c.id));
     const alternatives = COMPONENTS.filter(a => a.alternative_to === c.id);
     return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
@@ -393,6 +399,7 @@ const DETAIL = {
     ${passage ? `<h2>The passage it was drawn from</h2>${marked(passage.text, siblings, c.id)}<p>${sourceLink(c.source.reference)} · <span class="muted">${esc(c.source.title || "")}</span> · ${link(c.passage, "Passage")}</p>
     ${siblings.length > 1 ? `<h3>The passage's other claims</h3>${table(["", "Claim", "Tests"], siblings.map((o, i) => ({cls: o.id === c.id ? "worked" : "", cells: [String(i + 1), o.id === c.id ? esc(o.statement) + " (this claim)" : link(refOf(o)), claimTests(o)]})))}` : ""}` : `<h2>Source</h2><p>${sourceLink(c.source.reference)} · ${esc(c.source.title || "")}</p>${gen(c.source.via)}`}
     <h2>Tests of this claim</h2>${testTable(tests)}
+    ${ALT_TESTS.some(t => parseRef(t.compares.claim).id === c.id) ? `<h3>The same tests run against alternatives</h3><p class="muted">Not counted as tests of the model.</p>${testTable(ALT_TESTS.filter(t => parseRef(t.compares.claim).id === c.id))}` : ""}
     <h2>Strength</h2><p class="prose">${linkify(c.strength)}</p><dl><dt>kind</dt><dd>${esc(c.kind.replace("_", " "))}</dd><dt>provenance depth</dt><dd>${esc(c.depth)}</dd></dl>
     <h2>What it was cited for</h2>${gen(c.about)}
     <h2>Context</h2>${terms(c.context)}
@@ -415,6 +422,8 @@ const DETAIL = {
     const claim = get(t.compares.claim), cond = t.context.conditions;
     return `<h1>${p ? esc(p.observable) + ": expected " + esc(expected(t)) : "Claim examined, no comparison"}</h1>
     <p class="sub"><span class="id">${refOf(t)}</span> · test · ${badge(t.outcome)}${D.stale.includes(refOf(t)) ? " · stale" : ""}</p>${versionsBar(t)}
+    ${t.duplicate_of ? `<div class="card">This was the same deterministic test as ${link(t.duplicate_of)}, written a second time. It was folded into that one and is kept as history.</div>` : ""}
+    ${!t.duplicate_of && !isCurrent(t) ? `<div class="card">A run against an alternative model, not the current one. It is not counted as a test of the model.</div>` : ""}
     ${chain([claim && ["source", sourceLink(claim.source.reference) + `<br><span class="muted">${esc(cut(claim.source.title, 70))}</span>`], claim && claim.passage && ["passage", `<a href="#/passages/${parseRef(claim.passage).id}">“${esc(cut(get(claim.passage).text, 70))}”</a>`], ["claim", `<a href="#/claims/${parseRef(t.compares.claim).id}">${esc(cut(t.observed.statement, 90))}</a>`], ["this test", `${badge(t.outcome)}<br>${esc(p ? p.observable : "no comparison")}`], ["model", t.compares.model.map(r => `<a href="#/components/${parseRef(r).id}/v${parseRef(r).v}">${esc(get(r).name)}</a>`).join("<br>")]])}
     <h2>Claim</h2><blockquote>${esc(t.observed.statement)}</blockquote>
     ${claim && claim.passage ? `<p class="muted">One claim from this passage; the words it rests on are marked.</p>${marked(get(claim.passage).text, claimsOfPassage(parseRef(claim.passage).id), claim.id)}` : ""}

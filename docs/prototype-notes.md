@@ -184,3 +184,22 @@ Still open:
 - Where a passage lists results "respectively", each claim's span is the whole
   sentence, because no shorter run of words carries one result.
 - A claim's wording is the splitter's. The span is checked; the paraphrase is not.
+
+## What counts as one test
+
+A test is one deterministic comparison. Its identity is what determines the result:
+the claim, the components, what was simulated, and how it was compared, with numbers
+compared as numbers. Prose and the assumptions named are not part of it.
+
+- The same comparison written twice is one test. Four pairs in the copper library
+  differed only in wording and in `3650` against `3650.0`; each pair is now one test.
+- A run against a named alternative is not a test of the model. It exists to find a
+  claim on which the alternatives differ, and the browser counts and shows it apart.
+
+With both applied, the copper library has 16 tests of the model (11 agree, 2
+disagree, 3 uninformative) and 14 runs against alternatives. The earlier headline of
+34 tests, 29 agreeing, counted each of those more than once.
+
+The saturable-loading alternative is the same model text as the base component at v2,
+so its runs repeat the base tests exactly. They are kept apart, not folded, because
+they are recorded against a different component.
