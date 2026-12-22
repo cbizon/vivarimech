@@ -1,0 +1,119 @@
+id: test-3efc86b07c
+version: 1
+compares:
+  claim: claim-0080b18275@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Not mapped. The claim's setting is children with Wilson disease, already diagnosed, followed from the start of chelation through the first year. The paper's full text was not read, so the drug, dose and baseline UCE are not known.
+
+    The model could represent parts of this setting:
+    - Wilson disease, as ATP7B_activity x0.05 under assume-bridge-wilson-as-residual-atp7b.
+    - Chelation, possibly as a k_urine multiplier.
+    - UCE, possibly as J_urinary under assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release.
+
+    What cannot be represented is the comparison the claim makes. That comparison is between two time points in the same treated patients, and the test design has no baseline-versus-follow-up read-out.
+
+    Other things are lost as well:
+    - The patients are children; the model is adult-sized.
+    - Hepatic copper is already loaded before treatment starts. Here the healthy arm is the unloaded, unperturbed state.
+prediction: null
+observed:
+  statement: In children with Wilson disease, 24-hour urinary copper excretion (UCE) decreased significantly
+    (P < 0.001) during the first year of chelation treatment.
+  supports: null
+  passage: Similarly, there was a significant decrease in 24-hour UCE ( P &lt; 0.001) during the first
+    year of chelation treatment, then a stabilization.
+  span: there was a significant decrease in 24-hour UCE ( P &lt; 0.001) during the first year of chelation
+    treatment
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+run:
+  timestamp: '2026-12-22T09:31:17+00:00'
+  code_version:
+    commit: 3ce8626cbe7fa55254122756e76fa5a602da15a2
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-0080b18275
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Not mapped. The claim's setting is children with Wilson disease, already diagnosed, followed from the start of chelation through the first year. The paper's full text was not read, so the drug, dose and baseline UCE are not known.
+
+        The model could represent parts of this setting:
+        - Wilson disease, as ATP7B_activity x0.05 under assume-bridge-wilson-as-residual-atp7b.
+        - Chelation, possibly as a k_urine multiplier.
+        - UCE, possibly as J_urinary under assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release.
+
+        What cannot be represented is the comparison the claim makes. That comparison is between two time points in the same treated patients, and the test design has no baseline-versus-follow-up read-out.
+
+        Other things are lost as well:
+        - The patients are children; the model is adult-sized.
+        - Hepatic copper is already loaded before treatment starts. Here the healthy arm is the unloaded, unperturbed state.
+      uninformative_because: |-
+        The claim compares treated Wilson children with themselves over time: 24-hour urinary copper (UCE) falls between the start of chelation and the end of the first year. A test here compares two arms at a single read-out time, and the healthy arm is the unperturbed model, not an untreated Wilson patient. No pair of arms that differ only by parameter multipliers expresses "UCE at one year of treatment is lower than UCE at the start of treatment".
+
+        The obvious mapping compares Wilson (ATP7B_activity x0.05) plus chelation (k_urine raised) against healthy. That asks a different question: whether treated patients excrete more copper than healthy people, which is not what the claim says. A comparison of treated against untreated Wilson patients cannot be built either, because the untreated Wilson state would have to be the healthy arm.
+
+        The model also has no chelator. The nearest stand-in is a larger k_urine in copper-hepatic-systemic. That gives a one-step rise in urinary clearance of Cu_plasma_NCC, not drug binding or a dose.
+
+        To test this claim the harness would need either:
+        - a time-course read-out within one arm, comparing J_urinary at the start of chelation with J_urinary at day 365, or
+        - a run that starts from a pre-loaded Wilson state.
+
+        Neither is available here.
+    claim: claim-0080b18275@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim compares treated Wilson children with themselves over time: 24-hour urinary copper (UCE) falls between the start of chelation and the end of the first year. A test here compares two arms at a single read-out time, and the healthy arm is the unperturbed model, not an untreated Wilson patient. No pair of arms that differ only by parameter multipliers expresses "UCE at one year of treatment is lower than UCE at the start of treatment".
+
+  The obvious mapping compares Wilson (ATP7B_activity x0.05) plus chelation (k_urine raised) against healthy. That asks a different question: whether treated patients excrete more copper than healthy people, which is not what the claim says. A comparison of treated against untreated Wilson patients cannot be built either, because the untreated Wilson state would have to be the healthy arm.
+
+  The model also has no chelator. The nearest stand-in is a larger k_urine in copper-hepatic-systemic. That gives a one-step rise in urinary clearance of Cu_plasma_NCC, not drug binding or a dose.
+
+  To test this claim the harness would need either:
+  - a time-course read-out within one arm, comparing J_urinary at the start of chelation with J_urinary at day 365, or
+  - a run that starts from a pre-loaded Wilson state.
+
+  Neither is available here.
