@@ -302,7 +302,8 @@ def by_observable(report):
 def test_regression_reports_a_newly_agreeing_test(tested):
     report = regress(tested, proposal(0.05))
     assert by_observable(report) == {"Cu_plasma_Cp": "newly_agreeing", "Cu_hepatocyte": "unchanged", "J_urinary": "unchanged"}
-    assert report["summary"] == {"unchanged": 2, "newly_disagreeing": 0, "newly_agreeing": 1}
+    assert {k: report["summary"][k] for k in ("unchanged", "newly_disagreeing", "newly_agreeing")} == {"unchanged": 2, "newly_disagreeing": 0, "newly_agreeing": 1}
+    assert report["summary"]["of_the_model"] == {"unchanged": 2, "newly_disagreeing": 0, "newly_agreeing": 1}
     (change,) = report["changes"]
     assert change["from"] == pytest.approx(0.005)
     assert change["assumptions"] == ["assume-param-copper-hepatic-systemic-k-release"]
@@ -1565,3 +1566,13 @@ def test_an_effect_needs_several_intervals_to_cross_between_components(root):
     assert records.read(root, "tests", coarse["id"])["replaced_by"] == [change["to"]]
     assert coarsely_coupled(root) == [] and refine_coupling(root) == []
     assert worker.coupling_interval(6) == pytest.approx(0.15) and worker.coupling_interval(3650) == 30.0
+
+
+def test_regression_counts_runs_against_alternatives_apart(tested):
+    worker.run_against_alternative(tested, records.read(tested, "components", LIMITED))
+    upstream = {"id": "p-up", "reason": "t", "changes": [{"component": INTESTINE, "parameter": "f_uptake", "value": 0.5}]}
+    report = regress(tested, upstream)  # the gut feeds both the hepatic component and its alternative
+    against = [entry for entry in report["tests"] if entry["against_alternative"]]
+    assert len(against) == 3 and len(report["tests"]) == 7
+    assert sum(report["summary"]["of_the_model"].values()) == 4
+    assert sum(report["summary"][k] for k in ("unchanged", "newly_disagreeing", "newly_agreeing")) == 7

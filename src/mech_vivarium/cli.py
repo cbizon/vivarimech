@@ -25,6 +25,8 @@ def print_report(report: dict):
         print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
               f"{entry['before'].get('value', entry['before']['ratio']):.3g} -> {entry['after'].get('value', entry['after']['ratio']):.3g}")
     print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
+    if "of_the_model" in report["summary"]:
+        print(f"  of which tests of the model itself: {report['summary']['of_the_model']}")
 
 
 def main(argv=None):
