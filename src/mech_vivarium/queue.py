@@ -7,7 +7,8 @@ categories:
 2. Assumptions carrying much weight with little attention.
 3. Components with a live alternative and no data that separates them.
 4. Unsplit passages and untested claims that bear on components shared across diseases.
-5. Other unsplit passages and untested claims.
+5. Other unsplit passages and untested claims, then claims the model could not be tested
+   against, which is where the model gets wider.
 
 Within a category, items are ordered by a count over the record graph. Nothing here
 scores belief.
@@ -115,6 +116,12 @@ def queue(root) -> list[dict]:
                       "score": len(matched),
                       "why": f"Untested. Context matches {matched or 'no component'}"
                              f"{'; shared across diseases: ' + str(shared) if shared else ''}."})
+
+    for test in records.latest(root, "tests"):
+        if test["outcome"] == "uninformative":
+            items.append({"category": 5, "kind": "gap", "target": records.ref(test), "score": 0,
+                          "why": "A claim the model could not be tested against. Either the model lacks the quantity "
+                                 "and could be extended, or the claim is out of scope."})
 
     return sorted(items, key=lambda item: (item["category"], -item["score"], item["target"]))
 

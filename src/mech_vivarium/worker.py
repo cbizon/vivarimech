@@ -139,6 +139,18 @@ STRUCTURE_SCHEMA = _object(
 )
 
 
+EXTEND_SCHEMA = _object(
+    ["decision", "reason", "name", "description", "model", "inputs", "outputs", "parameters", "assumptions", "condition"],
+    decision={"enum": ["extend", "out_of_scope"]}, reason=STRING, name=STRING, description=STRING, model=STRING,
+    inputs={"type": "array", "items": STRING},
+    outputs={"type": "array", "items": _object(["name", "units", "description"], name=STRING, units=STRING, description=STRING)},
+    parameters={"type": "array", "items": _object(["name", "units", "basis"], name=STRING, units=STRING, basis=STRING)},
+    assumptions={"type": "array", "items": _object(["claim", "alternative", "standing"], claim=STRING, alternative=STRING,
+                                                   standing=STRING)},
+    condition=STRING,
+)
+
+
 # --- what the LLM is shown ---------------------------------------------------
 
 def _component_brief(root, component: dict) -> dict:
@@ -383,6 +395,7 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
         "description": f"Alternative to {base['id']} written by the worker: {proposal['name']}. {proposal['reason']}",
         "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": "worker",
+        "written_for": sorted({test["compares"]["claim"] for test in blamed_tests(root, assumption["id"])}),
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "parameters": [*kept, *[{**p, "basis": f"Written by the worker. {p['basis']}"} for p in added]],
         "evidence": [], "created": datetime.date.today().isoformat(),
@@ -444,6 +457,169 @@ def work_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tup
     usage.append(used)
     actions += apply_resolution(root, tests[0], evaluated, decided["choice"], decided["reason"])
     return actions, f"{proposal['reason']}\nDecision: {decided['reason']}", usage
+
+
+# --- widening the model ------------------------------------------------------
+
+EXTEND_TASK = """This claim could not be tested, because the model has nothing the claim bears on. Decide
+whether the model should be widened to reach it.
+
+- decision "out_of_scope": the claim is not about the handling of a substance, a flux, a pool, or a
+  measurable consequence that a mechanistic model of normal physiology would hold. For example a
+  claim about study design, prevalence, genetics of inheritance, or a psychological symptom with no
+  stated mechanism. Give the reason and leave the rest empty.
+- decision "extend": write ONE new component of normal biology that gives the model the quantity
+  the claim is about. It is a component of normal physiology first; the disease or treatment in
+  the claim must then be expressible as a multiplier on one of its parameters or on an existing one.
+  - It may read quantities the model already writes. List them in inputs, and declare each as a
+    parameter in the Antimony with the model's healthy value as its default.
+  - It must not redefine anything the model already writes. Its outputs are new names.
+  - Keep it small: the fewest pools and fluxes that represent the mechanism. Linear kinetics
+    unless the claim itself is about saturation or a threshold.
+  - Calibrate it so that with the model at its healthy state the new pools are at steady state,
+    and start them there. Show the arithmetic in "reason".
+  - parameters: every parameter except the inputs, with units and an honest basis. Most will be
+    guesses; say so. Do not cite sources you were not given.
+  - assumptions: the structural choices the component makes, each as a claim, what would be true
+    if it were wrong, and its standing.
+  - condition: one sentence on where the component is meant to hold.
+  - name: two or three words. description: what it represents.
+
+""" + ANTIMONY_NOTES
+
+
+def model_components(root, model: list[str]) -> list[dict]:
+    return [records.read(root, "components", component_id) for component_id in model]
+
+
+def decide_extension(root, test: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    claim = records.read_ref(root, "claims", test["compares"]["claim"])
+    passage = records.read_ref(root, "passages", claim["passage"])["text"] if claim.get("passage") else None
+    components = model_components(root, model)
+    healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
+    prompt = EXTEND_TASK + "\n\n" + _dump(
+        claim={"id": claim["id"], "statement": claim["statement"], "context": claim["context"]}, passage=passage,
+        why_it_could_not_be_tested=test.get("uninformative_because"),
+        model_components=[_component_brief(root, c) for c in components],
+        healthy_values_of_what_the_model_writes=healthy,
+        other_claims_not_yet_testable=[t["observed"]["statement"] for t in records.latest(root, "tests")
+                                       if t["outcome"] == "uninformative" and t["id"] != test["id"]][:25])
+    return ask(SYSTEM, prompt, EXTEND_SCHEMA, effort="high")
+
+
+def build_component(root, model: list[str], claim: dict, proposal: dict) -> tuple[dict, list[dict]]:
+    """Check a proposed new component and write it, with its assumptions.
+
+    It must load, read only what the model writes, write only new names, and with the
+    model at its healthy state settle to a steady, finite, non-negative state. Raises
+    ``ValueError`` if not.
+    """
+    slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
+    component_id = f"copper-{slug}" if not slug.startswith("copper-") else slug
+    if records.versions(root, "components", component_id):
+        raise ValueError(f"a component {component_id} already exists")
+    components = model_components(root, model)
+    written_names = {port["name"] for c in components for port in c["outputs"]}
+    text = proposal["model"].strip() + "\n"
+    with tempfile.TemporaryDirectory() as directory:
+        probe = Path(directory) / "probe.ant"
+        probe.write_text(text)
+        try:
+            ids = model_ids(str(probe))
+        except Exception as problem:  # Antimony and RoadRunner raise their own error types
+            raise ValueError(f"the proposed model does not load: {problem}") from None
+    outputs, inputs = proposal["outputs"], proposal["inputs"]
+    problems = []
+    if not outputs:
+        problems.append("it writes nothing")
+    problems += [f"input {name} is not something the model writes" for name in inputs if name not in written_names]
+    problems += [f"input {name} is not a parameter of the proposed model" for name in inputs if name not in ids["parameters"]]
+    problems += [f"output {port['name']} is already written by the model" for port in outputs if port["name"] in written_names]
+    problems += [f"output {port['name']} is not in the proposed model" for port in outputs if port["name"] not in ids["readable"]]
+    problems += [f"parameter {p['name']} is not in the proposed model" for p in proposal["parameters"] if p["name"] not in ids["parameters"]]
+    if problems:
+        raise ValueError("; ".join(problems))
+
+    directory = records.record_path(root, "components", component_id, 1).parent
+    directory.mkdir(parents=True)
+    (directory / "v1.ant").write_text(text)
+    written = records.append(root, "components", {
+        "id": component_id, "name": proposal["name"][:1].upper() + proposal["name"][1:],
+        "description": f"{proposal['description']}\nWritten by the worker so that {records.ref(claim)} could be tested. "
+                       f"{proposal['reason']}",
+        "written_by": "worker", "written_for": [records.ref(claim)],
+        "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
+        "inputs": [{"name": name, "units": next(port["units"] for c in components for port in c["outputs"] if port["name"] == name),
+                    "description": "Read from the model."} for name in inputs],
+        "outputs": outputs,
+        "parameters": [{**p, "basis": f"Written by the worker. {p['basis']}"} for p in proposal["parameters"] if p["name"] not in inputs],
+        "context": {"species": HUMAN, "condition": proposal["condition"]},
+        "evidence": [], "created": datetime.date.today().isoformat(),
+    })
+    try:
+        everything = [*components, written]
+        late = composite.run(root, everything, duration=3650.0, interval=30.0)["healthy"]
+        early = composite.run(root, everything, duration=1800.0, interval=30.0)["healthy"]
+        new = [port["name"] for port in outputs]
+        bad = {name: late[name] for name in new if not (late[name] == late[name] and abs(late[name]) < 1e12 and late[name] >= -1e-9)}
+        drifting = {name: (early[name], late[name]) for name in new
+                    if abs(late[name] - early[name]) > 0.02 * max(abs(late[name]), 1e-9)}
+        if bad or drifting:
+            raise ValueError(f"with the model healthy the component does not settle: not finite or negative {bad}, "
+                             f"still moving {drifting}")
+    except Exception as problem:
+        records.append(root, "components", {**written, "adopted_as": "rejected", "description":
+                                            f"{written['description']}\nRejected at validation: {problem}"})
+        raise ValueError(str(problem)) from None
+
+    actions = [{"wrote": "component", "ref": records.ref(written)}]
+    for index, new_assumption in enumerate(proposal["assumptions"]):
+        assumption_id = f"assume-struct-worker-{slug}-{index + 1}"
+        records.append(root, "assumptions", {
+            "id": assumption_id, "claim": new_assumption["claim"], "kind": "structural", "context": written["context"],
+            "applies_to": [component_id], "evidence": {"for": [], "against": []}, "alternative": new_assumption["alternative"],
+            "standing": f"Written by the worker with the component. {new_assumption['standing']}",
+            "created": datetime.date.today().isoformat(),
+        })
+        actions.append({"wrote": "assumption", "ref": f"{assumption_id}@v1"})
+    actions += [{"wrote": "assumption", "ref": reference} for reference in sync_parameter_assumptions(root, component_id)]
+    return written, actions
+
+
+def current_model(root, model) -> list[str]:
+    """Component ids of the model under test. ``model`` is a list of ids, or the id of a ``models`` record."""
+    if isinstance(model, str):
+        return list(records.read(root, "models", model)["components"])
+    return list(model)
+
+
+def add_to_model(root, model_id: str, component: dict, why: str) -> dict:
+    existing = records.read(root, "models", model_id)
+    return records.append(root, "models", {**existing, "components": [*existing["components"], component["id"]],
+                                           "note": why, "created": datetime.date.today().isoformat()})
+
+
+def work_gap(root, test: dict, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Widen the model so an untestable claim can be tested, or record that it is out of scope."""
+    ids = current_model(root, model)
+    proposal, used = decide_extension(root, test, ids, ask=ask)
+    usage = [used]
+    if proposal["decision"] == "out_of_scope":
+        return [], f"Out of scope: {proposal['reason']}", usage
+    claim = records.read_ref(root, "claims", test["compares"]["claim"])
+    component, actions = build_component(root, ids, claim, proposal)
+    if isinstance(model, str):
+        updated = add_to_model(root, model, component, f"Added {component['id']} so that {records.ref(claim)} could be tested.")
+        actions.append({"wrote": "model", "ref": records.ref(updated)})
+    wider = [*ids, component["id"]]
+    decision, used = decide_claim(root, claim, wider, ask=ask)
+    usage.append(used)
+    tested = apply_claim_decision(root, claim, decision, wider)
+    actions += tested
+    new_tests = [action["ref"] for action in tested if action.get("wrote") == "test"]
+    if new_tests and records.read_ref(root, "tests", new_tests[-1])["id"] != test["id"]:
+        records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
+    return actions, proposal["reason"], usage
 
 
 # --- reviewing a test against its claim --------------------------------------
@@ -796,9 +972,10 @@ def pending(root) -> list[dict]:
     return [item for item in queue(root) if (item["kind"], item["target"]) not in targets]
 
 
-def do_item(root, item: dict, model: list[str], ask=llm.ask) -> dict:
-    """Do one item and append its work record."""
+def do_item(root, item: dict, model, ask=llm.ask) -> dict:
+    """Do one item and append its work record. ``model`` is component ids or the id of a models record."""
     usage, notes, actions, error = [], "", [], None
+    original_model, model = model, current_model(root, model)
 
     def call(function, *args):
         answer, used = function(*args, ask=ask)
@@ -816,6 +993,9 @@ def do_item(root, item: dict, model: list[str], ask=llm.ask) -> dict:
             decision = call(decide_claim, root, claim, model)
             notes = decision["reason"]
             actions = apply_claim_decision(root, claim, decision, model)
+        elif item["kind"] == "gap":
+            actions, notes, used = work_gap(root, records.read_ref(root, "tests", item["target"]), original_model, ask)
+            usage.extend(used)
         elif item["kind"] == "structure":
             actions, notes, used = work_structure(root, records.read_ref(root, "assumptions", item["target"]), model, ask)
             usage.extend(used)

@@ -255,6 +255,10 @@ def run_test(root, spec: dict) -> dict:
             "conditions": spec.get("conditions"),
             "source_context": claim["context"],
             "mapping": spec["mapping"],
+            # A component written with this claim in view cannot be independently tested by it.
+            **({"informed_the_model": informed} if (informed := [
+                records.ref(c) for c in components if claim["id"] in [r.rpartition("@v")[0] for r in c.get("written_for") or []]
+            ]) else {}),
         },
         "prediction": result["prediction"],
         "observed": {

@@ -32,7 +32,11 @@ def _all_versions(root, kind: str) -> dict:
 
 
 def _base_model(root) -> list[dict]:
-    """Components that are neither a named alternative nor an unmodified import."""
+    """The components of the model under test: the latest ``models`` record if there is one,
+    otherwise every component that is neither a named alternative nor an unmodified import."""
+    models = records.latest(root, "models")
+    if models:
+        return [records.read(root, "components", component_id) for component_id in models[0]["components"]]
     return [c for c in records.latest(root, "components") if not c.get("alternative_to") and not c.get("source")]
 
 
@@ -42,7 +46,7 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
     found: dict[str, dict] = {}
     for test in records.latest(root, "tests"):
         conditions = test["context"]["conditions"]
-        if not conditions or sorted(test["run"]["inputs"]["spec"]["model"]) != sorted(ids):
+        if not conditions or not set(test["run"]["inputs"]["spec"]["model"]) <= set(ids):
             continue
         perturbation = conditions.get("perturbation") or []
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)

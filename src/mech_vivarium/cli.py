@@ -68,11 +68,12 @@ def main(argv=None):
 
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
-    cmd.add_argument("--model", nargs="+", required=True, help="component ids that make up the model under test")
+    cmd.add_argument("--model", nargs="+", required=True,
+                     help="the id of a models record, or the component ids that make up the model under test")
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
@@ -149,7 +150,8 @@ def main(argv=None):
         for entry in reconcile(root):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
     elif args.command == "work":
-        for record in worker.work(root, args.model, args.items, args.max_usd, args.commit, kinds=args.kind):
+        model = args.model[0] if len(args.model) == 1 and records.versions(root, "models", args.model[0]) else args.model
+        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:

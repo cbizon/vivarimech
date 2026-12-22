@@ -195,8 +195,8 @@ const versionsBar = (rec, extra) => {
 // ---------- derived lookups ----------
 // A test counts as evidence about the model only if it ran against the current model. Runs
 // against a named alternative are kept apart: they are there to tell the alternatives apart.
-const ALL_TESTS = all("tests"), MODEL_IDS = D.model.map(r => parseRef(r).id).sort().join("+");
-const isCurrent = t => t.compares.model.map(r => parseRef(r).id).sort().join("+") === MODEL_IDS;
+const ALL_TESTS = all("tests"), MODEL_IDS = new Set(D.model.map(r => parseRef(r).id));
+const isCurrent = t => t.compares.model.every(r => MODEL_IDS.has(parseRef(r).id));
 const TESTS = ALL_TESTS.filter(isCurrent), ALT_TESTS = ALL_TESTS.filter(t => !isCurrent(t)), CLAIMS = all("claims"), ASSUMPTIONS = all("assumptions"), COMPONENTS = all("components");
 const testsOfClaim = id => TESTS.filter(t => parseRef(t.compares.claim).id === id);
 // A claim is tested or not. Agreeing and disagreeing belong to its tests, not to the claim.
@@ -234,11 +234,12 @@ const PAGES = {
     const work = all("work").sort((a, b) => b.run.timestamp.localeCompare(a.run.timestamp)).slice(0, 6);
     return `<h1>Overview</h1><p class="sub">A library of mechanistic models of normal biology, tested against claims. Disease is a perturbation of the normal model.</p>
     <div class="tiles">
-      <div class="tile"><b>${D.model.length}</b><span>components in the model, ${COMPONENTS.filter(c => c.alternative_to).length} alternatives</span></div>
+      <div class="tile"><b>${D.model.length}</b><span>components in the model, ${COMPONENTS.filter(c => c.alternative_to && !c.adopted_as).length} live alternatives</span></div>
       <div class="tile"><b>${PASSAGES.length}</b><span>passages from ${new Set(PASSAGES.map(p => p.source.reference)).size} sources</span></div>
       <div class="tile"><b>${CLAIMS.length}</b><span>claims drawn from them, ${tested} tested</span></div>
       <div class="tile"><b>${TESTS.length}</b><span>tests of the model: ${by("agrees")} agree, ${by("disagrees_unresolved")} disagree, ${by("uninformative")} uninformative</span></div>
       <div class="tile"><b>${ALT_TESTS.length}</b><span>runs of those tests against alternatives</span></div>
+      <div class="tile"><b>${TESTS.filter(t => t.context.informed_the_model).length}</b><span>tests that are not independent: the model was written with the claim in view</span></div>
       <div class="tile"><b>${openConflicts.length}</b><span>open conflicts</span></div>
       <div class="tile"><b>${ASSUMPTIONS.length}</b><span>assumptions</span></div>
       <div class="tile"><b>${pendingQueue.length}</b><span>items of open work</span></div>
@@ -254,13 +255,15 @@ const PAGES = {
   },
 
   model: () => {
-    const alternatives = COMPONENTS.filter(c => c.alternative_to);
+    const alternatives = COMPONENTS.filter(c => c.alternative_to && !c.adopted_as);
+    const past = COMPONENTS.filter(c => c.adopted_as);
     return `<h1>Model</h1><p class="sub">The components under test, how they connect, their alternatives, and how the model behaves under the perturbations the tests used.</p>
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Colour shows each pool at the end of the run against the healthy arm. Hover an arrow for its rate law.</p>
     <h2>Components</h2>${table(["Component", "Reads", "Writes", "Parameters", "Tests depending on it"], D.model.map(ref => { const c = get(ref); return [link(ref), c.inputs.map(p => esc(p.name)).join(", ") || '<span class="muted">nothing</span>', c.outputs.map(p => esc(p.name)).join(", "), c.parameters.length, TESTS.filter(t => dependsOn(t, c.id)).length]; }))}
     <p class="muted">Components are coupled where one writes a quantity another reads.</p>
     <h2>Alternatives</h2><p class="muted">Each test of the model is also run with an alternative swapped in. Those runs are not counted as tests of the model; they are there to find a claim on which the two differ.</p>
     ${table(["Alternative", "To", "Drops", "Runs against it", "Claims that separate it"], alternatives.map(c => { const runs = ALT_TESTS.filter(t => dependsOn(t, c.id)); return [link(refOf(c)), link(c.alternative_to), (c.differs_by || []).map(a => link(a)).join("<br>"), testGlyphs(runs) || '<span class="muted">none</span>', (D.separating[refOf(c)] || []).length || '<span class="muted">none</span>']; }))}
+    ${past.length ? `<h2>Alternatives already decided</h2>${table(["Component", "What became of it"], past.map(c => [link(refOf(c)), c.adopted_as === "rejected" ? "Rejected when it was checked; never used." : `Adopted: it is now ${link(c.adopted_as)}.`]))}` : ""}
     <h2>Other components in the library</h2>${table(["Component", "Source"], COMPONENTS.filter(c => !D.model.includes(refOf(c)) && !c.alternative_to).map(c => [link(refOf(c)), gen(c.source)]))}
     <h2>Over time</h2>${D.scenarios.length ? `<p class="muted">The scenario chosen above, as time courses.</p><div id="scenarioView"></div>` : '<p class="muted">No tests have been run against the model yet.</p>'}`;
   },
@@ -365,6 +368,7 @@ const DETAIL = {
     const changes = all("changes").filter(ch => ch.new_versions.some(r => parseRef(r).id === c.id));
     const alternatives = COMPONENTS.filter(a => a.alternative_to === c.id);
     return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
+    ${c.written_by ? `<div class="card">Written by the ${esc(c.written_by)}${c.written_for && c.written_for.length ? `, with these claims in view: ${c.written_for.map(r => link(r)).join("; ")}. Tests of those claims against it are not independent.` : "."}${c.adopted_as ? (c.adopted_as === "rejected" ? " It failed its checks and was never used." : ` It was adopted and is now ${link(c.adopted_as)}.`) : ""}</div>` : ""}
     <p class="prose">${linkify(c.description)}</p>
     ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>` : ""}
     ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p><h3>Claims that separate it from the base</h3>${table(["Claim", "Against base", "Against this"], (D.separating[ref] || []).map(s => [link(s.claim), link(s.base), link(s.alternative)]))}` : ""}
@@ -429,6 +433,7 @@ const DETAIL = {
     ${t.duplicate_of ? `<div class="card">This was the same deterministic test as ${link(t.duplicate_of)}, written a second time. It was folded into that one and is kept as history.</div>` : ""}
     ${t.replaced_by ? `<div class="card">This test checked more than one claim at once. It was replaced by one test per claim: ${t.replaced_by.map(r => link(r)).join("; ")}. It is kept as history.</div>` : ""}
     ${!t.duplicate_of && !t.replaced_by && !isCurrent(t) ? `<div class="card">A run against an alternative model, not the current one. It is not counted as a test of the model.</div>` : ""}
+    ${t.context.informed_the_model ? `<div class="card"><b>Not an independent test.</b> ${t.context.informed_the_model.map(r => link(r)).join(", ")} was written with this claim in view, so the model agreeing with it shows only that the component does what it was written to do.</div>` : ""}
     <h2>The claim being tested</h2><blockquote>${esc(t.observed.statement)}</blockquote>
     ${claim && claim.passage ? `<p class="muted">One claim from this passage; the words it rests on are marked. The passage's other claims have their own tests.</p>${marked(get(claim.passage).text, claimsOfPassage(parseRef(claim.passage).id), claim.id)}` : ""}
     <p>${link(t.compares.claim, "Claim record")} · ${claim ? sourceLink(claim.source.reference) : ""}</p>
