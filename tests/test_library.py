@@ -1576,3 +1576,15 @@ def test_regression_counts_runs_against_alternatives_apart(tested):
     assert len(against) == 3 and len(report["tests"]) == 7
     assert sum(report["summary"]["of_the_model"].values()) == 4
     assert sum(report["summary"][k] for k in ("unchanged", "newly_disagreeing", "newly_agreeing")) == 7
+
+
+def test_a_malformed_review_leaves_the_test_alone(root):
+    test, fraction, amount = bundled_test(root)
+
+    def malformed(system, prompt, schema, **options):
+        answer = review(fraction, amount)
+        answer["parts"][0]["claim"] = f"{amount['id']}: the amount absorbed"
+        return answer, {"model": "none", "cost_usd": 0.0}
+
+    ((reviewed, decision, actions),) = list(worker.review_tests(root, ask=malformed))
+    assert decision["verdict"] == "not applied" and actions == [] and records.read(root, "tests", test["id"]) == test

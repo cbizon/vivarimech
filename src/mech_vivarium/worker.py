@@ -860,9 +860,19 @@ def review_tests(root, ask=llm.ask):
     """Review every live test against its claim; the same comparison run against several models is
     judged once and the verdict applied to each run."""
     for group in review_groups(root):
-        decision, _ = decide_review(root, group[0], ask=ask)
+        try:
+            decision, _ = decide_review(root, group[0], ask=ask)
+        except llm.Declined as problem:
+            yield group[0], {"verdict": "not reviewed", "note": f"Declined by the model's safeguards: {problem}"}, []
+            continue
         for test in group:
-            yield test, decision, apply_review(root, test, decision)
+            try:
+                actions = apply_review(root, test, decision)
+            except (KeyError, ValueError) as problem:
+                # An answer that names a claim the passage does not have. Leave the test as it is.
+                yield test, {**decision, "verdict": "not applied", "note": f"{type(problem).__name__}: {problem}"}, []
+                continue
+            yield test, decision, actions
 
 
 # --- alternative -------------------------------------------------------------
