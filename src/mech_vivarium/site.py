@@ -32,7 +32,11 @@ def _all_versions(root, kind: str) -> dict:
 
 
 def _base_model(root) -> list[dict]:
-    """Components that are neither a named alternative nor an unmodified import."""
+    """The components of the model under test: the latest ``models`` record if there is one,
+    otherwise every component that is neither a named alternative nor an unmodified import."""
+    models = records.latest(root, "models")
+    if models:
+        return [records.read(root, "components", component_id) for component_id in models[0]["components"]]
     return [c for c in records.latest(root, "components") if not c.get("alternative_to") and not c.get("source")]
 
 
@@ -42,7 +46,7 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
     found: dict[str, dict] = {}
     for test in records.latest(root, "tests"):
         conditions = test["context"]["conditions"]
-        if not conditions or sorted(test["run"]["inputs"]["spec"]["model"]) != sorted(ids):
+        if not conditions or not set(test["run"]["inputs"]["spec"]["model"]) <= set(ids):
             continue
         perturbation = conditions.get("perturbation") or []
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
@@ -101,8 +105,7 @@ def build_data(root) -> dict:
         "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
                                               for p in c["parameters"]}
                              for c in components if c["model"]["format"] == "antimony"},
-        "assumption_views": {assumption_id: records.assumption_view(root, assumption_id)
-                             for assumption_id in all_records["assumptions"]},
+        "assumption_views": records.assumption_views(root),
         "separating": {records.ref(c): separating_tests(root, c)
                        for c in records.latest(root, "components") if c.get("alternative_to")},
         "conflicts": conflicts(root),

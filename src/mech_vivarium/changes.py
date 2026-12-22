@@ -113,6 +113,8 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
         outputs=alternative["outputs"], parameters=alternative["parameters"],
         evidence=[*(base.get("evidence") or []), f"{note} Model taken from {records.ref(alternative)}."],
     )
+    # The alternative is now the base. Say so on it, so it stops being offered as an alternative.
+    records.append(root, "components", {**alternative, "adopted_as": records.ref(written), "created": _today()})
     revised = []
     dropped = set(alternative.get("differs_by") or [])
     for assumption in records.latest(root, "assumptions"):

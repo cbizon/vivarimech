@@ -528,8 +528,10 @@ def test_queue_orders_work_by_category(tested):
     items = queue(tested)
     assert [item["category"] for item in items] == sorted(item["category"] for item in items)
     assert items[0]["kind"] == "conflict" and items[0]["target"].startswith("test-")
-    kinds = {item["category"]: item["kind"] for item in items}
-    assert kinds == {1: "conflict", 2: "assumption", 3: "alternative", 4: "claim", 5: "claim"}
+    kinds = {}
+    for item in items:
+        kinds.setdefault(item["category"], set()).add(item["kind"])
+    assert kinds == {1: {"conflict"}, 2: {"assumption"}, 3: {"alternative"}, 4: {"claim"}, 5: {"claim", "gap"}}
     untested = [item for item in items if item["kind"] == "claim"]
     assert len(untested) == len(records.latest(tested, "claims")) - 5
     assert {item["target"] for item in items if item["category"] == 3} == {f"{SATURABLE}@v1", f"{LIMITED}@v1"}
@@ -1112,3 +1114,210 @@ def test_a_value_sitting_on_a_bound_has_not_cleared_it(root):
     assert on_bound["prediction"]["on_bound"] is True and on_bound["outcome"] == "disagrees_unresolved"
     clear = run_test(root, {**exact, "comparison": {**exact["comparison"], "high": 5.0}})
     assert clear["outcome"] == "agrees" and "on_bound" not in clear["prediction"]
+
+
+# --- the worker writes a new structure ---------------------------------------
+
+def saturable_uptake(vmax=2.16):
+    """An alternative intestinal component: uptake saturates in dietary copper."""
+    text = composite.model_path(REPO / "library", records.read(REPO / "library", "components", INTESTINE, 1)).read_text()
+    text = text.replace("f_uptake = 0.6;", f"Vmax_uptake = {vmax};\n  Km_uptake = 2.4;")
+    text = text.replace("uptake: -> Cu_enterocyte; f_uptake * diet_Cu;", "uptake: -> Cu_enterocyte; Vmax_uptake * diet_Cu / (Km_uptake + diet_Cu);")
+    text = text.replace("J_fecal_gut := (1 - f_uptake) * diet_Cu + k_shed * Cu_enterocyte;",
+                        "J_fecal_gut := diet_Cu - Vmax_uptake * diet_Cu / (Km_uptake + diet_Cu) + k_shed * Cu_enterocyte;")
+    assert "f_uptake" not in text
+    return {"name": "Saturable uptake", "reason": "Uptake saturates, so the fraction falls as intake rises.", "model": text,
+            "assumption": {"claim": "Enterocyte copper uptake saturates in dietary copper.", "alternative": "Uptake is a fixed fraction.",
+                           "standing": "Unexamined."},
+            "new_parameters": [{"name": "Vmax_uptake", "units": "mg/day", "basis": "Calibrated to 0.72 mg/day at 1.2 mg/day intake."},
+                               {"name": "Km_uptake", "units": "mg/day", "basis": "A guess."}]}
+
+
+UNREGULATED = "assume-struct-absorption-unregulated"
+
+
+def blamed_conflict(root):
+    test, fraction, amount = bundled_test(root)
+    (action,) = worker.apply_review(root, test, review(fraction, amount))
+    disagreeing = next(records.read_ref(root, "tests", e["test"]) for e in action["with"] if e["outcome"] != "agrees")
+    resolve(root, resolution(disagreeing, decision="cause_identified", status="accepted", assumptions=[UNREGULATED]))
+    return disagreeing
+
+
+def test_a_blamed_assumption_with_no_alternative_asks_for_a_structure(root):
+    disagreeing = blamed_conflict(root)
+    (item,) = [item for item in queue(root) if item["kind"] == "structure"]
+    assert item["target"] == f"{UNREGULATED}@v1" and item["category"] == 1
+    assert [t["id"] for t in worker.blamed_tests(root, UNREGULATED)] == [disagreeing["id"]]
+
+
+def test_a_proposed_structure_is_checked_and_written(root):
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    written, actions = worker.build_alternative(root, MODEL, base, assumption, saturable_uptake())
+    assert written["id"] == f"{INTESTINE}-saturable-uptake" and written["alternative_to"] == INTESTINE
+    assert written["differs_by"] == [UNREGULATED] and written["written_by"] == "worker"
+    names = {p["name"] for p in written["parameters"]}
+    assert {"Vmax_uptake", "Km_uptake", "k_shed"} <= names and "f_uptake" not in names
+    new = records.read(root, "assumptions", "assume-struct-worker-saturable-uptake-intestinal-absorption")
+    assert new["applies_to"] == [written["id"]] and new["alternative_component"] == INTESTINE
+    assert f"assume-param-{written['id']}-vmax-uptake@v1" in [a["ref"] for a in actions]
+    healthy = composite.run(root, [written, records.read(root, "components", HEPATIC)], duration=365, interval=30)["healthy"]
+    assert healthy["J_absorbed"] == pytest.approx(0.6, rel=0.01)
+    assert f"{written['id']}@v1" in {item["target"] for item in queue(root) if item["kind"] == "alternative"}
+
+
+def test_a_structure_that_moves_the_healthy_state_is_rejected(root):
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    with pytest.raises(ValueError, match="does not sit at the base steady state"):
+        worker.build_alternative(root, MODEL, base, assumption, saturable_uptake(vmax=4.0))
+    rejected = records.read(root, "components", f"{INTESTINE}-saturable-uptake")
+    assert rejected["adopted_as"] == "rejected" and "Rejected at validation" in rejected["description"]
+    assert not [item for item in queue(root) if item["kind"] == "alternative" and INTESTINE in item["target"]]
+
+    broken = saturable_uptake()
+    broken["name"], broken["model"] = "No output", broken["model"].replace("J_absorbed :=", "J_gone :=")
+    with pytest.raises(ValueError, match="lacks inputs or outputs.*J_absorbed"):
+        worker.build_alternative(root, MODEL, base, assumption, broken)
+    garbage = {**saturable_uptake(), "name": "Garbage", "model": "this is not antimony ->"}
+    with pytest.raises(ValueError, match="does not load"):
+        worker.build_alternative(root, MODEL, base, assumption, garbage)
+
+
+def test_worker_writes_tests_and_adopts_a_structure(root):
+    disagreeing = blamed_conflict(root)
+
+    def scripted(system, prompt, schema, **options):
+        answer = saturable_uptake() if schema is worker.STRUCTURE_SCHEMA else {"choice": 0, "reason": "The regression is clean."}
+        return answer, {"model": "none", "cost_usd": 0.0}
+
+    item = next(item for item in queue(root) if item["kind"] == "structure")
+    record = worker.do_item(root, item, MODEL, ask=scripted)
+    assert "error" not in record and record["llm"]["calls"] == 2
+    wrote = [a.get("wrote") for a in record["actions"]]
+    assert wrote[0] == "component" and "change" in wrote and wrote[-1] == "resolution"
+
+    intestine = records.read(root, "components", INTESTINE)
+    assert intestine["version"] == 2 and "Vmax_uptake" in composite.model_path(root, intestine).read_text()
+    assert records.read(root, "components", f"{INTESTINE}-saturable-uptake")["adopted_as"] == f"{INTESTINE}@v2"
+    assert records.read(root, "assumptions", UNREGULATED)["applies_to"] == [HEPATIC]
+    assert conflicts(root) == []  # the fractional-absorption test now agrees
+    rerun = records.read(root, "tests", disagreeing["id"])
+    assert rerun["outcome"] == "agrees" and rerun["prediction"]["ratio"] < 4.875
+    assert not [i for i in queue(root) if i["kind"] in ("structure", "alternative") and INTESTINE in i["target"]]
+
+
+# --- the worker widens the model -------------------------------------------
+
+def brain_component(k_out=0.005):
+    return {
+        "decision": "extend", "reason": "Influx 0.1 x 0.3 = 0.03 mg/day balances efflux 0.005 x 6.",
+        "name": "Brain copper", "description": "A brain copper pool fed from non-ceruloplasmin plasma copper.",
+        "model": f"""model copper_brain()
+  compartment brain = 1;
+  species Cu_brain in brain; Cu_brain = 6;
+  Cu_plasma_NCC = 0.3;      // input: non-ceruloplasmin plasma copper, mg
+  k_brain_in = 0.1;         // uptake across the blood-brain barrier, /day
+  k_brain_out = {k_out};      // efflux, /day
+  brain_in: -> Cu_brain; k_brain_in * Cu_plasma_NCC;
+  brain_out: Cu_brain -> ; k_brain_out * Cu_brain;
+end""",
+        "inputs": ["Cu_plasma_NCC"],
+        "outputs": [{"name": "Cu_brain", "units": "mg", "description": "Brain copper"}],
+        "parameters": [{"name": "k_brain_in", "units": "1/day", "basis": "A guess."},
+                       {"name": "k_brain_out", "units": "1/day", "basis": "A guess."}],
+        "assumptions": [{"claim": "Brain copper uptake is proportional to non-ceruloplasmin plasma copper.",
+                         "alternative": "Uptake is regulated at the barrier.", "standing": "Unexamined."}],
+        "condition": "Adult, in vivo.",
+    }
+
+
+def copper_model(root):
+    return records.append(root, "models", {"id": "copper", "name": "Copper handling", "components": MODEL, "created": "2026-12-22"})
+
+
+def test_an_untestable_claim_is_a_gap_in_the_queue(root):
+    test = run_test(root, spec("wilson-hepatic-iron"))
+    gaps = [item for item in queue(root) if item["kind"] == "gap"]
+    assert [item["target"] for item in gaps] == [records.ref(test)] and gaps[0]["category"] == 5
+
+
+def test_a_proposed_component_is_checked_and_written(root):
+    claim = records.read(root, "claims", UNTESTED)
+    written, actions = worker.build_component(root, MODEL, claim, brain_component())
+    assert written["id"] == "copper-brain-copper" and written["written_for"] == [f"{UNTESTED}@v1"]
+    assert written["inputs"] == [{"name": "Cu_plasma_NCC", "units": "mg", "description": "Read from the model."}]
+    assert [p["name"] for p in written["parameters"]] == ["k_brain_in", "k_brain_out"]
+    assert [a["ref"] for a in actions][:2] == ["copper-brain-copper@v1", "assume-struct-worker-brain-copper-1@v1"]
+    everything = [*(records.read(root, "components", cid) for cid in MODEL), written]
+    wilson = composite.run(root, everything, perturbation=WILSON, duration=3650, interval=30)
+    assert wilson["perturbed"]["Cu_brain"] > 2 * wilson["healthy"]["Cu_brain"]  # brain copper follows plasma NCC
+    assert composite.depends_on(everything, "Cu_brain") == [f"copper-brain-copper@v1", f"{HEPATIC}@v1", f"{INTESTINE}@v1"]
+
+
+def test_a_component_that_breaks_the_rules_is_rejected(root):
+    claim = records.read(root, "claims", UNTESTED)
+    drifting = brain_component(k_out=0.0)
+    with pytest.raises(ValueError, match="does not settle"):
+        worker.build_component(root, MODEL, claim, drifting)
+    assert records.read(root, "components", "copper-brain-copper")["adopted_as"] == "rejected"
+    reads_nothing_real = {**brain_component(), "name": "Brain two", "inputs": ["Cu_spleen"]}
+    with pytest.raises(ValueError, match="Cu_spleen is not something the model writes"):
+        worker.build_component(root, MODEL, claim, reads_nothing_real)
+    collides = {**brain_component(), "name": "Brain three",
+                "outputs": [{"name": "Cu_plasma_NCC", "units": "mg", "description": "x"}]}
+    with pytest.raises(ValueError, match="already written by the model"):
+        worker.build_component(root, MODEL, claim, collides)
+
+
+def test_worker_widens_the_model_and_tests_the_claim(root):
+    copper_model(root)
+    untestable = run_test(root, {**spec("wilson-hepatic-iron"), "claim": UNTESTED})
+
+    def scripted(system, prompt, schema, **options):
+        if schema is worker.EXTEND_SCHEMA:
+            return brain_component(), {"model": "none", "cost_usd": 0.0}
+        decision = claim_decision()
+        decision["comparison"]["observable"] = "Cu_brain"
+        return decision, {"model": "none", "cost_usd": 0.0}
+
+    item = next(item for item in queue(root) if item["kind"] == "gap")
+    record = worker.do_item(root, item, "copper", ask=scripted)
+    assert "error" not in record
+    assert records.read(root, "models", "copper")["components"] == [*MODEL, "copper-brain-copper"]
+    new = next(records.read_ref(root, "tests", a["ref"]) for a in record["actions"] if a.get("wrote") == "test")
+    assert new["prediction"]["observable"] == "Cu_brain" and new["outcome"] == "agrees"
+    assert new["context"]["informed_the_model"] == ["copper-brain-copper@v1"]  # not an independent test
+    assert records.read(root, "tests", untestable["id"])["replaced_by"] == [records.ref(new)]
+    assert not [item for item in queue(root) if item["kind"] == "gap"]
+
+
+def test_worker_can_rule_a_claim_out_of_scope(root):
+    untestable = run_test(root, spec("wilson-hepatic-iron"))
+
+    def scripted(system, prompt, schema, **options):
+        return {**brain_component(), "decision": "out_of_scope", "reason": "Not about copper handling."}, {"model": "none", "cost_usd": 0.0}
+
+    record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "gap"), MODEL, ask=scripted)
+    assert record["actions"] == [] and record["notes"].startswith("Out of scope")
+    assert records.read(root, "tests", untestable["id"]) == untestable and worker.next_item(root, ["gap"]) is None
+
+
+def test_a_gap_is_retested_before_the_model_is_widened_again(root):
+    copper_model(root)
+    claim = records.read(root, "claims", UNTESTED)
+    untestable = run_test(root, {**spec("wilson-hepatic-iron"), "claim": UNTESTED})
+    brain, _ = worker.build_component(root, MODEL, records.read(root, "claims", "claim-dismech-069483c5a1"), brain_component())
+    worker.add_to_model(root, "copper", brain, "added for another claim")
+    asked = []
+
+    def scripted(system, prompt, schema, **options):
+        asked.append(schema)
+        decision = claim_decision()
+        decision["comparison"]["observable"] = "Cu_brain"
+        return decision, {"model": "none", "cost_usd": 0.0}
+
+    record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "gap"), "copper", ask=scripted)
+    assert asked == [worker.CLAIM_SCHEMA] and record["notes"].startswith("Testable now that the model is wider")
+    new = records.read_ref(root, "tests", record["actions"][-1]["ref"])
+    assert new["prediction"]["observable"] == "Cu_brain" and "informed_the_model" not in new["context"]
+    assert records.read(root, "tests", untestable["id"])["replaced_by"] == [records.ref(new)]
