@@ -602,11 +602,22 @@ def add_to_model(root, model_id: str, component: dict, why: str) -> dict:
 def work_gap(root, test: dict, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
     """Widen the model so an untestable claim can be tested, or record that it is out of scope."""
     ids = current_model(root, model)
+    usage = []
+    claim = records.read_ref(root, "claims", test["compares"]["claim"])
+    tested_against = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
+    if set(ids) - tested_against:
+        # The model has grown since this claim was found untestable. Ask again before widening it further.
+        decision, used = decide_claim(root, claim, ids, ask=ask)
+        usage.append(used)
+        if decision["decision"] == "test":
+            actions = apply_claim_decision(root, claim, decision, ids)
+            new_tests = [action["ref"] for action in actions if action.get("wrote") == "test"]
+            records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
+            return actions, f"Testable now that the model is wider. {decision['reason']}", usage
     proposal, used = decide_extension(root, test, ids, ask=ask)
-    usage = [used]
+    usage.append(used)
     if proposal["decision"] == "out_of_scope":
         return [], f"Out of scope: {proposal['reason']}", usage
-    claim = records.read_ref(root, "claims", test["compares"]["claim"])
     component, actions = build_component(root, ids, claim, proposal)
     if isinstance(model, str):
         updated = add_to_model(root, model, component, f"Added {component['id']} so that {records.ref(claim)} could be tested.")

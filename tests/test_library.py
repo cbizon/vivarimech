@@ -1300,3 +1300,24 @@ def test_worker_can_rule_a_claim_out_of_scope(root):
     record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "gap"), MODEL, ask=scripted)
     assert record["actions"] == [] and record["notes"].startswith("Out of scope")
     assert records.read(root, "tests", untestable["id"]) == untestable and worker.next_item(root, ["gap"]) is None
+
+
+def test_a_gap_is_retested_before_the_model_is_widened_again(root):
+    copper_model(root)
+    claim = records.read(root, "claims", UNTESTED)
+    untestable = run_test(root, {**spec("wilson-hepatic-iron"), "claim": UNTESTED})
+    brain, _ = worker.build_component(root, MODEL, records.read(root, "claims", "claim-dismech-069483c5a1"), brain_component())
+    worker.add_to_model(root, "copper", brain, "added for another claim")
+    asked = []
+
+    def scripted(system, prompt, schema, **options):
+        asked.append(schema)
+        decision = claim_decision()
+        decision["comparison"]["observable"] = "Cu_brain"
+        return decision, {"model": "none", "cost_usd": 0.0}
+
+    record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "gap"), "copper", ask=scripted)
+    assert asked == [worker.CLAIM_SCHEMA] and record["notes"].startswith("Testable now that the model is wider")
+    new = records.read_ref(root, "tests", record["actions"][-1]["ref"])
+    assert new["prediction"]["observable"] == "Cu_brain" and "informed_the_model" not in new["context"]
+    assert records.read(root, "tests", untestable["id"])["replaced_by"] == [records.ref(new)]
