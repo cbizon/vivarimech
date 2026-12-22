@@ -1,0 +1,46 @@
+id: work-20261222T171309Z-c41facf20138
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-0b88ef7107@v1
+  score: 10
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: c41facf20138
+actions:
+- wrote: test
+  ref: test-00f8bd60f7@v1
+  outcome: uninformative
+notes: |-
+  The claim is about a measurement artefact. A liver biopsy can miss the copper excess because copper is spread unevenly across the liver, and this is a particular problem in livers with regenerative nodules. The model cannot represent any part of this:
+  - It has one well-mixed hepatocyte copper pool (Cu_hepatocyte in copper-hepatic-systemic). There is no spatial structure, no regions, no nodules and no fibrosis.
+  - It has no biopsy sampling step and no liver mass, so it has no tissue concentration either.
+  - It has no liver injury or regeneration (assume-struct-no-hepatocyte-injury).
+  In this model, a measured hepatic copper value is always the single pool value, so a regional false negative cannot occur. There is also no parameter whose change would stand for regenerative nodules.
+
+  The existing bridge assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper links Cu_hepatocyte to biopsy copper by direction only. It assumes the biopsy reflects the whole pool, which is exactly what this claim says can fail. Using that bridge here would contradict the claim rather than test it.
+
+  Running ATP7B_activity x0.05 would only show the already-tested rise in Cu_hepatocyte. That is a different proposition. Testing this claim would need a structural extension: at least two hepatic compartments with different copper loading, for example nodular and non-nodular tissue, plus a sampling observable. No such component is in the material.
+llm:
+  calls: 1
+  cost_usd: 0.29117139999999997
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T17:13:09+00:00'
+  code_version:
+    commit: 8066155ca7fde25b22770cce1ee28fd4a0a3dba9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
