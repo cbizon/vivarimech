@@ -1,0 +1,108 @@
+id: test-bc4381d5a2
+version: 1
+compares:
+  claim: claim-906b8c2b92@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The intended setting is one adult woman with Wilson disease and fulminant
+    hepatic failure who received a left-lobe living donor graft from her brother, read 36 months after
+    transplant. In this model that setting reduces to the unperturbed healthy adult: hepatic ATP7B_activity
+    = 1, with no other parameter differing. The parts that would make it more than that are not representable.
+    These are the pre-transplant copper load (the test has no initial-state or time-varying perturbation),
+    removal of the diseased liver, the growth of a partial graft, immunosuppression, and copper stores
+    outside liver and plasma.'
+  source_details:
+  - A 25-year-old female with no prior medical history presented with jaundice and fatigue with laboratory
+    studies demonstrating marked hyperbilirubinemia and coagulopathy.
+  - 'Serum ceruloplasmin level was low: 70 mg/L (range: 190-390 mg/L), and 24-hour urine copper was markedly
+    elevated at 7269 μg/24 h (range: 5-50 μg /24 h).'
+  - Diagnosed with fulminant hepatic failure due to Wilson's disease, she underwent emergent living donor
+    liver transplantation utilizing a left-lobe graft from her 33-year-old brother, who had normal screening
+    ceruloplasmin.
+  - The patient gradually improved and continued to do well 36 months later with excellent allograft function,
+    normal ceruloplasmin, 24-hour urinary copper excretion, and no evidence of neurological manifestations
+    of Wilson's disease.
+prediction: null
+observed:
+  statement: In a patient with Wilson's disease who received a living donor liver transplant, 24-hour
+    urinary copper excretion was normal 36 months after transplant.
+  supports: null
+  passage: The patient gradually improved and continued to do well 36 months later with excellent allograft
+    function, normal ceruloplasmin, 24-hour urinary copper excretion, and no evidence of neurological
+    manifestations of Wilson's disease.
+  span: 24-hour urinary copper excretion
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+run:
+  timestamp: '2026-12-22T18:02:00+00:00'
+  code_version:
+    commit: cb48778a1b5a82aa17409c719f8bad9344ad7f03
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-906b8c2b92
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The intended setting is one adult woman with Wilson disease and fulminant
+        hepatic failure who received a left-lobe living donor graft from her brother, read 36 months after
+        transplant. In this model that setting reduces to the unperturbed healthy adult: hepatic ATP7B_activity
+        = 1, with no other parameter differing. The parts that would make it more than that are not representable.
+        These are the pre-transplant copper load (the test has no initial-state or time-varying perturbation),
+        removal of the diseased liver, the growth of a partial graft, immunosuppression, and copper stores
+        outside liver and plasma.'
+      source_details:
+      - A 25-year-old female with no prior medical history presented with jaundice and fatigue with laboratory
+        studies demonstrating marked hyperbilirubinemia and coagulopathy.
+      - 'Serum ceruloplasmin level was low: 70 mg/L (range: 190-390 mg/L), and 24-hour urine copper was
+        markedly elevated at 7269 μg/24 h (range: 5-50 μg /24 h).'
+      - Diagnosed with fulminant hepatic failure due to Wilson's disease, she underwent emergent living
+        donor liver transplantation utilizing a left-lobe graft from her 33-year-old brother, who had
+        normal screening ceruloplasmin.
+      - The patient gradually improved and continued to do well 36 months later with excellent allograft
+        function, normal ceruloplasmin, 24-hour urinary copper excretion, and no evidence of neurological
+        manifestations of Wilson's disease.
+      uninformative_because: |-
+        The claim says that after a liver transplant from a donor with normal ceruloplasmin on screening, a Wilson disease patient's 24-hour urinary copper was normal at 36 months. The model does have the observable: J_urinary in copper-hepatic-systemic. The setting is the problem. A transplanted normal liver means hepatic ATP7B_activity is back to 1, which is the healthy model with no perturbation. A test compares a healthy arm with a perturbed arm that differs only by constant multipliers on parameters, so the post-transplant state cannot be told apart from the healthy arm. The test would read "unchanged" because both arms are the same run.
+
+        The test also cannot represent what makes the case clinically interesting: a period of Wilson disease, then removal of the copper-loaded liver, then normal ATP7B for 36 months. It has no time-varying perturbation and no way to start from a Wilson-loaded state. Even if it did, the model would agree by construction. With ATP7B_activity = 1, the hepatocyte pool settles in about 1/(0.005 + 0.057) ≈ 16 days, far shorter than 36 months. The model also has no copper stores outside liver and plasma that could still be emptying.
+
+        The only non-trivial reading is that the brother's graft carries one faulty ATP7B gene, which could be mapped to something like ATP7B_activity × 0.5. The material gives no basis for this: it says only that his screening ceruloplasmin was normal. That reading would also predict raised urinary copper, against the claim. So no informative test can be written from this material.
+    claim: claim-906b8c2b92@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim says that after a liver transplant from a donor with normal ceruloplasmin on screening, a Wilson disease patient's 24-hour urinary copper was normal at 36 months. The model does have the observable: J_urinary in copper-hepatic-systemic. The setting is the problem. A transplanted normal liver means hepatic ATP7B_activity is back to 1, which is the healthy model with no perturbation. A test compares a healthy arm with a perturbed arm that differs only by constant multipliers on parameters, so the post-transplant state cannot be told apart from the healthy arm. The test would read "unchanged" because both arms are the same run.
+
+  The test also cannot represent what makes the case clinically interesting: a period of Wilson disease, then removal of the copper-loaded liver, then normal ATP7B for 36 months. It has no time-varying perturbation and no way to start from a Wilson-loaded state. Even if it did, the model would agree by construction. With ATP7B_activity = 1, the hepatocyte pool settles in about 1/(0.005 + 0.057) ≈ 16 days, far shorter than 36 months. The model also has no copper stores outside liver and plasma that could still be emptying.
+
+  The only non-trivial reading is that the brother's graft carries one faulty ATP7B gene, which could be mapped to something like ATP7B_activity × 0.5. The material gives no basis for this: it says only that his screening ceruloplasmin was normal. That reading would also predict raised urinary copper, against the claim. So no informative test can be written from this material.
