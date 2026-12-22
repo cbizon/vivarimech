@@ -1,0 +1,120 @@
+id: test-6e2f04451d
+version: 1
+compares:
+  claim: claim-d3a4982b21@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'Not mapped. The cohort was untreated Wilson disease patients at diagnosis, from the French
+    National Reference Centre, of whom 47 had 24-h UCE recorded. Under the usual Wilson mapping (ATP7B_activity
+    × 0.05, 3650 days) the model would stand for one typical patient. The model loses exactly what the
+    claim is about: the distribution across patients, and so the share of them below 0.6 μmol/24 h (≈0.038
+    mg/day). Selection into the measured subgroup and collection errors are not represented either.'
+  source_details:
+  - Data were collected from the French National Reference Centre for Wilson Disease at Lariboisière Hospital
+    and Rothschild Foundation Hospital, Paris.
+  - Cp levels and 24-h UCE were also recorded when available.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP 6300DV
+    spectrometer (ThermoFisher Scientific, Les Ulis, France).
+  - Among the 204 patients with WD, 15% (n = 31) were asymptomatic with normal transaminase levels.
+  - Among patients with WD, 4.9% (n = 10/204) had normal total Cu levels, 1.6% (n = 3/185) had elevated
+    Cp levels, 3.8% (n = 7/185) had normal Cp levels, and 44.7% (n = 21/47) had normal 24-h UCE (<0.6
+    μmol/24 h).
+  - However, interpretation of these findings was hampered by substantial missing data, and the possibility
+    that urine collection might not have been consistently performed correctly.
+prediction: null
+observed:
+  statement: In patients with Wilson disease, 44.7% (21 of 47) had normal 24-hour urinary copper excretion
+    (<0.6 μmol/24 h).
+  supports: null
+  passage: Among patients with WD, 4.9% (n = 10/204) had normal total Cu levels, 1.6% (n = 3/185) had
+    elevated Cp levels, 3.8% (n = 7/185) had normal Cp levels, and 44.7% (n = 21/47) had normal 24-h UCE
+    (<0.6 μmol/24 h).
+  span: 44.7% (n = 21/47) had normal 24-h UCE (<0.6 μmol/24 h)
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-worker-total-plasma-copper-ratio-as-clinical-total-serum-copper-ratio
+- assume-bridge-human-clinical-struct-cp-loading-linear
+run:
+  timestamp: '2026-12-22T18:24:27+00:00'
+  code_version:
+    commit: 693c1e4ee5ceac5ec62f941068d40403e0fe3b3e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-d3a4982b21
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'Not mapped. The cohort was untreated Wilson disease patients at diagnosis, from the French
+        National Reference Centre, of whom 47 had 24-h UCE recorded. Under the usual Wilson mapping (ATP7B_activity
+        × 0.05, 3650 days) the model would stand for one typical patient. The model loses exactly what
+        the claim is about: the distribution across patients, and so the share of them below 0.6 μmol/24
+        h (≈0.038 mg/day). Selection into the measured subgroup and collection errors are not represented
+        either.'
+      source_details:
+      - Data were collected from the French National Reference Centre for Wilson Disease at Lariboisière
+        Hospital and Rothschild Foundation Hospital, Paris.
+      - Cp levels and 24-h UCE were also recorded when available.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP
+        6300DV spectrometer (ThermoFisher Scientific, Les Ulis, France).
+      - Among the 204 patients with WD, 15% (n = 31) were asymptomatic with normal transaminase levels.
+      - Among patients with WD, 4.9% (n = 10/204) had normal total Cu levels, 1.6% (n = 3/185) had elevated
+        Cp levels, 3.8% (n = 7/185) had normal Cp levels, and 44.7% (n = 21/47) had normal 24-h UCE (<0.6
+        μmol/24 h).
+      - However, interpretation of these findings was hampered by substantial missing data, and the possibility
+        that urine collection might not have been consistently performed correctly.
+      uninformative_because: |-
+        The claim is about how one marker was spread across a cohort: 21 of the 47 Wilson disease patients with a recorded 24-h urinary copper were below the 0.6 μmol/24 h cut-off. The model is a single deterministic adult with no variation between patients, so it cannot produce a fraction of patients below a threshold. It gives one J_urinary value per arm.
+
+        The observable itself exists. J_urinary is in mg/day, and 0.6 μmol/24 h × 63.55 μg/μmol ≈ 38 μg/day = 0.038 mg/day. But there are two ways to turn the claim into a single-patient comparison, and neither holds up:
+        - **Direction ("increased").** This tests what the other 55.3% showed, not the proposition that 44.7% were normal. It is also a different claim already covered elsewhere (claim-dismech-f375a79848, under assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release).
+        - **Value range on the perturbed arm near 0.038 mg/day.** This would mean reading a cohort median out of a split near 50/50. The claim does not give that median. It would also compare against a Wilson J_urinary whose size depends on guessed values: the 5% residual ATP7B, the 3650-day duration, and the unconstrained k_release and k_urine.
+
+        The source also says the UCE data had substantial missing values and that urine collection may not always have been done correctly. Only 47 of 204 patients had a value, and the paper itself warns against reading this subgroup closely.
+
+        So the model has no quantity this proposition bears on. Testing it would need patient-to-patient variation, for example spread in residual ATP7B activity or in disease duration, and the model has none.
+    claim: claim-d3a4982b21@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about how one marker was spread across a cohort: 21 of the 47 Wilson disease patients with a recorded 24-h urinary copper were below the 0.6 μmol/24 h cut-off. The model is a single deterministic adult with no variation between patients, so it cannot produce a fraction of patients below a threshold. It gives one J_urinary value per arm.
+
+  The observable itself exists. J_urinary is in mg/day, and 0.6 μmol/24 h × 63.55 μg/μmol ≈ 38 μg/day = 0.038 mg/day. But there are two ways to turn the claim into a single-patient comparison, and neither holds up:
+  - **Direction ("increased").** This tests what the other 55.3% showed, not the proposition that 44.7% were normal. It is also a different claim already covered elsewhere (claim-dismech-f375a79848, under assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release).
+  - **Value range on the perturbed arm near 0.038 mg/day.** This would mean reading a cohort median out of a split near 50/50. The claim does not give that median. It would also compare against a Wilson J_urinary whose size depends on guessed values: the 5% residual ATP7B, the 3650-day duration, and the unconstrained k_release and k_urine.
+
+  The source also says the UCE data had substantial missing values and that urine collection may not always have been done correctly. Only 47 of 204 patients had a value, and the paper itself warns against reading this subgroup closely.
+
+  So the model has no quantity this proposition bears on. Testing it would need patient-to-patient variation, for example spread in residual ATP7B activity or in disease duration, and the model has none.
