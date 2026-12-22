@@ -384,7 +384,7 @@ Numbers at the end of this section are from the library at commit 7a0f5a1c.
   be split.
 - New step: for a conflict whose cause is identified but not fixed, draw the hypotheses out of the
   resolution's reasoning, record each as an assumption blamed for the misfit, and search for the
-  data that would decide it. Run on 2 resolutions so far: 5 hypotheses, among them that ATP7B acts
+  data that would decide it. Run on 6 resolutions so far: 5 new hypotheses from two of them, among them that ATP7B acts
   in enterocytes, and that urinary copper in Wilson disease follows hepatocyte injury.
 - 63 items in all have been declined by the worker model's safeguards and left undone.
 
