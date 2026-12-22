@@ -1,0 +1,50 @@
+id: work-20261222T190037Z-c4da3b4de696
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-7db603740f@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: c4da3b4de696
+actions:
+- wrote: test
+  ref: test-4fe3c6707c@v1
+  outcome: uninformative
+notes: |-
+  The model has no output that this claim's quantity can be read from. The claim reports kloss, a first-order rate constant (min^-1). It was fitted by Gjedde-Patlak analysis to 30–90 minutes of dynamic liver PET after a 64Cu tracer bolus. It describes tracer that has just entered the liver leaving again into bile or blood. Nothing in copper-hepatic-systemic matches it:
+  - The component has no tracer and no outputs that are rate constants. Its outputs are pool masses (Cu_hepatocyte, Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total) and fluxes (J_biliary, J_urinary).
+  - A test compares one observable between two arms. A rate constant would need a ratio of two outputs (for example (J_biliary + release)/Cu_hepatocyte), and that is not an observable.
+  - The timescales do not overlap. The component's stated context is days to years. The claim comes from a 90-minute window. Within 90 minutes, a single lumped 10 mg hepatocyte pool barely moves.
+  - The claim is a healthy baseline value, so no perturbation maps onto it.
+
+  There is a mismatch worth recording, but not as a test. Read naively, the model's fractional loss from the hepatocyte pool is:
+  - bile + release: k_bile + k_release = 0.057 + 0.005 = 0.062/day. Divided by 1440 min/day, that is about 4.3e-5 min^-1.
+  - adding ceruloplasmin loading (0.34 mg/day ÷ 10 mg = 0.034/day): 0.096/day, about 6.7e-5 min^-1.
+  - the claim: 0.003 min^-1, which is 4.32/day.
+
+  So the claim's kloss is about 45–70 times faster. This does not show that k_bile is wrong. The PET kloss most likely describes a small, fast-exchanging pool of newly taken-up copper within the 30–90 minute window. The model has no such pool and lumps all liver copper into one slowly turning-over pool. Changing k_bile or k_release to match 0.003 min^-1 would break the healthy mass balance (J_biliary ≈ 0.57 mg/day from a 10 mg pool). That would be a parameter change hiding a structural gap: the model has no fast hepatic exchange compartment. If tracer-kinetic claims like this one should become testable, the right change is a structural one: a fast hepatic exchange pool plus a tracer observable. Choosing that structure is a design decision for the model owners.
+llm:
+  calls: 2
+  cost_usd: 0.3963047
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T19:00:37+00:00'
+  code_version:
+    commit: 48370b8c3e8c575080ba71bd9c83d7d2c2355cf1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
