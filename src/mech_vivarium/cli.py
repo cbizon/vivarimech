@@ -82,6 +82,8 @@ def main(argv=None):
 
     commands.add_parser("fold-duplicates", help="fold stored tests that are the same deterministic test into one")
 
+    commands.add_parser("review-tests", help="check each test checks one claim; split the ones that check several")
+
     commands.add_parser("queue", help="list open work, ranked")
     commands.add_parser("state", help="print the current-state view as markdown")
 
@@ -166,6 +168,12 @@ def main(argv=None):
     elif args.command == "fold-duplicates":
         for entry in fold_duplicates(root):
             print(f"kept {entry['kept']}, folded {entry['folded']}")
+    elif args.command == "review-tests":
+        for test, decision, actions in worker.review_tests(root):
+            print(f"{records.ref(test)}  {decision['verdict']}  {decision['note'][:110]}")
+            for action in actions:
+                for new in action["with"]:
+                    print(f"    -> {new['test']} {new['outcome']}  {new['claim']}")
     elif args.command == "queue":
         for item in queue(root):
             print(f"{item['category']}  {item['score']:5.1f}  {item['kind']:11s} {item['target']}\n      {item['why']}")

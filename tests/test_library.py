@@ -1009,3 +1009,84 @@ def test_folding_keeps_one_of_each_identical_test(root):
     assert f"{kept['id']}@v2" in records.read(root, "resolutions", "resolution-x")["tests"]
     assert len(records.assumption_view(root, "assume-struct-cp-loading-linear")["coverage"]) == 1
     assert fold_duplicates(root) == []
+
+
+# --- a cause is not a settlement -------------------------------------------
+
+def test_identifying_the_cause_keeps_the_conflict_open(root):
+    test = run_test(root, spec("wilson-ceruloplasmin"))
+    blamed = resolve(root, resolution(test, decision="cause_identified", status="accepted",
+                                      assumptions=["assume-struct-cp-loading-linear"]))
+    (conflict,) = conflicts(root)
+    assert conflict["open"] and conflict["cause"] == ["assume-struct-cp-loading-linear"]
+    view = records.assumption_view(root, "assume-struct-cp-loading-linear")
+    assert view["blamed"] == [records.ref(blamed)] and view["explains"] == []
+    assert "Cause identified: assume-struct-cp-loading-linear" in queue(root)[0]["why"]
+    with pytest.raises(ValueError, match="cause_identified needs the assumption"):
+        resolve(root, resolution(test, id="resolution-z", decision="cause_identified", assumptions=[]))
+
+    resolve(root, resolution(test, id="resolution-y", status="accepted"))  # a real explanation does close it
+    assert not conflicts(root)[0]["open"]
+
+
+def test_worker_records_a_cause_without_closing(tested):
+    test = conflict_test(tested)
+    candidates = [{"kind": "cause", "reason": "Linear loading is what is wrong.", "changes": [],
+                   "assumptions": ["assume-struct-cp-loading-linear"]}]
+    actions = worker.apply_resolution(tested, test, worker.regress_candidates(tested, test, candidates), 0, "It is the cause.")
+    assert actions == [{"wrote": "resolution", "ref": actions[0]["ref"], "status": "accepted", "decision": "cause_identified"}]
+    assert conflicts(tested)[0]["open"]
+
+
+# --- a test checks one claim ------------------------------------------------
+
+INTAKE = ("fractional copper absorption was significantly lower, but the amount absorbed was significantly higher")
+
+
+def bundled_test(root):
+    passage, _ = passages.add_passage(root, INTAKE, {"reference": "PMID:15817858", "title": "High copper intake."},
+                                      {"resource": "test"}, {}, [])
+    passages.apply_split(root, passage, {"note": "", "claims": [
+        {"statement": "Fractional copper absorption was lower on high intake.", "span": "fractional copper absorption was significantly lower", "attachments": [], "tests": []},
+        {"statement": "The amount of copper absorbed was higher on high intake.", "span": "the amount absorbed was significantly higher", "attachments": [], "tests": []}]})
+    fraction, amount = sorted(passages.claims_of(root, passage["id"]), key=lambda c: c["statement"])
+    test = run_test(root, {
+        "claim": amount["id"], "model": MODEL, "mapping": "High intake as diet_Cu x 4.875.",
+        "conditions": {"perturbation": [{"component": INTESTINE, "parameter": "diet_Cu", "factor": 4.875}],
+                       "duration_days": 30, "interval_days": 30},
+        "comparison": {"kind": "ratio_range", "observable": "J_absorbed", "low": 1, "high": 4.8, "reading": "both clauses"}})
+    return test, fraction, amount
+
+
+def review(fraction, amount):
+    return {"verdict": "bundled", "note": "The upper bound comes from the other clause.", "parts": [
+        {"claim": amount["id"], "kind": "direction", "expected": "increased", "low": None, "high": None, "arm": None,
+         "reading": "the amount absorbed was higher", "could_have_disagreed": "No."},
+        {"claim": fraction["id"], "kind": "ratio_range", "expected": None, "low": 0, "high": 4.8, "arm": None,
+         "reading": "fractional absorption was lower", "could_have_disagreed": "Yes."}]}
+
+
+def test_a_test_that_checks_two_claims_becomes_one_test_per_claim(root):
+    test, fraction, amount = bundled_test(root)
+    assert test["outcome"] == "disagrees_unresolved"
+    resolve(root, resolution(test, decision="cause_identified", status="accepted",
+                             assumptions=["assume-struct-absorption-unregulated"]))
+    (action,) = worker.apply_review(root, test, review(fraction, amount))
+    by_claim = {entry["claim"].rpartition("@v")[0]: entry for entry in action["with"]}
+    assert by_claim[amount["id"]]["outcome"] == "agrees" and by_claim[fraction["id"]]["outcome"] == "disagrees_unresolved"
+
+    live = {t["compares"]["claim"].rpartition("@v")[0]: t for t in records.latest(root, "tests")}
+    assert set(live) == {amount["id"], fraction["id"]} and test["id"] not in {t["id"] for t in live.values()}
+    assert records.read(root, "tests", test["id"])["replaced_by"] == [entry["test"] for entry in action["with"]]
+    assert live[fraction["id"]]["context"]["conditions"] == test["context"]["conditions"]
+    (conflict,) = conflicts(root)  # the disagreement moved to the claim it belongs to, with its cause
+    assert conflict["claim"].startswith(fraction["id"]) and conflict["cause"] == ["assume-struct-absorption-unregulated"]
+
+
+def test_a_review_that_finds_one_claim_changes_nothing(root):
+    test, fraction, amount = bundled_test(root)
+    assert worker.apply_review(root, test, {"verdict": "single", "parts": [], "note": ""}) == []
+    assert records.read(root, "tests", test["id"]) == test
+    with pytest.raises(ValueError, match="naming claims of the passage"):
+        worker.apply_review(root, test, {"verdict": "bundled", "note": "", "parts": [{**review(fraction, amount)["parts"][0], "claim": "claim-nope"}]})
+    assert [group[0]["id"] for group in worker.review_groups(root)] == [test["id"]]

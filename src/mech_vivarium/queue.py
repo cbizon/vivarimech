@@ -63,8 +63,10 @@ def queue(root) -> list[dict]:
     for conflict in conflicts(root):
         if conflict["open"]:
             items.append({"category": 1, "kind": "conflict", "target": conflict["test"], "score": 1,
-                          "why": f"Disagrees with {conflict['claim']}; {len(conflict['resolutions'])} candidate "
-                                 "resolutions, none accepted."})
+                          "why": f"Disagrees with {conflict['claim']}; {len(conflict['resolutions'])} resolutions "
+                                 "proposed, none that settles it."
+                                 + (f" Cause identified: {', '.join(conflict['cause'])}; no fix available yet."
+                                    if conflict["cause"] else "")})
 
     for assumption in records.latest(root, "assumptions"):
         view = records.assumption_view(root, assumption["id"])

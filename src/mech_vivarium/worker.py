@@ -87,7 +87,7 @@ CHANGE_SCHEMA = _object(["component", "parameter", "value", "replace", "with"], 
 PROPOSE_SCHEMA = _object(
     ["candidates", "data_needed"],
     candidates={"type": "array", "items": _object(["kind", "reason", "changes", "assumptions"],
-                                                  kind={"enum": ["change", "explanation"]}, reason=STRING,
+                                                  kind={"enum": ["change", "explanation", "cause"]}, reason=STRING,
                                                   changes={"type": "array", "items": CHANGE_SCHEMA},
                                                   assumptions={"type": "array", "items": STRING})},
     data_needed=STRING,
@@ -111,6 +111,18 @@ SPLIT_SCHEMA = _object(
     claims={"type": "array", "items": _object(
         ["statement", "span", "attachments", "tests"], statement=STRING, span=STRING,
         attachments={"type": "array", "items": {"type": "integer"}}, tests={"type": "array", "items": STRING})},
+    note=STRING,
+)
+
+
+REVIEW_SCHEMA = _object(
+    ["verdict", "parts", "note"],
+    verdict={"enum": ["single", "bundled"]},
+    parts={"type": "array", "items": _object(
+        ["claim", "kind", "expected", "low", "high", "arm", "reading", "could_have_disagreed"], claim=STRING,
+        kind={"enum": ["direction", "ratio_range", "value_range"]},
+        expected={"enum": ["increased", "decreased", "unchanged", None]}, low=NULLABLE_NUMBER, high=NULLABLE_NUMBER,
+        arm={"enum": ["healthy", "perturbed", None]}, reading=STRING, could_have_disagreed=STRING)},
     note=STRING,
 )
 
@@ -249,6 +261,100 @@ def decide_split(root, passage: dict, earlier_tests=(), ask=llm.ask) -> tuple[di
                model="sonnet", effort="medium")
 
 
+# --- reviewing a test against its claim --------------------------------------
+
+REVIEW_TASK = """A test must check one claim. Decide whether this test does.
+
+The test is attached to one claim, which is one proposition drawn from the passage. The passage's
+other claims are listed too. Look at what the comparison actually checks.
+- verdict "single": the comparison checks only what its own claim says. Leave parts empty.
+- verdict "bundled": the comparison also checks something another claim of the passage says (for
+  example a range whose one bound comes from a different clause), or it checks a different claim
+  from the one it is attached to. Then give one part for each claim the comparison checks, with
+  that claim's id and the comparison that tests that claim alone. The simulated conditions and the
+  observable stay the same; only the claim and the comparison change.
+  - kind "direction": expected is increased, decreased or unchanged, perturbed arm against healthy.
+  - kind "ratio_range": low and high bound the perturbed/healthy ratio.
+  - kind "value_range": low and high bound one arm's value; give arm.
+  - reading: which words of that claim were read as this comparison.
+  - could_have_disagreed: whether this model could have failed this part.
+Use only claim ids from the list."""
+
+
+def review_groups(root) -> list[list[dict]]:
+    """Live tests of claims that share a passage with other claims, grouped where they are the same
+    comparison run against different models."""
+    groups: dict[str, list[dict]] = {}
+    for test in records.latest(root, "tests"):
+        claim = records.read_ref(root, "claims", test["compares"]["claim"])
+        if not test["prediction"] or not claim.get("passage"):
+            continue
+        if len(passages.claims_of(root, claim["passage"].rpartition("@v")[0])) < 2:
+            continue
+        spec = test["run"]["inputs"]["spec"]
+        key = json.dumps([claim["id"], spec["conditions"].get("duration_days") and float(spec["conditions"]["duration_days"]),
+                          [[m["parameter"], float(m["factor"])] for m in spec["conditions"].get("perturbation") or []],
+                          {k: v for k, v in spec["comparison"].items() if k != "reading"}], sort_keys=True, default=str)
+        groups.setdefault(key, []).append(test)
+    return list(groups.values())
+
+
+def decide_review(root, test: dict, ask=llm.ask) -> tuple[dict, dict]:
+    claim = records.read_ref(root, "claims", test["compares"]["claim"])
+    passage = records.read_ref(root, "passages", claim["passage"])
+    spec = test["run"]["inputs"]["spec"]
+    prompt = REVIEW_TASK + "\n\n" + _dump(
+        passage=passage["text"],
+        claims_of_the_passage=[{"id": c["id"], "statement": c["statement"], "span": c.get("span")}
+                               for c in passages.claims_of(root, passage["id"])],
+        test={"attached_to_claim": claim["id"], "conditions": spec["conditions"], "comparison": spec["comparison"],
+              "model_gave": test["prediction"], "outcome": test["outcome"]})
+    return ask(SYSTEM, prompt, REVIEW_SCHEMA, model="sonnet", effort="medium")
+
+
+def apply_review(root, test: dict, decision: dict) -> list[dict]:
+    """Replace a test that checks several claims with one test per claim."""
+    if decision["verdict"] == "single":
+        return []
+    claim = records.read_ref(root, "claims", test["compares"]["claim"])
+    siblings = {c["id"] for c in passages.claims_of(root, claim["passage"].rpartition("@v")[0])}
+    unknown = [part["claim"] for part in decision["parts"] if part["claim"] not in siblings]
+    if unknown or not decision["parts"]:
+        raise ValueError(f"a bundled review needs parts naming claims of the passage; got {unknown or 'none'}")
+    old = test["run"]["inputs"]["spec"]
+    fields = {"direction": ("expected",), "ratio_range": ("low", "high"), "value_range": ("arm", "low", "high")}
+    written = []
+    for part in decision["parts"]:
+        comparison = {"kind": part["kind"], "observable": old["comparison"]["observable"],
+                      **{field: part[field] for field in fields[part["kind"]]},
+                      **({"tolerance": old["comparison"].get("tolerance", TOLERANCE)} if part["kind"] == "direction" else {}),
+                      "reading": part["reading"]}
+        if any(comparison[field] is None for field in fields[part["kind"]]):
+            raise ValueError(f"a {part['kind']} comparison needs {fields[part['kind']]}")
+        written.append(run_test(root, {**json.loads(json.dumps(old)), "claim": part["claim"], "comparison": comparison,
+                                       "could_have_disagreed": part["could_have_disagreed"]}))
+    refs = [records.ref(new) for new in written]
+    records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": refs})
+    disagreeing = [records.ref(new) for new in written if new["outcome"] == "disagrees_unresolved"]
+    for resolution in records.latest(root, "resolutions"):
+        if any(reference.rpartition("@v")[0] == test["id"] for reference in resolution["tests"]):
+            added = [reference for reference in disagreeing if reference not in resolution["tests"]]
+            if added:
+                records.append(root, "resolutions", {**resolution, "tests": [*resolution["tests"], *added]})
+    return [{"replaced": records.ref(test), "outcome_before": test["outcome"],
+             "with": [{"test": records.ref(new), "claim": new["compares"]["claim"], "outcome": new["outcome"]}
+                      for new in written]}]
+
+
+def review_tests(root, ask=llm.ask):
+    """Review every live test against its claim; the same comparison run against several models is
+    judged once and the verdict applied to each run."""
+    for group in review_groups(root):
+        decision, _ = decide_review(root, group[0], ask=ask)
+        for test in group:
+            yield test, decision, apply_review(root, test, decision)
+
+
 # --- alternative -------------------------------------------------------------
 
 def run_against_alternative(root, alternative: dict) -> list[dict]:
@@ -279,9 +385,12 @@ PROPOSE_TASK = """This test disagrees with its claim. Propose up to three ways t
 - kind "change": a change to the normal model. Each entry in changes is either a new parameter value
   (component, parameter, value; leave replace and with null) or a swap to a recorded alternative
   component (replace, with; leave the others null). Several entries are applied together.
-- kind "explanation": the model stays as it is, and one or more existing assumptions explain the
-  misfit (for example, the mapping of the source's setting onto the model is what is wrong). Give
-  their ids in assumptions and leave changes empty.
+- kind "explanation": the model is right to stand. The comparison is what is off: the source's
+  setting does not map onto the model the way the test assumed, or the data cannot be compared.
+  Give the ids of the assumptions that account for it and leave changes empty.
+- kind "cause": the model is wrong here, an assumption it rests on is why, and none of the
+  available changes fixes it. Give the ids of the assumptions at fault and leave changes empty.
+  This records the cause and keeps the conflict open; it does not settle it.
 Every proposed change will be re-run against all stored tests before anything is decided.
 data_needed: the measurement that would decide between your candidates, stated as a quantity in a
 context, not as a topic."""
@@ -293,7 +402,10 @@ Choose one candidate to accept by its index, or -1 to leave them all open.
 - Accept a change only if the regression supports it and the change is to the right thing. A
   parameter change that makes a test agree while the structural assumption behind the misfit stays
   in place should be left open or passed over for the structural change.
-- Accept an explanation only if the assumption really accounts for the misfit.
+- Accept an explanation only if the model is right to stand and the assumption accounts for the
+  misfit. If the assumption named is itself what is wrong with the model, that is a cause, not an
+  explanation.
+- Accepting a cause records which assumptions are at fault. The conflict stays open.
 - Leaving the conflict open is a fine answer when the evidence does not separate the candidates."""
 
 
@@ -373,7 +485,7 @@ def apply_resolution(root, test: dict, evaluated: list[dict], choice: int, reaso
                 actions.append({"wrote": "change", "ref": records.ref(change), "new_versions": change["new_versions"],
                                 "reconciled": change["reconciled"]})
         else:
-            resolution["decision"] = "model_unchanged"
+            resolution["decision"] = "cause_identified" if entry["kind"] == "cause" else "model_unchanged"
             resolution["assumptions"] = entry["assumptions"]
         written = resolve(root, resolution)
         actions.append({"wrote": "resolution", "ref": records.ref(written), "status": written["status"],

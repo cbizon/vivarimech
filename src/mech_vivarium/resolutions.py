@@ -5,16 +5,25 @@ made of it, and points at one or more tests:
 
     id: resolution-...
     tests: [test-...@v1]
-    decision: model_unchanged      # model_unchanged | changes_model | constrains
+    decision: model_unchanged      # model_unchanged | changes_model | constrains | cause_identified
     status: candidate              # candidate | accepted
     reason: prose
     assumptions: [ids]             # the assumptions that explain the misfit
     new_versions: [component@vN]   # for changes_model, once applied
     regression: proposal@vN        # for a changes_model candidate that was not applied
 
+Two decisions name assumptions and mean opposite things:
+
+- ``model_unchanged``: the model is right to stand. The comparison is what is off,
+  for example the source's setting does not map onto the model the way the test
+  assumed. Accepting it closes the conflict.
+- ``cause_identified``: the model is wrong here, and these assumptions are why, but
+  there is nothing to change it to yet. Accepting it records the cause and leaves
+  the conflict open.
+
 Several candidates can stand against the same test, which is how competing
 explanations stay open. A test is an open conflict while its latest version
-disagrees and no accepted resolution names it. Resolutions match tests by id, so an
+disagrees and no accepted resolution other than ``cause_identified`` names it. Resolutions match tests by id, so an
 accepted explanation still covers the test after it is re-run; if a model change
 makes the re-run agree, the test is no longer a conflict at all.
 
@@ -25,7 +34,7 @@ import datetime
 
 from mech_vivarium import records
 
-DECISIONS = ("model_unchanged", "changes_model", "constrains")
+DECISIONS = ("model_unchanged", "changes_model", "constrains", "cause_identified")
 STATUSES = ("candidate", "accepted")
 
 
@@ -49,12 +58,12 @@ def resolve(root, resolution: dict) -> dict:
     for reference in new_versions:
         records.read_ref(root, "components", reference)
 
-    if resolution["decision"] == "model_unchanged":
+    if resolution["decision"] in ("model_unchanged", "cause_identified"):
         agreeing = [records.ref(test) for test in tests if test["outcome"] != "disagrees_unresolved"]
         if agreeing:
-            raise ValueError(f"model_unchanged explains a disagreement, but {agreeing} do not disagree")
+            raise ValueError(f"{resolution['decision']} explains a disagreement, but {agreeing} do not disagree")
         if not assumptions:
-            raise ValueError("model_unchanged needs the assumption that explains the misfit")
+            raise ValueError(f"{resolution['decision']} needs the assumption that explains the misfit")
     regression = resolution.get("regression")
     if regression:
         records.read_ref(root, "regressions", regression)
@@ -84,7 +93,8 @@ def resolve(root, resolution: dict) -> dict:
 def conflicts(root) -> list[dict]:
     """Tests whose latest version disagrees, with the resolutions that name them.
 
-    ``open`` is true while none of those resolutions is accepted.
+    ``open`` is true while none of those resolutions is accepted, other than a
+    ``cause_identified`` one. ``cause`` lists the assumptions such resolutions blame.
     """
     by_test: dict[str, list[dict]] = {}
     for resolution in records.latest(root, "resolutions"):
@@ -98,7 +108,9 @@ def conflicts(root) -> list[dict]:
         found.append({
             "test": records.ref(test),
             "claim": test["compares"]["claim"],
-            "open": not any(resolution["status"] == "accepted" for resolution in resolutions),
+            "open": not any(r["status"] == "accepted" and r["decision"] != "cause_identified" for r in resolutions),
+            "cause": sorted({a for r in resolutions if r["status"] == "accepted" and r["decision"] == "cause_identified"
+                             for a in r["assumptions"]}),
             "resolutions": [{"resolution": records.ref(r), "decision": r["decision"], "status": r["status"]}
                             for r in resolutions],
         })
