@@ -528,8 +528,10 @@ def test_queue_orders_work_by_category(tested):
     items = queue(tested)
     assert [item["category"] for item in items] == sorted(item["category"] for item in items)
     assert items[0]["kind"] == "conflict" and items[0]["target"].startswith("test-")
-    kinds = {item["category"]: item["kind"] for item in items}
-    assert kinds == {1: "conflict", 2: "assumption", 3: "alternative", 4: "claim", 5: "claim"}
+    kinds = {}
+    for item in items:
+        kinds.setdefault(item["category"], set()).add(item["kind"])
+    assert kinds == {1: {"conflict"}, 2: {"assumption"}, 3: {"alternative"}, 4: {"claim"}, 5: {"claim", "gap"}}
     untested = [item for item in items if item["kind"] == "claim"]
     assert len(untested) == len(records.latest(tested, "claims")) - 5
     assert {item["target"] for item in items if item["category"] == 3} == {f"{SATURABLE}@v1", f"{LIMITED}@v1"}
