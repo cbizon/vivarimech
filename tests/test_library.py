@@ -1419,3 +1419,13 @@ def test_an_imported_sbml_model_reads_as_antimony(tmp_path):
     drawn = site.structure(tmp_path, component)
     assert len(drawn["reactions"]) == 58 and all("rate" in r for r in drawn["reactions"])
     assert "model_source" in worker._component_brief(tmp_path, component)
+
+
+def test_a_declined_request_is_recorded_and_the_item_left_undone(tested):
+    def declines(system, prompt, schema, **options):
+        raise llm.Declined("safeguards flagged this session")
+
+    item = next(item for item in queue(tested) if item["kind"] == "claim")
+    record = worker.do_item(tested, item, MODEL, ask=declines)
+    assert record["error"].startswith("Declined by the model's safeguards") and record["actions"] == []
+    assert worker.next_item(tested, ["claim"])["target"] != item["target"]

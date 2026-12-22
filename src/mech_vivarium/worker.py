@@ -1096,6 +1096,9 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
         # The decision named something that does not exist or left out something required. That is
         # an outcome of the step, not a crash: record it so the item is not retried unchanged.
         error = f"{type(problem).__name__}: {problem}"
+    except llm.Declined as problem:
+        # The model declined to answer. The item is left undone and is not asked again another way.
+        error = f"Declined by the model's safeguards, and left undone: {problem}"
 
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     record = {
