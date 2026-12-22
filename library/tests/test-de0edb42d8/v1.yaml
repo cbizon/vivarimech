@@ -1,0 +1,90 @@
+id: test-de0edb42d8
+version: 1
+compares:
+  claim: claim-051c6d7751@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    evidence_source: null
+  mapping: Not mapped. The source's setting is Wilson disease patients given D-penicillamine as first-line
+    chelation, with treated patients compared to untreated ones. The model represents normal copper handling
+    plus disease as parameter multipliers. It has no pharmacology. Its two-arm design always uses the
+    healthy model as the reference, so a comparison of treated against untreated disease cannot be made.
+prediction: null
+observed:
+  statement: In Wilson disease, copper chelators such as D-penicillamine increase urinary copper excretion.
+  supports: null
+  passage: Patients with Wilson disease are well-treated first-line with copper chelators like D-penicillamine
+    that facilitate the removal of circulating copper bound to albumin and increase in urinary copper
+    excretion. Early chelation therapy improves prognosis.
+  span: increase in urinary copper excretion
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-22T07:30:21+00:00'
+  code_version:
+    commit: 9a121e901a7f73e9bd7bccaa929fbced07bf6587
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-051c6d7751
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: Not mapped. The source's setting is Wilson disease patients given D-penicillamine as first-line
+        chelation, with treated patients compared to untreated ones. The model represents normal copper
+        handling plus disease as parameter multipliers. It has no pharmacology. Its two-arm design always
+        uses the healthy model as the reference, so a comparison of treated against untreated disease
+        cannot be made.
+      uninformative_because: |-
+        The claim compares Wilson patients on a chelator with Wilson patients off it, and says urinary copper rises on treatment. The model has the right observable, J_urinary in copper-hepatic-systemic. Two things are missing, though: the treatment and the right comparison.
+
+        1. Nothing in the model stands for a drug. No component or parameter represents D-penicillamine or any other chelator binding plasma or tissue copper. The nearest stand-in is a multiplier above 1 on k_urine, perhaps together with one on k_release. That would assert the claim instead of testing it. J_urinary = k_urine*Cu_plasma_NCC, so raising k_urine raises urinary copper by construction. Raising k_release adds more copper to the same linear exit. Neither change could have disagreed with the claim.
+
+        2. The comparison cannot be set up. The test harness compares a perturbed arm with the unperturbed healthy model. Here the baseline has to be untreated Wilson disease (ATP7B_activity x0.05 under assume-bridge-wilson-as-residual-atp7b), and the perturbed arm has to be the same Wilson model plus the chelator. If Wilson plus a k_urine multiplier were compared with the healthy model, the run would only repeat the Wilson result. The model already gives J_urinary about 8.8x healthy from ATP7B x0.05 alone (this estimate is in copper-hepatic-systemic v3). So the test would agree even with no chelator effect, and the chelator's own contribution would not be visible.
+
+        Choosing a multiplier for an unrepresented drug just to get a run would hide this gap rather than test anything. What would make the claim testable:
+        - either a chelator term, such as a drug-bound copper pool with its own renal clearance, added to the model;
+        - or a harness that allows a disease baseline arm, so that Wilson plus chelator can be compared with Wilson alone.
+
+        Even then, the direction would follow from the chelator term as written unless it had some competing effect.
+    claim: claim-051c6d7751@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim compares Wilson patients on a chelator with Wilson patients off it, and says urinary copper rises on treatment. The model has the right observable, J_urinary in copper-hepatic-systemic. Two things are missing, though: the treatment and the right comparison.
+
+  1. Nothing in the model stands for a drug. No component or parameter represents D-penicillamine or any other chelator binding plasma or tissue copper. The nearest stand-in is a multiplier above 1 on k_urine, perhaps together with one on k_release. That would assert the claim instead of testing it. J_urinary = k_urine*Cu_plasma_NCC, so raising k_urine raises urinary copper by construction. Raising k_release adds more copper to the same linear exit. Neither change could have disagreed with the claim.
+
+  2. The comparison cannot be set up. The test harness compares a perturbed arm with the unperturbed healthy model. Here the baseline has to be untreated Wilson disease (ATP7B_activity x0.05 under assume-bridge-wilson-as-residual-atp7b), and the perturbed arm has to be the same Wilson model plus the chelator. If Wilson plus a k_urine multiplier were compared with the healthy model, the run would only repeat the Wilson result. The model already gives J_urinary about 8.8x healthy from ATP7B x0.05 alone (this estimate is in copper-hepatic-systemic v3). So the test would agree even with no chelator effect, and the chelator's own contribution would not be visible.
+
+  Choosing a multiplier for an unrepresented drug just to get a run would hide this gap rather than test anything. What would make the claim testable:
+  - either a chelator term, such as a drug-bound copper pool with its own renal clearance, added to the model;
+  - or a harness that allows a disease baseline arm, so that Wilson plus chelator can be compared with Wilson alone.
+
+  Even then, the direction would follow from the chelator term as written unless it had some competing effect.
