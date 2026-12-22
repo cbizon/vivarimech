@@ -1,0 +1,106 @@
+"""Build and run a twin-arm composite from component records.
+
+Each component is one ``RoadRunnerProcess``. Its declared inputs and outputs become
+ports wired to ``observables/<name>``, so two components are coupled exactly when
+one's output has the same name as another's input. The stores are initialized from
+the models' initial values. ``healthy`` and ``perturbed``
+arms are the same normal model; they differ only in ``multipliers``.
+
+A multiplier is ``{"component", "parameter", "factor"}``. A perturbation (disease,
+drug, diet) applies to the perturbed arm. A proposed change to the normal model
+applies to both, and composes with the perturbation by multiplication.
+"""
+
+import hashlib
+from pathlib import Path
+
+from process_bigraph import Composite
+
+from mech_vivarium.document import ARMS, make_core
+from mech_vivarium.records import record_path, ref
+from mech_vivarium.roadrunner_process import load_runner
+
+
+def model_path(root, component: dict) -> Path:
+    """The component's model file, checked against the hash its record pins."""
+    path = record_path(root, "components", component["id"], component["version"]).parent / component["model"]["file"]
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != component["model"]["sha256"]:
+        raise ValueError(f"{path} does not match the sha256 pinned by {ref(component)}")
+    return path
+
+
+def parameter_value(root, component: dict, parameter: str) -> float:
+    runner = load_runner(str(model_path(root, component)))
+    if parameter not in runner.model.getGlobalParameterIds():
+        raise KeyError(f"{parameter!r} is not a parameter of {ref(component)}")
+    return float(runner[parameter])
+
+
+def depends_on(components: list[dict], observable: str) -> list[str]:
+    """The component that produces ``observable`` and everything upstream of it."""
+    producers = {port["name"]: component for component in components for port in component["outputs"]}
+    if observable not in producers:
+        raise KeyError(f"no component in {[ref(c) for c in components]} outputs {observable!r}")
+    found, queue = {}, [producers[observable]]
+    while queue:
+        component = queue.pop()
+        if component["id"] in found:
+            continue
+        found[component["id"]] = component
+        queue.extend(producers[port["name"]] for port in component["inputs"])
+    return sorted(ref(component) for component in found.values())
+
+
+def _arm(root, components: list[dict], multipliers: list[dict], interval: float) -> dict:
+    known = {component["id"] for component in components}
+    for multiplier in multipliers:
+        if multiplier["component"] not in known:
+            raise KeyError(f"multiplier targets {multiplier['component']!r}, which is not in the model")
+    arm = {"observables": {}}
+    for component in components:
+        factors = {}
+        for multiplier in multipliers:
+            if multiplier["component"] == component["id"]:
+                name = multiplier["parameter"]
+                factors[name] = factors.get(name, 1.0) * float(multiplier["factor"])
+        inputs = [port["name"] for port in component["inputs"]]
+        outputs = [port["name"] for port in component["outputs"]]
+        # Start the stores at the model's own initial values. Left unset, they were 0 at
+        # t=0 here, and the downstream component saw zero input for its first interval.
+        runner = load_runner(str(model_path(root, component)))
+        for name, factor in factors.items():
+            if name not in runner.model.getGlobalParameterIds():
+                raise KeyError(f"{name!r} is not a parameter of {ref(component)}")
+            runner[name] = runner[name] * factor
+        arm["observables"].update({name: float(runner[name]) for name in outputs})
+        arm[component["id"]] = {
+            "_type": "process",
+            "address": "local:RoadRunnerProcess",
+            "interval": interval,
+            "config": {
+                "model_path": str(model_path(root, component)),
+                "set_inputs": inputs,
+                "scale_inputs": [],
+                "observe": outputs,
+                "multipliers": factors,
+                "integrator": {},
+            },
+            "inputs": {name: ["observables", name] for name in inputs},
+            "outputs": {name: ["observables", name] for name in outputs},
+        }
+    return arm
+
+
+def build_document(root, components, perturbation=(), change=(), interval=1.0) -> dict:
+    return {
+        "healthy": _arm(root, components, list(change), interval),
+        "perturbed": _arm(root, components, [*change, *perturbation], interval),
+    }
+
+
+def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0) -> dict:
+    """Final observables of both arms after ``duration`` (model time units)."""
+    composite = Composite({"state": build_document(root, components, perturbation, change, interval)}, core=make_core())
+    composite.run(duration)
+    return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}

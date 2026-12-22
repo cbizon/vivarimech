@@ -1,0 +1,19 @@
+// Normal intestinal copper absorption. Amounts in mg, time in days.
+// Crude on purpose: linear kinetics, one enterocyte pool, no regulation.
+model copper_intestinal_absorption()
+  compartment enterocyte = 1;
+  species Cu_enterocyte in enterocyte; Cu_enterocyte = 0.1;
+
+  diet_Cu = 1.2;           // dietary copper intake, mg/day
+  f_uptake = 0.6;          // fraction of dietary copper taken up by enterocytes
+  k_ATP7A_export = 6.0;    // basolateral export into portal blood, /day
+  ATP7A_activity = 1.0;    // relative ATP7A function; 1 is normal
+  k_shed = 1.2;            // loss of enterocyte copper by cell shedding, /day
+
+  uptake: -> Cu_enterocyte; f_uptake * diet_Cu;
+  export: Cu_enterocyte -> ; k_ATP7A_export * ATP7A_activity * Cu_enterocyte;
+  shed: Cu_enterocyte -> ; k_shed * Cu_enterocyte;
+
+  J_absorbed := k_ATP7A_export * ATP7A_activity * Cu_enterocyte;
+  J_fecal_gut := (1 - f_uptake) * diet_Cu + k_shed * Cu_enterocyte;
+end
