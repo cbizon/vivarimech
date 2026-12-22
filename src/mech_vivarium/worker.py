@@ -269,6 +269,16 @@ def decide_claim(root, claim: dict, model: list[str], ask=llm.ask, details=()) -
     return ask(SYSTEM, prompt, CLAIM_SCHEMA)
 
 
+def coupling_interval(duration: float) -> float:
+    """How often components exchange values during a run.
+
+    A component sees what another wrote at the start of each interval, so an effect takes
+    one interval to cross from one component to the next. The interval is therefore kept to
+    a fortieth of the run at most, and never more than 30 days.
+    """
+    return min(30.0, duration / 40.0)
+
+
 def _check_comparison(comparison: dict):
     """A decision must give what its kind of comparison needs. A range may be one-sided."""
     kind = comparison["kind"]
@@ -310,7 +320,7 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str], de
         duration = float(decision["duration_days"])
         fields = {"direction": ("expected",), "ratio_range": ("low", "high"), "value_range": ("arm", "low", "high")}
         spec["conditions"] = {"perturbation": decision["perturbation"], "duration_days": duration,
-                              "interval_days": min(30.0, duration)}
+                              "interval_days": coupling_interval(duration)}
         spec["comparison"] = {"kind": comparison["kind"], "observable": comparison["observable"],
                               **{field: comparison[field] for field in fields[comparison["kind"]]},
                               **({"tolerance": TOLERANCE} if comparison["kind"] == "direction" else {}),

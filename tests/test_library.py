@@ -19,7 +19,7 @@ from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
 from mech_vivarium.queue import queue, separating_tests, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
-from mech_vivarium.runner import fold_duplicates, identity, replay, run_test
+from mech_vivarium.runner import coarsely_coupled, fold_duplicates, identity, refine_coupling, replay, run_test
 
 REPO = Path(__file__).parent.parent
 SPECS = REPO / "examples" / "copper" / "tests"
@@ -1542,3 +1542,26 @@ def test_an_unreachable_source_leaves_the_item_to_be_taken_again(tested):
     assert worker.next_item(tested, ["claim"])["target"] == item["target"]  # still to do
     done = list(worker.work(tested, MODEL, items=3, ask=unreachable, kinds=["claim"]))
     assert len({d["item"]["target"] for d in done}) == len(done)  # but not twice in one run
+
+
+def short_diet_test(root, interval):
+    """Six days on a low-copper diet, read at the liver: the effect has to cross from gut to liver."""
+    return run_test(root, {
+        "claim": UNTESTED, "model": MODEL, "mapping": "Low-copper diet for six days.",
+        "conditions": {"perturbation": [{"component": INTESTINE, "parameter": "diet_Cu", "factor": 0.3}],
+                       "duration_days": 6, "interval_days": interval},
+        "comparison": {"kind": "ratio_range", "observable": "Cu_hepatocyte", "low": None, "high": 0.999, "reading": "falls"}})
+
+
+def test_an_effect_needs_several_intervals_to_cross_between_components(root):
+    coarse = short_diet_test(root, 6)
+    assert coarse["prediction"]["ratio"] == pytest.approx(1.0, abs=1e-9)  # one interval: the liver never sees the diet
+    assert coarse["outcome"] == "disagrees_unresolved" and [t["id"] for t in coarsely_coupled(root)] == [coarse["id"]]
+    resolve(root, resolution(coarse))
+    (change,) = refine_coupling(root)
+    fine = records.read_ref(root, "tests", change["to"])
+    assert fine["context"]["conditions"]["interval_days"] == pytest.approx(0.15) and fine["prediction"]["ratio"] < 0.999
+    assert (change["outcome_before"], change["outcome_after"]) == ("disagrees_unresolved", "agrees")
+    assert records.read(root, "tests", coarse["id"])["replaced_by"] == [change["to"]]
+    assert coarsely_coupled(root) == [] and refine_coupling(root) == []
+    assert worker.coupling_interval(6) == pytest.approx(0.15) and worker.coupling_interval(3650) == 30.0

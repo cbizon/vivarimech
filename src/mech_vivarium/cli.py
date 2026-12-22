@@ -11,7 +11,7 @@ from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
-from mech_vivarium.runner import fold_duplicates, replay, run_test
+from mech_vivarium.runner import fold_duplicates, refine_coupling, replay, run_test
 
 
 def print_report(report: dict):
@@ -91,6 +91,7 @@ def main(argv=None):
 
     commands.add_parser("migrate-passages", help="one-off: turn whole-quote claims into passages and atomic claims")
 
+    commands.add_parser("refine-coupling", help="re-run tests whose components exchanged values too rarely")
     commands.add_parser("fold-duplicates", help="fold stored tests that are the same deterministic test into one")
 
     commands.add_parser("review-tests", help="check each test checks one claim; split the ones that check several")
@@ -186,6 +187,11 @@ def main(argv=None):
             result = migrate.carry_over(root, passage_id, claim_ids, decision)
             print(f"{passage_id}: {len(claim_ids)} old claims -> {len(result['claims'])} claims, "
                   f"{len(result['carried'])} tests carried, not carried: {result['tests_not_carried'] or 'none'}")
+    elif args.command == "refine-coupling":
+        for entry in refine_coupling(root):
+            moved = "" if entry["outcome_before"] == entry["outcome_after"] else "  OUTCOME CHANGED"
+            print(f"{entry['from']} {entry['outcome_before']} {entry['value_before']:.4g} -> "
+                  f"{entry['to']} {entry['outcome_after']} {entry['value_after']:.4g}{moved}")
     elif args.command == "fold-duplicates":
         for entry in fold_duplicates(root):
             print(f"kept {entry['kept']}, folded {entry['folded']}")

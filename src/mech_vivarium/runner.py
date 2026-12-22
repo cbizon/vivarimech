@@ -297,6 +297,45 @@ def replay(root, test: dict) -> dict:
     return {**result, "reproduces": result["outcome"] == test["outcome"]}
 
 
+# A run needs at least this many coupling intervals for an effect to cross between components.
+MIN_INTERVALS = 40
+
+
+def coarsely_coupled(root) -> list[dict]:
+    """Live tests whose observable depends on more than one component but whose run had too few
+    coupling intervals for an effect to cross between them."""
+    found = []
+    for test in records.latest(root, "tests"):
+        conditions = test["context"]["conditions"]
+        if not test["prediction"] or len(test["run"]["depends_on"]) < 2:
+            continue
+        if float(conditions["duration_days"]) / float(conditions["interval_days"]) < MIN_INTERVALS:
+            found.append(test)
+    return found
+
+
+def refine_coupling(root) -> list[dict]:
+    """Re-run coarsely coupled tests with a finer interval; the coarse run is kept as history.
+
+    Returns what changed. A resolution that named the old test is extended to the new one.
+    """
+    changed = []
+    for test in coarsely_coupled(root):
+        spec = json.loads(json.dumps(test["run"]["inputs"]["spec"]))
+        duration = float(spec["conditions"]["duration_days"])
+        spec["conditions"]["interval_days"] = min(30.0, duration / MIN_INTERVALS)
+        new = run_test(root, spec)
+        records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": [records.ref(new)]})
+        for resolution in records.latest(root, "resolutions"):
+            if any(reference.rpartition("@v")[0] == test["id"] for reference in resolution["tests"]) \
+                    and records.ref(new) not in resolution["tests"] and new["outcome"] == "disagrees_unresolved":
+                records.append(root, "resolutions", {**resolution, "tests": [*resolution["tests"], records.ref(new)]})
+        changed.append({"from": records.ref(test), "to": records.ref(new), "outcome_before": test["outcome"],
+                        "outcome_after": new["outcome"],
+                        "value_before": test["prediction"]["perturbed"], "value_after": new["prediction"]["perturbed"]})
+    return changed
+
+
 def fold_duplicates(root) -> list[dict]:
     """Fold stored tests that are the same deterministic test into one.
 
