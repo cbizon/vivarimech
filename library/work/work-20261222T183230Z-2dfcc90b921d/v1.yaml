@@ -1,0 +1,46 @@
+id: work-20261222T183230Z-2dfcc90b921d
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-f22886ad5c@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 2dfcc90b921d
+actions:
+- wrote: test
+  ref: test-0394be0e2a@v1
+  outcome: uninformative
+notes: |-
+  The claim is about where a single intravenous bolus of a 64Cu tracer goes. It reports the labelled copper recovered in urine over about 20 h as a percent of the administered dose (0.0013 ± 0.0006 %AD). The model cannot represent this:
+  - It has no tracer or labelled species. There is no way to tell injected copper apart from body copper.
+  - It has no intravenous input. Every flux into plasma comes from diet_Cu through J_absorbed.
+  - A test can only multiply parameters, so a bolus dose cannot be imposed as a perturbation.
+  - J_urinary is the total urinary copper mass flux in mg/day, not the fraction of a dose. 0.0013 %AD cannot be converted into mg/day without the injected mass and the specific activity, and the material gives neither.
+  - Using the healthy-arm J_urinary as a stand-in would test a different quantity: steady-state urinary copper output, not the fate of a tracer.
+
+  The claim still points to something the model may get wrong. In copper-hepatic-systemic, an atom in Cu_plasma_NCC leaves either by hepatic uptake (k_hepatic_uptake = 4.0/day) or into urine (k_urine = 0.1/day). If a labelled pool were added and given the same rates, about 0.1/(0.1+4.0) ≈ 2.4% of an IV dose would end up in urine. That is roughly a thousand times the reported 0.0013%. Part of that dose would arrive within 20 h, and copper returned from the liver at k_release = 0.005/day adds very little in that window. This is a hand calculation, not a run. It assumes injected tracer mixes freely with the model's NCC pool, which the source does not establish. Bound to albumin, the tracer may not be the same as the copper that is filtered into urine. If this holds up, it suggests that urinary copper in the model draws too directly on newly arrived exchangeable copper. That is a structural question about the k_urine term. It should be raised as a structural issue. It should not be fixed by tuning k_urine, which is calibrated to about 0.03 mg/day urinary copper in health.
+llm:
+  calls: 2
+  cost_usd: 0.38523070000000004
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T18:32:30+00:00'
+  code_version:
+    commit: f98d01418cca7df62a980574d7523eef5328dd1a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
