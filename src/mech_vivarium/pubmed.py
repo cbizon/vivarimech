@@ -7,6 +7,7 @@ row of numbers means nothing once it is lifted out of its table.
 """
 
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -127,3 +128,47 @@ def render_fulltext(xml: bytes, limit: int = 45000) -> str | None:
 def fulltext(pmcid: str) -> str | None:
     """The open-access full text of a PubMed Central article, rendered; None if it is not served."""
     return render_fulltext(_get_from("pmc", "efetch.fcgi", id=pmcid, retmode="xml"))
+
+
+# --- what is behind a paper's numbers ----------------------------------------
+
+# Identifiers of deposited data, by repository. Each pattern is specific enough not to fire on
+# ordinary prose; plain numbers are never read as accessions.
+ACCESSIONS = {
+    "GEO": r"\bGSE\d{3,}\b", "SRA/BioProject": r"\b(?:PRJ[END][A-Z]\d+|SR[PX]\d{5,})\b", "ArrayExpress": r"\bE-[A-Z]{4}-\d+\b",
+    "PRIDE/ProteomeXchange": r"\bPXD\d{6}\b", "MetaboLights": r"\bMTBLS\d+\b", "Metabolomics Workbench": r"\bST\d{6}\b",
+    "dbGaP": r"\bphs\d{6}\b", "EGA": r"\bEGA[SD]\d{11}\b", "ClinicalTrials.gov": r"\bNCT\d{8}\b",
+    "BioModels": r"\b(?:BIOMD|MODEL)\d{10}\b", "PDB": r"\bPDB(?: ID)?:? ?[1-9][A-Za-z0-9]{3}\b",
+}
+REPOSITORIES = ("zenodo.org", "figshare.com", "datadryad.org", "osf.io", "github.com", "gitlab.com", "synapse.org",
+                "mendeley.com/datasets", "dataverse", "physionet.org", "ebi.ac.uk/biostudies", "doi.org/10.5061",
+                "doi.org/10.5281", "doi.org/10.6084", "doi.org/10.17632", "data.4tu.nl", "doi.org/10.4121")
+XLINK = "{http://www.w3.org/1999/xlink}href"
+
+
+def data_trail(xml: bytes) -> dict | None:
+    """What a PubMed Central article says is behind its numbers. None if there is no body.
+
+    ``statements``: its data-availability text. ``supplementary``: its supplementary files, with
+    label, caption and file name. ``accessions``: ``{"repository", "id"}`` for identifiers of
+    deposited data found anywhere in the article. ``links``: links to data or code repositories.
+    ``tables`` and ``figures`` count what is in the article itself.
+    """
+    article = ET.fromstring(xml).find(".//article")
+    if article is None or article.find("body") is None:
+        return None
+    statements = [_text(found) for found in article.iter("sec") if found.get("sec-type") in ("data-availability", "supplementary-material")
+                  and "data" in _text(found.find("title")).lower()]
+    statements += [_text(found) for found in article.iter("notes") if found.get("notes-type") == "data-availability"]
+    statements += [_text(section) for section in article.iter("sec")
+                   if re.search(r"data (and \w+ )?(availability|sharing|access)|availability of data", _text(section.find("title")), re.I)]
+    supplementary = [{"label": _text(item.find("label")), "caption": _text(item.find("caption"))[:300],
+                      "file": next((media.get(XLINK) for media in item.iter("media")), None)}
+                     for item in article.iter("supplementary-material")]
+    text = _text(article)
+    accessions = sorted({(repository, match) for repository, pattern in ACCESSIONS.items() for match in re.findall(pattern, text)})
+    links = sorted({link.get(XLINK) for link in [*article.iter("ext-link"), *article.iter("uri")]
+                    if link.get(XLINK) and any(repository in link.get(XLINK) for repository in REPOSITORIES)})
+    return {"statements": list(dict.fromkeys(statements)), "supplementary": supplementary,
+            "accessions": [{"repository": repository, "id": found} for repository, found in accessions], "links": links,
+            "tables": len(list(article.iter("table-wrap"))), "figures": len(list(article.iter("fig")))}

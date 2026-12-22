@@ -1620,3 +1620,24 @@ def test_prompts_do_not_grow_with_the_library(tested):
     assert len(shown) == worker.MAX_ASSUMPTIONS
     assert {a["id"] for a in shown[:len(test["assumptions"])]} == set(test["assumptions"])  # the test's own come first
     assert seen["prompt"].count("assume-extra-") < 2 * worker.MAX_ASSUMPTIONS and len(seen["prompt"]) < 120_000
+
+
+def test_data_trail_reads_what_is_behind_a_papers_numbers():
+    from mech_vivarium import pubmed
+    xml = b"""<pmc-articleset><article xmlns:xlink="http://www.w3.org/1999/xlink"><front/><body>
+      <sec><title>Results</title><p>Trial NCT03539952 enrolled 12 patients; 2019 samples were run.</p>
+        <table-wrap><label>Table 1</label><table><tbody><tr><td>a</td><td>1</td></tr></tbody></table></table-wrap>
+        <fig><label>Figure 1</label></fig></sec>
+      <sec><title>Data availability</title><p>Proteomics data are in PRIDE under PXD059097; code is at
+        <ext-link xlink:href="https://github.com/example/analysis">GitHub</ext-link>.</p></sec>
+      <supplementary-material><label>Table S1</label><caption><p>Serum copper per patient</p></caption>
+        <media xlink:href="mmc1.xlsx"/></supplementary-material>
+    </body></article></pmc-articleset>"""
+    trail = pubmed.data_trail(xml)
+    assert trail["accessions"] == [{"repository": "ClinicalTrials.gov", "id": "NCT03539952"},
+                                   {"repository": "PRIDE/ProteomeXchange", "id": "PXD059097"}]
+    assert trail["links"] == ["https://github.com/example/analysis"]
+    assert trail["supplementary"] == [{"label": "Table S1", "caption": "Serum copper per patient", "file": "mmc1.xlsx"}]
+    assert len(trail["statements"]) == 1 and "PRIDE" in trail["statements"][0]
+    assert (trail["tables"], trail["figures"]) == (1, 1)
+    assert pubmed.data_trail(b"<pmc-articleset><article><front/></article></pmc-articleset>") is None
