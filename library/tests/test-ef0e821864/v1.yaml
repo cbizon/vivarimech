@@ -1,0 +1,86 @@
+id: test-ef0e821864
+version: 1
+compares:
+  claim: claim-3b22fa766d@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source studied healthy volunteers and Wilson disease patients, measured
+    64Cu tracer kinetics and gave TTM. The model has no drug, no tracer and no plasma copper complex,
+    so the claim's setting cannot be expressed as multipliers on the existing parameters without fixing
+    the result in advance.
+prediction: null
+observed:
+  statement: In humans (healthy volunteers and Wilson disease patients), tetrathiomolybdate (TTM) retains
+    64Cu in the blood stream.
+  supports: null
+  passage: TTM effectively inhibited most intestinal 64Cu uptake and retained 64Cu in the blood stream,
+    limiting the exposure of organs like the liver and brain to 64Cu.
+  span: retained 64Cu in the blood stream
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-fae59b58
+run:
+  timestamp: '2026-12-22T07:38:16+00:00'
+  code_version:
+    commit: 85e623a3ddf2194192e747faf7f3f9942bd3934e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-3b22fa766d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source studied healthy volunteers and Wilson disease patients,
+        measured 64Cu tracer kinetics and gave TTM. The model has no drug, no tracer and no plasma copper
+        complex, so the claim's setting cannot be expressed as multipliers on the existing parameters
+        without fixing the result in advance.
+      uninformative_because: |-
+        The claim is that tetrathiomolybdate (TTM) keeps a 64Cu tracer in the blood. The model has nothing it could use to test that.
+        - It has no TTM and no pool of drug-bound copper. TTM is thought to keep copper in the blood by forming a complex in plasma. In the model, plasma copper exists only as Cu_plasma_NCC and Cu_plasma_Cp, and both are always available to hepatic uptake, urinary loss or ceruloplasmin loading.
+        - It has no tracer. A 64Cu study follows a labelled dose over hours. The model follows unlabelled copper mass and uses rate constants set for days to years.
+        - I could make up a TTM perturbation, for example lowering k_hepatic_uptake. Cu_plasma_NCC would then rise by construction, and the test would only restate the perturbation I picked.
+        - TTM also blocks intestinal uptake, which would mean lowering f_uptake at the same time. That pushes plasma copper down. With both changes, the direction of plasma copper would depend on the two factors I chose, not on the claim. That is a parameter choice standing in for a structural gap.
+        - To make this claim testable, the model would need:
+          - a TTM–copper complex pool in plasma that hepatic uptake and tissues cannot take up
+          - a tracer (labelled-dose) representation, or at least a TTM dose parameter acting on both the gut and the plasma
+    claim: claim-3b22fa766d@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is that tetrathiomolybdate (TTM) keeps a 64Cu tracer in the blood. The model has nothing it could use to test that.
+  - It has no TTM and no pool of drug-bound copper. TTM is thought to keep copper in the blood by forming a complex in plasma. In the model, plasma copper exists only as Cu_plasma_NCC and Cu_plasma_Cp, and both are always available to hepatic uptake, urinary loss or ceruloplasmin loading.
+  - It has no tracer. A 64Cu study follows a labelled dose over hours. The model follows unlabelled copper mass and uses rate constants set for days to years.
+  - I could make up a TTM perturbation, for example lowering k_hepatic_uptake. Cu_plasma_NCC would then rise by construction, and the test would only restate the perturbation I picked.
+  - TTM also blocks intestinal uptake, which would mean lowering f_uptake at the same time. That pushes plasma copper down. With both changes, the direction of plasma copper would depend on the two factors I chose, not on the claim. That is a parameter choice standing in for a structural gap.
+  - To make this claim testable, the model would need:
+    - a TTM–copper complex pool in plasma that hepatic uptake and tissues cannot take up
+    - a tracer (labelled-dose) representation, or at least a TTM dose parameter acting on both the gut and the plasma
