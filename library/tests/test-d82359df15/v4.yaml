@@ -1,0 +1,150 @@
+id: test-d82359df15
+version: 4
+compares:
+  claim: claim-1c34ab0e8b@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 4.875
+    duration_days: 180.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: human (men)
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: Healthy men on long-term high copper intake versus low intake are mapped to the healthy adult
+    model with diet_Cu multiplied by 4.875, the 7.8/1.6 mg/day ratio, applied to the 1.2 mg/day default.
+    This reuses the mapping from earlier tests of this source. The intakes come from the claim's relevance
+    note, not from the paper. The perturbed arm runs at 5.85 mg/day, above the intestinal component's
+    stated range (intake near 1 mg/day), where saturable uptake is expected and not modelled. The run
+    lasts 180 days, chosen by me so the hepatocyte pool (loss rate about 0.1/day) reaches steady state.
+    The study's own duration and diet periods were not read. Retention as measured in the study is a cumulative
+    mass balance. Here it is read as hepatocyte copper, the model's largest pool. Copper in other tissues,
+    cumulative balance, and any change in retention over time are lost. The high-intake arm starts from
+    the healthy steady state, not from a low-intake period, so the study's sequence of diets is not represented.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.0000806333862
+  perturbed: 38.7364087976029
+  ratio: 3.8736096455340365
+  direction: increased
+observed:
+  statement: In men on long-term high copper intake compared with low copper intake, total copper retention
+    was significantly higher.
+  supports: null
+  passage: fractional copper absorption was significantly lower, but the amount absorbed was significantly
+    higher; excretion of the infused (63)Cu was significantly faster; and total retention was significantly
+    higher.
+  span: total retention was significantly higher
+  expected: increased
+  reading: '''total retention was significantly higher'' (high versus low copper intake) is read as hepatocyte
+    copper higher in the high-intake arm than in the healthy arm at the end of the run. ''Significantly''
+    and any size of effect are not tested; the abstract gives no numbers for retention.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-atp7a-activity
+- assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+- assume-bridge-worker-retention-as-hepatocyte-copper
+- assume-struct-absorption-unregulated
+- assume-struct-biliary-excretion-linear
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+run:
+  timestamp: '2026-12-22T07:21:39+00:00'
+  code_version:
+    commit: 2c8720e0a0ffca747e41233634c9e8d285639b2a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-hepatic-systemic@v3
+  - copper-intestinal-absorption@v3
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-1c34ab0e8b
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: Healthy men on long-term high copper intake versus low intake are mapped to the healthy
+        adult model with diet_Cu multiplied by 4.875, the 7.8/1.6 mg/day ratio, applied to the 1.2 mg/day
+        default. This reuses the mapping from earlier tests of this source. The intakes come from the
+        claim's relevance note, not from the paper. The perturbed arm runs at 5.85 mg/day, above the intestinal
+        component's stated range (intake near 1 mg/day), where saturable uptake is expected and not modelled.
+        The run lasts 180 days, chosen by me so the hepatocyte pool (loss rate about 0.1/day) reaches
+        steady state. The study's own duration and diet periods were not read. Retention as measured in
+        the study is a cumulative mass balance. Here it is read as hepatocyte copper, the model's largest
+        pool. Copper in other tissues, cumulative balance, and any change in retention over time are lost.
+        The high-intake arm starts from the healthy steady state, not from a low-intake period, so the
+        study's sequence of diets is not represented.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 4.875
+        duration_days: 180.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '''total retention was significantly higher'' (high versus low copper intake) is read
+          as hepatocyte copper higher in the high-intake arm than in the healthy arm at the end of the
+          run. ''Significantly'' and any size of effect are not tested; the abstract gives no numbers
+          for retention.'
+      could_have_disagreed: 'Effectively no. Intake does not regulate the model''s intestinal absorption
+        (assume-struct-absorption-unregulated). Biliary excretion, urinary loss and release are linear
+        in the pools. Only ceruloplasmin loading saturates, and saturation diverts copper into the hepatocyte
+        pool rather than out of it. So raising diet_Cu must raise Cu_hepatocyte; the model gives about
+        4.9-fold or more. Agreement therefore confirms only the sign of a mass balance, and a disagreement
+        would mean an implementation error. The more searching question in the source, whether homeostasis
+        limits how much extra copper is retained, cannot be asked of this model: it has no regulated absorption
+        and no rise in excretion with copper status beyond the linear terms.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-atp7a-activity
+      - assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+      - assume-bridge-worker-retention-as-hepatocyte-copper
+      - assume-struct-absorption-unregulated
+      - assume-struct-biliary-excretion-linear
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+    claim: claim-1c34ab0e8b@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+could_have_disagreed: 'Effectively no. Intake does not regulate the model''s intestinal absorption (assume-struct-absorption-unregulated).
+  Biliary excretion, urinary loss and release are linear in the pools. Only ceruloplasmin loading saturates,
+  and saturation diverts copper into the hepatocyte pool rather than out of it. So raising diet_Cu must
+  raise Cu_hepatocyte; the model gives about 4.9-fold or more. Agreement therefore confirms only the sign
+  of a mass balance, and a disagreement would mean an implementation error. The more searching question
+  in the source, whether homeostasis limits how much extra copper is retained, cannot be asked of this
+  model: it has no regulated absorption and no rise in excretion with copper status beyond the linear
+  terms.'
