@@ -1,0 +1,15 @@
+model iron_status_signal()
+  compartment c = 1;
+  species Fe_store in c; Fe_store = 1000; // mg, body storage iron; healthy steady state
+  diet_Fe = 10;          // mg/day, dietary iron intake
+  f_Fe_abs = 0.1;        // fraction of dietary iron absorbed
+  k_Fe_loss = 0.001;     // 1/day, first-order loss of stored iron
+  Fe_store_ref = 1000;   // mg, healthy Fe_store, used to make Fe_status = 1 in health
+  g_Cu_uptake = 1.0;     // dimensionless, gain of copper-uptake induction per unit fall in Fe_status
+
+  J_Fe_absorbed: -> Fe_store; f_Fe_abs*diet_Fe;
+  J_Fe_loss: Fe_store -> ; k_Fe_loss*Fe_store;
+
+  Fe_status := Fe_store/Fe_store_ref;                       // relative, 1 in health
+  Cu_uptake_iron_factor := 1 + g_Cu_uptake*(1 - Fe_status); // relative, 1 in health; must be read by copper-intestinal-absorption as f_uptake*Cu_uptake_iron_factor (edit not made here)
+end

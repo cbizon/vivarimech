@@ -1,0 +1,50 @@
+id: resolution-test-8ed02d4725-0-1d7174
+version: 1
+tests:
+- test-8ed02d4725@v1
+decision: changes_model
+status: candidate
+reason: |-
+  WHICH COMPONENT
+  - test-8ed02d4725 (ATP7B_activity x0.01, 180 days) expects Zn_enterocyte to fall. The model returns a ratio of exactly 1.0.
+  - The cause is wiring, not a number. copper-intestinal-zinc-absorption reads nothing from any copper component, so no copper or ATP7B perturbation can reach zinc. This is the clause "Copper does not act on zinc" in the named assumption.
+  - The fault is that the zinc component ignores copper, so the zinc component is replaced. copper-intestinal-absorption (v4, zinc-trapped export) is left as it is.
+  - ATP7B_activity is a parameter of copper-hepatic-systemic, not an output, so the zinc component cannot read it directly. Of the quantities that component writes, Cu_plasma_NCC is the one an enterocyte could plausibly see from the blood side. Cu_hepatocyte would need a liver-to-gut signal that nothing in the material describes. The Atp7b knockout leaves Cu_enterocyte unchanged in this model, because the absorption component reads nothing hepatic, so Cu_enterocyte cannot carry the effect.
+
+  STRUCTURE
+  - Zinc uptake is multiplied by (K_Cu_Zn + Cu_NCC_ref)/(K_Cu_Zn + Cu_plasma_NCC). This is 1 in health and falls as non-ceruloplasmin copper rises.
+  - No mechanism in the material supports this. It stands in for some unnamed way that excess circulating copper lowers enterocyte zinc, such as competition at a shared transporter. That mechanism is a guess from general knowledge and no source was checked.
+  - Everything else is unchanged: the pool, the export, shed and fecal expressions, the outputs, and every parameter name and value. J_Zn_uptake is used in J_Zn_fecal_gut so mass balance still closes.
+  - Rejected option: zinc loss (export or shed) rising with copper. That would lower Zn_enterocyte too, but it would raise J_Zn_absorbed at first, and nothing in the material asks for it. Uptake inhibition is the one-term change.
+
+  CALIBRATION (nothing perturbed)
+  - Cu_plasma_NCC = 0.29995404 mg, the healthy value. Cu_NCC_ref = 0.29995404, so the factor is (0.3 + 0.29995404)/(0.3 + 0.29995404) = 1.
+  - Uptake = 0.5*10*1 = 5.0 mg/day. Losses = (6.0 + 1.2)*Zn_enterocyte, so Zn_enterocyte = 5.0/7.2 = 0.6944444 mg, and the pool starts there.
+  - J_Zn_absorbed = 6.0*0.6944444 = 4.1667. Shed = 0.8333. J_Zn_fecal_gut = 10 - 5.0 + 0.8333 = 5.8333. frac_Zn_absorbed = 0.4167. All match the healthy values. Check: 4.1667 + 5.8333 = 10.
+
+  PREDICTION FOR THE MISFIT (hand calculation, not run)
+  - ATP7B x0.01: the biliary maximum is 0.057*0.01*60 = 0.0342 mg/day and Cp loading is at most 0.0068 mg/day. Treating NCC as quasi-steady gives dH/dt ≈ 0.5723 - 0.000231H - bile - Cp_load, plus about 2.7 mg returned as Cp decays.
+  - Integrating roughly gives Cu_hepatocyte ≈ 110 mg at 180 days. As a cross-check, the reported x0.05 run gives J_biliary 0.113 at 180 days, which implies H ≈ 97.
+  - Cu_plasma_NCC ≈ (0.6 + 0.005*110)/2.167 ≈ 0.53 mg, about 1.77x healthy.
+  - Factor = 0.59995/(0.3 + 0.53) = 0.72. The zinc pool's time constant is 1/7.2 day, so Zn_enterocyte ≈ 0.50 mg, a ratio of about 0.72. That counts as "decreased".
+  - Feedback into copper: the copper component's zinc factor = 5.694/5.502 ≈ 1.035, so J_absorbed rises by about 2% and NCC rises a little more. This does not change the direction.
+
+  HOW LITTLE THIS SHOWS
+  - The test agrees for any K_Cu_Zn below about 1.77 mg: (K + 0.3)/(K + 0.53) < 0.9 when K < 1.77. The coupling was added with the sign the claim asks for, so across that range the claim could not have disagreed. Agreement restates the structural choice and is not evidence for any mechanism.
+  - The size of the effect rests entirely on the guessed K_Cu_Zn.
+  - The claim is from mice and the components are human-scale. The NCC rise at 180 days is a hand estimate.
+  - In the mouse, duodenal zinc may fall because ATP7B is lost in the intestine itself. The model cannot express that, because ATP7B_activity acts only in the liver.
+
+  WHAT IT MIGHT BREAK (hand estimates)
+  - There is now a positive loop: more copper, higher NCC, lower Zn_enterocyte, faster copper export, more copper. It is bounded, because the copper component's zinc factor cannot exceed 5.694/5 = 1.139. At most this raises J_absorbed by about 6%: 8.033C^2 + 0.803C - 0.144 = 0 gives C = 0.0929, J = 0.635.
+  - Wilson tests (x0.05, 3650 days): NCC is about 2.66, so the zinc factor is 0.6/2.96 = 0.20 and Zn_enterocyte is about 0.14. The copper export factor is about 1.11, so J_absorbed is about 4% higher. NCC, urinary copper and hepatic copper therefore rise slightly further, and Cp stays low. Every Wilson direction test keeps its direction. J_biliary stays below its 0.171 maximum, so the ratio stays below 0.30.
+  - Menkes and CTR1 tests: NCC falls, so zinc uptake rises up to 2x and the copper export factor falls toward 5.694/(5 + 2*0.694) ≈ 0.89. Copper falls further, and the "decreased" tests stay decreased.
+  - Iron tests (diet_Fe x0.2): NCC rises about 1.5x, so Zn_enterocyte is about 0.8x and copper export about 1.025x. Cu_enterocyte falls slightly from its 1.46 ratio and should stay above 1.1. Hepatic copper rises slightly more.
+  - diet_Cu x4.875: J_absorbed rises a few percent more. Still increased.
+  - Aceruloplasminemia: NCC rises a little, so total plasma copper changes only slightly. Still decreased.
+  - Healthy value-range tests are unperturbed, so they are unchanged.
+  - New untested predictions: zinc absorption (J_Zn_absorbed, frac_Zn_absorbed) falls in step with Zn_enterocyte whenever NCC rises, by about 80% in long-standing Wilson disease, and rises when copper is deficient. Nothing in the material checks these, and an 80% fall may be implausible. This component's stated context (near usual zinc intake, healthy) does not cover Wilson disease.
+assumptions: []
+new_versions: []
+regression: proposal-worker-test-8ed02d4725-3415f5@v1
+created: '2026-12-22'

@@ -1,0 +1,83 @@
+id: copper-iron-status-signal-wiring-not-structure
+version: 1
+inputs: []
+outputs:
+- name: Fe_store
+  units: mg
+  description: Body storage iron
+- name: Fe_status
+  units: relative
+  description: Fe_store relative to its healthy value; 1 in health
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Multiplier on enterocyte copper uptake (f_uptake). It is 1 in health and rises linearly
+    as Fe_status falls
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Meant to hold from healthy iron status down to iron deficiency (Fe_status between 0 and about
+    1), read at steady state, and only once Cu_uptake_iron_factor has been wired in as a multiplier on
+    f_uptake. It does not apply to iron overload.
+name: Iron status signal, wiring, not structure
+description: |-
+  Alternative to copper-iron-status-signal written by the worker: wiring, not structure. No alternative inside this component can fix this misfit, so the model returned here is the base component unchanged. The misfit comes from a wiring change that was never made, outside this component.
+
+  WHAT THE TEST SHOWS. The perturbation was diet_Fe x 0.2 for 5000 days. Cu_hepatocyte was 10.000080632806263 in both arms, a ratio of exactly 1.0. If the coupling existed but was too weak, the arms would differ slightly; an exact match means the iron signal has no route to copper. The iron side of this component did respond, by the base equations:
+  - New steady state: Fe_store = f_Fe_abs*diet_Fe*0.2/k_Fe_loss = 0.1*2/0.001 = 200 mg.
+  - At t = 5000 d: Fe_store = 200 + 800*exp(-0.001*5000) = 200 + 800*0.00674 = 205.4 mg.
+  - So Fe_status = 0.205 and Cu_uptake_iron_factor = 1 + 1.0*(1 - 0.205) = 1.795.
+  The factor reached about 1.8. Nothing reads it. This component writes only new names (Fe_store, Fe_status, Cu_uptake_iron_factor), and copper-intestinal-absorption still reads plain f_uptake. The assumption itself says the wiring is 'Not yet done'.
+
+  WHY NOT A DIFFERENT STRUCTURE HERE. These are the only ways this component could reach Cu_hepatocyte by itself:
+  (a) A flux that writes Cu_hepatocyte directly. That makes copper from nothing, adds a pathway that no material supports, and hides the missing wiring.
+  (b) Defining f_uptake here. That clashes with the parameter owned by copper-intestinal-absorption, and its healthy value is not in the material I was given, so I would have to invent a number.
+  (c) Exporting a pre-multiplied uptake for the copper component to read. That still needs the same edit to copper-intestinal-absorption, so it changes nothing.
+  Under the rules, an open conflict is better than a change that hides a structural problem. So nothing has been added.
+
+  CALIBRATION. The model is unchanged, so the healthy state is the same:
+  - Iron in: 0.1*10 = 1.0 mg/day. Iron out: 0.001*1000 = 1.0 mg/day.
+  - Fe_store = 1000 mg, Fe_status = 1, Cu_uptake_iron_factor = 1.
+
+  WHAT WOULD HAPPEN ONCE WIRED. This uses the r^2 + r - 2D = 0 relation quoted in the base description; I have not checked or run it.
+  - At factor 1.795: r^2 + r - 3.59 = 0, so r = (-1 + sqrt(15.36))/2 = (-1 + 3.919)/2 = 1.46.
+  - So Cu_enterocyte and J_absorbed would rise about 1.46x, and Cu_hepatocyte would rise.
+  As the base description already says, the hepatic test could not then disagree for any g_Cu_uptake > 0. A pass would therefore teach almost nothing. The enterocyte copper claim is the one that can tell the uptake route from the ATP7A route.
+
+  WHAT TO DO. Make the one-line edit in copper-intestinal-absorption, changing f_uptake to f_uptake*Cu_uptake_iron_factor, and review it explicitly, since it partly relaxes assume-struct-absorption-unregulated. At health the factor is exactly 1, so no healthy copper value changes. That is a change to another component; this record cannot make it.
+
+  TIMESCALE. With the 1000-day time constant, the 5000-day test reads close to steady state, which is what this component is meant for. It is not a model of a weeks-long rat study, and the components are labelled human while the claim is about rats.
+alternative_to: copper-iron-status-signal
+differs_by:
+- assume-struct-worker-iron-status-signal-5
+written_by: worker
+written_for:
+- claim-7ae397180b@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 445a34d56dac5c8e4b0209abe1039bd76403e3e8462e24877210a773c12ab737
+parameters:
+- name: diet_Fe
+  units: mg/day
+  basis: Written by the worker. Guess at a typical adult intake, from general knowledge. No source checked.
+    Iron deprivation is a multiplier below 1 on this parameter.
+- name: f_Fe_abs
+  units: fraction
+  basis: Written by the worker. Guess, chosen so about 1 mg/day is absorbed, from general knowledge. No
+    source checked.
+- name: k_Fe_loss
+  units: 1/day
+  basis: Written by the worker. Hand-set so the loss balances 1 mg/day absorbed from a 1000 mg store.
+    Gives a 1000-day time constant, which is human scale and much slower than rat iron-deprivation studies.
+- name: Fe_store_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the healthy Fe_store, so Fe_status = 1 and Cu_uptake_iron_factor
+    = 1 in health. The 1000 mg store size itself is a guess.
+- name: g_Cu_uptake
+  units: dimensionless
+  basis: 'Written by the worker. Pure guess: uptake doubles at complete depletion. No material constrains
+    it. Any value above 0 gives the same direction for hepatic and enterocyte copper. Only the size of
+    the change depends on it.'
+evidence: []
+created: '2026-12-22'

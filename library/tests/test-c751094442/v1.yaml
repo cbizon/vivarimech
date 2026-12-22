@@ -1,0 +1,140 @@
+id: test-c751094442
+version: 1
+compares:
+  claim: claim-1b78ab261f@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: f_uptake
+      factor: 0.01
+    duration_days: 30.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species: null
+    model: copper
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    The source studied intestine-specific Ctr1 knockout mice (per the citation note; the paper itself was not read). This is mapped onto the healthy adult human model with f_uptake in copper-intestinal-absorption multiplied by 0.01 and held for 30 days. The run is compared with the same model unperturbed.
+    - The 0.01 factor stands for near-absent CTR1 function. It is a worker choice; the material gives no residual activity.
+    - 30 days is far longer than the enterocyte pool's relaxation time (about 1/(6.0+1.2) ≈ 0.14 day), so J_absorbed is at its new steady state. Downstream hepatic pools are not read.
+    - Rough size, by hand calculation and not run: the mucosal-block quadratic r^2 + r - 2F = 0 with F = 0.01 gives r ≈ 0.02. So Cu_enterocyte and J_absorbed fall to about 2% of healthy. The block raises fractional uptake as enterocyte copper falls, but that cannot offset a 100-fold cut.
+
+    What is lost:
+    - Species (mouse to human).
+    - Neonatal and developmental timing.
+    - The tissue-specific knockout design.
+    - Any CTR1-independent uptake route, which the model does not have.
+    - The source's other findings (growth, iron metabolism, cardiac function), which are other claims.
+    - f_uptake is a lumped uptake fraction, not a CTR1 activity. Cu_uptake_iron_factor multiplies it, but stays at 1 because iron is not perturbed.
+prediction:
+  observable: J_absorbed
+  healthy: 0.6
+  perturbed: 0.011769145363331813
+  ratio: 0.01961524227221969
+  direction: decreased
+observed:
+  statement: In mammals, Ctr1 (the copper transporter CTR1) is the major factor driving intestinal copper
+    absorption.
+  supports: null
+  passage: These studies identify Ctr1 as the major factor driving intestinal Cu absorption in mammals.
+  span: These studies identify Ctr1 as the major factor driving intestinal Cu absorption in mammals.
+  expected: decreased
+  reading: '''Ctr1 ... the major factor driving intestinal Cu absorption'' is read as: removing CTR1-mediated
+    uptake lowers intestinal copper absorption (J_absorbed, perturbed against healthy). ''Major'' would
+    imply a large fall, but the claim gives no number, so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-b5aa902b
+- assume-bridge-model-organism-fedf150c
+- assume-bridge-worker-ctr1-knockout-as-reduced-f-uptake
+run:
+  timestamp: '2026-12-22T07:34:45+00:00'
+  code_version:
+    commit: b59b07118a83b650e37705bb7db3c7b7951335f0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-intestinal-absorption@v3
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-1b78ab261f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The source studied intestine-specific Ctr1 knockout mice (per the citation note; the paper itself was not read). This is mapped onto the healthy adult human model with f_uptake in copper-intestinal-absorption multiplied by 0.01 and held for 30 days. The run is compared with the same model unperturbed.
+        - The 0.01 factor stands for near-absent CTR1 function. It is a worker choice; the material gives no residual activity.
+        - 30 days is far longer than the enterocyte pool's relaxation time (about 1/(6.0+1.2) ≈ 0.14 day), so J_absorbed is at its new steady state. Downstream hepatic pools are not read.
+        - Rough size, by hand calculation and not run: the mucosal-block quadratic r^2 + r - 2F = 0 with F = 0.01 gives r ≈ 0.02. So Cu_enterocyte and J_absorbed fall to about 2% of healthy. The block raises fractional uptake as enterocyte copper falls, but that cannot offset a 100-fold cut.
+
+        What is lost:
+        - Species (mouse to human).
+        - Neonatal and developmental timing.
+        - The tissue-specific knockout design.
+        - Any CTR1-independent uptake route, which the model does not have.
+        - The source's other findings (growth, iron metabolism, cardiac function), which are other claims.
+        - f_uptake is a lumped uptake fraction, not a CTR1 activity. Cu_uptake_iron_factor multiplies it, but stays at 1 because iron is not perturbed.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: f_uptake
+          factor: 0.01
+        duration_days: 30.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: decreased
+        tolerance: 0.1
+        reading: '''Ctr1 ... the major factor driving intestinal Cu absorption'' is read as: removing
+          CTR1-mediated uptake lowers intestinal copper absorption (J_absorbed, perturbed against healthy).
+          ''Major'' would imply a large fall, but the claim gives no number, so only the direction is
+          compared.'
+      could_have_disagreed: Effectively no. f_uptake is the only route by which dietary copper enters
+        the enterocyte, and J_absorbed is ATP7A export from that pool. Any factor below 1 on f_uptake
+        must lower J_absorbed, and the mucosal block only damps the fall. The claim's real content is
+        that CTR1 dominates over other routes ('major factor'). This model assumes that by having only
+        one route, so agreement restates the model's structure and is not evidence for it. A test that
+        could fail would need a second, CTR1-independent uptake route with its own parameter, and a claim
+        giving the residual absorption in knockout animals.
+      assumptions:
+      - assume-bridge-model-organism-b5aa902b
+      - assume-bridge-model-organism-fedf150c
+      - assume-bridge-worker-ctr1-knockout-as-reduced-f-uptake
+    claim: claim-1b78ab261f@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: Effectively no. f_uptake is the only route by which dietary copper enters the enterocyte,
+  and J_absorbed is ATP7A export from that pool. Any factor below 1 on f_uptake must lower J_absorbed,
+  and the mucosal block only damps the fall. The claim's real content is that CTR1 dominates over other
+  routes ('major factor'). This model assumes that by having only one route, so agreement restates the
+  model's structure and is not evidence for it. A test that could fail would need a second, CTR1-independent
+  uptake route with its own parameter, and a claim giving the residual absorption in knockout animals.

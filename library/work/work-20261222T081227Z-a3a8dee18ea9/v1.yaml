@@ -1,0 +1,44 @@
+id: work-20261222T081227Z-a3a8dee18ea9
+version: 1
+item:
+  category: 5
+  kind: claim
+  target: claim-e4745eb008@v1
+  score: 0
+  why: Untested. Context matches no component.
+fingerprint: a3a8dee18ea9
+actions:
+- wrote: test
+  ref: test-b5fe8de383@v1
+  outcome: uninformative
+notes: |-
+  The claim is that chelators such as D-penicillamine are an effective first-line treatment for Wilson disease. "Effective" is a comparison between treated and untreated patients, and it is judged by clinical outcome (prognosis). This test design cannot express that, for three reasons.
+
+  1. The healthy arm cannot be set to "Wilson disease, untreated". The two arms may differ only by multipliers on parameters, and the healthy arm is the unperturbed model. The comparison the claim needs is treated against untreated disease, which would mean ATP7B_activity x0.05 in both arms and a chelator term in one. The best this design allows is "Wilson plus chelator" against healthy. The claim makes no prediction about that comparison. "Effective" does not mean returned to normal, and the claim gives no numbers.
+
+  2. The model has no chelator and no clinical outcome. No component has a drug, a copper–chelator complex, or a term for chelator-driven urinary excretion. No observable stands for prognosis, liver injury or neurological state. assume-struct-no-hepatocyte-injury states outright that copper injury is not modelled. The nearest stand-in would be a multiplier above 1 on k_urine in copper-hepatic-systemic. That turns up urinary loss of non-ceruloplasmin copper, which is roughly what the passage says D-penicillamine does. But it is a stand-in chosen to have something to run, not a represented mechanism.
+
+  3. Even with that stand-in, "effective" has no direction to read against the healthy arm. Hand estimate under copper-hepatic-systemic v3, ATP7B_activity x0.05 (not run):
+  - Bile can carry at most 0.171 mg/day.
+  - So urine has to clear about 0.43 mg/day through k_release*Cu_hepatocyte*k_urine/(k_urine + k_hepatic_uptake).
+  - Even with infinite k_urine, that needs Cu_hepatocyte of at least about 86 mg, against 10 mg in health.
+  - So hepatic copper is "increased" against healthy for any k_urine multiplier. J_urinary is "increased" for any multiplier as well.
+  - Neither direction says anything about whether the treatment works. Choosing a direction or a tolerance would mean inventing the claim's content.
+
+  A side point that bears on later chelation claims but does not test this one: hepatic copper release to plasma is limited by k_release, an unconstrained guess. Because of that, raising urinary clearance in this model cannot bring Wilson hepatic copper close to normal. This is a structural limit, not evidence about chelators.
+llm:
+  calls: 1
+  cost_usd: 0.3500394
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T08:12:27+00:00'
+  code_version:
+    commit: 6ee349581128e339a4c79559a20970d74d8a8b09
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

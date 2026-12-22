@@ -1,0 +1,30 @@
+// Intestinal copper absorption with saturable luminal uptake, uptake scaled by iron status,
+// export reduced by enterocyte zinc. Amounts in mg, time in days.
+// Same as copper-intestinal-absorption v4 except that the mucosal block
+// (K_block + Cu_ent_ref)/(K_block + Cu_enterocyte) is replaced by luminal saturation
+// (K_lum + diet_Cu_ref)/(K_lum + diet_Cu), which is 1 at healthy intake.
+model copper_intestinal_absorption_saturable_luminal_uptake()
+  compartment enterocyte = 1;
+  species Cu_enterocyte in enterocyte; Cu_enterocyte = 0.1;
+
+  diet_Cu = 1.2;           // dietary copper intake, mg/day
+  f_uptake = 0.6;          // fraction of dietary copper taken up by enterocytes at diet_Cu = diet_Cu_ref and healthy iron status
+  k_ATP7A_export = 6.0;    // basolateral export into portal blood at healthy zinc, /day
+  ATP7A_activity = 1.0;    // relative ATP7A function; 1 is normal
+  k_shed = 1.2;            // loss of enterocyte copper by cell shedding, /day
+  K_lum = 4.4;             // dietary copper intake at which luminal uptake is half its maximum, mg/day (matched to base model output, not data)
+  diet_Cu_ref = 1.2;       // healthy dietary copper intake; normalizes saturation factor to 1 in health, mg/day
+  Cu_uptake_iron_factor = 1.0; // input from copper-iron-status-signal: multiplier on f_uptake, relative; 1 in health
+  Zn_enterocyte = 0.6944444;   // input from copper-intestinal-zinc-absorption: enterocyte zinc, mg; healthy value 5/7.2
+  K_Zn_MT = 5.0;           // enterocyte zinc at which copper export is reduced to half its zinc-free value, mg (guess)
+  Zn_ent_ref = 0.6944444;  // healthy enterocyte zinc; makes the zinc factor 1 in health, mg
+
+  J_uptake := f_uptake * Cu_uptake_iron_factor * diet_Cu * (K_lum + diet_Cu_ref) / (K_lum + diet_Cu);
+
+  uptake: -> Cu_enterocyte; J_uptake;
+  export: Cu_enterocyte -> ; k_ATP7A_export * ATP7A_activity * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+  shed: Cu_enterocyte -> ; k_shed * Cu_enterocyte;
+
+  J_absorbed := k_ATP7A_export * ATP7A_activity * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+  J_fecal_gut := diet_Cu - J_uptake + k_shed * Cu_enterocyte;
+end

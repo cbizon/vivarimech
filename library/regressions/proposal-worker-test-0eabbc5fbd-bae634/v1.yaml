@@ -1,0 +1,159 @@
+id: proposal-worker-test-0eabbc5fbd-bae634
+version: 1
+proposal:
+  id: proposal-worker-test-0eabbc5fbd-bae634
+  reason: |-
+    No alternative inside this component can fix this misfit, so the model returned here is the base component unchanged. The misfit comes from a wiring change that was never made, outside this component.
+
+    WHAT THE TEST SHOWS. The perturbation was diet_Fe x 0.2 for 5000 days. Cu_hepatocyte was 10.000080632806263 in both arms, a ratio of exactly 1.0. If the coupling existed but was too weak, the arms would differ slightly; an exact match means the iron signal has no route to copper. The iron side of this component did respond, by the base equations:
+    - New steady state: Fe_store = f_Fe_abs*diet_Fe*0.2/k_Fe_loss = 0.1*2/0.001 = 200 mg.
+    - At t = 5000 d: Fe_store = 200 + 800*exp(-0.001*5000) = 200 + 800*0.00674 = 205.4 mg.
+    - So Fe_status = 0.205 and Cu_uptake_iron_factor = 1 + 1.0*(1 - 0.205) = 1.795.
+    The factor reached about 1.8. Nothing reads it. This component writes only new names (Fe_store, Fe_status, Cu_uptake_iron_factor), and copper-intestinal-absorption still reads plain f_uptake. The assumption itself says the wiring is 'Not yet done'.
+
+    WHY NOT A DIFFERENT STRUCTURE HERE. These are the only ways this component could reach Cu_hepatocyte by itself:
+    (a) A flux that writes Cu_hepatocyte directly. That makes copper from nothing, adds a pathway that no material supports, and hides the missing wiring.
+    (b) Defining f_uptake here. That clashes with the parameter owned by copper-intestinal-absorption, and its healthy value is not in the material I was given, so I would have to invent a number.
+    (c) Exporting a pre-multiplied uptake for the copper component to read. That still needs the same edit to copper-intestinal-absorption, so it changes nothing.
+    Under the rules, an open conflict is better than a change that hides a structural problem. So nothing has been added.
+
+    CALIBRATION. The model is unchanged, so the healthy state is the same:
+    - Iron in: 0.1*10 = 1.0 mg/day. Iron out: 0.001*1000 = 1.0 mg/day.
+    - Fe_store = 1000 mg, Fe_status = 1, Cu_uptake_iron_factor = 1.
+
+    WHAT WOULD HAPPEN ONCE WIRED. This uses the r^2 + r - 2D = 0 relation quoted in the base description; I have not checked or run it.
+    - At factor 1.795: r^2 + r - 3.59 = 0, so r = (-1 + sqrt(15.36))/2 = (-1 + 3.919)/2 = 1.46.
+    - So Cu_enterocyte and J_absorbed would rise about 1.46x, and Cu_hepatocyte would rise.
+    As the base description already says, the hepatic test could not then disagree for any g_Cu_uptake > 0. A pass would therefore teach almost nothing. The enterocyte copper claim is the one that can tell the uptake route from the ATP7A route.
+
+    WHAT TO DO. Make the one-line edit in copper-intestinal-absorption, changing f_uptake to f_uptake*Cu_uptake_iron_factor, and review it explicitly, since it partly relaxes assume-struct-absorption-unregulated. At health the factor is exactly 1, so no healthy copper value changes. That is a change to another component; this record cannot make it.
+
+    TIMESCALE. With the 1000-day time constant, the 5000-day test reads close to steady state, which is what this component is meant for. It is not a model of a weeks-long rat study, and the components are labelled human while the claim is about rats.
+  changes:
+  - replace: copper-iron-status-signal
+    with: copper-iron-status-signal-wiring-not-structure
+changes:
+- replace: copper-iron-status-signal@v1
+  with: copper-iron-status-signal-wiring-not-structure@v1
+  assumptions:
+  - assume-struct-worker-iron-status-signal-5
+tests: []
+not_dependent:
+- test-0140f85a89@v2
+- test-02e4ac8108@v3
+- test-0338995c88@v1
+- test-03504a1c84@v1
+- test-0562f8e837@v3
+- test-09acad99ea@v2
+- test-0a18b11dcd@v1
+- test-0af2fb9115@v1
+- test-0eabbc5fbd@v1
+- test-12600a7bf5@v1
+- test-164a0d33f8@v1
+- test-19b39e86dd@v2
+- test-1bdeb5dcc6@v3
+- test-1d8476ba04@v1
+- test-1e11a41e8f@v3
+- test-1e34f367fe@v1
+- test-23364f54f6@v1
+- test-237b201831@v2
+- test-23c50784f4@v1
+- test-2b26edeb7e@v1
+- test-2c40430369@v1
+- test-2cfd2e612c@v2
+- test-2e0db97ada@v1
+- test-2ff21645e2@v2
+- test-300b21aa67@v1
+- test-30fef577e3@v1
+- test-319672c5de@v1
+- test-37cd9563b2@v2
+- test-4662307110@v1
+- test-4dd635e9ac@v1
+- test-568d5993ef@v1
+- test-56a1ba549c@v1
+- test-572f48d57f@v2
+- test-5b33ee54b2@v2
+- test-6139c88647@v1
+- test-6562ccc3a7@v1
+- test-682bf7184b@v2
+- test-6950aabfc5@v1
+- test-6a9014aebe@v1
+- test-6abcd67a60@v2
+- test-6c8f71d321@v1
+- test-6cc23a215f@v1
+- test-70e6f81f3d@v1
+- test-77a66db01e@v3
+- test-77c5ce9f7b@v1
+- test-78be401437@v2
+- test-78f18554ee@v1
+- test-7a07008f5c@v2
+- test-7ce9c8b5b5@v1
+- test-7f51fafaa0@v2
+- test-81164da133@v1
+- test-83e57deca8@v1
+- test-848166795b@v1
+- test-8496f3e1e4@v2
+- test-849cfbbdab@v1
+- test-893cf29d3d@v3
+- test-8d4f0016d3@v1
+- test-8ddb87ad1b@v1
+- test-9523068c98@v2
+- test-9ac90ac9b2@v2
+- test-9b961525db@v1
+- test-9bc8f3dece@v1
+- test-9d3b784ab7@v1
+- test-a40f81b3e5@v1
+- test-aeb007035a@v1
+- test-b0f49ff592@v1
+- test-b41994bf2e@v1
+- test-b420e918ff@v2
+- test-b7df63ea86@v1
+- test-b93c6b177e@v2
+- test-ba2e0687e2@v1
+- test-bb1eab48c7@v1
+- test-bcf755a6cc@v1
+- test-be87924829@v2
+- test-c0d6f5ebbb@v1
+- test-c293929fe9@v1
+- test-c986c0d6c4@v1
+- test-cb090c1b08@v1
+- test-ceb641e003@v1
+- test-cfeb682146@v2
+- test-d0efe5c40c@v1
+- test-d2a387bb66@v1
+- test-d5cefb7bc8@v1
+- test-d77a2f7b0d@v1
+- test-d7b2fca1a3@v1
+- test-d82359df15@v2
+- test-d94da8fd70@v1
+- test-d989cfc525@v2
+- test-d98a6f137e@v1
+- test-da743b1c48@v1
+- test-df91ade98b@v1
+- test-dfbb341c71@v1
+- test-e0853f53b1@v1
+- test-e54389bd3d@v1
+- test-e813583fc3@v2
+- test-e943001969@v2
+- test-ea66cc083f@v2
+- test-eaced77315@v2
+- test-f141e63829@v2
+- test-f5e8ca8b2b@v2
+- test-f722ac0d39@v1
+- test-fdeece4598@v2
+- test-fe427a3f65@v1
+summary:
+  unchanged: 0
+  newly_disagreeing: 0
+  newly_agreeing: 0
+run:
+  timestamp: '2026-12-22T06:44:02+00:00'
+  code_version:
+    commit: 1f5c2241612dcfd4dc4f3ca07b710995d25bebe6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

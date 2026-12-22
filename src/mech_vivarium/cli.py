@@ -11,7 +11,7 @@ from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
-from mech_vivarium.runner import fold_duplicates, replay, run_test
+from mech_vivarium.runner import fold_duplicates, refine_coupling, replay, run_test
 
 
 def print_report(report: dict):
@@ -23,8 +23,10 @@ def print_report(report: dict):
             print(f"  {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
     for entry in report["tests"]:
         print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
-              f"{entry['before']['ratio']:.3f}x -> {entry['after']['ratio']:.3f}x")
+              f"{entry['before'].get('value', entry['before']['ratio']):.3g} -> {entry['after'].get('value', entry['after']['ratio']):.3g}")
     print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
+    if "of_the_model" in report["summary"]:
+        print(f"  of which tests of the model itself: {report['summary']['of_the_model']}")
 
 
 def main(argv=None):
@@ -36,6 +38,7 @@ def main(argv=None):
     cmd.add_argument("source", type=Path, help="disorder YAML; with --fetch-to, a disorder name such as Menkes_Disease")
     cmd.add_argument("--commit", required=True, help="dismech commit the file is from")
     cmd.add_argument("--fetch-to", type=Path, help="download the disorder at that commit into this directory")
+    cmd.add_argument("--model", help="the models record these passages are gathered for")
     cmd.add_argument("--select", nargs="+", required=True, help="YAML path prefixes, e.g. biochemical/0")
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
@@ -48,6 +51,14 @@ def main(argv=None):
     cmd.add_argument("--file", type=Path, help="SBML file already on disk; without it the entry is downloaded")
     cmd.add_argument("--download-to", type=Path, help="directory for the downloaded file")
     cmd.add_argument("--claims", nargs="*", default=["reactions"], choices=["reactions", "parameters"])
+    cmd.add_argument("--model", help="the models record the model's claims are gathered for")
+    cmd.add_argument("--species-id", default="NCBITaxon:9606")
+    cmd.add_argument("--species-label", default="Homo sapiens")
+
+    cmd = commands.add_parser("new-model", help="record which components make up a model under test")
+    cmd.add_argument("model_id")
+    cmd.add_argument("--name", required=True)
+    cmd.add_argument("--components", nargs="+", required=True)
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
 
@@ -68,18 +79,21 @@ def main(argv=None):
 
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
-    cmd.add_argument("--model", nargs="+", required=True, help="component ids that make up the model under test")
+    cmd.add_argument("--model", nargs="+", required=True,
+                     help="the id of a models record, or the component ids that make up the model under test")
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "assumption", "alternative", "passage", "claim"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
+    cmd.add_argument("--model", help="the models record to show (default: the library's first)")
 
     commands.add_parser("migrate-passages", help="one-off: turn whole-quote claims into passages and atomic claims")
 
+    commands.add_parser("refine-coupling", help="re-run tests whose components exchanged values too rarely")
     commands.add_parser("fold-duplicates", help="fold stored tests that are the same deterministic test into one")
 
     commands.add_parser("review-tests", help="check each test checks one claim; split the ones that check several")
@@ -100,7 +114,7 @@ def main(argv=None):
     if args.command == "import-dismech":
         source = fetch_disorder(str(args.source), args.commit, args.fetch_to) if args.fetch_to else args.source
         written = import_evidence(source, args.commit, root,
-                                  {"id": args.species_id, "label": args.species_label}, args.select)
+                                  {"id": args.species_id, "label": args.species_label}, args.select, args.model)
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
             for record_id in ids:
@@ -115,9 +129,18 @@ def main(argv=None):
             parser.error("give --file, or --download-to to fetch the entry")
         sbml = args.file or biomodels_import.fetch(args.model_id, args.download_to)
         written = biomodels_import.import_model(sbml, args.model_id, root,
-                                                {"id": args.species_id, "label": args.species_label}, args.claims)
+                                                {"id": args.species_id, "label": args.species_label}, args.claims,
+                                                getattr(args, "model", None))
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
+    elif args.command == "new-model":
+        for component_id in args.components:
+            records.read(root, "components", component_id)
+        import datetime
+        model = records.append(root, "models", {"id": args.model_id, "name": args.name, "components": args.components,
+                                                "species": {"id": args.species_id, "label": args.species_label},
+                                                "created": datetime.date.today().isoformat()})
+        print(records.ref(model))
     elif args.command == "parameter-assumptions":
         for reference in sync_parameter_assumptions(root, args.component):
             print(reference)
@@ -149,7 +172,8 @@ def main(argv=None):
         for entry in reconcile(root):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
     elif args.command == "work":
-        for record in worker.work(root, args.model, args.items, args.max_usd, args.commit, kinds=args.kind):
+        model = args.model[0] if len(args.model) == 1 and records.versions(root, "models", args.model[0]) else args.model
+        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:
@@ -157,7 +181,7 @@ def main(argv=None):
             for action in record["actions"]:
                 print(f"  {action}")
     elif args.command == "site":
-        print(site.build(root, args.out))
+        print(site.build(root, args.out, args.model))
     elif args.command == "migrate-passages":
         for passage_id, claim_ids in migrate.passages_from_claims(root).items():
             passage = records.read(root, "passages", passage_id)
@@ -165,6 +189,11 @@ def main(argv=None):
             result = migrate.carry_over(root, passage_id, claim_ids, decision)
             print(f"{passage_id}: {len(claim_ids)} old claims -> {len(result['claims'])} claims, "
                   f"{len(result['carried'])} tests carried, not carried: {result['tests_not_carried'] or 'none'}")
+    elif args.command == "refine-coupling":
+        for entry in refine_coupling(root):
+            moved = "" if entry["outcome_before"] == entry["outcome_after"] else "  OUTCOME CHANGED"
+            print(f"{entry['from']} {entry['outcome_before']} {entry['value_before']:.4g} -> "
+                  f"{entry['to']} {entry['outcome_after']} {entry['value_after']:.4g}{moved}")
     elif args.command == "fold-duplicates":
         for entry in fold_duplicates(root):
             print(f"kept {entry['kept']}, folded {entry['folded']}")
@@ -189,8 +218,9 @@ def main(argv=None):
                 print(f"           {entry['status']:9s} {entry['decision']:15s} {entry['resolution']}")
     elif args.command == "assumptions":
         rows = []
+        views = records.assumption_views(root)
         for assumption in records.latest(root, "assumptions"):
-            view = records.assumption_view(root, assumption["id"])
+            view = views[assumption["id"]]
             rows.append((len(view["dependents"]), len(view["coverage"]), len(view["explains"]),
                          assumption["kind"], assumption["id"]))
         print("weight attention explains kind        id")

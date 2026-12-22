@@ -1,0 +1,40 @@
+id: work-20261222T070619Z-82da545c186e
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-35960bb299@v1
+  score: 3
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-cp'']; shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-cp''].'
+fingerprint: 82da545c186e
+actions:
+- wrote: test
+  ref: test-65f5c65680@v1
+  outcome: uninformative
+notes: |-
+  The claim says which defect comes first in Wilson disease: impaired copper trafficking in hepatocytes. That is a statement about cause. It does not predict a change in any quantity the model outputs. The model already builds this in. Wilson disease enters the model only as a lower ATP7B_activity in copper-hepatic-systemic (assume-bridge-wilson-as-residual-atp7b), and that one dial scales both biliary excretion and ceruloplasmin loading (assume-struct-single-atp7b-activity). So the claim is the premise of the disease mapping, not a result the model could produce.
+
+  No output measures 'trafficking' directly. The nearest candidates do not work:
+  - Cu_hepatocyte accumulation is a downstream consequence. It belongs to separate claims, such as hepatic copper accumulation.
+  - J_biliary goes back to its healthy value at steady state, because intake is fixed and excretion is linear (assume-struct-biliary-excretion-linear). Whether it falls depends on how long the run lasts, not on the claim. Impaired biliary excretion is also a separate claim.
+  - Cu_plasma_Cp is covered by the impaired-ceruloplasmin-loading claims.
+
+  Any comparison built from ATP7B_activity × factor would only confirm the dial the test turned. That is circular, so it is not a test.
+llm:
+  calls: 1
+  cost_usd: 0.2829194
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T07:06:19+00:00'
+  code_version:
+    commit: 0411ca06d48e4aeb018972061fbbf438cb210b15
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

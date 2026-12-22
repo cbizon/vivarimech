@@ -1,0 +1,102 @@
+id: test-9b21f6c8a5
+version: 1
+compares:
+  claim: claim-2723f03d7d@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: No test was set up. If one were, the setting would be healthy men on controlled low- and high-copper
+    diets, mapped to diet_Cu multipliers from the 1.2 mg/day default. Existing bridges give 0.317 for
+    about 0.38 mg/day (assume-bridge-worker-low-copper-intake-as-scaled-diet-cu) and 4.875 for about 7.8
+    mg/day (assume-bridge-worker-high-copper-intake-as-scaled-diet-cu). Endogenous excretion would be
+    read as J_biliary (assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux). The paper's
+    own intakes and periods were not read. The part of the passage saying homeostasis was reached "more
+    rapidly at the lower intake" is a separate claim.
+prediction: null
+observed:
+  statement: In men fed low- and high-copper diets, copper homeostasis was maintained mainly through changes
+    in endogenous copper excretion.
+  supports: null
+  passage: Cu homeostasis was maintained over a wide range of intake and more rapidly at the lower intake,
+    mainly through changes in endogenous excretion.
+  span: mainly through changes in endogenous excretion
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-22T11:03:33+00:00'
+  code_version:
+    commit: 6775db6ac6dd432187dba63ee954a6822cf854d0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-2723f03d7d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No test was set up. If one were, the setting would be healthy men on controlled low- and
+        high-copper diets, mapped to diet_Cu multipliers from the 1.2 mg/day default. Existing bridges
+        give 0.317 for about 0.38 mg/day (assume-bridge-worker-low-copper-intake-as-scaled-diet-cu) and
+        4.875 for about 7.8 mg/day (assume-bridge-worker-high-copper-intake-as-scaled-diet-cu). Endogenous
+        excretion would be read as J_biliary (assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux).
+        The paper's own intakes and periods were not read. The part of the passage saying homeostasis
+        was reached "more rapidly at the lower intake" is a separate claim.
+      uninformative_because: |-
+        The claim is about which of two adaptive routes does most of the work. Its key word is "mainly": as intake changes, homeostasis is held more by changes in endogenous excretion than by changes in absorption. That is a comparison between two fluxes, the change in endogenous (biliary) excretion against the change in absorption efficiency. A test here compares one observable between two arms, and the model has no output for the share of adaptation carried by each route. So the proposition cannot be expressed as one comparison.
+
+        The tests that could be set up would not test "mainly":
+        - J_biliary increased under higher diet_Cu. At steady state this follows from mass balance, because bile must carry nearly all absorbed copper. It could not disagree, and it is essentially the direction already covered for claim-25c001b73e@v1 through assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux.
+        - J_absorbed/diet_Cu falling. This tests the absorptive route, which is a different proposition.
+
+        Possible conflict, recorded here so it is not hidden. This is a hand estimate, not a run. With the mucosal block (K_block = 0.1), raising diet_Cu by 4.875 (1.2 to 5.85 mg/day, an increase of 4.65 mg/day) solves r^2 + r - 9.75 = 0, giving r ≈ 2.66. So J_absorbed rises only from 0.6 to about 1.6 mg/day, and J_biliary rises by roughly the same 1.0 mg/day at steady state. Under any reasonable partition, most of the intake change in this model is absorbed by the absorption side (falling fractional absorption), not by endogenous excretion. That runs against the claim. However, I cannot confirm that the authors' "endogenous excretion" and "absorption" partition maps this way, because the full text was not read.
+
+        What would be needed to test the claim: a derived output that splits the steady-state response to a change in diet_Cu into the part due to falling fractional absorption and the part due to rising endogenous excretion. The claim would also need to be read against the paper's own definitions and intakes.
+    claim: claim-2723f03d7d@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about which of two adaptive routes does most of the work. Its key word is "mainly": as intake changes, homeostasis is held more by changes in endogenous excretion than by changes in absorption. That is a comparison between two fluxes, the change in endogenous (biliary) excretion against the change in absorption efficiency. A test here compares one observable between two arms, and the model has no output for the share of adaptation carried by each route. So the proposition cannot be expressed as one comparison.
+
+  The tests that could be set up would not test "mainly":
+  - J_biliary increased under higher diet_Cu. At steady state this follows from mass balance, because bile must carry nearly all absorbed copper. It could not disagree, and it is essentially the direction already covered for claim-25c001b73e@v1 through assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux.
+  - J_absorbed/diet_Cu falling. This tests the absorptive route, which is a different proposition.
+
+  Possible conflict, recorded here so it is not hidden. This is a hand estimate, not a run. With the mucosal block (K_block = 0.1), raising diet_Cu by 4.875 (1.2 to 5.85 mg/day, an increase of 4.65 mg/day) solves r^2 + r - 9.75 = 0, giving r ≈ 2.66. So J_absorbed rises only from 0.6 to about 1.6 mg/day, and J_biliary rises by roughly the same 1.0 mg/day at steady state. Under any reasonable partition, most of the intake change in this model is absorbed by the absorption side (falling fractional absorption), not by endogenous excretion. That runs against the claim. However, I cannot confirm that the authors' "endogenous excretion" and "absorption" partition maps this way, because the full text was not read.
+
+  What would be needed to test the claim: a derived output that splits the steady-state response to a change in diet_Cu into the part due to falling fractional absorption and the part due to rising endogenous excretion. The claim would also need to be read against the paper's own definitions and intakes.

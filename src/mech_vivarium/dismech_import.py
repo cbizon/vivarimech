@@ -21,6 +21,8 @@ import yaml
 from mech_vivarium import passages, records
 from mech_vivarium.passages import BRIDGES, CLAIM_KIND  # noqa: F401  (imported from here by other modules)
 
+HUMAN = {"id": "NCBITaxon:9606", "label": "Homo sapiens"}
+
 TERM_FIELDS = {
     "cell_types": "cell_types", "locations": "anatomy", "gene": "genes", "genes": "genes",
     "biological_processes": "biological_processes", "molecular_functions": "molecular_functions",
@@ -90,7 +92,7 @@ def _disease(document: dict) -> dict:
     return {"id": term["id"], "label": term["label"]}
 
 
-def import_evidence(source: Path, commit: str, root, target_species: dict, select: list[str]) -> dict:
+def import_evidence(source: Path, commit: str, root, target_species: dict, select: list[str], model: str | None = None) -> dict:
     """Write a passage (and the implied bridging assumption) for each selected evidence block.
 
     ``select`` is a list of YAML path prefixes such as ``biochemical/0`` or
@@ -130,6 +132,17 @@ def import_evidence(source: Path, commit: str, root, target_species: dict, selec
             "bridge is no more specific than that.")
         if new:
             written["assumptions"].append(assumption_id)
+        carried = [assumption_id] if assumption_id else []
+        if evidence_source == "HUMAN_CLINICAL" and target_species["id"] != "NCBITaxon:9606":
+            # Human evidence for a model of another species needs the bridge the other way too.
+            cross, new = passages.bridging_assumption(
+                root, "HUMAN_TO_MODEL", f"'{labels[0]}'", disease["label"], target_species, key,
+                {"disease": disease, **_terms(nodes[:1])},
+                f"Unexamined. Written at import because this human evidence is being used for a model of "
+                f"{target_species['label']}.")
+            if new:
+                written["assumptions"].append(cross)
+            carried.append(cross)
 
         about = {"path": "/".join(str(part) for part in path[:-2]), "section": section, "labels": labels}
         for field in ("description", "interpretation", "presence", "direction", "relationship", "notes"):
@@ -142,9 +155,9 @@ def import_evidence(source: Path, commit: str, root, target_species: dict, selec
              "sha256": hashlib.sha256(text.encode()).hexdigest(), "path": path_text, "about": about,
              "supports": block["supports"], "evidence_source": evidence_source,
              "directness": block.get("directness"), "explanation": " ".join(block.get("explanation", "").split())},
-            {"disease": disease, "species": target_species if evidence_source == "HUMAN_CLINICAL" else None,
-             **_terms(nodes)},
-            [assumption_id] if assumption_id else [])
+            {"disease": disease, "species": HUMAN if evidence_source == "HUMAN_CLINICAL" else None,
+             **({"model": model} if model else {}), **_terms(nodes)},
+            carried)
         key = {"new": "passages", "updated": "updated", "unchanged": "skipped"}[status]
         if passage["id"] not in written[key]:
             written[key].append(passage["id"])

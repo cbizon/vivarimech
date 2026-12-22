@@ -1,0 +1,232 @@
+id: proposal-worker-test-893cf29d3d-f63234
+version: 1
+proposal:
+  id: proposal-worker-test-893cf29d3d-f63234
+  reason: |-
+    WHY THIS STRUCTURE. Two misfits (test-893cf29d3d, test-fdeece4598) are about one thing: fractional absorption should fall as intake rises and rise as intake falls. In the base component every flux is linear in diet_Cu, so J_absorbed scales exactly with intake (ratios 4.875 and 0.317). No parameter value can change that, so the misfit is structural. The smallest change that fixes it, without adding an input from copper-hepatic-systemic, is to let enterocyte copper inhibit uptake: J_uptake = f_uptake*diet_Cu*(K_block+Cu_ent_ref)/(K_block+Cu_enterocyte). Enterocyte copper rises with intake, so uptake is held back at high intake and released at low intake. Nothing else changes: same pool, same export and shed fluxes, same outputs, same parameter names and values. J_fecal_gut is rewritten as diet_Cu - J_uptake + k_shed*Cu_enterocyte. The base formula (1 - f_uptake)*diet_Cu only holds when uptake is a fixed fraction of intake.
+
+    CALIBRATION (unperturbed). Cu_ent_ref is set to the base healthy pool, 0.1 mg. So at Cu_enterocyte = 0.1 the inhibition factor is (0.1+0.1)/(0.1+0.1) = 1:
+    - J_uptake = 0.6*1.2*1 = 0.72 mg/day, same as base.
+    - Steady state: 0.72 = (6.0*1.0 + 1.2)*Cu_enterocyte = 7.2*Cu_enterocyte, so Cu_enterocyte = 0.1 mg, same as base. The pool starts at 0.1.
+    - J_absorbed = 6.0*1.0*0.1 = 0.6 mg/day.
+    - Shed = 1.2*0.1 = 0.12 mg/day.
+    - J_fecal_gut = 1.2 - 0.72 + 0.12 = 0.6 mg/day. The base gives (0.4*1.2) + 0.12 = 0.6.
+    Every flux and pool matches the base at healthy values.
+
+    PREDICTIONS FOR THE MISFITS. Let r = Cu_enterocyte/0.1 and d = the diet factor. At steady state 7.2*0.1*r = 0.72*d*(K_block+0.1)/(K_block+0.1*r). With k = K_block/0.1 this reduces to r^2 + k*r - d*(k+1) = 0, and the J_absorbed ratio equals r. With K_block = 0.1 (k = 1), r^2 + r - 2d = 0:
+    - test-fdeece4598 (d = 0.317): r = (-1 + sqrt(1 + 2.536))/2 = 0.440. That meets the bound of at least 0.33 (base gave 0.317). Fractional absorption = 0.440*0.6/(0.317*1.2) = 0.264/0.380 = 69%, against 50% at healthy intake.
+    - test-893cf29d3d (d = 4.875): r = (-1 + sqrt(1 + 39))/2 = 2.662. That is under 4.875 and well off the bound (base gave 4.875, on the bound). Fractional absorption = 1.597/5.85 = 27%.
+    - test-77a66db01e (amount absorbed rises at high intake) still agrees, at 2.66x.
+
+    HOW WEAK THIS IS. These two tests only require K_block ≤ 1.6 mg. That comes from the low-intake bound: r ≥ 0.33 at d = 0.317 needs 0.1089 + 0.33k ≥ 0.317k + 0.317, so k ≤ 16. Any smaller K_block passes, down to the limit r = sqrt(d) (0.56 and 2.21). So the tests could have rejected a weak block, but they cannot tell this structure from other saturating ones. Simple saturable luminal uptake would pass them just as well. So would regulation by liver copper. Agreement here says only that some intake-dependent damping exists, and K_block = 0.1 is a guess inside the allowed range.
+
+    NOT ADDRESSED. test-d989cfc525 (healthy J_absorbed between 0.348 and 0.54) is not fixed and cannot be under these instructions. The healthy steady state must stay at 0.6. Also, test-572f48d57f (0.48 to 0.67, agrees) and test-7a07008f5c (0.66 to 0.9, disagrees) pull the healthy value in other directions. No single value satisfies all three ranges, so this is a conflict between claims about baseline absorption, not a structural problem. test-7a07008f5c also stays unresolved.
+
+    WHAT IT MIGHT BREAK.
+    - Under the ATP7A knockdowns, copper backs up in the enterocyte and now also shuts down uptake. At ATP7A_activity = 0.05, solving 1.5x^2 + 0.15x - 0.144 = 0 gives Cu_enterocyte = 0.264 mg and J_absorbed = 0.079 (ratio 0.13, base 0.24). At 0.01, Cu_enterocyte = 0.292 and J_absorbed = 0.0175 (ratio 0.029, base 0.057). The direction-only tests (test-19b39e86dd, test-7f51fafaa0) still agree. The Menkes plasma copper and ceruloplasmin tests should still show decreases, probably larger ones, but I have not run them.
+    - Enterocyte copper accumulation in Menkes is predicted smaller: 2.6x instead of 4.2x.
+    - The Wilson disease tests are untouched, because there is no coupling to copper-hepatic-systemic.
+    - The open gap: this regulates absorption by copper in the gut wall, not by whole-body status, and it still has no biliary reabsorption. If absorption is really controlled by liver or systemic copper, this model will miss it. It would not lower absorption when the body is loaded with copper by a route other than diet, such as Wilson disease or parenteral copper.
+  changes:
+  - replace: copper-intestinal-absorption
+    with: copper-intestinal-absorption-mucosal-copper-block
+regression: proposal-worker-test-893cf29d3d-f63234@v2
+new_versions:
+- copper-intestinal-absorption@v2
+assumptions:
+- assume-struct-absorption-unregulated@v2
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption@v2
+- assume-param-copper-intestinal-absorption-k-block@v1
+- assume-param-copper-intestinal-absorption-cu-ent-ref@v1
+reconciled:
+- before: test-0140f85a89@v1
+  after: test-0140f85a89@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-02e4ac8108@v2
+  after: test-02e4ac8108@v3
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-0562f8e837@v2
+  after: test-0562f8e837@v3
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-09acad99ea@v1
+  after: test-09acad99ea@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-19b39e86dd@v1
+  after: test-19b39e86dd@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-1bdeb5dcc6@v2
+  after: test-1bdeb5dcc6@v3
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-1e11a41e8f@v2
+  after: test-1e11a41e8f@v3
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-237b201831@v1
+  after: test-237b201831@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-2cfd2e612c@v1
+  after: test-2cfd2e612c@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-2ff21645e2@v1
+  after: test-2ff21645e2@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-37cd9563b2@v1
+  after: test-37cd9563b2@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-572f48d57f@v1
+  after: test-572f48d57f@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-5b33ee54b2@v1
+  after: test-5b33ee54b2@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-682bf7184b@v1
+  after: test-682bf7184b@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-6abcd67a60@v1
+  after: test-6abcd67a60@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-77a66db01e@v2
+  after: test-77a66db01e@v3
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-78be401437@v1
+  after: test-78be401437@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-7a07008f5c@v1
+  after: test-7a07008f5c@v2
+  outcome_before: disagrees_unresolved
+  outcome_after: disagrees_unresolved
+  as_regression_predicted: true
+- before: test-7f51fafaa0@v1
+  after: test-7f51fafaa0@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-8496f3e1e4@v1
+  after: test-8496f3e1e4@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-893cf29d3d@v2
+  after: test-893cf29d3d@v3
+  outcome_before: disagrees_unresolved
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-9523068c98@v1
+  after: test-9523068c98@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-9ac90ac9b2@v1
+  after: test-9ac90ac9b2@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-b420e918ff@v1
+  after: test-b420e918ff@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-b93c6b177e@v1
+  after: test-b93c6b177e@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-be87924829@v1
+  after: test-be87924829@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-cfeb682146@v1
+  after: test-cfeb682146@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-d82359df15@v1
+  after: test-d82359df15@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-d989cfc525@v1
+  after: test-d989cfc525@v2
+  outcome_before: disagrees_unresolved
+  outcome_after: disagrees_unresolved
+  as_regression_predicted: true
+- before: test-e813583fc3@v1
+  after: test-e813583fc3@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-e943001969@v1
+  after: test-e943001969@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-ea66cc083f@v1
+  after: test-ea66cc083f@v2
+  outcome_before: disagrees_unresolved
+  outcome_after: disagrees_unresolved
+  as_regression_predicted: true
+- before: test-eaced77315@v1
+  after: test-eaced77315@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-f141e63829@v1
+  after: test-f141e63829@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-f5e8ca8b2b@v1
+  after: test-f5e8ca8b2b@v2
+  outcome_before: agrees
+  outcome_after: agrees
+  as_regression_predicted: true
+- before: test-fdeece4598@v1
+  after: test-fdeece4598@v2
+  outcome_before: disagrees_unresolved
+  outcome_after: agrees
+  as_regression_predicted: true
+run:
+  timestamp: '2026-12-22T06:34:19+00:00'
+  code_version:
+    commit: e420a9e3ef16bf260d09908d5b8e3ec6df913d66
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

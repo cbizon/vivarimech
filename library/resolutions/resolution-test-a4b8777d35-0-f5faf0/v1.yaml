@@ -1,0 +1,49 @@
+id: resolution-test-a4b8777d35-0-f5faf0
+version: 1
+tests:
+- test-a4b8777d35@v1
+decision: changes_model
+status: candidate
+reason: |-
+  WHY THIS STRUCTURE
+  - test-a4b8777d35 (ATP7B_activity x0.05, 3650 days) expects Cu_plasma_total to decrease. The model gives a ratio of 0.975: Cu_plasma_Cp falls by about 2.43 mg (2.698 to 0.267), but Cu_plasma_NCC rises by about 2.36 mg (0.300 to 2.655), so the two changes nearly cancel.
+  - The NCC rise comes from the second half of the named assumption: "the remaining copper has to leave through release and urine." Release is linear (0.005*Cu_hepatocyte), so 1031 mg of liver copper pushes 5.15 mg/day back into plasma.
+  - No number can fix this while bile stays saturable. At any steady state, J_absorbed = J_biliary + J_urinary. Bile is capped at 0.171 mg/day under ATP7B x0.05, so urine would have to carry at least 0.43 mg/day. That means Cu_plasma_NCC of at least 4.3 mg, and total plasma copper would rise. So test-56c16bb06b (bile decreased) and this test (total plasma decreased) can only both hold if, at 10 years, copper is still building up in the liver rather than coming back out.
+  - Going back to linear bile would fix this test (NCC about 2.35x, total ratio about 0.32) but would break test-56c16bb06b (ratio 0.929). So I kept saturable bile.
+  - The smallest change that keeps copper in the liver is to make release saturate in the same way bile already does: release = k_release*Cu_hepatocyte*(K_release + Cu_hep_ref)/(K_release + Cu_hepatocyte). The maximum is k_release*(K_release + Cu_hep_ref). It reuses the existing Cu_hep_ref. Every other pool, flux, parameter name and value is unchanged.
+
+  CALIBRATION (nothing perturbed)
+  - At Cu_hepatocyte = Cu_hep_ref = 10.00008063, the factor (100 + 10.00008063)/(100 + 10.00008063) = 1. So release = 0.005*10.00008063 = 0.0500004 mg/day, the same as the base component.
+  - No other rate expression changed, so the base steady state still holds:
+    - NCC balance: 0.6 + 0.0500004 = 0.6500004 = 2.167*0.29995404.
+    - Hepatocyte balance: 2.067*0.29995404 = 0.62000 = 0.0500004 + 0.5700046. Cp_load 0.68*10.00008/20.00008 = 0.340001 = 0.126*2.6984236.
+    - J_biliary = 0.5700046, J_urinary = 0.0299954, Cu_plasma_total = 2.9983776.
+  - The pools start at those healthy values.
+
+  PREDICTION FOR THE MISFIT (hand calculation, not run)
+  - With NCC and Cp treated as quasi-steady, dH/dt = 0.57231 - 0.046147*R - 0.171*H/(50 + H), where R is release.
+  - R is now at most 0.005*110 = 0.55 mg/day, so the liver never reaches a steady state. Stepping through H = 10, 100, 500, 1000 (rates 0.54, 0.45, 0.40, 0.385 mg/day) gives H of about 1470 mg at 3650 days.
+  - R = 0.55*1473/1573 = 0.515, so NCC = (0.6 + 0.515)/2.167 = 0.515 (ratio about 1.7).
+  - Cp = 0.034*1473/1483/0.126 = 0.268.
+  - Total = 0.78, a ratio of about 0.26, so "decreased."
+
+  HOW LITTLE THIS SHOWS
+  - The test agrees for roughly 13 mg < K_release < about 2000 mg. The lower bound comes from NCC needing to stay "increased" (R > 0.115). The upper bound is rough, because H itself depends on K_release.
+  - Across that range the claim could not have disagreed. The cap was added to fit this misfit, and the agreement mostly restates that choice.
+  - The underlying point does carry information, though: with only bile and urine as exits, both claims can hold together only if copper is still accumulating in the liver at 10 years.
+
+  WHAT IT MIGHT BREAK OR CHANGE (hand estimates)
+  - Wilson tests (3650 days):
+    - Cu_hepatocyte about 147x (was 103x). It keeps rising at about 0.38 mg/day with no ceiling, because there is no injury or storage limit. This is well outside the component's stated range.
+    - Cu_plasma_NCC and J_urinary about 1.7x (were 8.85x). These are still "increased," so test-02e4ac8108, -18f121d205, -1bdeb5dcc6, -5b9c0a1b64 and -4b570bf31a keep agreeing.
+    - Cp ratio about 0.10, unchanged. J_biliary ratio about 0.29, still decreased.
+    - test-4b570bf31a says copper is released because storage capacity is limited. This structure says the reverse: release has a ceiling and the liver keeps storing. That test still agrees only on direction, and its mechanism now conflicts with the model more than before.
+  - Cholestasis (k_bile x0.2, 365 days): release at H of about 86 falls from 0.43 to 0.25. H ends slightly higher, so Cu_hepatocyte and Cp still increase.
+  - Iron test: release at H of about 16 is 0.076 rather than 0.080, so H is slightly higher. Still increased.
+  - Menkes and CTR1 tests: as H falls, release per mg rises by at most 10%. Total plasma copper and Cp still decrease.
+  - Healthy value-range tests: the healthy state is unchanged.
+  - New untested prediction: healthy livers can return at most 0.55 mg/day to plasma.
+assumptions: []
+new_versions: []
+regression: proposal-worker-test-a4b8777d35-6fe577@v1
+created: '2026-12-22'

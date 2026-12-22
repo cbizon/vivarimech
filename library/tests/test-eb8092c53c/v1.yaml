@@ -1,0 +1,101 @@
+id: test-eb8092c53c
+version: 1
+compares:
+  claim: claim-d95261676d@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0011426
+      label: aceruloplasminemia
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    genes:
+    - id: hgnc:2295
+      label: CP
+    biological_processes:
+    - id: GO:0006826
+      label: iron ion transport
+    - id: GO:0006879
+      label: intracellular iron ion homeostasis
+    molecular_functions:
+    - id: GO:0004322
+      label: ferroxidase activity
+    evidence_source: HUMAN_CLINICAL
+  mapping: Not mapped. The source is a single Turkish boy with aceruloplasminemia from a novel CP variant
+    (case report, full text not read). The model has no representation of serum ferritin and no route
+    from ceruloplasmin to iron handling.
+prediction: null
+observed:
+  statement: In a patient with aceruloplasminemia, serum ferritin was high.
+  supports: null
+  passage: Anemia was accompanied by microcytosis, high ferritin, and low copper and ceruloplasmin levels.
+  span: high ferritin
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-217e41a5
+- assume-bridge-human-clinical-40f2b39c
+- assume-bridge-human-clinical-85b6b820
+run:
+  timestamp: '2026-12-22T08:09:47+00:00'
+  code_version:
+    commit: cf552f3f856098a3f61b4aa36ce5cc208cfedebc
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-d95261676d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: Not mapped. The source is a single Turkish boy with aceruloplasminemia from a novel CP
+        variant (case report, full text not read). The model has no representation of serum ferritin and
+        no route from ceruloplasmin to iron handling.
+      uninformative_because: The claim is about serum ferritin, a marker of iron stores, in aceruloplasminemia.
+        The model has no ferritin observable. The nearest quantity, Fe_store in copper-iron-status-signal,
+        is an open-loop iron pool. It is fed by diet_Fe and drained by linear loss, and it reads nothing
+        from the copper components. The model has no ceruloplasmin ferroxidase activity and no iron export
+        step that could depend on it. Iron acts on copper (through Cu_uptake_iron_factor), but copper
+        never acts on iron. Under the existing aceruloplasminemia mapping (Vmax_Cp_load x0.01), Fe_store
+        would therefore come out exactly unchanged because of the wiring. That would disagree with the
+        claim only because of a known structural absence, and it would tell us nothing about the mechanism.
+        The iron component's own context also says it does not apply to iron overload, which is the state
+        that high ferritin reports. To test this claim, the model would first need a ferroxidase-dependent
+        iron efflux term that reads ceruloplasmin-bound copper (or ceruloplasmin loading) and feeds into
+        the iron store. Adding that is a structural change that should be made on purpose, not a perturbation.
+    claim: claim-d95261676d@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: The claim is about serum ferritin, a marker of iron stores, in aceruloplasminemia.
+  The model has no ferritin observable. The nearest quantity, Fe_store in copper-iron-status-signal, is
+  an open-loop iron pool. It is fed by diet_Fe and drained by linear loss, and it reads nothing from the
+  copper components. The model has no ceruloplasmin ferroxidase activity and no iron export step that
+  could depend on it. Iron acts on copper (through Cu_uptake_iron_factor), but copper never acts on iron.
+  Under the existing aceruloplasminemia mapping (Vmax_Cp_load x0.01), Fe_store would therefore come out
+  exactly unchanged because of the wiring. That would disagree with the claim only because of a known
+  structural absence, and it would tell us nothing about the mechanism. The iron component's own context
+  also says it does not apply to iron overload, which is the state that high ferritin reports. To test
+  this claim, the model would first need a ferroxidase-dependent iron efflux term that reads ceruloplasmin-bound
+  copper (or ceruloplasmin loading) and feeds into the iron store. Adding that is a structural change
+  that should be made on purpose, not a perturbation.

@@ -31,8 +31,14 @@ def _all_versions(root, kind: str) -> dict:
             for path in sorted(directory.iterdir()) if path.is_dir()}
 
 
-def _base_model(root) -> list[dict]:
-    """Components that are neither a named alternative nor an unmodified import."""
+def _base_model(root, model_id: str | None = None) -> list[dict]:
+    """The components of the model under test: the named ``models`` record, or the library's
+    first one, or failing that every component that is neither a named alternative nor an
+    unmodified import."""
+    model_id = model_id or worker.default_model(root)
+    if model_id:
+        return [records.read(root, "components", component_id)
+                for component_id in records.read(root, "models", model_id)["components"]]
     return [c for c in records.latest(root, "components") if not c.get("alternative_to") and not c.get("source")]
 
 
@@ -42,7 +48,7 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
     found: dict[str, dict] = {}
     for test in records.latest(root, "tests"):
         conditions = test["context"]["conditions"]
-        if not conditions or sorted(test["run"]["inputs"]["spec"]["model"]) != sorted(ids):
+        if not conditions or not set(test["run"]["inputs"]["spec"]["model"]) <= set(ids):
             continue
         perturbation = conditions.get("perturbation") or []
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
@@ -62,11 +68,12 @@ def structure(root, component: dict) -> dict:
     Each reaction carries its rate law and the parameters that appear in it, so a
     diagram can show which flux a transporter gates.
     """
-    path = composite.model_path(root, component)
-    text = path.read_text()
+    text = composite.model_text(root, component)
     antimony.clearPreviousLoads()
-    if antimony.loadAntimonyString(text) < 0:
-        raise ValueError(f"Antimony failed to load {path}: {antimony.getLastError()}")
+    path = composite.model_path(root, component)
+    loaded = antimony.loadAntimonyString(text) if component["model"]["format"] == "antimony" else antimony.loadSBMLFile(str(path))
+    if loaded < 0:
+        raise ValueError(f"Antimony failed to load the model of {records.ref(component)}: {antimony.getLastError()}")
     module = antimony.getMainModuleName()
     parameters = {parameter["name"] for parameter in component["parameters"]}
     names, rates = antimony.getReactionNames(module), antimony.getReactionRates(module)
@@ -83,11 +90,11 @@ def structure(root, component: dict) -> dict:
     }
 
 
-def build_data(root) -> dict:
+def build_data(root, model_id: str | None = None) -> dict:
     root = Path(root)
     all_records = {kind: _all_versions(root, kind) for kind in FIELDS}
     components = [version for versions in all_records["components"].values() for version in versions]
-    model = _base_model(root)
+    model = _base_model(root, model_id)
     pending = {(item["kind"], item["target"]) for item in worker.pending(root)}
     commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
     return {
@@ -95,14 +102,14 @@ def build_data(root) -> dict:
         "commit": commit.stdout.strip() or None,
         "records": all_records,
         "model": [records.ref(component) for component in model],
-        "model_source": {records.ref(c): composite.model_path(root, c).read_text()
-                         for c in components if c["model"]["format"] == "antimony"},
-        "structure": {records.ref(c): structure(root, c) for c in components if c["model"]["format"] == "antimony"},
+        "model_id": model_id or worker.default_model(root),
+        "models": [{"id": m["id"], "name": m["name"], "components": len(m["components"])} for m in records.latest(root, "models")],
+        "model_source": {records.ref(c): composite.model_text(root, c) for c in components},
+        "structure": {records.ref(c): structure(root, c) for c in components},
         "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
                                               for p in c["parameters"]}
-                             for c in components if c["model"]["format"] == "antimony"},
-        "assumption_views": {assumption_id: records.assumption_view(root, assumption_id)
-                             for assumption_id in all_records["assumptions"]},
+                             for c in components},
+        "assumption_views": records.assumption_views(root),
         "separating": {records.ref(c): separating_tests(root, c)
                        for c in records.latest(root, "components") if c.get("alternative_to")},
         "conflicts": conflicts(root),
@@ -112,13 +119,13 @@ def build_data(root) -> dict:
     }
 
 
-def render(root) -> str:
-    data = json.dumps(build_data(root), default=str).replace("</", "<\\/")
+def render(root, model_id: str | None = None) -> str:
+    data = json.dumps(build_data(root, model_id), default=str).replace("</", "<\\/")
     return TEMPLATE.read_text().replace("/*DATA*/null", data)
 
 
-def build(root, out: Path) -> Path:
+def build(root, out: Path, model_id: str | None = None) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(root))
+    out.write_text(render(root, model_id))
     return out

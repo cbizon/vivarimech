@@ -1,0 +1,152 @@
+id: test-0539c8c157
+version: 1
+compares:
+  claim: claim-32002ab41c@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.01
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: Atp7b-/- mice compared with controls, with copper content measured in duodenal tissue. Only the abstract sentence was used. Age, diet, how copper was measured and its units are not known.
+
+    Model: the existing knockout-mouse mapping is reused. The healthy adult human model has ATP7B_activity in copper-hepatic-systemic multiplied by 0.01 and held for 180 days, with nothing else changed. It is compared with the same model unperturbed.
+
+    Duodenal copper content is read as the model's Cu_enterocyte, a mass in mg with no tissue mass, compared by direction only.
+
+    What is lost:
+    - Species (mouse against a human-scaled model) and the animals' age.
+    - Every tissue copper outside the enterocyte pool (lamina propria, blood in the tissue).
+    - Any systemic signal that could reach the gut, such as hepcidin, plasma copper feedback or metallothionein induction. The model has none of these, so the result is set by wiring.
+
+    The span also reports lower zinc. That is a separate claim and is not tested here. The paper's suggested mechanism, metallothionein, is not represented. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+prediction:
+  observable: Cu_enterocyte
+  healthy: 0.10000000045397335
+  perturbed: 0.09813524880254113
+  ratio: 0.9813524835703324
+  direction: unchanged
+observed:
+  statement: In the duodenum of Atp7b-knockout (Atp7b-/-) mice, copper content is significantly lower
+    than in control mice.
+  supports: null
+  passage: In the duodenum copper and zinc content of Atp7b(-/-) mice was significantly lower than in
+    controls.
+  span: In the duodenum copper and zinc content of Atp7b(-/-) mice was significantly lower than in controls.
+  expected: decreased
+  reading: '''In the duodenum copper ... content of Atp7b(-/-) mice was significantly lower than in controls''
+    is read as Cu_enterocyte in the perturbed (ATP7B x0.01) arm being lower than in the healthy arm. Significance
+    and size are not used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-model-organism-param-copper-intestinal-absorption-cu-ent-ref
+- assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+- assume-bridge-worker-duodenal-copper-content-as-enterocyte-copper
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-22T09:13:12+00:00'
+  code_version:
+    commit: f8f1dff22c099ede2d33c5ade35b6d31d88f3470
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-hepatic-systemic@v3
+  - copper-intestinal-absorption@v4
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-32002ab41c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      mapping: |-
+        Source: Atp7b-/- mice compared with controls, with copper content measured in duodenal tissue. Only the abstract sentence was used. Age, diet, how copper was measured and its units are not known.
+
+        Model: the existing knockout-mouse mapping is reused. The healthy adult human model has ATP7B_activity in copper-hepatic-systemic multiplied by 0.01 and held for 180 days, with nothing else changed. It is compared with the same model unperturbed.
+
+        Duodenal copper content is read as the model's Cu_enterocyte, a mass in mg with no tissue mass, compared by direction only.
+
+        What is lost:
+        - Species (mouse against a human-scaled model) and the animals' age.
+        - Every tissue copper outside the enterocyte pool (lamina propria, blood in the tissue).
+        - Any systemic signal that could reach the gut, such as hepcidin, plasma copper feedback or metallothionein induction. The model has none of these, so the result is set by wiring.
+
+        The span also reports lower zinc. That is a separate claim and is not tested here. The paper's suggested mechanism, metallothionein, is not represented. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.01
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cu_enterocyte
+        expected: decreased
+        tolerance: 0.1
+        reading: '''In the duodenum copper ... content of Atp7b(-/-) mice was significantly lower than
+          in controls'' is read as Cu_enterocyte in the perturbed (ATP7B x0.01) arm being lower than in
+          the healthy arm. Significance and size are not used.'
+      could_have_disagreed: Not in a way that teaches anything about mechanism. The outcome is fixed by
+        wiring. copper-intestinal-absorption v4 reads no hepatic or plasma quantity, so Cu_enterocyte
+        cannot change when ATP7B_activity is lowered. The ratio will be exactly 1.0 and the test will
+        disagree whatever the parameter values are. What the expected disagreement shows is that the model
+        has no route by which systemic copper status, or the hepatic copper load in Atp7b-/- animals,
+        acts on the enterocyte. That route is ruled out by assume-struct-worker-mucosal-copper-block-intestinal-absorption.
+        No value of k_ATP7A_export, K_block or any other parameter can fix this. Changing a parameter
+        to force agreement would hide the structural gap.
+      assumptions:
+      - assume-bridge-model-organism-param-copper-intestinal-absorption-cu-ent-ref
+      - assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+      - assume-bridge-worker-duodenal-copper-content-as-enterocyte-copper
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-32002ab41c@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+could_have_disagreed: Not in a way that teaches anything about mechanism. The outcome is fixed by wiring.
+  copper-intestinal-absorption v4 reads no hepatic or plasma quantity, so Cu_enterocyte cannot change
+  when ATP7B_activity is lowered. The ratio will be exactly 1.0 and the test will disagree whatever the
+  parameter values are. What the expected disagreement shows is that the model has no route by which systemic
+  copper status, or the hepatic copper load in Atp7b-/- animals, acts on the enterocyte. That route is
+  ruled out by assume-struct-worker-mucosal-copper-block-intestinal-absorption. No value of k_ATP7A_export,
+  K_block or any other parameter can fix this. Changing a parameter to force agreement would hide the
+  structural gap.

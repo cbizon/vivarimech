@@ -1,0 +1,93 @@
+id: test-d00827d72a
+version: 1
+compares:
+  claim: claim-8910981bac@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source is young men on controlled low-copper diets in successive periods,
+    measured with stable-isotope (65Cu) balance (PMID:9625096; only an abstract sentence was used). The
+    sequence of periods, the depletion before the third period, and the third-period intake cannot be
+    carried into a two-arm comparison that starts at steady state and differs only by multipliers.
+prediction: null
+observed:
+  statement: Young men consuming controlled low dietary copper diets (stable isotope 65Cu study) were
+    in net positive copper balance, i.e. retained copper, during the highest dietary copper period (the
+    third period).
+  supports: null
+  passage: They retained copper during the highest dietary copper period (third period).
+  span: They retained copper during the highest dietary copper period (third period).
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-22T11:10:55+00:00'
+  code_version:
+    commit: 79674d4a410222b403839e6dcb064a5167bc25ad
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-8910981bac
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source is young men on controlled low-copper diets in successive
+        periods, measured with stable-isotope (65Cu) balance (PMID:9625096; only an abstract sentence
+        was used). The sequence of periods, the depletion before the third period, and the third-period
+        intake cannot be carried into a two-arm comparison that starts at steady state and differs only
+        by multipliers.
+      uninformative_because: |-
+        The claim is about the sign of whole-body copper balance during the third period of a sequential diet study. That period came after lower-copper periods. The model cannot represent this setting, for four reasons:
+        - Both arms of a test start from the healthy steady state, and they differ only by fixed parameter multipliers. The model has no way to run a sequence of intake periods, so it cannot start the third period from a copper-depleted state. Yet the depletion is very likely why the men retained copper.
+        - The material gives no intake for the third period. The paper was not read. The only intake on record from this source is about 0.38 mg/day for the low period, and it comes from another claim's relevance note. So diet_Cu cannot be set to the study's value.
+        - An earlier test of this source (assume-bridge-worker-low-copper-intake-as-scaled-diet-cu) uses the 1.2 mg/day default to stand for the higher-copper periods. Under that mapping the third period is the unperturbed arm. That arm is at steady state, where net retention is zero by construction.
+        - The model has no total-body copper and no cumulative balance output. The only stand-in is Cu_hepatocyte, through assume-bridge-worker-retention-as-hepatocyte-copper or its negative-retention counterpart. With that stand-in, the direction is set entirely by whether the chosen diet_Cu factor is above or below 1. A factor above 1 always gives "increased" and a factor below 1 always gives "decreased".
+
+        So any test would be decided by a factor chosen without data, not by the model. This could become a real test if the test harness allowed a run in stages: a low-intake period run to the study's length, then a step up to the third-period intake. It would also need the study's intakes and a body-copper or balance observable to compare with.
+    claim: claim-8910981bac@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about the sign of whole-body copper balance during the third period of a sequential diet study. That period came after lower-copper periods. The model cannot represent this setting, for four reasons:
+  - Both arms of a test start from the healthy steady state, and they differ only by fixed parameter multipliers. The model has no way to run a sequence of intake periods, so it cannot start the third period from a copper-depleted state. Yet the depletion is very likely why the men retained copper.
+  - The material gives no intake for the third period. The paper was not read. The only intake on record from this source is about 0.38 mg/day for the low period, and it comes from another claim's relevance note. So diet_Cu cannot be set to the study's value.
+  - An earlier test of this source (assume-bridge-worker-low-copper-intake-as-scaled-diet-cu) uses the 1.2 mg/day default to stand for the higher-copper periods. Under that mapping the third period is the unperturbed arm. That arm is at steady state, where net retention is zero by construction.
+  - The model has no total-body copper and no cumulative balance output. The only stand-in is Cu_hepatocyte, through assume-bridge-worker-retention-as-hepatocyte-copper or its negative-retention counterpart. With that stand-in, the direction is set entirely by whether the chosen diet_Cu factor is above or below 1. A factor above 1 always gives "increased" and a factor below 1 always gives "decreased".
+
+  So any test would be decided by a factor chosen without data, not by the model. This could become a real test if the test harness allowed a run in stages: a low-intake period run to the study's length, then a step up to the third-period intake. It would also need the study's intakes and a body-copper or balance observable to compare with.

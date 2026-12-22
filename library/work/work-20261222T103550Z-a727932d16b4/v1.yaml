@@ -1,0 +1,45 @@
+id: work-20261222T103550Z-a727932d16b4
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-8d9d90924d@v1
+  score: 7
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: a727932d16b4
+actions:
+- wrote: test
+  ref: test-0be9cc28a4@v1
+  outcome: uninformative
+notes: |-
+  The claim reports a tracer quantity that the model does not represent. In the paper, liver residence time is the area under a 24-hour PET time–activity curve. That curve is not decay-corrected, is normalised to the injected activity and is multiplied by organ weight, following an intravenous bolus of 64CuCl2. The model cannot produce this number, for four reasons:
+  - It has no tracer pool separate from total copper.
+  - It has no bolus input.
+  - It has no radioactive decay. 64Cu decay, with a half-life of about 12.7 h, largely sets a residence time read from curves that are not decay-corrected.
+  - It has no organ weights.
+  None of its outputs (Cu_hepatocyte, Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, J_biliary, J_urinary, the intestinal and iron outputs) is a residence time.
+
+  The closest quantity the model could give is the turnover time of the healthy hepatocyte copper pool. That is Cu_hepatocyte divided by its total outflow, about 10 mg / 0.62 mg/day ≈ 16 days. This is a steady-state turnover of the whole copper pool, not the activity-weighted residence of a decaying tracer over a 24-hour window, so comparing it with 0.821 h would not be meaningful. The claim is also a single value in healthy mice with no perturbation. The model is human-sized and its rate constants were set by hand to human-scale guesses, so even with a tracer extension the mouse value would not convert without a species-scaling assumption that nothing in the material supports.
+llm:
+  calls: 2
+  cost_usd: 0.5759807
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T10:35:50+00:00'
+  code_version:
+    commit: 6e018caae569b9f3697a241ba07d34fa30a6f0af
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

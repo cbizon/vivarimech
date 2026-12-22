@@ -1,0 +1,102 @@
+id: test-df91ade98b
+version: 1
+compares:
+  claim: claim-d4f58ad3d5@v1
+  model:
+  - copper-intestinal-absorption@v1
+  - copper-hepatic-systemic@v2
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: human (young men)
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No test was set up. A test would have mapped the young men''s low-copper period (about 0.38
+    mg/day, a figure from the relevance note; the paper was not read) onto diet_Cu × 0.317, with the 1.2
+    mg/day default standing in for the higher-copper periods. What is lost: the tracer itself (the model
+    tracks total copper only), the infusion route, and the measurement window of the isotope study.'
+prediction: null
+observed:
+  statement: In young men eating a low-copper diet, excretion of the infused copper isotope was significantly
+    lower in the low-copper period than in the periods with higher dietary copper.
+  supports: null
+  passage: Fractional absorption was significantly higher during the low-copper period than in either
+    period with higher dietary copper and excretion of the infused isotope was significantly lower in
+    the low-copper period.
+  span: excretion of the infused isotope was significantly lower in the low-copper period
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-atp7a-activity
+run:
+  timestamp: '2026-12-22T06:18:41+00:00'
+  code_version:
+    commit: fa894298159ac883539f08e92321503b1b62d961
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-d4f58ad3d5
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: 'No test was set up. A test would have mapped the young men''s low-copper period (about
+        0.38 mg/day, a figure from the relevance note; the paper was not read) onto diet_Cu × 0.317, with
+        the 1.2 mg/day default standing in for the higher-copper periods. What is lost: the tracer itself
+        (the model tracks total copper only), the infusion route, and the measurement window of the isotope
+        study.'
+      uninformative_because: The claim is about how much of an intravenously infused 65Cu dose was excreted.
+        That is the excreted share of a tracer, which is a fractional measure of endogenous (mostly biliary)
+        copper loss. The model has no tracer pool and no observable for the excreted fraction of a dose.
+        The closest outputs are J_biliary and J_fecal_gut, which are absolute fluxes of total copper.
+        In this linear model, steady-state J_biliary is fixed by mass balance and scales with diet_Cu.
+        If diet_Cu were cut to 0.317× (the mapping in assume-bridge-worker-low-copper-intake-as-scaled-diet-cu),
+        J_biliary would fall by the same factor. So a "decreased J_biliary" test would pass for that reason
+        alone, and would be testing a different quantity from the claim. The quantity the claim does bear
+        on is the fraction of hepatocyte copper excreted per day, J_biliary / Cu_hepatocyte. In this model
+        that equals k_bile × ATP7B_activity, a constant that does not depend on intake. So the model would
+        predict no change in excretion of the infused isotope, while the source reports a significant
+        fall. This looks like a real structural mismatch, not something a test can show. Fixed-rate biliary
+        excretion with no response to copper status (assume-struct-biliary-excretion-linear, assume-struct-absorption-unregulated)
+        cannot represent excretion that adapts to intake. Changing a parameter to force agreement would
+        hide that. The right response is a structural alternative (for example, biliary excretion that
+        depends on copper status), not a test under the current model.
+    claim: claim-d4f58ad3d5@v1
+    components:
+    - copper-intestinal-absorption@v1
+    - copper-hepatic-systemic@v2
+uninformative_because: The claim is about how much of an intravenously infused 65Cu dose was excreted.
+  That is the excreted share of a tracer, which is a fractional measure of endogenous (mostly biliary)
+  copper loss. The model has no tracer pool and no observable for the excreted fraction of a dose. The
+  closest outputs are J_biliary and J_fecal_gut, which are absolute fluxes of total copper. In this linear
+  model, steady-state J_biliary is fixed by mass balance and scales with diet_Cu. If diet_Cu were cut
+  to 0.317× (the mapping in assume-bridge-worker-low-copper-intake-as-scaled-diet-cu), J_biliary would
+  fall by the same factor. So a "decreased J_biliary" test would pass for that reason alone, and would
+  be testing a different quantity from the claim. The quantity the claim does bear on is the fraction
+  of hepatocyte copper excreted per day, J_biliary / Cu_hepatocyte. In this model that equals k_bile ×
+  ATP7B_activity, a constant that does not depend on intake. So the model would predict no change in excretion
+  of the infused isotope, while the source reports a significant fall. This looks like a real structural
+  mismatch, not something a test can show. Fixed-rate biliary excretion with no response to copper status
+  (assume-struct-biliary-excretion-linear, assume-struct-absorption-unregulated) cannot represent excretion
+  that adapts to intake. Changing a parameter to force agreement would hide that. The right response is
+  a structural alternative (for example, biliary excretion that depends on copper status), not a test
+  under the current model.

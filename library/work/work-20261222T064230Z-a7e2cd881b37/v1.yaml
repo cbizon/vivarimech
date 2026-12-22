@@ -1,0 +1,82 @@
+id: work-20261222T064230Z-a7e2cd881b37
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-0a1fc373bc@v1
+  score: 0
+  why: A claim the model could not be tested against. Either the model lacks the quantity and could be
+    extended, or the claim is out of scope.
+fingerprint: a7e2cd881b37
+actions:
+- wrote: component
+  ref: copper-iron-status-signal@v1
+- wrote: assumption
+  ref: assume-struct-worker-iron-status-signal-1@v1
+- wrote: assumption
+  ref: assume-struct-worker-iron-status-signal-2@v1
+- wrote: assumption
+  ref: assume-struct-worker-iron-status-signal-3@v1
+- wrote: assumption
+  ref: assume-struct-worker-iron-status-signal-4@v1
+- wrote: assumption
+  ref: assume-struct-worker-iron-status-signal-5@v1
+- wrote: assumption
+  ref: assume-struct-worker-iron-status-signal-6@v1
+- wrote: assumption
+  ref: assume-param-copper-iron-status-signal-diet-fe@v1
+- wrote: assumption
+  ref: assume-param-copper-iron-status-signal-f-fe-abs@v1
+- wrote: assumption
+  ref: assume-param-copper-iron-status-signal-k-fe-loss@v1
+- wrote: assumption
+  ref: assume-param-copper-iron-status-signal-fe-store-ref@v1
+- wrote: assumption
+  ref: assume-param-copper-iron-status-signal-g-cu-uptake@v1
+- wrote: model
+  ref: copper@v2
+- wrote: assumption
+  ref: assume-bridge-worker-iron-deprived-rat-as-reduced-diet-fe-steady-state@v1
+- wrote: test
+  ref: test-0eabbc5fbd@v1
+  outcome: disagrees_unresolved
+notes: |-
+  The claim is about a pool the model already has: hepatic copper (Cu_hepatocyte). What the model lacks is the perturbation, iron status. So this is not out of scope. The gap is that nothing stands for iron. This component adds a minimal iron store and one regulatory output, Cu_uptake_iron_factor. That output is 1 in health and rises as iron stores fall. It is meant to multiply f_uptake in copper-intestinal-absorption. Iron deprivation then becomes a multiplier on diet_Fe in this component.
+
+  WIRING. This component cannot reach Cu_hepatocyte by itself, because it writes only new names. For the claim to be tested, copper-intestinal-absorption must read f_uptake*Cu_uptake_iron_factor where it now reads f_uptake. That one change to an existing rate expression has to be made and reviewed on purpose. It is not done here. At the healthy state the factor is exactly 1, so the change leaves every healthy value of the copper model as it is.
+
+  WHY UPTAKE AND NOT ATP7A. The note on why this could not be tested says raising ATP7A_activity alone would lower Cu_enterocyte. The passage says enterocyte copper rises. Raising uptake raises both Cu_enterocyte and J_absorbed, which matches both observations in the passage. The passage names no mechanism for the extra uptake. Candidates such as DMT1 carrying copper, or another iron-responsive uptake route, are hypotheses that the material does not support.
+
+  CALIBRATION, with no perturbation:
+  - Iron absorbed: f_Fe_abs*diet_Fe = 0.1*10 = 1.0 mg/day.
+  - Iron loss: k_Fe_loss*Fe_store = 0.001*1000 = 1.0 mg/day.
+  - So Fe_store = 1000 mg is at steady state, and it starts there.
+  - Fe_status = 1000/1000 = 1, so Cu_uptake_iron_factor = 1 + 1.0*(1 - 1) = 1.
+
+  Under iron deprivation (diet_Fe multiplied by d), the steady state is Fe_store = 1000*d and the factor is 1 + g_Cu_uptake*(1 - d).
+
+  Worked example: d = 0.5 and g = 1 give a factor of 1.5. The copper component already uses r^2 + r - 2D = 0 (K_block = 0.1). Raising f_uptake by 1.5 acts like D = 1.5, so r^2 + r - 3 = 0 and r = 1.30. Cu_enterocyte and J_absorbed both rise by about 1.3x. Cu_hepatocyte should rise by a similar amount or a little more, because ceruloplasmin loading saturates. I have not run this.
+
+  HOW LITTLE THE HEPATIC TEST CAN SHOW. Once the wiring is in place, any g_Cu_uptake > 0 raises J_absorbed. Every hepatic rate is linear in copper except saturable ceruloplasmin loading, so Cu_hepatocyte must rise. The hepatic claim therefore could not disagree, and agreeing with it would teach almost nothing.
+
+  The extension is still worth making for other reasons:
+  - It makes "In iron-deprived rats, enterocyte copper levels increase" a real test. That claim separates the uptake route from the ATP7A route.
+  - It gives the Atp7a-induction claim a quantity (Fe_status) that a later induction term could read.
+
+  TIMESCALE AND SPECIES. The parameters are human-scale guesses with a time constant of 1/k_Fe_loss = 1000 days. Rat iron-deprivation studies run for weeks. With diet_Fe = 0, Fe_store falls only about 3% in 35 days. The test should therefore be read at steady state, not at the duration of the rat study. The copper components are also labelled human, while the claim is about rats.
+llm:
+  calls: 2
+  cost_usd: 0.5260514000000001
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T06:42:30+00:00'
+  code_version:
+    commit: 1a0ce33991deeb69780abffd206970cd0e945f2a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,96 @@
+id: test-75c2313abf
+version: 1
+compares:
+  claim: claim-a4bca9a63f@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The source is lymphoma patients given a chelated 67Cu-antibody conjugate,
+    with plasma 67Cu followed by daily precipitation with anti-ceruloplasmin antibody. None of these can
+    be represented: the tracer, the single dose, release from the chelate, and the radioactivity fraction
+    measured over time. The paper''s full text was not read, so dose, sampling times and patient details
+    are unknown.'
+prediction: null
+observed:
+  statement: In lymphoma patients given a chelated 67Cu-antibody conjugate, most blood radioactivity was
+    67Cu-ceruloplasmin after a median of 4 days (range 2-7 days).
+  supports: null
+  passage: The fraction of plasma 67Cu precipitated by anti-human CP increased daily; most blood radioactivity
+    was 67Cu-CP after a median of 4 days (range 2-7 days).
+  span: most blood radioactivity was 67Cu-CP after a median of 4 days (range 2-7 days)
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-turnover
+run:
+  timestamp: '2026-12-22T11:19:56+00:00'
+  code_version:
+    commit: 78cfa25857787b88227c023a1a48e729de9474f5
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-a4bca9a63f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The source is lymphoma patients given a chelated 67Cu-antibody conjugate,
+        with plasma 67Cu followed by daily precipitation with anti-ceruloplasmin antibody. None of these
+        can be represented: the tracer, the single dose, release from the chelate, and the radioactivity
+        fraction measured over time. The paper''s full text was not read, so dose, sampling times and
+        patient details are unknown.'
+      uninformative_because: |-
+        The claim is about how labelled copper moves over time after one dose: 67Cu released from an antibody conjugate shows up in ceruloplasmin, and by a median of 4 days (range 2–7) most blood radioactivity is ceruloplasmin-bound. The model cannot represent this, for three reasons.
+        - It tracks total copper masses only. It has no tracer or labelled species, so no output can say what fraction of blood radioactivity is ceruloplasmin-bound.
+        - It cannot give a dose. A test differs only by fixed parameter multipliers held for the whole run, so there is no way to deliver a single 67Cu bolus or to represent copper released from a chelate–antibody conjugate.
+        - It has no whole-blood pool. Plasma is split into Cu_plasma_NCC and Cu_plasma_Cp, and blood cells are not represented.
+
+        The closest output, Cu_plasma_Cp as a share of Cu_plasma_total, is the wrong quantity. In the healthy model it is already about 2.70 of 3.00 mg at steady state, under every parameter set. Comparing it would 'agree' with 'most is ceruloplasmin' at any time point, and the 2–7 day timing, which is the actual content of the claim, would never be checked. That test could not disagree, so it is not offered.
+
+        What it would take: a tracer layer that copies the hepatic-systemic structure, fed by a pulse into the NCC pool. With that, the time for tracer to cross 50% ceruloplasmin-bound would depend on k_hepatic_uptake, the hepatocyte pool's residence time (about 10 mg against about 0.96 mg/day of total outflow, so roughly 10 days), Vmax_Cp_load/K_Cp_load and k_Cp_turnover. This claim could then constrain those parameters, including the k_Cp_turnover guess it was found for. That is a suggestion for a model extension. No test is run here.
+    claim: claim-a4bca9a63f@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about how labelled copper moves over time after one dose: 67Cu released from an antibody conjugate shows up in ceruloplasmin, and by a median of 4 days (range 2–7) most blood radioactivity is ceruloplasmin-bound. The model cannot represent this, for three reasons.
+  - It tracks total copper masses only. It has no tracer or labelled species, so no output can say what fraction of blood radioactivity is ceruloplasmin-bound.
+  - It cannot give a dose. A test differs only by fixed parameter multipliers held for the whole run, so there is no way to deliver a single 67Cu bolus or to represent copper released from a chelate–antibody conjugate.
+  - It has no whole-blood pool. Plasma is split into Cu_plasma_NCC and Cu_plasma_Cp, and blood cells are not represented.
+
+  The closest output, Cu_plasma_Cp as a share of Cu_plasma_total, is the wrong quantity. In the healthy model it is already about 2.70 of 3.00 mg at steady state, under every parameter set. Comparing it would 'agree' with 'most is ceruloplasmin' at any time point, and the 2–7 day timing, which is the actual content of the claim, would never be checked. That test could not disagree, so it is not offered.
+
+  What it would take: a tracer layer that copies the hepatic-systemic structure, fed by a pulse into the NCC pool. With that, the time for tracer to cross 50% ceruloplasmin-bound would depend on k_hepatic_uptake, the hepatocyte pool's residence time (about 10 mg against about 0.96 mg/day of total outflow, so roughly 10 days), Vmax_Cp_load/K_Cp_load and k_Cp_turnover. This claim could then constrain those parameters, including the k_Cp_turnover guess it was found for. That is a suggestion for a model extension. No test is run here.

@@ -195,8 +195,8 @@ const versionsBar = (rec, extra) => {
 // ---------- derived lookups ----------
 // A test counts as evidence about the model only if it ran against the current model. Runs
 // against a named alternative are kept apart: they are there to tell the alternatives apart.
-const ALL_TESTS = all("tests"), MODEL_IDS = D.model.map(r => parseRef(r).id).sort().join("+");
-const isCurrent = t => t.compares.model.map(r => parseRef(r).id).sort().join("+") === MODEL_IDS;
+const ALL_TESTS = all("tests"), MODEL_IDS = new Set(D.model.map(r => parseRef(r).id));
+const isCurrent = t => t.compares.model.every(r => MODEL_IDS.has(parseRef(r).id));
 const TESTS = ALL_TESTS.filter(isCurrent), ALT_TESTS = ALL_TESTS.filter(t => !isCurrent(t)), CLAIMS = all("claims"), ASSUMPTIONS = all("assumptions"), COMPONENTS = all("components");
 const testsOfClaim = id => TESTS.filter(t => parseRef(t.compares.claim).id === id);
 // A claim is tested or not. Agreeing and disagreeing belong to its tests, not to the claim.
@@ -232,16 +232,18 @@ const PAGES = {
     const by = o => TESTS.filter(t => t.outcome === o).length;
     const tested = CLAIMS.filter(c => claimStatus(c) !== "untested").length;
     const work = all("work").sort((a, b) => b.run.timestamp.localeCompare(a.run.timestamp)).slice(0, 6);
-    return `<h1>Overview</h1><p class="sub">A library of mechanistic models of normal biology, tested against claims. Disease is a perturbation of the normal model.</p>
+    return `<h1>Overview</h1><p class="sub">A library of mechanistic models of normal biology, tested against claims. Disease is a perturbation of the normal model.${D.models && D.models.length > 1 ? ` This page shows the model <b>${esc(D.model_id)}</b>; the library also holds ${D.models.filter(m => m.id !== D.model_id).map(m => esc(m.id)).join(", ")}.` : ""}</p>
     <div class="tiles">
-      <div class="tile"><b>${D.model.length}</b><span>components in the model, ${COMPONENTS.filter(c => c.alternative_to).length} alternatives</span></div>
+      <div class="tile"><b>${D.model.length}</b><span>components in the model, ${COMPONENTS.filter(c => c.alternative_to && !c.adopted_as).length} live alternatives</span></div>
       <div class="tile"><b>${PASSAGES.length}</b><span>passages from ${new Set(PASSAGES.map(p => p.source.reference)).size} sources</span></div>
       <div class="tile"><b>${CLAIMS.length}</b><span>claims drawn from them, ${tested} tested</span></div>
       <div class="tile"><b>${TESTS.length}</b><span>tests of the model: ${by("agrees")} agree, ${by("disagrees_unresolved")} disagree, ${by("uninformative")} uninformative</span></div>
       <div class="tile"><b>${ALT_TESTS.length}</b><span>runs of those tests against alternatives</span></div>
+      <div class="tile"><b>${TESTS.filter(t => t.context.informed_the_model).length}</b><span>tests that are not independent: the model was written with the claim in view</span></div>
       <div class="tile"><b>${openConflicts.length}</b><span>open conflicts</span></div>
       <div class="tile"><b>${ASSUMPTIONS.length}</b><span>assumptions</span></div>
       <div class="tile"><b>${pendingQueue.length}</b><span>items of open work</span></div>
+      ${all("work").some(w => (w.error || "").startsWith("Declined")) ? `<div class="tile"><b>${all("work").filter(w => (w.error || "").startsWith("Declined")).length}</b><span>items the worker's model declined; left undone</span></div>` : ""}
     </div>
     <h2>The model</h2><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Click a box for its component.</p>
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p><a href="#/model">Components, alternatives and time courses →</a></p>
@@ -253,14 +255,61 @@ const PAGES = {
     <h2>Recent activity</h2>${timeline()}<p><a href="#/activity">Full trail →</a></p>`;
   },
 
+  findings: () => {
+    const changes = all("changes").sort((a, b) => a.run.timestamp.localeCompare(b.run.timestamp));
+    const untestable = TESTS.filter(t => t.outcome === "uninformative"), informed = TESTS.filter(t => t.context.informed_the_model);
+    const declined = all("work").filter(w => (w.error || "").startsWith("Declined"));
+    const changeCard = (c, i) => {
+      const report = get(c.regression), fixed = c.reconciled.filter(e => e.outcome_before !== "agrees" && e.outcome_after === "agrees");
+      const broke = c.reconciled.filter(e => e.outcome_before === "agrees" && e.outcome_after !== "agrees");
+      const what = (c.proposal.changes || [c.proposal.change]).map(ch => ch.replace ? `replaced ${link(ch.replace)} with the structure of ${link(ch.with)}` : `set <b>${esc(ch.parameter)}</b> to ${fmt(ch.value)} in ${link(ch.component)}`).join("; ");
+      return `<div class="card"><h3>${i + 1}. ${c.new_versions.map(r => link(r)).join(", ")}</h3><p>The model ${what}.</p>
+        ${fixed.length ? `<p><b>Misfits it settled:</b></p>${fixed.map(e => { const t = get(e.after); return `<blockquote>${esc(cut(t.observed.statement, 220))} ${link(e.after, "test")}</blockquote>`; }).join("")}` : ""}
+        <p class="muted">Re-ran ${c.reconciled.length} tests: ${fixed.length} newly agree, ${broke.length} newly disagree.</p>
+        <details><summary>The reasoning</summary><p class="prose">${linkify(c.proposal.reason)}</p></details></div>`;
+    };
+    // Claims that report ranges for the same quantity under the same conditions which do not overlap:
+    // no model can agree with both.
+    const ranged = TESTS.filter(t => t.method && t.method.kind !== "direction_vs_healthy_arm" && t.observed.expected && t.observed.expected.low != null && t.observed.expected.high != null);
+    const key = t => JSON.stringify([t.prediction.observable, t.method.kind, t.method.arm || "", (t.context.conditions.perturbation || []).map(m => [m.parameter, m.factor])]);
+    const clashes = [];
+    for (let i = 0; i < ranged.length; i++) for (let j = i + 1; j < ranged.length; j++) {
+      const a = ranged[i], b = ranged[j];
+      if (key(a) !== key(b) || parseRef(a.compares.claim).id === parseRef(b.compares.claim).id) continue;
+      if (a.observed.expected.high < b.observed.expected.low || b.observed.expected.high < a.observed.expected.low) clashes.push([a, b]);
+    }
+    const clashCard = ([a, b]) => `<div class="card"><p><b>${esc(portOf(a.prediction.observable).description)}</b> <span class="id">${esc(a.prediction.observable)}</span>, ${(a.context.conditions.perturbation || []).length ? "under " + esc(perturbationText(a, true).join(" and ")) : "with nothing perturbed"}</p>
+      ${[a, b].map(t => `<blockquote>${esc(cut(t.observed.statement, 200))}<br><span class="muted">read as ${esc(expected(t))}; the model gave ${esc(predicted(t))}</span> ${badge(t.outcome)} ${link(refOf(t), "test")}</blockquote>`).join("")}</div>`;
+    return `<h1>Findings</h1><p class="sub">What testing the model against the evidence has shown so far: where the model was wrong and was changed, where it is still wrong, and what it cannot reach.</p>
+    <h2>The model was changed ${changes.length} time${changes.length === 1 ? "" : "s"} because the evidence required it</h2>
+    <p class="muted">Each change is a new structure or value adopted after it was run against every stored test. A change that fits the misfit it was written for is not independent support for itself; the tests it settled say so on their pages.</p>
+    ${changes.map(changeCard).join("") || '<p class="muted">None yet.</p>'}
+    <h2>Where the model still disagrees with the evidence</h2>
+    ${openConflicts.length ? openConflicts.map(c => { const t = get(c.test); return `<div class="card"><b>${link(c.test)}</b><blockquote>${esc(cut(t.observed.statement, 260))}</blockquote>${numberLine(t)}<p class="muted">${c.cause && c.cause.length ? `Cause identified, no fix available yet: ${c.cause.map(a => link(a)).join("; ")}.` : `${c.resolutions.length} candidate explanations on record, none accepted.`}</p></div>`; }).join("") : '<p class="muted">Nowhere, among the tests that could be run.</p>'}
+    <h2>Where the evidence disagrees with itself</h2>
+    <p class="muted">Pairs of claims that were read as ranges for the same quantity under the same conditions, where the ranges do not overlap. No model can agree with both; either the readings are wrong or the sources measured different things.</p>
+    ${clashes.length ? clashes.slice(0, 12).map(clashCard).join("") : '<p class="muted">No such pair among the tests so far.</p>'}
+    <h2>What the model cannot reach</h2>
+    <p>${untestable.length} of ${TESTS.length} tests could not be run, because the model has no quantity the claim bears on. These are the model's edge.</p>
+    ${table(["Claim", "Why it could not be tested"], untestable.slice(0, 40).map(t => [`<a href="#/tests/${t.id}">${esc(cut(t.observed.statement, 150))}</a>`, esc(cut(t.uninformative_because, 170))]))}
+    ${untestable.length > 40 ? `<p class="muted">Showing 40 of ${untestable.length}. The rest are on the <a href="#/tests">Tests</a> page, filtered to uninformative.</p>` : ""}
+    <h2>Caveats on the count of agreements</h2>
+    <ul><li>${informed.length} agreeing tests are not independent: the component was written with the claim in view.</li>
+    <li>Most agreements are of direction only. Each test page says whether the model could have disagreed.</li>
+    ${declined.length ? `<li>${declined.length} items were declined by the worker model's safeguards and were not done.</li>` : ""}</ul>`;
+  },
+
   model: () => {
-    const alternatives = COMPONENTS.filter(c => c.alternative_to);
+    const alternatives = COMPONENTS.filter(c => c.alternative_to && !c.adopted_as);
+    const past = COMPONENTS.filter(c => c.adopted_as);
     return `<h1>Model</h1><p class="sub">The components under test, how they connect, their alternatives, and how the model behaves under the perturbations the tests used.</p>
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Colour shows each pool at the end of the run against the healthy arm. Hover an arrow for its rate law.</p>
+    ${R.models && R.models[D.model_id] ? `<p>${link(D.model_id, "How this model grew")}</p>` : ""}
     <h2>Components</h2>${table(["Component", "Reads", "Writes", "Parameters", "Tests depending on it"], D.model.map(ref => { const c = get(ref); return [link(ref), c.inputs.map(p => esc(p.name)).join(", ") || '<span class="muted">nothing</span>', c.outputs.map(p => esc(p.name)).join(", "), c.parameters.length, TESTS.filter(t => dependsOn(t, c.id)).length]; }))}
     <p class="muted">Components are coupled where one writes a quantity another reads.</p>
     <h2>Alternatives</h2><p class="muted">Each test of the model is also run with an alternative swapped in. Those runs are not counted as tests of the model; they are there to find a claim on which the two differ.</p>
     ${table(["Alternative", "To", "Drops", "Runs against it", "Claims that separate it"], alternatives.map(c => { const runs = ALT_TESTS.filter(t => dependsOn(t, c.id)); return [link(refOf(c)), link(c.alternative_to), (c.differs_by || []).map(a => link(a)).join("<br>"), testGlyphs(runs) || '<span class="muted">none</span>', (D.separating[refOf(c)] || []).length || '<span class="muted">none</span>']; }))}
+    ${past.length ? `<h2>Alternatives already decided</h2>${table(["Component", "What became of it"], past.map(c => [link(refOf(c)), c.adopted_as === "rejected" ? "Rejected when it was checked; never used." : `Adopted: it is now ${link(c.adopted_as)}.`]))}` : ""}
     <h2>Other components in the library</h2>${table(["Component", "Source"], COMPONENTS.filter(c => !D.model.includes(refOf(c)) && !c.alternative_to).map(c => [link(refOf(c)), gen(c.source)]))}
     <h2>Over time</h2>${D.scenarios.length ? `<p class="muted">The scenario chosen above, as time courses.</p><div id="scenarioView"></div>` : '<p class="muted">No tests have been run against the model yet.</p>'}`;
   },
@@ -320,6 +369,7 @@ const PAGES = {
     const cost = work.reduce((s, w) => s + (w.llm.cost_usd || 0), 0);
     return `<h1>Activity</h1><p class="sub">The trail: every item of work, every accepted change and every resolution. ${work.length} items worked, reported LLM cost $${cost.toFixed(2)}.</p>
     <h2>Timeline</h2>${timeline()}
+    ${work.some(w => w.error) ? `<h2>Items that were not done</h2><p class="muted">Declined by the worker model's own safeguards, or rejected because the decision named something that does not exist. Each is left as it was.</p>${table(["Item", "Why"], work.filter(w => w.error).map(w => [`${esc(w.item.kind)} ${link(w.item.target)}`, esc(cut(w.error, 200))]))}` : ""}
     <h2>Accepted changes</h2>${table(["Change", "New versions", "Tests re-run", "Why"], all("changes").map(c => [link(refOf(c)), c.new_versions.map(r => link(r)).join("<br>"), c.reconciled.length, esc(cut(c.proposal.reason, 220))]))}
     <h2>Resolutions</h2>${table(["Resolution", "Test", "Status", "Reason"], all("resolutions").map(r => [link(refOf(r)), r.tests.map(t => link(t)).join("<br>"), badge(r.status), esc(cut(r.reason, 220))]))}
     <h2>Work log</h2>${workTable(work)}
@@ -365,6 +415,7 @@ const DETAIL = {
     const changes = all("changes").filter(ch => ch.new_versions.some(r => parseRef(r).id === c.id));
     const alternatives = COMPONENTS.filter(a => a.alternative_to === c.id);
     return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
+    ${c.written_by ? `<div class="card">Written by the ${esc(c.written_by)}${c.written_for && c.written_for.length ? `, with these claims in view: ${c.written_for.map(r => link(r)).join("; ")}. Tests of those claims against it are not independent.` : "."}${c.adopted_as ? (c.adopted_as === "rejected" ? " It failed its checks and was never used." : ` It was adopted and is now ${link(c.adopted_as)}.`) : ""}</div>` : ""}
     <p class="prose">${linkify(c.description)}</p>
     ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>` : ""}
     ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p><h3>Claims that separate it from the base</h3>${table(["Claim", "Against base", "Against this"], (D.separating[ref] || []).map(s => [link(s.claim), link(s.base), link(s.alternative)]))}` : ""}
@@ -429,6 +480,7 @@ const DETAIL = {
     ${t.duplicate_of ? `<div class="card">This was the same deterministic test as ${link(t.duplicate_of)}, written a second time. It was folded into that one and is kept as history.</div>` : ""}
     ${t.replaced_by ? `<div class="card">This test checked more than one claim at once. It was replaced by one test per claim: ${t.replaced_by.map(r => link(r)).join("; ")}. It is kept as history.</div>` : ""}
     ${!t.duplicate_of && !t.replaced_by && !isCurrent(t) ? `<div class="card">A run against an alternative model, not the current one. It is not counted as a test of the model.</div>` : ""}
+    ${t.context.informed_the_model ? `<div class="card"><b>Not an independent test.</b> ${t.context.informed_the_model.map(r => link(r)).join(", ")} was written with this claim in view, so the model agreeing with it shows only that the component does what it was written to do.</div>` : ""}
     <h2>The claim being tested</h2><blockquote>${esc(t.observed.statement)}</blockquote>
     ${claim && claim.passage ? `<p class="muted">One claim from this passage; the words it rests on are marked. The passage's other claims have their own tests.</p>${marked(get(claim.passage).text, claimsOfPassage(parseRef(claim.passage).id), claim.id)}` : ""}
     <p>${link(t.compares.claim, "Claim record")} · ${claim ? sourceLink(claim.source.reference) : ""}</p>
@@ -439,13 +491,13 @@ const DETAIL = {
     <h2>Assumptions invoked</h2>${t.assumptions.length ? t.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}
     <h2>Resolutions</h2>${table(["Resolution", "Status", "Reason"], resolutions.map(r => [link(refOf(r)), badge(r.status), esc(cut(r.reason, 260))]))}
     <h2>Model</h2>${t.compares.model.map(r => link(r)).join("<br>")}<p class="muted">Depends on: ${t.run.depends_on.map(esc).join(", ") || "nothing"}</p>
-    <h2>Regression reports that re-ran it</h2>${table(["Report", "Before", "After", "Status"], regressions.map(g => { const e = g.tests.find(x => parseRef(x.test).id === t.id); return [link(refOf(g)), `${fmt(e.before.ratio)}× ${badge(e.before.outcome)}`, `${fmt(e.after.ratio)}× ${badge(e.after.outcome)}`, badge(e.status)]; }))}
+    <h2>Regression reports that re-ran it</h2>${table(["Report", "Before", "After", "Status"], regressions.map(g => { const e = g.tests.find(x => parseRef(x.test).id === t.id); return [link(refOf(g)), `${fmt(e.before.value ?? e.before.ratio)} ${badge(e.before.outcome)}`, `${fmt(e.after.value ?? e.after.ratio)} ${badge(e.after.outcome)}`, badge(e.status)]; }))}
     <h2>Run</h2>${gen({timestamp: t.run.timestamp, code_version: t.run.code_version, python: t.run.python, packages: t.run.packages})}${raw(t)}`;
   },
   regressions: g => `<h1>Regression report</h1><p class="sub"><span class="id">${refOf(g)}</span></p>${versionsBar(g)}<p class="prose">${linkify(g.proposal.reason)}</p>
     <h2>Proposed changes</h2>${gen(g.changes || [g.change])}
     <div class="tiles"><div class="tile"><b>${g.summary.unchanged}</b><span>unchanged</span></div><div class="tile"><b>${g.summary.newly_agreeing}</b><span>newly agreeing</span></div><div class="tile"><b>${g.summary.newly_disagreeing}</b><span>newly disagreeing</span></div><div class="tile"><b>${g.not_dependent.length}</b><span>tests not dependent</span></div></div>
-    <h2>Tests re-run</h2>${table(["Test", "Observable", "Before", "After", "Status"], g.tests.map(e => [link(e.test), esc(e.observable), `${fmt(e.before.ratio)}× ${badge(e.before.outcome)}`, `${fmt(e.after.ratio)}× ${badge(e.after.outcome)}`, badge(e.status)]))}${raw(g)}`,
+    <h2>Tests re-run</h2>${table(["Test", "Observable", "Before", "After", "Status"], g.tests.map(e => [link(e.test), esc(e.observable), `${fmt(e.before.value ?? e.before.ratio)} ${badge(e.before.outcome)}`, `${fmt(e.after.value ?? e.after.ratio)} ${badge(e.after.outcome)}`, badge(e.status)]))}${raw(g)}`,
   changes: c => `<h1>Accepted change</h1><p class="sub"><span class="id">${refOf(c)}</span></p><p class="prose">${linkify(c.proposal.reason)}</p>
     <h2>What changed</h2>${gen(c.proposal.changes || [c.proposal.change])}<p>Regression report: ${link(c.regression)}</p>
     <h2>New versions</h2>${c.new_versions.map(r => link(r)).join("<br>")}
@@ -461,6 +513,9 @@ const DETAIL = {
     <h2>Searches</h2>${table(["Source", "Query", "Matches", "Read"], q.searches.map(s => [esc(s.source), esc(s.query), s.matches, s.read.map(id => sourceLink("PMID:" + id)).join(", ") || '<span class="muted">none</span>']))}
     <h2>Passages kept</h2>${(q.passages || q.claims).map(c => link(c)).join("<br>") || '<p class="muted">None.</p>'}
     <h2>Quotes rejected</h2>${gen(q.rejected)}${raw(q)}`,
+  models: m => `<h1>Model: ${esc(m.name)}</h1><p class="sub"><span class="id">${refOf(m)}</span></p>${versionsBar(m)}
+    ${m.note ? `<p class="prose">${linkify(m.note)}</p>` : ""}<h2>Components</h2>${m.components.map(id => link(id)).join("<br>")}
+    <h2>How it grew</h2>${table(["Version", "Components", "Why"], versionsOf(m.id).map(v => ["v" + v.version, v.components.length, linkify(v.note || "")]))}${raw(m)}`,
   work: w => `<h1>Work: ${esc(w.item.kind)}</h1><p class="sub"><span class="id">${refOf(w)}</span> · ${esc(w.run.timestamp)} · ${w.llm.calls} LLM calls, $${(w.llm.cost_usd || 0).toFixed(2)}</p>
     <h2>Item</h2><p>${link(w.item.target)}</p><p class="muted">${linkify(w.item.why)}</p>
     ${w.error ? `<h2>Error</h2><p class="prose">${esc(w.error)}</p>` : ""}
@@ -552,6 +607,12 @@ function modelGraph(refs) {
     if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: rx.id, ref: p.ref}; }
     if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: rx.id, ref: p.ref}; }
     edges.push({from, to, label: rx.id, rate: rx.rate, params: rx.parameters, ref: p.ref});
+    // A flux in one component that is driven by a pool in another: show what it reads.
+    for (const name of new Set(rx.rate.match(/[A-Za-z_]\w*/g) || [])) {
+      const target = rx.products[0] || rx.reactants[0];
+      if (p.st.inputs.includes(name) && nodes[name] && nodes[name].kind === "species" && target && name !== target)
+        edges.push({from: name, to: target, label: "", rate: `${rx.id} reads ${name}`, params: [], ref: p.ref, reads: true});
+    }
   }
   return {nodes, edges, parts};
 }
@@ -603,9 +664,9 @@ function modelDiagram(refs, scenario) {
     const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed);
     const chip = hit ? `${hit.replace("_activity", "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
     svg += `<g ${tipAttr(`${e.label}: rate = ${e.rate}${e.joins ? ` (passed between components as ${e.joins})` : ""}`)}>
-      <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
+      <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : e.reads ? 1 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : e.reads ? 'stroke-dasharray="2 3"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
-      ${terminal ? "" : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label)}</text>`}
+      ${terminal || e.reads ? "" : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label)}</text>`}
       ${chip ? `<rect x="${mid.x - chip.length * 3.4 - 6}" y="${mid.y - 9}" width="${chip.length * 6.8 + 12}" height="18" rx="9" fill="var(--surface)" stroke="${hit ? "var(--critical)" : "var(--ink)"}"/><text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" class="chip">${esc(chip)}</text>` : ""}</g>`;
   }
   for (const n of Object.values(g.nodes)) {
@@ -618,7 +679,7 @@ function modelDiagram(refs, scenario) {
       <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="nname">${esc(n.id.replace(/^Cu_/, "Cu "))}</text>
       <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" class="nsub">${esc(second)}</text></a>`;
   }
-  const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span></div>` : "";
+  const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span><span><i style="background:none;height:0;border-top:1px dotted var(--ink2)"></i>one pool drives a flux elsewhere</span></div>` : "";
   return `${key}<div class="scroll"><svg viewBox="0 0 ${size.width} ${size.height}" style="min-width:${Math.min(size.width, 760)}px;max-width:${size.width}px" class="diagram" role="img" aria-label="Diagram of the model: copper pools as boxes and fluxes as arrows">
     <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink2)"/></marker>
     <marker id="arrowHit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--critical)"/></marker></defs>${svg}</svg></div>`;
@@ -817,7 +878,7 @@ document.addEventListener("mousemove", e => {
 });
 
 // ---------- routing ----------
-const NAV = [["", "Overview"], ["model", "Model"], ["assumptions", "Assumptions"], ["claims", "Claims"], ["tests", "Tests"], ["sources", "Sources"], ["next", "Next steps"], ["activity", "Activity"]];
+const NAV = [["", "Overview"], ["findings", "Findings"], ["model", "Model"], ["assumptions", "Assumptions"], ["claims", "Claims"], ["tests", "Tests"], ["sources", "Sources"], ["next", "Next steps"], ["activity", "Activity"]];
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const [first, second, third] = parts;
@@ -829,7 +890,7 @@ function route() {
     const versions = R[first][second] || [];
     const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
     html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
-    section = {components: "model", requests: "sources", passages: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+    section = {components: "model", models: "model", requests: "sources", passages: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
   } else html = (PAGES[first] || PAGES[""])();
   document.getElementById("main").innerHTML = html;
   document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");

@@ -14,9 +14,11 @@ applies to both, and composes with the perturbation by multiplication.
 import hashlib
 from pathlib import Path
 
+import antimony
 from process_bigraph import Composite
 
 from mech_vivarium.document import ARMS, make_core
+from mech_vivarium import records
 from mech_vivarium.records import record_path, ref
 from mech_vivarium.roadrunner_process import load_runner
 
@@ -28,6 +30,21 @@ def model_path(root, component: dict) -> Path:
     if digest != component["model"]["sha256"]:
         raise ValueError(f"{path} does not match the sha256 pinned by {ref(component)}")
     return path
+
+
+def model_text(root, component: dict) -> str:
+    """The component's model as Antimony text, converting from SBML if that is how it is stored.
+
+    Antimony is what a person or the worker reads and edits; an imported SBML model is
+    shown and proposed against in the same form.
+    """
+    path = model_path(root, component)
+    if component["model"]["format"] == "antimony":
+        return path.read_text()
+    antimony.clearPreviousLoads()
+    if antimony.loadSBMLFile(str(path)) < 0:
+        raise ValueError(f"Antimony could not read {path}: {antimony.getLastError()}")
+    return antimony.getAntimonyString(antimony.getMainModuleName())
 
 
 def parameter_value(root, component: dict, parameter: str) -> float:
@@ -50,6 +67,29 @@ def depends_on(components: list[dict], observable: str) -> list[str]:
         found[component["id"]] = component
         queue.extend(producers[port["name"]] for port in component["inputs"])
     return sorted(ref(component) for component in found.values())
+
+
+def with_providers(root, components: list[dict]) -> list[dict]:
+    """The components plus whatever else is needed to feed their inputs.
+
+    A component may read a quantity another component writes. A model that names the
+    reader and not the writer cannot run, so the writer is added: the library's one live
+    component that writes that name. Repeats until every input is fed.
+    """
+    components = list(components)
+    while True:
+        written = {port["name"] for component in components for port in component["outputs"]}
+        unmet = sorted({port["name"] for component in components for port in component["inputs"]} - written)
+        if not unmet:
+            return components
+        have = {component["id"] for component in components}
+        writers = [c for c in records.latest(root, "components")
+                   if c["id"] not in have and not c.get("alternative_to") and c.get("adopted_as") != "rejected"
+                   and unmet[0] in {port["name"] for port in c["outputs"]}]
+        if len(writers) != 1:
+            raise KeyError(f"input {unmet[0]!r} is written by {[c['id'] for c in writers] or 'no component'}; "
+                           "the model cannot be completed")
+        components.append(writers[0])
 
 
 def _arm(root, components: list[dict], multipliers: list[dict], interval: float) -> dict:

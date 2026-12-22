@@ -22,7 +22,12 @@ import yaml
 FIELDS = {
     "components": (
         {"id", "version", "name", "description", "model", "inputs", "outputs", "parameters", "context", "created"},
-        {"evidence", "alternative_to", "differs_by", "source"},
+        {"evidence", "alternative_to", "differs_by", "source", "adopted_as", "written_by", "written_for"},
+    ),
+    # Which components make up a model under test.
+    "models": (
+        {"id", "version", "name", "components", "created"},
+        {"note", "species"},
     ),
     "assumptions": (
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},
@@ -167,8 +172,8 @@ def read_ref(root, kind: str, reference: str) -> dict:
     return read(root, kind, record_id, int(version))
 
 
-def assumption_view(root, assumption_id: str) -> dict:
-    """Derived fields of an assumption: what rests on it and which tests bore on it.
+def assumption_views(root) -> dict[str, dict]:
+    """Derived fields of every assumption, in one pass over the library.
 
     - ``coverage``: tests that invoked the assumption, with the conditions they ran.
     - ``dependents``: claims that carry it, plus tests that invoked it or that
@@ -181,22 +186,35 @@ def assumption_view(root, assumption_id: str) -> dict:
     Weight is ``len(dependents)`` and attention is ``len(coverage)``. Both are counts
     over the graph, not judgements; the judgement is the record's ``standing``.
     """
-    assumption = read(root, "assumptions", assumption_id)
-    applies_to = set(assumption["applies_to"])
-    coverage, dependents = [], []
+    assumptions = latest(root, "assumptions")
+    views = {a["id"]: {"coverage": [], "dependents": [], "explains": [], "blamed": []} for a in assumptions}
+    by_component: dict[str, list[str]] = {}
+    for assumption in assumptions:
+        for component_id in assumption["applies_to"]:
+            by_component.setdefault(component_id, []).append(assumption["id"])
     for claim in latest(root, "claims"):
-        if assumption_id in claim["assumptions"]:
-            dependents.append(ref(claim))
+        for assumption_id in claim["assumptions"]:
+            if assumption_id in views:
+                views[assumption_id]["dependents"].append(ref(claim))
     for test in latest(root, "tests"):
-        invoked = assumption_id in test["assumptions"]
-        depends = {reference.rpartition("@v")[0] for reference in test["run"]["depends_on"]}
-        if invoked:
-            coverage.append({"test": ref(test), "outcome": test["outcome"], "conditions": test["context"]["conditions"]})
-        if invoked or applies_to & depends:
-            dependents.append(ref(test))
-    explains = [ref(resolution) for resolution in latest(root, "resolutions")
-                if resolution["decision"] == "model_unchanged" and assumption_id in resolution["assumptions"]]
-    blamed = [ref(resolution) for resolution in latest(root, "resolutions")
-              if resolution["decision"] == "cause_identified" and resolution["status"] == "accepted"
-              and assumption_id in resolution["assumptions"]]
-    return {"coverage": coverage, "dependents": dependents, "explains": explains, "blamed": blamed}
+        invoked = set(test["assumptions"]) & views.keys()
+        through = {a for reference in test["run"]["depends_on"] for a in by_component.get(reference.rpartition("@v")[0], [])}
+        for assumption_id in invoked:
+            views[assumption_id]["coverage"].append(
+                {"test": ref(test), "outcome": test["outcome"], "conditions": test["context"]["conditions"]})
+        for assumption_id in sorted(invoked | through):
+            views[assumption_id]["dependents"].append(ref(test))
+    for resolution in latest(root, "resolutions"):
+        key = {"model_unchanged": "explains", "cause_identified": "blamed"}.get(resolution["decision"])
+        if key is None or (key == "blamed" and resolution["status"] != "accepted"):
+            continue
+        for assumption_id in resolution["assumptions"]:
+            if assumption_id in views:
+                views[assumption_id][key].append(ref(resolution))
+    return views
+
+
+def assumption_view(root, assumption_id: str) -> dict:
+    """Derived fields of one assumption; see ``assumption_views``."""
+    read(root, "assumptions", assumption_id)  # fail if there is no such assumption
+    return assumption_views(root)[assumption_id]

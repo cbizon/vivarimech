@@ -1,0 +1,98 @@
+id: test-3f4d2c5eab
+version: 1
+compares:
+  claim: claim-7377be3d68@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: No mapping was made. The source is a 64Cu PET time course in control C57BL mice, and the paper's
+    full text was not read. The model is a human-scale, total-copper model with no tracer. A pulse given
+    on top of a steady state has no counterpart among the model's outputs, and parameter multipliers cannot
+    produce one.
+prediction: null
+observed:
+  statement: In control C57BL mice, after initial hepatic uptake, 64Cu is gradually cleared from the liver
+    to the intestines via the hepatobiliary clearance pathway.
+  supports: null
+  passage: There was a continued accumulation of 64Cu in the liver of Atp7b−/− mice, whereas initial rapid
+    uptake of 64Cu in the liver of the control C57BL mice was followed by a gradual clearance of the tracer
+    from the liver to the intestines via hepatobilliary clearance pathway.
+  span: was followed by a gradual clearance of the tracer from the liver to the intestines via hepatobilliary
+    clearance pathway
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-model-organism-param-copper-hepatic-systemic-k-hepatic-uptake
+run:
+  timestamp: '2026-12-22T10:29:55+00:00'
+  code_version:
+    commit: f8c45596b4db848b559244c72627afe0a5b54f53
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-7377be3d68
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source is a 64Cu PET time course in control C57BL mice, and the
+        paper's full text was not read. The model is a human-scale, total-copper model with no tracer.
+        A pulse given on top of a steady state has no counterpart among the model's outputs, and parameter
+        multipliers cannot produce one.
+      uninformative_because: |-
+        The claim describes how a single intravenous dose of 64Cu tracer moves over time in control mice: it is taken up quickly by the liver and then gradually cleared to the intestines through bile. The model cannot represent this, for three reasons:
+        - It has no labeled or tracer copper and no way to give a bolus dose. It tracks only total copper pools, and the unperturbed arm starts at steady state.
+        - A test can only multiply parameters. That cannot create a pulse that rises in the liver and then falls, so the model has no observable for the claim's time course.
+        - The claim is about control animals only, so there is no perturbation for a healthy-versus-perturbed comparison to stand for.
+
+        The model does carry a biliary route: J_biliary is about 0.57 mg/day in health, and it is the main way copper leaves the hepatocyte pool. But that route was built in by hand, with k_bile set so that bile carries away the rest of absorbed copper. A check that biliary excretion exists in the healthy arm could not have failed, and the source gives no number that a value_range could be built from.
+
+        The contrast with Atp7b-/- mice, where the tracer keeps accumulating in the liver, is a separate proposition in the same passage. It is not tested here. Earlier ATP7B tests from this source already cover the direction of J_biliary and Cu_hepatocyte under ATP7B loss.
+
+        Testing this claim would need a tracer sub-model: labeled copper in plasma, hepatocyte and bile, given as a dose at time zero, with hepatic tracer content as an output. The material contains no such component.
+    claim: claim-7377be3d68@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim describes how a single intravenous dose of 64Cu tracer moves over time in control mice: it is taken up quickly by the liver and then gradually cleared to the intestines through bile. The model cannot represent this, for three reasons:
+  - It has no labeled or tracer copper and no way to give a bolus dose. It tracks only total copper pools, and the unperturbed arm starts at steady state.
+  - A test can only multiply parameters. That cannot create a pulse that rises in the liver and then falls, so the model has no observable for the claim's time course.
+  - The claim is about control animals only, so there is no perturbation for a healthy-versus-perturbed comparison to stand for.
+
+  The model does carry a biliary route: J_biliary is about 0.57 mg/day in health, and it is the main way copper leaves the hepatocyte pool. But that route was built in by hand, with k_bile set so that bile carries away the rest of absorbed copper. A check that biliary excretion exists in the healthy arm could not have failed, and the source gives no number that a value_range could be built from.
+
+  The contrast with Atp7b-/- mice, where the tracer keeps accumulating in the liver, is a separate proposition in the same passage. It is not tested here. Earlier ATP7B tests from this source already cover the direction of J_biliary and Cu_hepatocyte under ATP7B loss.
+
+  Testing this claim would need a tracer sub-model: labeled copper in plasma, hepatocyte and bile, given as a dose at time zero, with hepatic tracer content as an output. The material contains no such component.

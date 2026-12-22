@@ -1,0 +1,161 @@
+id: test-06c3b2d66b
+version: 1
+compares:
+  claim: claim-9b01203558@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 15
+    duration_days: 180.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: Wilson disease patients on oral zinc therapy, measured again after zinc was stopped (PMID:1517684, abstract sentence only; full text not read). No zinc dose, time on therapy or time after stopping is given in the material, so none can be set from the study.
+
+    Arms:
+    - The unperturbed healthy model (diet_Zn = 10 mg/day) stands for the off-zinc state after discontinuation.
+    - The perturbed arm stands for the on-zinc state. It uses diet_Zn in copper-intestinal-zinc-absorption x15 (150 mg/day) for 180 days, reusing assume-bridge-worker-zinc-therapy-as-scaled-diet-zn.
+    - "Uptake increased on discontinuation" means off-zinc is higher than on-zinc. With the zinc arm as the perturbed arm, that is J_absorbed decreased.
+
+    Observable: 64Cu uptake is read as copper J_absorbed (mg/day exported to portal blood). The tracer protocol was not read. It is not known whether "uptake" meant plasma appearance of an oral 64Cu dose or something else.
+
+    What is lost:
+    - The time course. The model gets no washout and no reversal within a run, and it has no metallothionein pool or induction delay, so how fast uptake recovered cannot be represented.
+    - The Wilson ATP7B defect. It is left out of both arms, as in the existing bridge, because J_absorbed reads nothing from hepatic copper in this model.
+    - Metallothionein levels, which the same sentence reports. The model has no metallothionein pool; Zn_enterocyte stands in for it. That is a separate claim.
+    - Within-patient pairing and variation between patients.
+    - The factor of 15 and the 180 days are worker choices, not study values.
+
+    Hand estimate from the component description, not run: J_absorbed ratio on-zinc/off-zinc is about 0.60.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5999999979186992
+  perturbed: 0.35749774510056553
+  ratio: 0.5958295772344435
+  direction: decreased
+observed:
+  statement: In patients with Wilson's disease, 64Cu uptake increased after zinc therapy was discontinued.
+  supports: null
+  passage: Conversely, metallothionein levels decreased and 64Cu uptake increased on the discontinuation
+    of zinc therapy.
+  span: 64Cu uptake increased on the discontinuation of zinc therapy
+  expected: decreased
+  reading: '''64Cu uptake increased on the discontinuation of zinc therapy'' is read as: copper absorption
+    is higher off zinc (unperturbed arm) than on zinc (diet_Zn x15 arm). With the zinc arm as the perturbed
+    arm, that is J_absorbed decreased, perturbed against healthy.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-zn-mt
+- assume-bridge-worker-worker-zinc-discontinuation-as-unperturbed-vs-zinc-arm
+- assume-bridge-worker-zinc-therapy-as-scaled-diet-zn
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-22T09:08:22+00:00'
+  code_version:
+    commit: c01fc11a2a720df6249e47d6318ad9add40a2d6b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-intestinal-absorption@v4
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-9b01203558
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: Wilson disease patients on oral zinc therapy, measured again after zinc was stopped (PMID:1517684, abstract sentence only; full text not read). No zinc dose, time on therapy or time after stopping is given in the material, so none can be set from the study.
+
+        Arms:
+        - The unperturbed healthy model (diet_Zn = 10 mg/day) stands for the off-zinc state after discontinuation.
+        - The perturbed arm stands for the on-zinc state. It uses diet_Zn in copper-intestinal-zinc-absorption x15 (150 mg/day) for 180 days, reusing assume-bridge-worker-zinc-therapy-as-scaled-diet-zn.
+        - "Uptake increased on discontinuation" means off-zinc is higher than on-zinc. With the zinc arm as the perturbed arm, that is J_absorbed decreased.
+
+        Observable: 64Cu uptake is read as copper J_absorbed (mg/day exported to portal blood). The tracer protocol was not read. It is not known whether "uptake" meant plasma appearance of an oral 64Cu dose or something else.
+
+        What is lost:
+        - The time course. The model gets no washout and no reversal within a run, and it has no metallothionein pool or induction delay, so how fast uptake recovered cannot be represented.
+        - The Wilson ATP7B defect. It is left out of both arms, as in the existing bridge, because J_absorbed reads nothing from hepatic copper in this model.
+        - Metallothionein levels, which the same sentence reports. The model has no metallothionein pool; Zn_enterocyte stands in for it. That is a separate claim.
+        - Within-patient pairing and variation between patients.
+        - The factor of 15 and the 180 days are worker choices, not study values.
+
+        Hand estimate from the component description, not run: J_absorbed ratio on-zinc/off-zinc is about 0.60.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          factor: 15
+        duration_days: 180.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: decreased
+        tolerance: 0.1
+        reading: '''64Cu uptake increased on the discontinuation of zinc therapy'' is read as: copper
+          absorption is higher off zinc (unperturbed arm) than on zinc (diet_Zn x15 arm). With the zinc
+          arm as the perturbed arm, that is J_absorbed decreased, perturbed against healthy.'
+      could_have_disagreed: Effectively no. This is the same arm pair and observable as test-b8ba4d69fe.
+        The zinc-trapped export term in copper-intestinal-absorption v4 was added with the sign that test
+        needed, and its description says any K_Zn_MT below about 37 mg gives "decreased". The model has
+        no hysteresis, no metallothionein pool and no induction or washout delay, so the off-zinc state
+        is just the unperturbed steady state. Reversibility is therefore built in. Agreement here restates
+        the structural choice behind assume-struct-worker-zinc-trapped-export-intestinal-absorption. It
+        is not independent evidence for that choice, and this claim should not be counted as a second
+        confirmation. A claim that can separate the two routes, such as enterocyte copper under zinc or
+        the time course after stopping, would be needed.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-k-zn-mt
+      - assume-bridge-worker-worker-zinc-discontinuation-as-unperturbed-vs-zinc-arm
+      - assume-bridge-worker-zinc-therapy-as-scaled-diet-zn
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-9b01203558@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: Effectively no. This is the same arm pair and observable as test-b8ba4d69fe. The
+  zinc-trapped export term in copper-intestinal-absorption v4 was added with the sign that test needed,
+  and its description says any K_Zn_MT below about 37 mg gives "decreased". The model has no hysteresis,
+  no metallothionein pool and no induction or washout delay, so the off-zinc state is just the unperturbed
+  steady state. Reversibility is therefore built in. Agreement here restates the structural choice behind
+  assume-struct-worker-zinc-trapped-export-intestinal-absorption. It is not independent evidence for that
+  choice, and this claim should not be counted as a second confirmation. A claim that can separate the
+  two routes, such as enterocyte copper under zinc or the time course after stopping, would be needed.

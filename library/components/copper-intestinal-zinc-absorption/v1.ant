@@ -1,0 +1,14 @@
+model zinc_intestinal_absorption()
+  compartment c = 1;
+  species Zn_enterocyte in c; Zn_enterocyte = 0.6944444; // mg, zinc held in enterocytes, at healthy steady state 5/7.2
+  diet_Zn = 10.0;      // mg/day, dietary zinc intake
+  f_Zn_uptake = 0.5;   // fraction of luminal zinc taken up by enterocytes
+  k_Zn_export = 6.0;   // 1/day, basolateral export of enterocyte zinc to portal blood
+  k_Zn_shed = 1.2;     // 1/day, loss of enterocyte zinc by cell shedding into the lumen
+  Zn_uptake: -> Zn_enterocyte; f_Zn_uptake*diet_Zn;
+  Zn_export: Zn_enterocyte -> ; k_Zn_export*Zn_enterocyte;
+  Zn_shed: Zn_enterocyte -> ; k_Zn_shed*Zn_enterocyte;
+  J_Zn_absorbed := k_Zn_export*Zn_enterocyte;                          // mg/day, zinc exported to portal blood
+  J_Zn_fecal_gut := diet_Zn - f_Zn_uptake*diet_Zn + k_Zn_shed*Zn_enterocyte; // mg/day, unabsorbed plus shed zinc
+  frac_Zn_absorbed := J_Zn_absorbed/diet_Zn;                           // fraction of intake absorbed
+end

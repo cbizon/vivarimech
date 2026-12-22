@@ -1,0 +1,95 @@
+id: test-3e3188c658
+version: 1
+compares:
+  claim: claim-b65b92b03f@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: Not mapped. The source is a review about Wilson disease patients who already carry a copper
+    load and then change their diet. The harness can only start both arms from the healthy steady state
+    with fixed multipliers, so the order in time (load first, then diet) cannot be represented. The comparison
+    would also have to be against untreated Wilson disease, not against health.
+prediction: null
+observed:
+  statement: In Wilson disease, a lower dietary copper intake only prevents copper from re-accumulating;
+    it does not by itself remove copper already accumulated or act as primary treatment.
+  supports: null
+  passage: A lower copper intake only prevents the re-accumulation of copper.
+  span: A lower copper intake only prevents the re-accumulation of copper.
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-22T07:49:40+00:00'
+  code_version:
+    commit: d29a2682707d8d4ed5cc80d625b48d233882b35d
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-b65b92b03f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: Not mapped. The source is a review about Wilson disease patients who already carry a copper
+        load and then change their diet. The harness can only start both arms from the healthy steady
+        state with fixed multipliers, so the order in time (load first, then diet) cannot be represented.
+        The comparison would also have to be against untreated Wilson disease, not against health.
+      uninformative_because: The proposition is about order in time. Copper has already built up in a
+        Wilson liver, then a lower copper intake is started, and the claim says this stops further build-up
+        but does not remove the stored copper. The test harness cannot express this. Both arms start from
+        the same healthy steady state, and the multipliers are held constant from day 0. There is no loaded
+        starting state, and no way to lower diet_Cu partway through a run. The perturbed arm is also always
+        compared with the healthy model, not with an untreated Wilson arm, so 'prevents re-accumulation'
+        and 'does not remove' cannot be read as a comparison. The nearest test the harness allows would
+        set ATP7B_activity x0.05 and diet_Cu below 1 and expect Cu_hepatocyte to be increased against
+        healthy. That tests 'diet alone does not control the disease', which is a different proposition
+        from the one in the span, so it is not written here. 'Primary treatment' is a clinical judgement
+        with no counterpart in the model. To make this claim testable, the harness needs a two-phase protocol
+        (load with reduced ATP7B_activity, then reduce diet_Cu), compared against a Wilson arm on the
+        normal diet. In copper-hepatic-systemic v3, stored liver copper can drain through bile (capped
+        by ATP7B activity) and through k_release and k_urine. So under such a protocol the model could
+        show stored copper falling on a low enough intake, and the claim could disagree. The outcome would
+        depend on k_release, K_bile and the diet factor, all of which are guesses with no source.
+    claim: claim-b65b92b03f@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: The proposition is about order in time. Copper has already built up in a Wilson
+  liver, then a lower copper intake is started, and the claim says this stops further build-up but does
+  not remove the stored copper. The test harness cannot express this. Both arms start from the same healthy
+  steady state, and the multipliers are held constant from day 0. There is no loaded starting state, and
+  no way to lower diet_Cu partway through a run. The perturbed arm is also always compared with the healthy
+  model, not with an untreated Wilson arm, so 'prevents re-accumulation' and 'does not remove' cannot
+  be read as a comparison. The nearest test the harness allows would set ATP7B_activity x0.05 and diet_Cu
+  below 1 and expect Cu_hepatocyte to be increased against healthy. That tests 'diet alone does not control
+  the disease', which is a different proposition from the one in the span, so it is not written here.
+  'Primary treatment' is a clinical judgement with no counterpart in the model. To make this claim testable,
+  the harness needs a two-phase protocol (load with reduced ATP7B_activity, then reduce diet_Cu), compared
+  against a Wilson arm on the normal diet. In copper-hepatic-systemic v3, stored liver copper can drain
+  through bile (capped by ATP7B activity) and through k_release and k_urine. So under such a protocol
+  the model could show stored copper falling on a low enough intake, and the claim could disagree. The
+  outcome would depend on k_release, K_bile and the diet factor, all of which are guesses with no source.

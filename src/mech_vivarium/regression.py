@@ -51,6 +51,11 @@ def _describe(root, change: dict) -> dict:
     }
 
 
+def _judged(test: dict, result: dict) -> float:
+    method = test["method"]
+    return result["prediction"][method["arm"]] if method["kind"] == "value_range" else result["prediction"]["ratio"]
+
+
 def _status(before: str, after: str) -> str:
     if before == after:
         return "unchanged"
@@ -66,6 +71,9 @@ def regress(root, proposal: dict) -> dict:
     described = [_describe(root, change) for change in changes]
     components = touched(changes)
 
+    # A run against a named alternative is a comparison between models. It is re-run and reported,
+    # but it is counted apart: a change to the model is judged on the tests of the model.
+    alternatives = {c["id"] for c in records.latest(root, "components") if c.get("alternative_to")}
     rerun, not_dependent = [], []
     for test in records.latest(root, "tests"):
         depends = {reference.rpartition("@v")[0] for reference in test["run"]["depends_on"]}
@@ -82,13 +90,17 @@ def regress(root, proposal: dict) -> dict:
             "claim": test["compares"]["claim"],
             "observable": test["prediction"]["observable"],
             "expected": test["observed"]["expected"],
-            "before": {"ratio": before["prediction"]["ratio"], "outcome": before["outcome"]},
-            "after": {"ratio": after["prediction"]["ratio"], "outcome": after["outcome"]},
+            # "value" is what the comparison judged: one arm's value for a value_range, else the ratio.
+            "before": {"ratio": before["prediction"]["ratio"], "value": _judged(test, before), "outcome": before["outcome"]},
+            "after": {"ratio": after["prediction"]["ratio"], "value": _judged(test, after), "outcome": after["outcome"]},
             "status": _status(before["outcome"], after["outcome"]),
+            "against_alternative": bool(alternatives & {r.rpartition("@v")[0] for r in test["compares"]["model"]}),
         })
 
     summary = {status: sum(1 for entry in rerun if entry["status"] == status)
                for status in ("unchanged", "newly_disagreeing", "newly_agreeing")}
+    summary["of_the_model"] = {status: sum(1 for entry in rerun if entry["status"] == status and not entry["against_alternative"])
+                               for status in ("unchanged", "newly_disagreeing", "newly_agreeing")}
     return records.append(root, "regressions", {
         "id": proposal["id"],
         "proposal": proposal,

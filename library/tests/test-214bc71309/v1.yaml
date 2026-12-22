@@ -1,0 +1,86 @@
+id: test-214bc71309
+version: 1
+compares:
+  claim: claim-449374b211@v1
+  model:
+  - biomodels-biomd0000000736@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0008846
+      label: atransferrinemia
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: iron
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The source is a human clinical review sentence about atransferrinemia,
+    and the full text was not read. The target model is a mouse whole-body iron model fitted to mice on
+    an adequate-iron diet. In it, hepcidin is held fixed by a boundary condition and an event, and there
+    is no erythropoietic regulator. Neither the disease setting nor the observable (hepcidin) can be represented
+    in a way that could respond. Lost: the claim''s whole causal chain (transferrin deficiency → ineffective
+    erythropoiesis → erythroid suppression of hepcidin) and the hepcidin readout itself.'
+prediction: null
+observed:
+  statement: In atransferrinemia, hepcidin is suppressed because of increased erythropoietic drive.
+  supports: null
+  passage: Hepcidin is suppressed due to increased erythropoietic drive (115), which is consistent with
+    the increased iron absorption in spite of iron overload.
+  span: Hepcidin is suppressed due to increased erythropoietic drive (115)
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-b3279972
+- assume-bridge-human-clinical-dfd864a3
+- assume-bridge-human-to-model-b3279972
+- assume-bridge-human-to-model-dfd864a3
+run:
+  timestamp: '2026-12-22T09:44:48+00:00'
+  code_version:
+    commit: 791033e8dd89e1601cf9d85af560b8fa95a8b4f2
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-449374b211
+      model:
+      - biomodels-biomd0000000736
+      mapping: 'No mapping was made. The source is a human clinical review sentence about atransferrinemia,
+        and the full text was not read. The target model is a mouse whole-body iron model fitted to mice
+        on an adequate-iron diet. In it, hepcidin is held fixed by a boundary condition and an event,
+        and there is no erythropoietic regulator. Neither the disease setting nor the observable (hepcidin)
+        can be represented in a way that could respond. Lost: the claim''s whole causal chain (transferrin
+        deficiency → ineffective erythropoiesis → erythroid suppression of hepcidin) and the hepcidin
+        readout itself.'
+      uninformative_because: |-
+        The claim says that in atransferrinemia hepcidin is suppressed, and that the cause is increased erythropoietic drive. biomodels-biomd0000000736 cannot represent either part.
+
+        1. Hepcidin is fixed and does not respond to anything. It is declared as a boundary species ($Hepcidin). Its synthesis rate is a constant (HepcidinSynthesis_v). An event overwrites it to 1.1e-7 at any time after 0. Nothing in the model (transferrin, transferrin saturation, plasma iron, bone-marrow iron uptake or liver iron) feeds back onto hepcidin synthesis.
+        2. Hepcidin is not among the model's listed outputs.
+        3. The model has no erythropoietic drive, no erythropoietin and no erythroid regulator. The nearest parameters, kInBM and kInRBC, are first-order iron-transfer rate constants. Neither carries a signal to the liver.
+
+        Any perturbation that maps atransferrinemia (less transferrin) or higher erythropoietic demand (a larger kInBM) would leave hepcidin unchanged, simply because of how the model is built. Getting "hepcidin decreased" would mean editing HepcidinSynthesis_v or Ki directly, which just assumes the claim. Running the test would therefore show only that the model has no hepcidin regulation, which is already clear from reading the source. It would not test the claim.
+
+        This is recorded as a structural gap. It should not be treated as a conflict that a parameter change could fix. Testing the claim would need a component in which hepcidin synthesis is lowered by an erythroid signal (and raised by iron/transferrin saturation).
+    claim: claim-449374b211@v1
+    components:
+    - biomodels-biomd0000000736@v1
+uninformative_because: |-
+  The claim says that in atransferrinemia hepcidin is suppressed, and that the cause is increased erythropoietic drive. biomodels-biomd0000000736 cannot represent either part.
+
+  1. Hepcidin is fixed and does not respond to anything. It is declared as a boundary species ($Hepcidin). Its synthesis rate is a constant (HepcidinSynthesis_v). An event overwrites it to 1.1e-7 at any time after 0. Nothing in the model (transferrin, transferrin saturation, plasma iron, bone-marrow iron uptake or liver iron) feeds back onto hepcidin synthesis.
+  2. Hepcidin is not among the model's listed outputs.
+  3. The model has no erythropoietic drive, no erythropoietin and no erythroid regulator. The nearest parameters, kInBM and kInRBC, are first-order iron-transfer rate constants. Neither carries a signal to the liver.
+
+  Any perturbation that maps atransferrinemia (less transferrin) or higher erythropoietic demand (a larger kInBM) would leave hepcidin unchanged, simply because of how the model is built. Getting "hepcidin decreased" would mean editing HepcidinSynthesis_v or Ki directly, which just assumes the claim. Running the test would therefore show only that the model has no hepcidin regulation, which is already clear from reading the source. It would not test the claim.
+
+  This is recorded as a structural gap. It should not be treated as a conflict that a parameter change could fix. Testing the claim would need a component in which hepcidin synthesis is lowered by an erythroid signal (and raised by iron/transferrin saturation).

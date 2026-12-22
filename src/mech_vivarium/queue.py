@@ -7,7 +7,8 @@ categories:
 2. Assumptions carrying much weight with little attention.
 3. Components with a live alternative and no data that separates them.
 4. Unsplit passages and untested claims that bear on components shared across diseases.
-5. Other unsplit passages and untested claims.
+5. Other unsplit passages and untested claims, then claims the model could not be tested
+   against, which is where the model gets wider.
 
 Within a category, items are ordered by a count over the record graph. Nothing here
 scores belief.
@@ -22,6 +23,13 @@ TERM_GROUPS = ("cell_types", "anatomy", "genes")
 
 def _terms(context: dict) -> set[str]:
     return {term["id"] for group in TERM_GROUPS for term in context.get(group) or []}
+
+
+def _hardness(attachments: list[dict]) -> int:
+    """How close a passage is to data: a table row in a paper's full text, then other full text."""
+    if any(a.get("where") == "table" for a in attachments):
+        return 2
+    return 1 if any(a.get("resource") == "PMC full text" for a in attachments) else 0
 
 
 def bears_on(claim: dict, components: list[dict]) -> list[str]:
@@ -68,8 +76,9 @@ def queue(root) -> list[dict]:
                                  + (f" Cause identified: {', '.join(conflict['cause'])}; no fix available yet."
                                     if conflict["cause"] else "")})
 
+    views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
-        view = records.assumption_view(root, assumption["id"])
+        view = views[assumption["id"]]
         weight, attention = len(view["dependents"]), len(view["coverage"])
         if weight:
             items.append({"category": 2, "kind": "assumption", "target": records.ref(assumption),
@@ -77,7 +86,20 @@ def queue(root) -> list[dict]:
                           "why": f"{assumption['kind']} assumption; {weight} records rest on it, {attention} tests "
                                  f"have borne on it, it explains {len(view['explains'])} misfits."})
 
+    disagreeing = {test["id"] for test in records.latest(root, "tests") if test["outcome"] == "disagrees_unresolved"}
+    for assumption in records.latest(root, "assumptions"):
+        # Only misfits that still stand count: a blamed test that has since been settled asks for nothing.
+        blamed = [reference for reference in views[assumption["id"]]["blamed"]
+                  if disagreeing & {t.rpartition("@v")[0] for t in records.read_ref(root, "resolutions", reference)["tests"]}]
+        offered = [c["id"] for c in components if assumption["id"] in (c.get("differs_by") or [])]
+        if blamed and not offered and assumption["applies_to"]:
+            items.append({"category": 1, "kind": "structure", "target": records.ref(assumption), "score": len(blamed),
+                          "why": f"Named as the cause of {len(blamed)} misfits, and no alternative component drops "
+                                 "it. A different structure has to be written before those conflicts can close."})
+
     for component in components:
+        if component.get("adopted_as"):
+            continue
         if component.get("alternative_to") and not separating_tests(root, component):
             items.append({"category": 3, "kind": "alternative", "target": records.ref(component), "score": 1,
                           "why": f"Alternative to {component['alternative_to']} "
@@ -92,7 +114,8 @@ def queue(root) -> list[dict]:
         matched = bears_on(passage, components)
         shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
         items.append({"category": 4 if shared else 5, "kind": "passage", "target": records.ref(passage),
-                      "score": len(matched) + 0.5,  # ahead of claims: a passage must be split before it is tested
+                      # ahead of claims: a passage must be split before it is tested. Harder data first.
+                      "score": len(matched) + 0.5 + _hardness(passage["attachments"]),
                       "why": f"A quoted passage whose claims have not been drawn out. Context matches "
                              f"{matched or 'no component'}."})
     for claim in records.latest(root, "claims"):
@@ -101,9 +124,28 @@ def queue(root) -> list[dict]:
         matched = bears_on(claim, components)
         shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
         items.append({"category": 4 if shared else 5, "kind": "claim", "target": records.ref(claim),
-                      "score": len(matched),
+                      "score": len(matched) + {1: 2, 0: 1}.get(claim["depth"], 0),
                       "why": f"Untested. Context matches {matched or 'no component'}"
                              f"{'; shared across diseases: ' + str(shared) if shared else ''}."})
+
+    # Claims the model could not be tested against are where it gets wider. One "widen" item per
+    # model asks what single addition would reach the most of them; a "gap" item is a claim found
+    # untestable against a model that has grown since, which is worth asking again.
+    models = records.latest(root, "models")
+    untestable = [test for test in records.latest(root, "tests") if test["outcome"] == "uninformative"]
+    for model in models:
+        if untestable:
+            items.append({"category": 5, "kind": "widen", "target": records.ref(model), "score": -1,
+                          "why": f"{len(untestable)} claims in the library could not be tested. What one addition to "
+                                 f"{model['id']} would make the most of its share testable?"})
+    latest_components = {m["id"]: set(m["components"]) for m in models}
+    for test in untestable:
+        tested_against = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
+        grown = [m for m, components in latest_components.items() if tested_against & components and components - tested_against]
+        if grown or not models:
+            items.append({"category": 5, "kind": "gap", "target": records.ref(test), "score": -2,
+                          "why": "A claim found untestable against a model that has grown since."
+                                 if grown else "A claim the model could not be tested against."})
 
     return sorted(items, key=lambda item: (item["category"], -item["score"], item["target"]))
 
@@ -141,8 +183,9 @@ def state_markdown(root) -> str:
     lines += ["", "## Load-bearing assumptions", "", "| weight | attention | explains | kind | assumption |",
               "|---|---|---|---|---|"]
     rows = []
+    views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
-        view = records.assumption_view(root, assumption["id"])
+        view = views[assumption["id"]]
         rows.append((len(view["dependents"]), len(view["coverage"]), len(view["explains"]), assumption))
     for weight, attention, explains, assumption in sorted(rows, key=lambda row: (-row[0], row[1], row[3]["id"]))[:15]:
         lines.append(f"| {weight} | {attention} | {explains} | {assumption['kind']} | {assumption['claim'][:110]} |")

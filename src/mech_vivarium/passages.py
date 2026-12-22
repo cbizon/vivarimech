@@ -45,6 +45,11 @@ BRIDGES = {
         "represents, in the individuals the model stands for.",
         "The observation reflects case mix, treatment, disease stage or diagnostic selection, not the mechanism.",
     ),
+    # Human evidence used in a model of another species.
+    "HUMAN_TO_MODEL": (
+        "What was observed in humans about {about} ({disease}) holds in {species}, the species the model describes.",
+        "The human finding does not carry over to {species}: the mechanism, its regulation or its scale differs.",
+    ),
     "COMPUTATIONAL": (
         "A computational result about {about} ({disease}) is evidence independent of this model.",
         "The source model shares structure or inherited parameters with this one, and agreement between them is "
@@ -119,6 +124,15 @@ def bridging_assumption(root, evidence_source, about: str, disease_label: str, s
     return assumption_id, True
 
 
+def _depth(attachment: dict, span: str):
+    """Provenance depth of a claim: 1 for a table in the paper, 0 for a number in running text."""
+    if attachment.get("where") == "table":
+        return 1
+    if attachment.get("resource") in ("PubMed abstract", "PMC full text") and re.search(r"\d", span):
+        return 0
+    return "unknown"
+
+
 def unsplit(root) -> list[dict]:
     return [passage for passage in records.latest(root, "passages") if "split" not in passage]
 
@@ -156,10 +170,13 @@ def apply_split(root, passage: dict, decision: dict) -> list[dict]:
             "context": {**passage["context"], "evidence_source": evidence_source,
                         "species": passage["context"].get("species")},
             "data": None,
-            "depth": 0 if re.search(r"\d", span) and matched[0].get("resource") == "PubMed abstract" else "unknown",
-            "strength": "One proposition drawn from a quoted passage; the words it rests on are in span. The "
-                        "passage is a sentence from the source, not its data, and the source itself was not read. "
-                        f"Evidence source: {evidence_source or 'not given'}."
+            "depth": _depth(matched[0], span),
+            "strength": "One proposition drawn from a quoted passage; the words it rests on are in span. "
+                        + ("The passage is a line of a table in the paper's full text, which is as close to the "
+                           "data as the paper gets. " if matched[0].get("where") == "table" else
+                           "The passage is from the paper's full text. " if matched[0].get("resource") == "PMC full text" else
+                           "The passage is a sentence from the source, not its data, and the source itself was not read. ")
+                        + f"Evidence source: {evidence_source or 'not given'}."
                         + (f"\nWhy it was cited: {' | '.join(notes)}" if notes else ""),
             "assumptions": passage["assumptions"], "created": _today(),
         })

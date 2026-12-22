@@ -1,0 +1,36 @@
+id: resolution-test-8e6b5718fb-0-ef1660
+version: 1
+tests:
+- test-8e6b5718fb@v1
+decision: model_unchanged
+status: accepted
+reason: |-
+  Why this was marked as a disagreement:
+  - The model does show the negative retention the claim reports. The test's direction-by-ratio method cannot detect it.
+  - From the stored run, Cu_hepatocyte falls from 10.000 to 9.362 mg over 6 days. That is about -0.106 mg/day.
+  - By hand estimate, NCC, enterocyte and Cp copper also fall slightly, by about 0.1 mg together. So whole-body retention in the model is roughly -0.12 mg/day.
+  - That is negative, the same sign as the reported -0.316 mg/day, and about 40% of its size.
+
+  The test turns the sign of a flux into a ratio of a pool, using a ±10% band. That only works if the pool is small relative to 6 days of net loss. The model's pool is not:
+  - Its size (10 mg) is hand-set (k_bile basis, Cu_hep_ref).
+  - The hepatic time constant is about 17 days, by hand estimate, so only about 30% of the eventual fall happens by day 6.
+  - The mapping itself says the model's body-copper pools are not human-sized and that magnitudes should not be compared. The 'decreased' threshold is a magnitude comparison all the same.
+  - In real subjects, about 1.9 mg lost from whole-body copper is also a small fraction. Since real body copper is larger than the model's (per the mapping), that fraction would be smaller still. Under this method the subjects themselves would probably read as 'unchanged'.
+
+  So the fault lies in assume-bridge-worker-negative-retention-as-hepatocyte-fall-below-steady-healthy-arm. That bridge was written to extend assume-bridge-worker-retention-as-hepatocyte-copper to the sign of balance.
+
+  The model's agreement on sign is weak evidence:
+  - With a steady healthy arm, any cut in diet_Cu makes body copper fall, whatever the parameter values.
+  - So the model could not have disagreed on sign. Only the size of the fall carries information.
+
+  Changes I checked and rejected:
+  - Weakening the mucosal block (K_block). Even fully linear absorption gives a ratio of about 0.90–0.91 at day 6 by hand estimate. That is still 'unchanged'. It would also worsen the match to the 55.6% absorption in the same passage; the model now gives about 57%.
+  - Raising k_bile to shrink the hepatic pool. Doubling it would push the ratio to about 0.88. But it changes the healthy pool and Cu_plasma_Cp, and breaks Cu_hep_ref. It would be fitting a pool size to cross a tolerance line, not fixing a mechanism.
+
+  The gap in size (about 0.12 against 0.316 mg/day) remains. The same bridge also assumes the subjects' earlier intake was near 1.2 mg/day, and that was not read. A higher earlier intake would mean higher endogenous excretion at the start of the low-copper period, and so a larger early loss. Until that intake is known, the gap cannot be blamed on the model.
+  Decision: Accepting the explanation. The disagreement comes from how the test reads the claim, not from the model. The claim reports a flux sign (negative retention, -0.316 mg/d over 6 days). The test turned that into a pool ratio with a ±10% band. The stored run shows Cu_hepatocyte falling from 10.000 to 9.362 (ratio 0.936), about -0.106 per day, the same sign as the claim. It reads 'unchanged' only because the pool is large next to 6 days of loss. The mapping itself says the model's body-copper pools are not on a human scale and that magnitudes should not be compared, yet the 10% band is a magnitude comparison. So the misfit traces to assume-bridge-worker-negative-retention-as-hepatocyte-fall-below-steady-healthy-arm, an assumption about how the test reads the claim, not a structural assumption of the model. The rejected parameter changes were right to reject: weakening K_block would not cross the line by hand estimate and would worsen the 55.6% absorption match, and raising k_bile would tune the pool size to cross a tolerance line. Limits: (1) the model could not have disagreed on sign, because any cut in diet_Cu against a steady healthy arm lowers body copper, so the agreement is weak evidence; (2) the size gap (about -0.12 against -0.316 mg/d) is still unresolved; (3) the whole-body retention figure, the ~17-day time constant and the claim that real subjects would read 'unchanged' are hand estimates, not stored results; (4) assume-bridge-worker-retention-as-hepatocyte-copper is named but not shown to be at fault; (5) the subjects' intake before the low-copper diet was not read, so the size gap cannot yet be blamed on the model or cleared. Follow-up: rewrite the test to check whole-body copper balance over 6 days directly, not a pool ratio against a ±10% band.
+assumptions:
+- assume-bridge-worker-negative-retention-as-hepatocyte-fall-below-steady-healthy-arm
+- assume-bridge-worker-retention-as-hepatocyte-copper
+new_versions: []
+created: '2026-12-22'

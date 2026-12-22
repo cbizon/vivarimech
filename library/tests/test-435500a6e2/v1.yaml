@@ -1,0 +1,75 @@
+id: test-435500a6e2
+version: 1
+compares:
+  claim: claim-4e50255d02@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. Source: healthy young women, cross-sectional association between haem
+    iron intake and serum ferritin (abstract sentence only; the paper was not read). The model has no
+    haem iron term. Serum ferritin could be read as Fe_store under the existing bridge, but the exposure
+    (haem iron intake as distinct from total iron intake) has nothing in the model to map onto.'
+prediction: null
+observed:
+  statement: In healthy young women, haem iron intake is positively associated with serum ferritin.
+  supports: null
+  passage: Both HI and NHI were positively associated with SF with HI was found to be a stronger predictor
+    (β = 0.128, p = 0.009) than NHI (β = 0.037, p = 0.028).
+  span: Both HI and NHI were positively associated with SF
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-iron-status-signal-diet-fe
+run:
+  timestamp: '2026-12-22T08:31:41+00:00'
+  code_version:
+    commit: d328a345c46bda966c06a0744736b0eb48cae06e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-4e50255d02
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. Source: healthy young women, cross-sectional association between
+        haem iron intake and serum ferritin (abstract sentence only; the paper was not read). The model
+        has no haem iron term. Serum ferritin could be read as Fe_store under the existing bridge, but
+        the exposure (haem iron intake as distinct from total iron intake) has nothing in the model to
+        map onto.'
+      uninformative_because: |-
+        The claim is specifically about haem iron. The model has a single dietary iron input (diet_Fe in copper-iron-status-signal), a fixed absorbed fraction (f_Fe_abs = 0.1) and no haem/non-haem split. Nothing in it stands for haem iron as a distinct dietary form, or for what makes haem iron matter: it is absorbed by a separate route, at a higher fraction and with less dependence on the meal. As a result, any test of this claim would reduce to one of two runs, and neither tests the proposition.
+        - **Lower diet_Fe by a sizeable factor (for example 0.5).** This repeats the non-haem test already written under assume-bridge-worker-serum-ferritin-as-fe-store-direction for claim-3ae2e890ac. The run would be identical. Because iron absorption is open-loop, Fe_store falls for any factor below 1, so the result is decided before the model runs and says nothing about haem iron.
+        - **Lower diet_Fe only by haem iron's share of intake.** That share is not in the material, and the paper was not read. The model would also absorb that share at the non-haem fraction. Fe_store then falls in proportion to the guessed share, for example about 5% if half of a guessed 10% haem share is removed. Whether this registers as "decreased" or "unchanged" would depend on the guessed share and the test tolerance, not on any mechanism.
+        The part of the claim that is specific to haem iron is not represented. The part that is represented (more dietary iron, more stored iron) is already covered by the existing non-haem test. The passage's comparison of the two (β = 0.128 for haem vs 0.037 for non-haem) is a separate proposition, and the model also cannot represent it without a haem absorption route.
+    claim: claim-4e50255d02@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is specifically about haem iron. The model has a single dietary iron input (diet_Fe in copper-iron-status-signal), a fixed absorbed fraction (f_Fe_abs = 0.1) and no haem/non-haem split. Nothing in it stands for haem iron as a distinct dietary form, or for what makes haem iron matter: it is absorbed by a separate route, at a higher fraction and with less dependence on the meal. As a result, any test of this claim would reduce to one of two runs, and neither tests the proposition.
+  - **Lower diet_Fe by a sizeable factor (for example 0.5).** This repeats the non-haem test already written under assume-bridge-worker-serum-ferritin-as-fe-store-direction for claim-3ae2e890ac. The run would be identical. Because iron absorption is open-loop, Fe_store falls for any factor below 1, so the result is decided before the model runs and says nothing about haem iron.
+  - **Lower diet_Fe only by haem iron's share of intake.** That share is not in the material, and the paper was not read. The model would also absorb that share at the non-haem fraction. Fe_store then falls in proportion to the guessed share, for example about 5% if half of a guessed 10% haem share is removed. Whether this registers as "decreased" or "unchanged" would depend on the guessed share and the test tolerance, not on any mechanism.
+  The part of the claim that is specific to haem iron is not represented. The part that is represented (more dietary iron, more stored iron) is already covered by the existing non-haem test. The passage's comparison of the two (β = 0.128 for haem vs 0.037 for non-haem) is a separate proposition, and the model also cannot represent it without a haem absorption route.

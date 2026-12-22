@@ -1,0 +1,78 @@
+id: copper-iron-status-signal
+version: 1
+name: Iron status signal
+description: |-
+  A single body iron store fed by dietary iron absorption and drained by linear loss. It writes a relative iron status and a dimensionless factor that rises in proportion to iron depletion. The factor is meant to scale enterocyte copper uptake (f_uptake in copper-intestinal-absorption), so that iron deficiency increases copper entry into the enterocyte. It does not model iron regulation of iron absorption (no hepcidin feedback), and it does not model any direct effect of iron on hepatic copper handling.
+  Written by the worker so that claim-7ae397180b@v1 could be tested. The claim is about a pool the model already has: hepatic copper (Cu_hepatocyte). What the model lacks is the perturbation, iron status. So this is not out of scope. The gap is that nothing stands for iron. This component adds a minimal iron store and one regulatory output, Cu_uptake_iron_factor. That output is 1 in health and rises as iron stores fall. It is meant to multiply f_uptake in copper-intestinal-absorption. Iron deprivation then becomes a multiplier on diet_Fe in this component.
+
+  WIRING. This component cannot reach Cu_hepatocyte by itself, because it writes only new names. For the claim to be tested, copper-intestinal-absorption must read f_uptake*Cu_uptake_iron_factor where it now reads f_uptake. That one change to an existing rate expression has to be made and reviewed on purpose. It is not done here. At the healthy state the factor is exactly 1, so the change leaves every healthy value of the copper model as it is.
+
+  WHY UPTAKE AND NOT ATP7A. The note on why this could not be tested says raising ATP7A_activity alone would lower Cu_enterocyte. The passage says enterocyte copper rises. Raising uptake raises both Cu_enterocyte and J_absorbed, which matches both observations in the passage. The passage names no mechanism for the extra uptake. Candidates such as DMT1 carrying copper, or another iron-responsive uptake route, are hypotheses that the material does not support.
+
+  CALIBRATION, with no perturbation:
+  - Iron absorbed: f_Fe_abs*diet_Fe = 0.1*10 = 1.0 mg/day.
+  - Iron loss: k_Fe_loss*Fe_store = 0.001*1000 = 1.0 mg/day.
+  - So Fe_store = 1000 mg is at steady state, and it starts there.
+  - Fe_status = 1000/1000 = 1, so Cu_uptake_iron_factor = 1 + 1.0*(1 - 1) = 1.
+
+  Under iron deprivation (diet_Fe multiplied by d), the steady state is Fe_store = 1000*d and the factor is 1 + g_Cu_uptake*(1 - d).
+
+  Worked example: d = 0.5 and g = 1 give a factor of 1.5. The copper component already uses r^2 + r - 2D = 0 (K_block = 0.1). Raising f_uptake by 1.5 acts like D = 1.5, so r^2 + r - 3 = 0 and r = 1.30. Cu_enterocyte and J_absorbed both rise by about 1.3x. Cu_hepatocyte should rise by a similar amount or a little more, because ceruloplasmin loading saturates. I have not run this.
+
+  HOW LITTLE THE HEPATIC TEST CAN SHOW. Once the wiring is in place, any g_Cu_uptake > 0 raises J_absorbed. Every hepatic rate is linear in copper except saturable ceruloplasmin loading, so Cu_hepatocyte must rise. The hepatic claim therefore could not disagree, and agreeing with it would teach almost nothing.
+
+  The extension is still worth making for other reasons:
+  - It makes "In iron-deprived rats, enterocyte copper levels increase" a real test. That claim separates the uptake route from the ATP7A route.
+  - It gives the Atp7a-induction claim a quantity (Fe_status) that a later induction term could read.
+
+  TIMESCALE AND SPECIES. The parameters are human-scale guesses with a time constant of 1/k_Fe_loss = 1000 days. Rat iron-deprivation studies run for weeks. With diet_Fe = 0, Fe_store falls only about 3% in 35 days. The test should therefore be read at steady state, not at the duration of the rat study. The copper components are also labelled human, while the claim is about rats.
+written_by: worker
+written_for:
+- claim-7ae397180b@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 968c357a840bedb5f1d0ed8df4fd8771cc18d3e7febdc97b5fbea1767211ff6a
+inputs: []
+outputs:
+- name: Fe_store
+  units: mg
+  description: Body storage iron
+- name: Fe_status
+  units: relative
+  description: Fe_store relative to its healthy value; 1 in health
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Multiplier on enterocyte copper uptake (f_uptake). It is 1 in health and rises linearly
+    as Fe_status falls
+parameters:
+- name: diet_Fe
+  units: mg/day
+  basis: Written by the worker. Guess at a typical adult intake, from general knowledge. No source checked.
+    Iron deprivation is a multiplier below 1 on this parameter.
+- name: f_Fe_abs
+  units: fraction
+  basis: Written by the worker. Guess, chosen so about 1 mg/day is absorbed, from general knowledge. No
+    source checked.
+- name: k_Fe_loss
+  units: 1/day
+  basis: Written by the worker. Hand-set so the loss balances 1 mg/day absorbed from a 1000 mg store.
+    Gives a 1000-day time constant, which is human scale and much slower than rat iron-deprivation studies.
+- name: Fe_store_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the healthy Fe_store, so Fe_status = 1 and Cu_uptake_iron_factor
+    = 1 in health. The 1000 mg store size itself is a guess.
+- name: g_Cu_uptake
+  units: dimensionless
+  basis: 'Written by the worker. Pure guess: uptake doubles at complete depletion. No material constrains
+    it. Any value above 0 gives the same direction for hepatic and enterocyte copper. Only the size of
+    the change depends on it.'
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Meant to hold from healthy iron status down to iron deficiency (Fe_status between 0 and about
+    1), read at steady state, and only once Cu_uptake_iron_factor has been wired in as a multiplier on
+    f_uptake. It does not apply to iron overload.
+evidence: []
+created: '2026-12-22'

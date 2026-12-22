@@ -1,0 +1,48 @@
+id: work-20261222T064025Z-d2edd211f96f
+version: 1
+item:
+  category: 1
+  kind: conflict
+  target: test-ea66cc083f@v2
+  score: 1
+  why: Disagrees with claim-3db154d5b7@v1; 6 resolutions proposed, none that settles it.
+fingerprint: d2edd211f96f
+actions:
+- wrote: resolution
+  ref: resolution-test-ea66cc083f-0-c21aef@v1
+  status: candidate
+  decision: model_unchanged
+- wrote: resolution
+  ref: resolution-test-ea66cc083f-1-54f1ab@v1
+  status: candidate
+  decision: changes_model
+notes: |-
+  I am leaving the conflict open.
+
+  Candidate 1 (f_uptake 0.6 -> 0.8) should not be accepted. The regression shows it trades one result for another. It newly agrees with test-ea66cc083f and test-7a07008f5c, but it newly breaks test-572f48d57f (0.48-0.67), which currently agrees. It also pushes the model further from test-d989cfc525 (0.348-0.54). The healthy-baseline absorption claims do not overlap with each other, so no single f_uptake value can satisfy all of them. Changing the value only picks which claims to match; it does not fix a known error. The candidate also notes that hepatic pools were balanced for 0.6 mg/day absorbed and would no longer be balanced. Tuning this parameter would hide the real question: what the baseline absorption claims are actually measuring.
+
+  Candidate 0 (explanation) is plausible in outline but not well enough supported to accept:
+  - The bridge does have a real mismatch: tracer absorption from a single test meal of one food is compared with the model's steady-state net fraction for the whole diet. The model has only one undifferentiated dietary input.
+  - But the specific mechanism offered, that copper in liver is more available than copper in a mixed diet, is post hoc. Nothing in the material supports it, and the candidate itself says the paper was not read.
+  - It also cites assume-bridge-human-clinical-param-copper-intestinal-absorption-f-uptake. That parameter is hand-set to give net absorption of 'about half' with no source checked. If it is part of the misfit, it is a possible cause, not an explanation that lets the model stand.
+
+  The spread among the baseline claims (0.348-0.54, 0.48-0.67, 0.54-0.83, 0.66-0.9, 0.684-0.876) suggests a shared bridge problem across these tests: single-meal tracer absorption versus steady-state net absorption, and food matrix. That should be dealt with as one structural or bridge revision, not settled one test at a time.
+
+  Candidate 0 also points out that the bridge's statement that the model is 'linear in intake' is out of date under copper-intestinal-absorption@v2. That wording should be corrected whatever is decided here.
+  Data that would decide: Net fractional copper absorption (stable-isotope, fecal monitoring) in the same healthy adult women eating a mixed whole diet at about 1.2 mg Cu/day, compared with the same measure from the labelled goose-liver meal. If the whole diet gives about 50% while liver gives about 65%, the food-matrix explanation holds and f_uptake should stay at 0.6. If the whole diet also gives about 65%, the baseline f_uptake is too low and the change candidate is supported.
+llm:
+  calls: 2
+  cost_usd: 0.5663322
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T06:40:25+00:00'
+  code_version:
+    commit: 1c357ac32531d83770f06917e34190ae621e8fe2
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -185,7 +185,7 @@ uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --
 
 - `library/`: the record store. One YAML file per record version at
   `library/<kind>/<id>/vN.yaml`, never rewritten. Kinds: `components`, `assumptions`,
-  `passages`, `claims`, `tests`, `resolutions`, `regressions`, `changes`, `requests`, `work`.
+  `models`, `passages`, `claims`, `tests`, `resolutions`, `regressions`, `changes`, `requests`, `work`.
 - `library/components/`: normal copper handling as `copper-intestinal-absorption`
   (ATP7A) and `copper-hepatic-systemic` (ATP7B), plus two alternatives to the hepatic
   component that each drop one structural assumption. Wilson's is
@@ -205,11 +205,14 @@ uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --
 | `migrate.py` | One-off: whole-quote claims to passages and atomic claims |
 | `biomodels_import.py` | A BioModels entry to a component and claims |
 | `pubmed.py`, `llm.py` | PubMed E-utilities; one structured question to Claude through the `claude` CLI |
-| `worker.py` | Takes the top queue item and does it, leaving a `work` record |
+| `worker.py` | Takes the top queue item and does it, leaving a `work` record. It can split a passage, test a claim, resolve a conflict, write an alternative structure, widen the model, and search the literature (abstracts, and open-access full text with tables) |
 | `site.py`, `site_template.html` | The library browser: every record version as data in one page, rendered in the browser |
 
 Tests that call an outside service (BioModels, PubMed, the LLM) are marked `live` and
 are not run by default: `uv run pytest -m live`.
+
+`docs/overnight-log.md` is the notebook of the first long unattended run: what the
+worker changed, what it refused to change, and where it was stopped.
 
 `docs/first-slice-notes.md` records what the first slice showed and the choices made
 where the design docs were ambiguous. `docs/prototype-notes.md` covers what was added

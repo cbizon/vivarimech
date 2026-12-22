@@ -1,0 +1,152 @@
+id: test-b7f0868dfa
+version: 1
+compares:
+  claim: claim-5b60877a86@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v1
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 30.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: human (women aged 19 to 25)
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'Source: healthy women aged 19 to 25, some using oral contraceptives, given stable isotopes
+    of iron, copper and zinc. Absorption was apparently estimated by fecal monitoring; this comes from
+    the abstract only, and the paper was not read. Model: the healthy adult intestinal component at its
+    default intake (diet_Cu = 1.2 mg/day), run 30 days. That is far longer than the enterocyte time constant
+    of 1/(6.0 + 1.2) ≈ 0.14 day, so the run is at steady state. The reported 57% is read as net (true)
+    absorption: tracer not recovered in feces. That includes the loss from shed enterocytes, so it corresponds
+    to the model''s J_absorbed / diet_Cu, not to f_uptake. The copper intake in the study, and how the
+    tracer was given (with a meal or not), are not known from the abstract. Mapping onto 1.2 mg/day relies
+    on the model''s linear, unregulated absorption, under which the fraction does not depend on intake.
+    What is lost: whether 57% averages over oral-contraceptive users and controls; any effect of copper
+    status or adaptation; tracer that was absorbed and then returned to the gut in bile during the collection
+    window, which would make fecal monitoring understate absorption; sex and age; and the meal matrix.
+    Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.'
+prediction:
+  observable: J_absorbed
+  healthy: 0.6
+  perturbed: 0.6
+  ratio: 1.0
+observed:
+  statement: In healthy women aged 19 to 25 (oral contraceptive study), average overall copper absorption
+    measured with stable isotopes was 57%.
+  supports: null
+  passage: The overall iron absorption averaged 14%, copper 57%, and zinc 38%.
+  span: copper 57%
+  expected:
+    low: 0.54
+    high: 0.83
+  reading: 'Read from ''copper 57%'': an average fractional absorption of 0.57. Conversion: 0.57 × diet_Cu
+    (1.2 mg/day) = 0.684 mg/day. The abstract gives no spread. The bounds are a tolerance chosen here,
+    not taken from the source: fractions 0.45 to 0.69, about ±20% of 0.57, times 1.2 mg/day, giving 0.54
+    to 0.83 mg/day. The model''s default J_absorbed of 0.60 mg/day (fraction 0.50) falls inside these
+    bounds. It would fall outside a tolerance tighter than about ±12%, so whether it passes depends on
+    this choice.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.54
+  high: 0.83
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-f-uptake
+- assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+- assume-struct-absorption-unregulated
+run:
+  timestamp: '2026-12-22T07:58:27+00:00'
+  code_version:
+    commit: 708e1130506b84c1385e0f9911cbbec9f9646d85
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-5b60877a86
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic
+      mapping: 'Source: healthy women aged 19 to 25, some using oral contraceptives, given stable isotopes
+        of iron, copper and zinc. Absorption was apparently estimated by fecal monitoring; this comes
+        from the abstract only, and the paper was not read. Model: the healthy adult intestinal component
+        at its default intake (diet_Cu = 1.2 mg/day), run 30 days. That is far longer than the enterocyte
+        time constant of 1/(6.0 + 1.2) ≈ 0.14 day, so the run is at steady state. The reported 57% is
+        read as net (true) absorption: tracer not recovered in feces. That includes the loss from shed
+        enterocytes, so it corresponds to the model''s J_absorbed / diet_Cu, not to f_uptake. The copper
+        intake in the study, and how the tracer was given (with a meal or not), are not known from the
+        abstract. Mapping onto 1.2 mg/day relies on the model''s linear, unregulated absorption, under
+        which the fraction does not depend on intake. What is lost: whether 57% averages over oral-contraceptive
+        users and controls; any effect of copper status or adaptation; tracer that was absorbed and then
+        returned to the gut in bile during the collection window, which would make fecal monitoring understate
+        absorption; sex and age; and the meal matrix. Run against copper-intestinal-absorption-saturable-luminal-uptake
+        in place of copper-intestinal-absorption.'
+      conditions:
+        perturbation: []
+        duration_days: 30.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: J_absorbed
+        arm: healthy
+        low: 0.54
+        high: 0.83
+        reading: 'Read from ''copper 57%'': an average fractional absorption of 0.57. Conversion: 0.57
+          × diet_Cu (1.2 mg/day) = 0.684 mg/day. The abstract gives no spread. The bounds are a tolerance
+          chosen here, not taken from the source: fractions 0.45 to 0.69, about ±20% of 0.57, times 1.2
+          mg/day, giving 0.54 to 0.83 mg/day. The model''s default J_absorbed of 0.60 mg/day (fraction
+          0.50) falls inside these bounds. It would fall outside a tolerance tighter than about ±12%,
+          so whether it passes depends on this choice.'
+      could_have_disagreed: Yes, but only weakly. The model's net fraction is 0.50 and the claim is 0.57.
+        With the tolerance chosen here the model agrees, but a tolerance of about ±12% or tighter would
+        make it disagree, and that tolerance is set by judgement, not by spread reported in the source.
+        Three things limit what agreement shows. First, the test checks only the product f_uptake × k_ATP7A_export
+        / (k_ATP7A_export + k_shed); many combinations of the three hand-set parameters give the same
+        number, so f_uptake = 0.6 is not separately supported. Second, one measurement at one unknown
+        intake cannot test the claim that the fraction is constant across intakes. Third, the model's
+        constant fraction is built in by assume-struct-absorption-unregulated, so the intake mapping assumes
+        the very thing it cannot test.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-f-uptake
+      - assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+      - assume-struct-absorption-unregulated
+    claim: claim-5b60877a86@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v1
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: Yes, but only weakly. The model's net fraction is 0.50 and the claim is 0.57. With
+  the tolerance chosen here the model agrees, but a tolerance of about ±12% or tighter would make it disagree,
+  and that tolerance is set by judgement, not by spread reported in the source. Three things limit what
+  agreement shows. First, the test checks only the product f_uptake × k_ATP7A_export / (k_ATP7A_export
+  + k_shed); many combinations of the three hand-set parameters give the same number, so f_uptake = 0.6
+  is not separately supported. Second, one measurement at one unknown intake cannot test the claim that
+  the fraction is constant across intakes. Third, the model's constant fraction is built in by assume-struct-absorption-unregulated,
+  so the intake mapping assumes the very thing it cannot test.

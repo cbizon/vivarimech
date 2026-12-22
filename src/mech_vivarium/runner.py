@@ -88,7 +88,8 @@ def _components(root, references: list[str], perturbation: list[dict], changes) 
     for change in changes:
         if "replace" in change and change["replace"] in by_id:
             by_id[change["replace"]] = records.read(root, "components", change["with"])
-    components = [by_id[component["id"]] for component in components]
+    components = composite.with_providers(root, [by_id[component["id"]] for component in components])
+    by_id.update({component["id"]: component for component in components if component["id"] not in by_id})
     perturbation = [{**multiplier, "component": by_id[multiplier["component"]]["id"]}
                     if multiplier["component"] in by_id else multiplier for multiplier in perturbation]
     multipliers = [_factor(root, by_id[change["component"]], change)
@@ -236,14 +237,15 @@ def test_id(root, claim: dict, spec: dict) -> str:
 def run_test(root, spec: dict) -> dict:
     """Run a spec and append the result as a test record."""
     unknown = spec.keys() - {"claim", "model", "conditions", "mapping", "comparison", "uninformative_because",
-                             "could_have_disagreed", "assumptions"}
+                             "could_have_disagreed", "assumptions", "source_details"}
     if unknown:
         raise ValueError(f"unknown spec fields {sorted(unknown)}")
     if ("comparison" in spec) == ("uninformative_because" in spec):
         raise ValueError("a spec needs exactly one of comparison or uninformative_because")
 
     claim = records.read(root, "claims", spec["claim"])
-    components = [records.read(root, "components", component_id) for component_id in spec["model"]]
+    # The model is what the spec names, plus whatever those components read from.
+    components = composite.with_providers(root, [records.read(root, "components", cid) for cid in spec["model"]])
     comparison = spec.get("comparison")
     inputs = {"spec": spec, "claim": records.ref(claim), "components": [records.ref(c) for c in components]}
     result = execute(root, inputs)
@@ -255,6 +257,12 @@ def run_test(root, spec: dict) -> dict:
             "conditions": spec.get("conditions"),
             "source_context": claim["context"],
             "mapping": spec["mapping"],
+            # Lines from the paper's full text stating the conditions of what it measured, if they were read.
+            **({"source_details": spec["source_details"]} if spec.get("source_details") else {}),
+            # A component written with this claim in view cannot be independently tested by it.
+            **({"informed_the_model": informed} if (informed := [
+                records.ref(c) for c in components if claim["id"] in [r.rpartition("@v")[0] for r in c.get("written_for") or []]
+            ]) else {}),
         },
         "prediction": result["prediction"],
         "observed": {
@@ -287,6 +295,45 @@ def replay(root, test: dict) -> dict:
     """Re-run a stored test from its stored inputs; says whether it reproduces."""
     result = execute(root, test["run"]["inputs"])
     return {**result, "reproduces": result["outcome"] == test["outcome"]}
+
+
+# A run needs at least this many coupling intervals for an effect to cross between components.
+MIN_INTERVALS = 40
+
+
+def coarsely_coupled(root) -> list[dict]:
+    """Live tests whose observable depends on more than one component but whose run had too few
+    coupling intervals for an effect to cross between them."""
+    found = []
+    for test in records.latest(root, "tests"):
+        conditions = test["context"]["conditions"]
+        if not test["prediction"] or len(test["run"]["depends_on"]) < 2:
+            continue
+        if float(conditions["duration_days"]) / float(conditions["interval_days"]) < MIN_INTERVALS:
+            found.append(test)
+    return found
+
+
+def refine_coupling(root) -> list[dict]:
+    """Re-run coarsely coupled tests with a finer interval; the coarse run is kept as history.
+
+    Returns what changed. A resolution that named the old test is extended to the new one.
+    """
+    changed = []
+    for test in coarsely_coupled(root):
+        spec = json.loads(json.dumps(test["run"]["inputs"]["spec"]))
+        duration = float(spec["conditions"]["duration_days"])
+        spec["conditions"]["interval_days"] = min(30.0, duration / MIN_INTERVALS)
+        new = run_test(root, spec)
+        records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": [records.ref(new)]})
+        for resolution in records.latest(root, "resolutions"):
+            if any(reference.rpartition("@v")[0] == test["id"] for reference in resolution["tests"]) \
+                    and records.ref(new) not in resolution["tests"] and new["outcome"] == "disagrees_unresolved":
+                records.append(root, "resolutions", {**resolution, "tests": [*resolution["tests"], records.ref(new)]})
+        changed.append({"from": records.ref(test), "to": records.ref(new), "outcome_before": test["outcome"],
+                        "outcome_after": new["outcome"],
+                        "value_before": test["prediction"]["perturbed"], "value_after": new["prediction"]["perturbed"]})
+    return changed
 
 
 def fold_duplicates(root) -> list[dict]:

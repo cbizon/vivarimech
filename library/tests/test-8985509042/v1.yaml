@@ -1,0 +1,142 @@
+id: test-8985509042
+version: 1
+compares:
+  claim: claim-810de1e92a@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 2
+    duration_days: 5000.0
+    interval_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: non-anaemic, mildly iron-deficient women, randomised to an iron Supplement Group or a Placebo Group. Serum ferritin was compared between the groups. Only one abstract sentence is available. The supplement dose, the length of the study and baseline ferritin are not in the material, so none of them can be set from the study.
+
+    Model:
+    - Placebo Group → the healthy arm, unperturbed: diet_Fe = 10 mg/day, Fe_store = 1000 mg.
+    - Supplement Group → the perturbed arm, with diet_Fe in copper-iron-status-signal multiplied by 2 (20 mg/day, so 2 mg/day absorbed instead of 1). The factor of 2 is a worker choice for "extra iron". It is not the study's dose.
+    - Duration: 5000 days, about 5 time constants of the iron store (1/k_Fe_loss = 1000 days), so the result is read near steady state. This matches the earlier ferritin and iron-deprivation bridges. The study surely ran far shorter, but its length is not in the material.
+    - Serum ferritin → Fe_store, by direction only (assume-bridge-worker-serum-ferritin-as-fe-store-direction).
+
+    What is lost:
+    - The women's starting iron deficiency. The healthy arm is iron-replete (Fe_status = 1), and both arms can only differ by multipliers, so the deficient baseline is not represented.
+    - Regulation of iron absorption (hepcidin). The iron component is open-loop (assume-struct-worker-iron-status-signal-4), so absorption does not adapt to the extra iron.
+    - The 59% figure is not used. At steady state the model's Fe_store ratio equals the diet_Fe factor exactly, so any comparison of size would just repeat the chosen factor. A factor of 1.59 would reproduce 59% by construction.
+    - The Diet Group (26%, p=0.068) is a separate claim and is not tested here.
+prediction:
+  observable: Fe_store
+  healthy: 1000.0
+  perturbed: 1993.0834785118489
+  ratio: 1.9930834785118487
+  direction: increased
+observed:
+  statement: In non-anemic, mildly iron-deficient women (Homo sapiens), serum ferritin rose by 59% (p=0.001)
+    in the iron Supplement Group compared with the Placebo Group.
+  supports: null
+  passage: Serum ferritin increased in the Supplement and Diet Groups by 59% (p=0.001) and 26% (p=0.068),
+    respectively, in comparison to the Placebo Group.
+  span: Serum ferritin increased in the Supplement and Diet Groups by 59% (p=0.001) and 26% (p=0.068),
+    respectively, in comparison to the Placebo Group.
+  expected: increased
+  reading: '"serum ferritin rose ... in the iron Supplement Group compared with the Placebo Group" is
+    read as Fe_store being higher in the perturbed arm (diet_Fe x2) than in the healthy arm. "59%" and
+    "p=0.001" are not used: the dose and duration behind them are unknown, and in this linear model the
+    size of the rise is set entirely by the chosen factor.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-iron-status-signal-diet-fe
+- assume-bridge-worker-iron-supplementation-as-raised-diet-fe
+- assume-bridge-worker-serum-ferritin-as-fe-store-direction
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+run:
+  timestamp: '2026-12-22T08:34:05+00:00'
+  code_version:
+    commit: e9548a7fa725affd64938da778cf57bafd94027a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-810de1e92a
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: non-anaemic, mildly iron-deficient women, randomised to an iron Supplement Group or a Placebo Group. Serum ferritin was compared between the groups. Only one abstract sentence is available. The supplement dose, the length of the study and baseline ferritin are not in the material, so none of them can be set from the study.
+
+        Model:
+        - Placebo Group → the healthy arm, unperturbed: diet_Fe = 10 mg/day, Fe_store = 1000 mg.
+        - Supplement Group → the perturbed arm, with diet_Fe in copper-iron-status-signal multiplied by 2 (20 mg/day, so 2 mg/day absorbed instead of 1). The factor of 2 is a worker choice for "extra iron". It is not the study's dose.
+        - Duration: 5000 days, about 5 time constants of the iron store (1/k_Fe_loss = 1000 days), so the result is read near steady state. This matches the earlier ferritin and iron-deprivation bridges. The study surely ran far shorter, but its length is not in the material.
+        - Serum ferritin → Fe_store, by direction only (assume-bridge-worker-serum-ferritin-as-fe-store-direction).
+
+        What is lost:
+        - The women's starting iron deficiency. The healthy arm is iron-replete (Fe_status = 1), and both arms can only differ by multipliers, so the deficient baseline is not represented.
+        - Regulation of iron absorption (hepcidin). The iron component is open-loop (assume-struct-worker-iron-status-signal-4), so absorption does not adapt to the extra iron.
+        - The 59% figure is not used. At steady state the model's Fe_store ratio equals the diet_Fe factor exactly, so any comparison of size would just repeat the chosen factor. A factor of 1.59 would reproduce 59% by construction.
+        - The Diet Group (26%, p=0.068) is a separate claim and is not tested here.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 2
+        duration_days: 5000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Fe_store
+        expected: increased
+        tolerance: 0.1
+        reading: '"serum ferritin rose ... in the iron Supplement Group compared with the Placebo Group"
+          is read as Fe_store being higher in the perturbed arm (diet_Fe x2) than in the healthy arm.
+          "59%" and "p=0.001" are not used: the dose and duration behind them are unknown, and in this
+          linear model the size of the rise is set entirely by the chosen factor.'
+      could_have_disagreed: No. Fe_store has a single input, f_Fe_abs*diet_Fe, and a single linear loss,
+        k_Fe_loss*Fe_store. Any diet_Fe factor above 1 raises Fe_store at any duration. The test therefore
+        cannot fail, and agreeing with it teaches nothing about the model. It does not exercise any copper
+        component either. The claim could only start to test something if the model had regulated iron
+        absorption, or if the study's dose and duration were read so the 59% could be compared with a
+        value that was not fitted.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-iron-status-signal-diet-fe
+      - assume-bridge-worker-iron-supplementation-as-raised-diet-fe
+      - assume-bridge-worker-serum-ferritin-as-fe-store-direction
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+    claim: claim-810de1e92a@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: No. Fe_store has a single input, f_Fe_abs*diet_Fe, and a single linear loss, k_Fe_loss*Fe_store.
+  Any diet_Fe factor above 1 raises Fe_store at any duration. The test therefore cannot fail, and agreeing
+  with it teaches nothing about the model. It does not exercise any copper component either. The claim
+  could only start to test something if the model had regulated iron absorption, or if the study's dose
+  and duration were read so the 59% could be compared with a value that was not fitted.

@@ -118,7 +118,7 @@ def _side(members: list[str]) -> str:
     return " + ".join(members) if members else "(nothing)"
 
 
-def import_model(sbml: Path, model_id: str, root, target_species: dict, claims=("reactions",)) -> dict:
+def import_model(sbml: Path, model_id: str, root, target_species: dict, claims=("reactions",), model: str | None = None) -> dict:
     """Write a component for the model and claims for what it asserts.
 
     ``claims`` chooses which claims to write: ``reactions``, ``parameters`` or both.
@@ -129,9 +129,9 @@ def import_model(sbml: Path, model_id: str, root, target_species: dict, claims=(
         raise ValueError(f"claims can be reactions and parameters, got {sorted(unknown)}")
     data = Path(sbml).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    model = read_sbml(sbml)
+    sbml_model = read_sbml(sbml)
     today = datetime.date.today().isoformat()
-    publications = model["annotations"].get("publications", [])
+    publications = sbml_model["annotations"].get("publications", [])
     source = {"resource": "BioModels", "id": model_id, "url": f"{API}/{model_id}", "sha256": digest,
               "publications": publications}
     written = {"components": [], "claims": [], "assumptions": [], "skipped": []}
@@ -147,16 +147,16 @@ def import_model(sbml: Path, model_id: str, root, target_species: dict, claims=(
                     "Not traced to an originating measurement."
         records.append(root, "components", {
             "id": component_id,
-            "name": model["name"],
-            "description": f"{model['name']}, imported unchanged from BioModels entry {model_id}. "
-                           f"{len(model['species'])} species, {len(model['reactions'])} reactions, "
-                           f"{len(model['parameters'])} parameters. Units and time base are the model's own.",
+            "name": sbml_model["name"],
+            "description": f"{sbml_model['name']}, imported unchanged from BioModels entry {model_id}. "
+                           f"{len(sbml_model['species'])} species, {len(sbml_model['reactions'])} reactions, "
+                           f"{len(sbml_model['parameters'])} parameters. Units and time base are the model's own.",
             "source": source,
             "model": {"file": "v1.xml", "format": "sbml", "sha256": digest},
             "inputs": [],
-            "outputs": [{"name": s["id"], "units": "model units", "description": s["name"]} for s in model["species"]],
-            "parameters": [{"name": p["id"], "units": "model units", "basis": inherited} for p in model["parameters"]],
-            "context": {**_context(model), "condition": "As published; not assessed here.",
+            "outputs": [{"name": s["id"], "units": "model units", "description": s["name"]} for s in sbml_model["species"]],
+            "parameters": [{"name": p["id"], "units": "model units", "basis": inherited} for p in sbml_model["parameters"]],
+            "context": {**_context(sbml_model), "condition": "As published; not assessed here.",
                         "ranges": "Not stated in the model file.", "timescale": "Not stated in the model file."},
             "evidence": publications,
             "created": today,
@@ -166,7 +166,7 @@ def import_model(sbml: Path, model_id: str, root, target_species: dict, claims=(
     assumption_id = f"assume-bridge-computational-{model_id.lower()}"
     if not records.versions(root, "assumptions", assumption_id):
         claim_text, alternative = BRIDGES["COMPUTATIONAL"]
-        fill = {"about": f"what {model_id} asserts", "disease": model["name"], "species": target_species["label"]}
+        fill = {"about": f"what {model_id} asserts", "disease": sbml_model["name"], "species": target_species["label"]}
         records.append(root, "assumptions", {
             "id": assumption_id,
             "claim": claim_text.format(**fill),
@@ -191,10 +191,11 @@ def import_model(sbml: Path, model_id: str, root, target_species: dict, claims=(
             "statement": statement,
             "kind": "assertion",
             "source": {"reference": publications[0] if publications else f"biomodels:{model_id}",
-                       "title": model["name"], "via": {**source, "path": f"{section}/{label}"}},
+                       "title": sbml_model["name"], "via": {**source, "path": f"{section}/{label}"}},
             "supports": "SUPPORT",
             "about": {"section": section, "labels": [label], **about},
-            "context": {**_context(model, species_ids), "evidence_source": "COMPUTATIONAL"},
+            "context": {**_context(sbml_model, species_ids), "evidence_source": "COMPUTATIONAL",
+                        **({"model": model} if model else {})},
             "data": None,
             "depth": -1,
             "strength": "A statement of what a published model contains, read from its file. It says the authors "
@@ -206,17 +207,17 @@ def import_model(sbml: Path, model_id: str, root, target_species: dict, claims=(
         written["claims"].append(claim_id)
 
     if "reactions" in claims:
-        for reaction in model["reactions"]:
+        for reaction in sbml_model["reactions"]:
             modifiers = f", modified by {', '.join(reaction['modifiers'])}" if reaction["modifiers"] else ""
             claim("reactions", reaction["id"],
-                  f"{model_id} ({model['name']}) has reaction {reaction['id']} ({reaction['name']}): "
+                  f"{model_id} ({sbml_model['name']}) has reaction {reaction['id']} ({reaction['name']}): "
                   f"{_side(reaction['reactants'])} -> {_side(reaction['products'])}{modifiers}.",
                   {*reaction["reactants"], *reaction["products"], *reaction["modifiers"]},
                   {key: reaction[key] for key in ("reactants", "products", "modifiers")})
     if "parameters" in claims:
-        for parameter in model["parameters"]:
+        for parameter in sbml_model["parameters"]:
             claim("parameters", parameter["id"],
-                  f"{model_id} ({model['name']}) sets {parameter['id']} ({parameter['name']}) to "
+                  f"{model_id} ({sbml_model['name']}) sets {parameter['id']} ({parameter['name']}) to "
                   f"{parameter['value']:g} in the model's own units.",
                   set(), {"value": parameter["value"]})
     return written
