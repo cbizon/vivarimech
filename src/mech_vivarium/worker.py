@@ -4,6 +4,8 @@ There are five kinds of work, one per kind of queue item:
 
 - **passage**: draw the atomic claims out of a quoted passage, each tied to the words
   it rests on.
+- **widen**: look at every claim that could not be tested and add the one component
+  that would make the most of them testable.
 - **claim**: read an untested claim and write the context for a test of it, or say
   why it cannot test the model. Then run the test.
 - **conflict**: propose ways to resolve a disagreement (changes to the model, or an
@@ -163,6 +165,15 @@ EXTEND_SCHEMA = _object(
 
 
 DETAILS_SCHEMA = _object(["lines", "note"], lines={"type": "array", "items": STRING}, note=STRING)
+
+
+PLAN_SCHEMA = _object(
+    ["proposals", "note"],
+    proposals={"type": "array", "items": _object(["name", "adds", "reads", "claims", "why"], name=STRING, adds=STRING,
+                                                 reads={"type": "array", "items": STRING},
+                                                 claims={"type": "array", "items": STRING}, why=STRING)},
+    note=STRING,
+)
 
 
 # --- what the LLM is shown ---------------------------------------------------
@@ -535,59 +546,18 @@ def try_alternative(root, assumption: dict, alternative: dict, reason: str, ask=
 
 # --- widening the model ------------------------------------------------------
 
-EXTEND_TASK = """This claim could not be tested, because the model has nothing the claim bears on. Decide
-whether the model should be widened to reach it.
-
-- decision "out_of_scope": the claim is not about the handling of a substance, a flux, a pool, or a
-  measurable consequence that a mechanistic model of normal physiology would hold. For example a
-  claim about study design, prevalence, genetics of inheritance, or a psychological symptom with no
-  stated mechanism. Give the reason and leave the rest empty.
-- decision "extend": write ONE new component of normal biology that gives the model the quantity
-  the claim is about. It is a component of normal physiology first; the disease or treatment in
-  the claim must then be expressible as a multiplier on one of its parameters or on an existing one.
-  - It may read quantities the model already writes. List them in inputs, and declare each as a
-    parameter in the Antimony with the model's healthy value as its default.
-  - It must not redefine anything the model already writes. Its outputs are new names.
-  - Keep it small: the fewest pools and fluxes that represent the mechanism. Linear kinetics
-    unless the claim itself is about saturation or a threshold.
-  - Calibrate it so that with the model at its healthy state the new pools are at steady state,
-    and start them there. Show the arithmetic in "reason".
-  - parameters: every parameter except the inputs, with units and an honest basis. Most will be
-    guesses; say so. Do not cite sources you were not given.
-  - assumptions: the structural choices the component makes, each as a claim, what would be true
-    if it were wrong, and its standing.
-  - condition: one sentence on where the component is meant to hold.
-  - name: two or three words. description: what it represents.
-
-""" + ANTIMONY_NOTES
-
-
 def model_components(root, model: list[str]) -> list[dict]:
     return [records.read(root, "components", component_id) for component_id in model]
 
 
-def decide_extension(root, test: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
-    claim = records.read_ref(root, "claims", test["compares"]["claim"])
-    passage = records.read_ref(root, "passages", claim["passage"])["text"] if claim.get("passage") else None
-    components = model_components(root, model)
-    healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
-    prompt = EXTEND_TASK + "\n\n" + _dump(
-        claim={"id": claim["id"], "statement": claim["statement"], "context": claim["context"]}, passage=passage,
-        why_it_could_not_be_tested=test.get("uninformative_because"),
-        model_components=[_component_brief(root, c) for c in components],
-        healthy_values_of_what_the_model_writes=healthy,
-        other_claims_not_yet_testable=[t["observed"]["statement"] for t in records.latest(root, "tests")
-                                       if t["outcome"] == "uninformative" and t["id"] != test["id"]][:25])
-    return ask(SYSTEM, prompt, EXTEND_SCHEMA, effort="high")
-
-
-def build_component(root, model: list[str], claim: dict, proposal: dict, prefix: str = "copper") -> tuple[dict, list[dict]]:
+def build_component(root, model: list[str], claim, proposal: dict, prefix: str = "copper") -> tuple[dict, list[dict]]:
     """Check a proposed new component and write it, with its assumptions.
 
     It must load, read only what the model writes, write only new names, and with the
     model at its healthy state settle to a steady, finite, non-negative state. Raises
     ``ValueError`` if not.
     """
+    claims = claim if isinstance(claim, list) else [claim]  # the claims it is written for
     slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
     component_id = slug if slug.startswith(f"{prefix}-") else f"{prefix}-{slug}"
     if records.versions(root, "components", component_id):
@@ -619,9 +589,9 @@ def build_component(root, model: list[str], claim: dict, proposal: dict, prefix:
     (directory / "v1.ant").write_text(text)
     written = records.append(root, "components", {
         "id": component_id, "name": proposal["name"][:1].upper() + proposal["name"][1:],
-        "description": f"{proposal['description']}\nWritten by the worker so that {records.ref(claim)} could be tested. "
-                       f"{proposal['reason']}",
-        "written_by": "worker", "written_for": [records.ref(claim)],
+        "description": f"{proposal['description']}\nWritten by the worker so that "
+                       f"{', '.join(records.ref(c) for c in claims)} could be tested. {proposal['reason']}",
+        "written_by": "worker", "written_for": [records.ref(c) for c in claims],
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "inputs": [{"name": name, "units": next(port["units"] for c in components for port in c["outputs"] if port["name"] == name),
                     "description": "Read from the model."} for name in inputs],
@@ -674,37 +644,113 @@ def add_to_model(root, model_id: str, component: dict, why: str) -> dict:
 
 
 def work_gap(root, test: dict, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
-    """Widen the model so an untestable claim can be tested, or record that it is out of scope."""
+    """Ask again whether a claim can be tested, now that the model is wider than when it was tried."""
     ids = current_model(root, model)
-    usage = []
     claim = records.read_ref(root, "claims", test["compares"]["claim"])
-    tested_against = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
-    if set(ids) - tested_against:
-        # The model has grown since this claim was found untestable. Ask again before widening it further.
-        decision, used = decide_claim(root, claim, ids, ask=ask)
-        usage.append(used)
-        if decision["decision"] == "test":
-            actions = apply_claim_decision(root, claim, decision, ids)
-            new_tests = [action["ref"] for action in actions if action.get("wrote") == "test"]
-            records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
-            return actions, f"Testable now that the model is wider. {decision['reason']}", usage
-    proposal, used = decide_extension(root, test, ids, ask=ask)
+    decision, used = decide_claim(root, claim, ids, ask=ask)
+    if decision["decision"] != "test":
+        return [], f"Still not testable against the wider model. {decision['reason']}", [used]
+    actions = apply_claim_decision(root, claim, decision, ids)
+    new_tests = [action["ref"] for action in actions if action.get("wrote") == "test"]
+    records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
+    return actions, f"Testable now that the model is wider. {decision['reason']}", [used]
+
+
+PLAN_TASK = """These claims could not be tested because the model has nothing they bear on. Propose what to
+add to the model next.
+
+Rank up to four additions by how much each would let the model be tested: how many of the listed
+claims it would make testable, and how directly. Each is ONE new component of normal physiology,
+small, that reads quantities the model already writes.
+- name: two or three words.
+- adds: the pools, fluxes or measurable consequences it would give the model, with units.
+- reads: names of quantities the model already writes that it would read.
+- claims: ids of the listed claims it would make testable. Only claims it would really reach.
+- why: why this is the next thing to add, and what it would not cover.
+Leave a claim out if it is not about how the body handles a substance or a measurable consequence
+of that (study design, prevalence, inheritance, clinical practice). If nothing worth adding
+remains, return no proposals and say why in note."""
+
+WRITE_TASK = """Write the component described under "addition_to_write" so that the listed claims can be tested.
+It is a component of normal physiology first; the disease or treatment in each claim must then be
+expressible as a multiplier on one of its parameters or on an existing parameter of the model.
+Set decision to "extend".
+- It may read quantities the model already writes. List them in inputs, and declare each as a
+  parameter in the Antimony with the model's healthy value as its default.
+- It must not redefine anything the model already writes. Its outputs are new names.
+- Keep it small: the fewest pools and fluxes that represent the mechanism. Linear kinetics unless
+  a claim is itself about saturation or a threshold.
+- Calibrate it so that with the model at its healthy state the new pools are at steady state, and
+  start them there. Show the arithmetic in "reason".
+- parameters: every parameter except the inputs, with units and an honest basis. Most will be
+  guesses; say so. Do not cite sources you were not given.
+- assumptions: the structural choices it makes, each as a claim, what would be true if it were
+  wrong, and its standing.
+- condition: one sentence on where the component is meant to hold.
+
+""" + ANTIMONY_NOTES
+
+
+def untestable(root, model_id: str | None) -> list[dict]:
+    """Live tests that could not be run, for this model's share of the claims."""
+    found = [test for test in records.latest(root, "tests") if test["outcome"] == "uninformative"]
+    if model_id is None:
+        return found
+    return [test for test in found if belongs(root, {"kind": "gap", "target": records.ref(test)}, model_id)]
+
+
+def decide_plan(root, tests: list[dict], model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    components = model_components(root, model)
+    prompt = PLAN_TASK + "\n\n" + _dump(
+        model_components=[_component_brief(root, c) for c in components],
+        claims_that_could_not_be_tested=[{"id": t["compares"]["claim"].rpartition("@v")[0], "statement": t["observed"]["statement"],
+                                          "why_not": (t.get("uninformative_because") or "")[:260]} for t in tests][:140])
+    return ask(SYSTEM, prompt, PLAN_SCHEMA, effort="high")
+
+
+def decide_component(root, plan: dict, claims: list[dict], model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    components = model_components(root, model)
+    healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
+    prompt = WRITE_TASK + "\n\n" + _dump(
+        addition_to_write=plan, claims=[{"id": c["id"], "statement": c["statement"], "context": c["context"]} for c in claims],
+        model_components=[_component_brief(root, c) for c in components], healthy_values_of_what_the_model_writes=healthy)
+    return ask(SYSTEM, prompt, EXTEND_SCHEMA, effort="high")
+
+
+def work_widen(root, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Add the one component that would make the most untestable claims testable, then test them."""
+    ids = current_model(root, model)
+    tests = untestable(root, model if isinstance(model, str) else None)
+    by_claim = {t["compares"]["claim"].rpartition("@v")[0]: t for t in tests}
+    plan, used = decide_plan(root, tests, ids, ask=ask)
+    usage = [used]
+    proposals = [p for p in plan["proposals"] if any(c in by_claim for c in p["claims"])]
+    if not proposals:
+        return [], f"Nothing worth adding: {plan['note']}", usage
+    chosen = proposals[0]
+    claims = [records.read(root, "claims", claim_id) for claim_id in chosen["claims"] if claim_id in by_claim]
+    proposal, used = decide_component(root, chosen, claims, ids, ask=ask)
     usage.append(used)
-    if proposal["decision"] == "out_of_scope":
-        return [], f"Out of scope: {proposal['reason']}", usage
-    component, actions = build_component(root, ids, claim, proposal, prefix=model if isinstance(model, str) else "copper")
+    component, actions = build_component(root, ids, claims, proposal, prefix=model if isinstance(model, str) else "copper")
     if isinstance(model, str):
-        updated = add_to_model(root, model, component, f"Added {component['id']} so that {records.ref(claim)} could be tested.")
+        updated = add_to_model(root, model, component, f"Added {component['id']}: {chosen['adds']}")
         actions.append({"wrote": "model", "ref": records.ref(updated)})
     wider = [*ids, component["id"]]
-    decision, used = decide_claim(root, claim, wider, ask=ask)
-    usage.append(used)
-    tested = apply_claim_decision(root, claim, decision, wider)
-    actions += tested
-    new_tests = [action["ref"] for action in tested if action.get("wrote") == "test"]
-    if new_tests and records.read_ref(root, "tests", new_tests[-1])["id"] != test["id"]:
-        records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
-    return actions, proposal["reason"], usage
+    for claim in claims:
+        try:
+            decision, used = decide_claim(root, claim, wider, ask=ask)
+            usage.append(used)
+            tested = apply_claim_decision(root, claim, decision, wider)
+        except (KeyError, ValueError, llm.Declined) as problem:
+            actions.append({"rejected": "test", "claim": records.ref(claim), "why": f"{type(problem).__name__}: {problem}"[:300]})
+            continue
+        actions += tested
+        new = [action["ref"] for action in tested if action.get("wrote") == "test"]
+        old = by_claim[claim["id"]]
+        if new and records.read_ref(root, "tests", new[-1])["id"] != old["id"]:
+            records.append(root, "tests", {**records.read(root, "tests", old["id"]), "replaced_by": new[-1:]})
+    others = "; ".join(f"{p['name']} ({len(p['claims'])} claims)" for p in proposals[1:])
+    return actions, f"{chosen['why']}\nOther additions considered: {others or 'none'}.\n{proposal['reason']}", usage
 
 
 # --- reviewing a test against its claim --------------------------------------
@@ -1120,6 +1166,8 @@ def belongs(root, item: dict, model_id: str) -> bool:
     def tagged(context):
         return context.get("model") == model_id if context.get("model") else first
 
+    if item["kind"] == "widen":
+        return item["target"].rpartition("@v")[0] == model_id
     record = records.read_ref(root, {"passage": "passages", "claim": "claims", "gap": "tests", "conflict": "tests",
                                      "assumption": "assumptions", "structure": "assumptions",
                                      "alternative": "components"}[item["kind"]], item["target"])
@@ -1176,6 +1224,9 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             usage.append(used)
             notes = decision["reason"]
             actions = apply_claim_decision(root, claim, decision, model, details)
+        elif item["kind"] == "widen":
+            actions, notes, used = work_widen(root, original_model, ask)
+            usage.extend(used)
         elif item["kind"] == "gap":
             actions, notes, used = work_gap(root, records.read_ref(root, "tests", item["target"]), original_model, ask)
             usage.extend(used)

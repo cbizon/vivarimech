@@ -117,11 +117,24 @@ def queue(root) -> list[dict]:
                       "why": f"Untested. Context matches {matched or 'no component'}"
                              f"{'; shared across diseases: ' + str(shared) if shared else ''}."})
 
-    for test in records.latest(root, "tests"):
-        if test["outcome"] == "uninformative":
-            items.append({"category": 5, "kind": "gap", "target": records.ref(test), "score": 0,
-                          "why": "A claim the model could not be tested against. Either the model lacks the quantity "
-                                 "and could be extended, or the claim is out of scope."})
+    # Claims the model could not be tested against are where it gets wider. One "widen" item per
+    # model asks what single addition would reach the most of them; a "gap" item is a claim found
+    # untestable against a model that has grown since, which is worth asking again.
+    models = records.latest(root, "models")
+    untestable = [test for test in records.latest(root, "tests") if test["outcome"] == "uninformative"]
+    for model in models:
+        if untestable:
+            items.append({"category": 5, "kind": "widen", "target": records.ref(model), "score": -1,
+                          "why": f"{len(untestable)} claims in the library could not be tested. What one addition to "
+                                 f"{model['id']} would make the most of its share testable?"})
+    latest_components = {m["id"]: set(m["components"]) for m in models}
+    for test in untestable:
+        tested_against = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
+        grown = [m for m, components in latest_components.items() if tested_against & components and components - tested_against]
+        if grown or not models:
+            items.append({"category": 5, "kind": "gap", "target": records.ref(test), "score": -2,
+                          "why": "A claim found untestable against a model that has grown since."
+                                 if grown else "A claim the model could not be tested against."})
 
     return sorted(items, key=lambda item: (item["category"], -item["score"], item["target"]))
 

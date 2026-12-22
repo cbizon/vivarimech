@@ -1270,37 +1270,51 @@ def test_a_component_that_breaks_the_rules_is_rejected(root):
         worker.build_component(root, MODEL, claim, collides)
 
 
+def plan(*claim_ids):
+    return {"note": "", "proposals": [{"name": "Brain copper", "adds": "Cu_brain, mg", "reads": ["Cu_plasma_NCC"],
+                                       "claims": list(claim_ids), "why": "Reaches the brain claims."}]}
+
+
 def test_worker_widens_the_model_and_tests_the_claim(root):
     copper_model(root)
     untestable = run_test(root, {**spec("wilson-hepatic-iron"), "claim": UNTESTED})
+    other = run_test(root, spec("wilson-hepatic-iron"))  # a second untestable claim the addition does not reach
 
     def scripted(system, prompt, schema, **options):
+        if schema is worker.PLAN_SCHEMA:
+            assert UNTESTED in prompt and other["compares"]["claim"].rpartition("@v")[0] in prompt
+            return plan(UNTESTED, "claim-not-in-the-library"), {"model": "none", "cost_usd": 0.0}
         if schema is worker.EXTEND_SCHEMA:
             return brain_component(), {"model": "none", "cost_usd": 0.0}
         decision = claim_decision()
         decision["comparison"]["observable"] = "Cu_brain"
         return decision, {"model": "none", "cost_usd": 0.0}
 
-    item = next(item for item in queue(root) if item["kind"] == "gap")
+    item = next(item for item in queue(root) if item["kind"] == "widen")
+    assert item["target"] == "copper@v1" and worker.belongs(root, item, "copper")
     record = worker.do_item(root, item, "copper", ask=scripted)
-    assert "error" not in record
+    assert "error" not in record and record["llm"]["calls"] == 3
     assert records.read(root, "models", "copper")["components"] == [*MODEL, "copper-brain-copper"]
+    assert records.read(root, "components", "copper-brain-copper")["written_for"] == [f"{UNTESTED}@v1"]
     new = next(records.read_ref(root, "tests", a["ref"]) for a in record["actions"] if a.get("wrote") == "test")
     assert new["prediction"]["observable"] == "Cu_brain" and new["outcome"] == "agrees"
     assert new["context"]["informed_the_model"] == ["copper-brain-copper@v1"]  # not an independent test
     assert records.read(root, "tests", untestable["id"])["replaced_by"] == [records.ref(new)]
-    assert not [item for item in queue(root) if item["kind"] == "gap"]
+    # the model grew, so it is asked again what to add, and the claim it did not reach is worth another look
+    assert next(i for i in queue(root) if i["kind"] == "widen")["target"] == "copper@v2"
+    assert [i["target"] for i in queue(root) if i["kind"] == "gap"] == [records.ref(other)]
 
 
-def test_worker_can_rule_a_claim_out_of_scope(root):
+def test_worker_can_find_nothing_worth_adding(root):
+    copper_model(root)
     untestable = run_test(root, spec("wilson-hepatic-iron"))
 
     def scripted(system, prompt, schema, **options):
-        return {**brain_component(), "decision": "out_of_scope", "reason": "Not about copper handling."}, {"model": "none", "cost_usd": 0.0}
+        return {"proposals": [], "note": "What is left is about study design."}, {"model": "none", "cost_usd": 0.0}
 
-    record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "gap"), MODEL, ask=scripted)
-    assert record["actions"] == [] and record["notes"].startswith("Out of scope")
-    assert records.read(root, "tests", untestable["id"]) == untestable and worker.next_item(root, ["gap"]) is None
+    record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "widen"), "copper", ask=scripted)
+    assert record["actions"] == [] and record["notes"].startswith("Nothing worth adding: What is left")
+    assert records.read(root, "tests", untestable["id"]) == untestable and worker.next_item(root, ["widen", "gap"]) is None
 
 
 def test_a_gap_is_retested_before_the_model_is_widened_again(root):
