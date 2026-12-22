@@ -1,0 +1,139 @@
+# A component written by hand. Add it with: mech add-component examples/copper/components/brain-copper.yaml --model copper
+name: brain copper
+adds: >-
+  Copper in the blood-brain and blood-CSF barrier cells (mg), brain copper (mg), CSF copper (microgram/L),
+  the flux into brain (mg/day), and relative activities of two copper enzymes in brain.
+claims:
+- claim-5be4b98163
+- claim-345156887d
+- claim-7504c7dede
+- claim-ccdd65883b
+- claim-3aac65a046
+- claim-d6811a6f26
+- claim-7707f5f4b6
+- claim-845ed79853
+- claim-5f6b8497df
+- claim-a71b9bbd2c
+- claim-cc67fb4ad0
+- claim-b17b02363c
+- claim-799af69644
+- claim-52f3373673
+- claim-a60590a75f
+description: |-
+  Copper entry into the brain across the barrier cells (brain capillary endothelium and choroid plexus), a brain
+  copper pool, a CSF copper concentration, and two copper-enzyme activities.
+  - Barrier cells take copper from non-ceruloplasmin plasma copper through CTR1.
+  - They pass it on to the brain through ATP7A, or return it to plasma.
+  - Brain copper leaves slowly. Part of that efflux goes through CSF, which sets the CSF concentration.
+  - Dopamine-beta-hydroxylase activity needs ATP7A to load copper in the secretory pathway, and brain copper.
+  - Cytochrome c oxidase activity needs brain copper only.
+  It does not model brain regions, cell types, ceruloplasmin in brain, ATP7B in brain, injury from excess copper,
+  or development. It is adult-sized.
+reason: |-
+  WHY THIS STRUCTURE
+  - The claims are about brain copper falling when CTR1 or ATP7A is defective, CSF copper falling with it, brain
+    copper rising in Wilson disease, and dopamine-beta-hydroxylase being deficient in Menkes disease.
+  - Two steps in series, CTR1 in and ATP7A out of the barrier cell, are the fewest that let CTR1 and ATP7A be
+    separate dials. With ATP7A low, copper is taken up and held in the barrier cells and the brain is starved.
+  - The brain reads Cu_plasma_NCC, so Wilson disease reaches it through the rise in non-ceruloplasmin copper
+    that the hepatic component already produces. Nothing in this component is specific to Wilson disease.
+
+  CALIBRATION (model healthy, Cu_plasma_NCC = 0.158900625 mg)
+  - Barrier uptake: 0.25 * 1 * 0.158900625 = 0.039725156 mg/day.
+  - Barrier pool: 0.039725156 / (0.64 + 0.16) = 0.049656445 mg.
+  - Flux into brain: 0.64 * 1 * 0.049656445 = 0.031780125 mg/day.
+  - Brain pool: 0.031780125 / 0.004 = 7.945031 mg.
+  - CSF copper: 1000 * 0.3 * 0.031780125 / (4 * 0.15) = 15.9 microgram/L.
+  - Both enzyme activities are 1 by construction.
+
+  WHAT THE MODEL DOES NOT ACCOUNT FOR
+  - The copper the brain takes, 0.040 mg/day, is not removed from plasma, and the copper it returns is not added.
+    Plasma non-ceruloplasmin copper turns over at about 0.65 mg/day, so the error is about 6% of that flux in
+    each direction and nets to zero at steady state.
+
+  PREDICTIONS, by hand, not run
+  - ATP7A at 5% here: barrier pool 0.0397/(0.032+0.16) = 0.207 mg (4.2x), flux into brain 0.0066 mg/day, brain
+    copper 1.65 mg (0.21x) at steady state. The time constant is 250 days, so at 180 days brain copper is about
+    0.6x. If intestinal ATP7A is also low, plasma copper falls and brain copper falls further.
+  - CTR1 at 50% here: every pool and flux halves. This is linear by construction, so "about half" in the
+    heterozygous mouse could not have disagreed.
+  - Wilson disease (ATP7B 5%, 10 years): Cu_plasma_NCC is about 10.7x, so brain copper heads for about 10.7x.
+
+  HOW LITTLE THIS SHOWS
+  - Direction claims about CTR1 and ATP7A defects agree by construction.
+  - What can fail: sizes (how low CSF copper is, how high brain copper is in Wilson disease) and timing.
+model: |
+  // Brain copper: barrier cells, brain pool, CSF concentration, two copper-enzyme activities.
+  // Amounts in mg, time in days. Written by hand.
+  model copper_brain_copper()
+    compartment barrier = 1;
+    compartment brain = 1;
+    species Cu_brain_barrier in barrier; Cu_brain_barrier = 0.049656445;  // healthy steady state
+    species Cu_brain in brain; Cu_brain = 7.945031;                       // healthy steady state
+
+    Cu_plasma_NCC = 0.15890062456281195;  // input: non-ceruloplasmin plasma copper, mg
+    k_barrier_uptake = 0.25;   // plasma NCC -> barrier cells through CTR1, /day
+    CTR1_activity = 1.0;       // relative CTR1 function at the barrier; 1 is normal
+    k_barrier_export = 0.64;   // barrier cells -> brain through ATP7A, /day
+    ATP7A_activity = 1.0;      // relative ATP7A function at the barrier and in brain cells; 1 is normal
+    k_barrier_return = 0.16;   // barrier cells -> plasma, /day
+    k_brain_efflux = 0.004;    // loss of brain copper, /day
+    f_efflux_via_CSF = 0.3;    // share of brain copper efflux that leaves through CSF
+    k_CSF_turnover = 4.0;      // CSF volumes replaced per day
+    V_CSF = 0.15;              // CSF volume, L
+    Cu_brain_ref = 7.945031;   // healthy brain copper; makes enzyme activities 1 in health, mg
+    K_DBH = 4.0;               // brain copper at which DBH copper loading is half-saturated, mg
+    K_CCO = 2.0;               // brain copper at which cytochrome c oxidase copper loading is half-saturated, mg
+
+    barrier_uptake: -> Cu_brain_barrier; k_barrier_uptake * CTR1_activity * Cu_plasma_NCC;
+    barrier_export: Cu_brain_barrier -> Cu_brain; k_barrier_export * ATP7A_activity * Cu_brain_barrier;
+    barrier_return: Cu_brain_barrier -> ; k_barrier_return * Cu_brain_barrier;
+    brain_efflux: Cu_brain -> ; k_brain_efflux * Cu_brain;
+
+    J_brain_uptake := k_barrier_export * ATP7A_activity * Cu_brain_barrier;
+    Cu_CSF := 1000 * f_efflux_via_CSF * k_brain_efflux * Cu_brain / (k_CSF_turnover * V_CSF);
+    DBH_activity := ATP7A_activity * (Cu_brain / Cu_brain_ref) * (K_DBH + Cu_brain_ref) / (K_DBH + Cu_brain);
+    CCO_activity_brain := (Cu_brain / Cu_brain_ref) * (K_CCO + Cu_brain_ref) / (K_CCO + Cu_brain);
+  end
+inputs:
+- Cu_plasma_NCC
+outputs:
+- {name: Cu_brain_barrier, units: mg, description: Copper held in blood-brain and blood-CSF barrier cells}
+- {name: Cu_brain, units: mg, description: Brain copper}
+- {name: Cu_CSF, units: microgram/L, description: Cerebrospinal fluid copper concentration}
+- {name: J_brain_uptake, units: mg/day, description: Copper passing from barrier cells into brain}
+- {name: DBH_activity, units: relative, description: Dopamine-beta-hydroxylase activity in brain; 1 in health}
+- {name: CCO_activity_brain, units: relative, description: Cytochrome c oxidase activity in brain; 1 in health}
+parameters:
+- {name: k_barrier_uptake, units: 1/day, basis: "Set so that, with the other rates, brain copper is about 8 mg in health. No source."}
+- {name: CTR1_activity, units: relative, basis: "Dial for CTR1 function at the barrier. 1 is normal by definition."}
+- {name: k_barrier_export, units: 1/day, basis: "Guess. Chosen with k_barrier_return so that 80% of copper taken up by barrier cells reaches the brain in health. No source."}
+- {name: ATP7A_activity, units: relative, basis: "Dial for ATP7A function at the barrier and in brain cells. 1 is normal by definition. It is a separate dial from intestinal ATP7A; a claim about Menkes disease has to lower both."}
+- {name: k_barrier_return, units: 1/day, basis: "Guess. See k_barrier_export. No source."}
+- {name: k_brain_efflux, units: 1/day, basis: "Guess: a brain copper half-life of about 170 days. Brain copper is known to turn over slowly; no source was checked for the number."}
+- {name: f_efflux_via_CSF, units: fraction, basis: "Set so that CSF copper is about 16 microgram/L in health, a value from general knowledge with no source checked. The share itself is a guess."}
+- {name: k_CSF_turnover, units: 1/day, basis: "About four CSF volumes a day, from general knowledge. No source checked."}
+- {name: V_CSF, units: L, basis: "About 150 mL in an adult, from general knowledge. No source checked."}
+- {name: Cu_brain_ref, units: mg, basis: "Not a free value. It is this component's healthy brain copper, and makes both enzyme activities 1 in health. The 8 mg behind it is from general knowledge (about 5 to 6 microgram per gram in a 1.4 kg brain), with no source checked."}
+- {name: K_DBH, units: mg, basis: "Guess, no source. Half the healthy brain copper."}
+- {name: K_CCO, units: mg, basis: "Guess, no source. A quarter of the healthy brain copper, so cytochrome c oxidase holds its activity longer than DBH as copper falls."}
+assumptions:
+- claim: Copper enters the brain only from non-ceruloplasmin plasma copper, through CTR1 on barrier cells and then ATP7A out of them, in series.
+  alternative: If another route carries copper in (ceruloplasmin-bound copper, or a transporter other than CTR1), a CTR1 defect would lower brain copper by less than its loss of activity, and brain copper would not track non-ceruloplasmin copper in Wilson disease.
+  standing: Untested. Direction claims about CTR1 and ATP7A defects agree by construction and are not evidence for it.
+- claim: Every step is linear, so brain copper is proportional to plasma non-ceruloplasmin copper at steady state, with no regulation of entry or exit.
+  alternative: If the brain defends its copper content, brain copper would change less than plasma non-ceruloplasmin copper, and Wilson disease would raise brain copper by less than the model says.
+  standing: Untested. Claims that give a size for brain copper in Wilson disease or in carriers would bear on it.
+- claim: The brain's uptake and return of copper are small enough to leave out of the plasma balance.
+  alternative: If they were included, plasma non-ceruloplasmin copper would change transiently when brain copper is filling or emptying; at steady state nothing changes.
+  standing: A stated simplification. The uptake is about 6% of the flux through plasma non-ceruloplasmin copper.
+- claim: CSF copper concentration follows brain copper, because CSF copper comes from brain efflux.
+  alternative: If CSF copper comes mainly from the choroid plexus directly, it would follow barrier export and respond within days, not with the brain's slow time constant.
+  standing: Untested. A claim that gives CSF copper soon after a change in copper supply or treatment would tell the two apart.
+- claim: Dopamine-beta-hydroxylase activity is proportional to ATP7A activity, because ATP7A loads its copper, and saturates in brain copper.
+  alternative: If residual loading occurs without ATP7A, activity in Menkes disease would be higher than the model says.
+  standing: Untested. That activity falls with ATP7A is true by construction.
+- claim: One ATP7A dial stands for ATP7A at the barrier and in neurons, and it is separate from intestinal ATP7A.
+  alternative: If tissues differ in residual ATP7A activity, as in mosaicism or with some variants, one dial per tissue would be needed.
+  standing: A stated simplification.
+condition: Healthy adult human, in vivo; brain copper within a few-fold of normal.

@@ -583,13 +583,15 @@ def model_components(root, model: list[str]) -> list[dict]:
     return [records.read(root, "components", component_id) for component_id in model]
 
 
-def build_component(root, model: list[str], claim, proposal: dict, prefix: str = "copper") -> tuple[dict, list[dict]]:
+def build_component(root, model: list[str], claim, proposal: dict, prefix: str = "copper",
+                    author: str = "worker") -> tuple[dict, list[dict]]:
     """Check a proposed new component and write it, with its assumptions.
 
     It must load, read only what the model writes, write only new names, and with the
     model at its healthy state settle to a steady, finite, non-negative state. Raises
-    ``ValueError`` if not.
+    ``ValueError`` if not. ``author`` is who wrote the proposal: "worker" or "hand".
     """
+    by = {"worker": "by the worker", "hand": "by hand"}[author]
     claims = claim if isinstance(claim, list) else [claim]  # the claims it is written for
     slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
     component_id = slug if slug.startswith(f"{prefix}-") else f"{prefix}-{slug}"
@@ -622,14 +624,14 @@ def build_component(root, model: list[str], claim, proposal: dict, prefix: str =
     (directory / "v1.ant").write_text(text)
     written = records.append(root, "components", {
         "id": component_id, "name": proposal["name"][:1].upper() + proposal["name"][1:],
-        "description": f"{proposal['description']}\nWritten by the worker so that "
+        "description": f"{proposal['description']}\nWritten {by} so that "
                        f"{', '.join(records.ref(c) for c in claims)} could be tested. {proposal['reason']}",
-        "written_by": "worker", "written_for": [records.ref(c) for c in claims],
+        "written_by": author, "written_for": [records.ref(c) for c in claims],
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "inputs": [{"name": name, "units": next(port["units"] for c in components for port in c["outputs"] if port["name"] == name),
                     "description": "Read from the model."} for name in inputs],
         "outputs": outputs,
-        "parameters": [{**p, "basis": f"Written by the worker. {p['basis']}"} for p in proposal["parameters"] if p["name"] not in inputs],
+        "parameters": [{**p, "basis": f"Written {by}. {p['basis']}"} for p in proposal["parameters"] if p["name"] not in inputs],
         "context": {"species": species_for(root, model), "condition": proposal["condition"]},
         "evidence": [], "created": datetime.date.today().isoformat(),
     })
@@ -651,16 +653,25 @@ def build_component(root, model: list[str], claim, proposal: dict, prefix: str =
 
     actions = [{"wrote": "component", "ref": records.ref(written)}]
     for index, new_assumption in enumerate(proposal["assumptions"]):
-        assumption_id = f"assume-struct-worker-{slug}-{index + 1}"
+        assumption_id = f"assume-struct-{author}-{slug}-{index + 1}"
         records.append(root, "assumptions", {
             "id": assumption_id, "claim": new_assumption["claim"], "kind": "structural", "context": written["context"],
             "applies_to": [component_id], "evidence": {"for": [], "against": []}, "alternative": new_assumption["alternative"],
-            "standing": f"Written by the worker with the component. {new_assumption['standing']}",
+            "standing": f"Written {by} with the component. {new_assumption['standing']}",
             "created": datetime.date.today().isoformat(),
         })
         actions.append({"wrote": "assumption", "ref": f"{assumption_id}@v1"})
     actions += [{"wrote": "assumption", "ref": reference} for reference in sync_parameter_assumptions(root, component_id)]
     return written, actions
+
+
+def add_component(root, model_id: str, proposal: dict) -> tuple[dict, list[dict]]:
+    """Add a component written by hand to a model. ``proposal`` is what the worker's widening step
+    would have produced, plus ``claims``: ids of the claims the component was written with in view."""
+    claims = [records.read(root, "claims", claim_id) for claim_id in proposal["claims"]]
+    component, actions = build_component(root, current_model(root, model_id), claims, proposal, prefix=model_id, author="hand")
+    updated = add_to_model(root, model_id, component, f"Added {component['id']}: {proposal['adds']}")
+    return component, [*actions, {"wrote": "model", "ref": records.ref(updated)}]
 
 
 def current_model(root, model) -> list[str]:

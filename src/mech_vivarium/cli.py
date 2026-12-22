@@ -77,6 +77,9 @@ def main(argv=None):
     cmd = commands.add_parser("accept", help="regress a proposal, write the new versions, re-run stale tests")
     cmd.add_argument("proposal", type=Path)
 
+    cmd = commands.add_parser("add-component", help="check a component written by hand and add it to a model")
+    cmd.add_argument("proposal", type=Path)
+    cmd.add_argument("--model", required=True)
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
     cmd.add_argument("--model", nargs="+", required=True,
@@ -167,6 +170,11 @@ def main(argv=None):
         for entry in change["reconciled"]:
             flag = "" if entry["as_regression_predicted"] else "  NOT AS THE REGRESSION PREDICTED"
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}{flag}")
+    elif args.command == "add-component":
+        component, actions = worker.add_component(root, args.model, yaml.safe_load(args.proposal.read_text()))
+        print(records.ref(component))
+        for action in actions:
+            print(f"  {action}")
     elif args.command == "reconcile":
         print(f"{len(stale_tests(root))} stale tests")
         for entry in reconcile(root):
