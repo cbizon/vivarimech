@@ -22,7 +22,9 @@ from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import coarsely_coupled, fold_duplicates, identity, refine_coupling, replay, run_test
 
 REPO = Path(__file__).parent.parent
-SPECS = REPO / "examples" / "copper" / "tests"
+# Specs as they were when the snapshot was taken. The examples in the repository follow the model
+# as it changes; these stay with the snapshot they are run against.
+SPECS = REPO / "tests" / "specs"
 HUMAN = {"id": "NCBITaxon:9606", "label": "Homo sapiens"}
 INTESTINE, HEPATIC = "copper-intestinal-absorption", "copper-hepatic-systemic"
 WILSON = [{"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}]
