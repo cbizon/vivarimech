@@ -312,3 +312,29 @@ conflicts together; none has been acted on.
 - 504 passages (240 not yet split), 559 claims (391 tested), 372 assumptions, 63
   data requests.
 - 25 items were declined by the worker model's safeguards and left undone.
+
+### One more round, and a scaling fault
+
+- With a few hours left, one more capped round was run with the hardest data moved to
+  the front of the queue (table rows, then other full text, then abstracts).
+- It spent its $40 on 26 items. The conflict and claim prompts listed every
+  assumption and every test in the library, so as the library grew a conflict step
+  had gone from about 40 cents to about 4 dollars. Prompts are now capped (60
+  assumptions, 40 other tests, nearest first). No more LLM work was run after that.
+- What the round did get to was the open conflicts, and its reasoning there is worth
+  reading. On biliary output: "Healthy J_biliary is fixed by mass balance... No
+  hepatic parameter can raise it... So agreement could only come from structure, not
+  from a parameter change." It recorded the cause and left the conflict open. It
+  twice rejected an iron-dependent ceruloplasmin alternative because "its term was
+  given the sign the claim asks for, so agreement is guaranteed... and is not
+  evidence for the mechanism."
+
+### Final state (supersedes the one above)
+
+- Reported LLM cost: about $289 for 833 items of work, plus a review pass of a few
+  dollars that is not itemised. 27 items were declined by the worker model's
+  safeguards and left undone.
+- Copper model: 364 tests. 83 agree, 16 disagree, 265 could not be run. 13 conflicts
+  open, several with their cause identified.
+- Iron model: 45 tests. 4 agree, 1 disagrees, 40 could not be run.
+- 504 passages (240 not yet split), 559 claims, 6 changes to the model.
