@@ -72,6 +72,7 @@ table.grid td, table.grid th { border-right: 1px solid var(--line); }
 .lane .n { font-weight: 700; color: var(--ink2); } .lane .bar { display: flex; gap: 2px; height: 12px; } .lane .bar i { display: block; border-radius: 3px; min-width: 0; } .lane .count { text-align: right; font-variant-numeric: tabular-nums; }
 blockquote.passage { font-size: 16px; line-height: 1.7; } mark { background: var(--band); color: inherit; border-bottom: 2px solid var(--series-1); padding: 1px 0; } mark.faint { background: none; border-bottom: 1px dotted var(--axis); }
 a.mk { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--series-1); border-radius: 8px; margin: 0 2px; vertical-align: super; } a.mk:hover { text-decoration: none; outline: 2px solid var(--ink); }
+.testcard dl { grid-template-columns: 190px 1fr; gap: 10px 16px; font-size: 16px; } .testcard dt { font-size: 13px; padding-top: 3px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
 footer { max-width: 1180px; margin: 0 auto; padding: 20px; color: var(--ink2); font-size: 12px; }
 </style>
@@ -101,7 +102,7 @@ const latest = id => versionsOf(id).at(-1);
 const get = ref => { const {id, v} = parseRef(ref); return v ? versionsOf(id)[v - 1] : latest(id); };
 // A superseded claim (replaced by claims drawn from its passage) and its tests are history.
 const SUPERSEDED = new Set(Object.values(R.claims).map(vs => vs.at(-1)).filter(c => c.superseded_by).map(c => c.id));
-const all = kind => Object.values(R[kind] || {}).map(vs => vs.at(-1)).filter(r => !(kind === "claims" && r.superseded_by) && !(kind === "tests" && (r.duplicate_of || SUPERSEDED.has(parseRef(r.compares.claim).id))));
+const all = kind => Object.values(R[kind] || {}).map(vs => vs.at(-1)).filter(r => !(kind === "claims" && r.superseded_by) && !(kind === "tests" && (r.duplicate_of || r.replaced_by || SUPERSEDED.has(parseRef(r.compares.claim).id))));
 const refOf = r => `${r.id}@v${r.version}`;
 
 function label(rec) {
@@ -148,6 +149,8 @@ function expected(test) {
   if (e == null) return "–";
   if (typeof e === "string") return e;
   const unit = test.method.kind === "ratio_range" ? "× healthy" : `in ${test.method.arm} arm`;
+  if (e.low == null) return `below ${fmt(e.high)} ${unit}`;
+  if (e.high == null) return `above ${fmt(e.low)} ${unit}`;
   return `${fmt(e.low)} to ${fmt(e.high)} ${unit}`;
 }
 function predicted(test) {
@@ -245,7 +248,7 @@ const PAGES = {
     <div class="two"><div><h2>How the tests came out</h2>${outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests of the model")}</div>
     <div><h2>How many of the claims are tested</h2>${outcomeBar(ordered(countBy(CLAIMS, claimStatus)), CLAIMS.length + " claims")}</div></div>
     <h2>Where the model has been pushed</h2><p class="muted">Each mark is one test of that quantity under that condition.</p>${coverageGrid()}
-    <h2>Open conflicts</h2>${openConflicts.length ? openConflicts.map(c => { const t = get(c.test); return `<div class="card"><b>${link(c.test)}</b><blockquote>${esc(cut(t.observed.statement, 220))}</blockquote>${numberLine(t)}<p class="muted">${c.resolutions.length} candidate resolutions, none accepted.</p></div>`; }).join("") : '<p class="muted">None.</p>'}
+    <h2>Open conflicts</h2>${openConflicts.length ? openConflicts.map(c => { const t = get(c.test); return `<div class="card"><b>${link(c.test)}</b><blockquote>${esc(cut(t.observed.statement, 220))}</blockquote>${numberLine(t)}<p class="muted">${c.cause && c.cause.length ? `Cause identified, no fix available yet: ${c.cause.map(a => link(a)).join("; ")}.` : `${c.resolutions.length} candidate resolutions, none accepted.`}</p></div>`; }).join("") : '<p class="muted">None.</p>'}
     <h2>Next steps</h2>${lanes()}${pendingQueue.length ? `<p><b>Next:</b> ${esc(pendingQueue[0].kind)} ${link(pendingQueue[0].target)}</p>` : ""}
     <h2>Recent activity</h2>${timeline()}<p><a href="#/activity">Full trail →</a></p>`;
   },
@@ -378,7 +381,7 @@ const DETAIL = {
   assumptions: a => {
     const v = view(a.id), requests = all("requests").filter(q => parseRef(q.for).id === a.id);
     return `<h1>${esc(a.claim)}</h1><p class="sub"><span class="id">${refOf(a)}</span> · ${esc(a.kind)} assumption</p>${versionsBar(a)}
-    <div class="tiles"><div class="tile"><b>${v.dependents.length}</b><span>weight: records resting on it</span></div><div class="tile"><b>${v.coverage.length}</b><span>attention: tests that bore on it</span></div><div class="tile"><b>${v.explains.length}</b><span>misfits it explains</span></div></div>
+    <div class="tiles"><div class="tile"><b>${v.dependents.length}</b><span>weight: records resting on it</span></div><div class="tile"><b>${v.coverage.length}</b><span>attention: tests that bore on it</span></div><div class="tile"><b>${v.explains.length}</b><span>misfits it explains while the model stands</span></div><div class="tile"><b>${(v.blamed || []).length}</b><span>misfits it is the identified cause of</span></div></div>
     <h2>Standing</h2><p class="prose">${linkify(a.standing)}</p>
     <h2>Alternative</h2><p class="prose">${linkify(a.alternative)}</p>${a.alternative_component ? `<p>Runnable as ${link(a.alternative_component)}</p>` : ""}
     ${a.parameter ? `<h2>Parameter</h2>${gen(a.parameter)}` : ""}
@@ -386,6 +389,7 @@ const DETAIL = {
     <h2>Context</h2>${terms(a.context)}
     <h2>Coverage: tests that invoked it</h2>${table(["Test", "Outcome", "Conditions"], v.coverage.map(cv => [link(cv.test), badge(cv.outcome), gen(cv.conditions)]))}
     <h2>Misfits it explains</h2>${v.explains.length ? v.explains.map(r => link(r)).join("<br>") : '<p class="muted">None.</p>'}
+    <h2>Misfits it is the identified cause of</h2>${(v.blamed || []).length ? v.blamed.map(r => link(r)).join("<br>") + '<p class="muted">The model is wrong here because of this assumption, and there is no alternative to change it to yet.</p>' : '<p class="muted">None.</p>'}
     <h2>Data requested for it</h2>${requests.length ? requests.map(q => `<div class="card">${link(refOf(q))}<p class="prose">${esc(q.need)}</p></div>`).join("") : '<p class="muted">No search has been made for this assumption.</p>'}
     <h2>Everything that rests on it</h2>${v.dependents.length ? `<details><summary>${v.dependents.length} records</summary>${v.dependents.map(r => link(r)).join("<br>")}</details>` : '<p class="muted">Nothing.</p>'}
     <h2>Evidence</h2>${gen(a.evidence)}${raw(a)}`;
@@ -419,18 +423,17 @@ const DETAIL = {
   tests: t => {
     const p = t.prediction, resolutions = all("resolutions").filter(r => r.tests.some(x => parseRef(x).id === t.id));
     const regressions = all("regressions").filter(g => g.tests.some(x => parseRef(x.test).id === t.id));
-    const claim = get(t.compares.claim), cond = t.context.conditions;
-    return `<h1>${p ? esc(p.observable) + ": expected " + esc(expected(t)) : "Claim examined, no comparison"}</h1>
+    const claim = get(t.compares.claim), cond = t.context.conditions, changed = perturbationText(t, true);
+    return `<h1>${p ? `Test: ${esc(portOf(p.observable).description.toLowerCase())}${changed.length ? ", with " + esc(changed.join(" and ")) : ", model unchanged"}` : "Claim examined, no test possible"}</h1>
     <p class="sub"><span class="id">${refOf(t)}</span> · test · ${badge(t.outcome)}${D.stale.includes(refOf(t)) ? " · stale" : ""}</p>${versionsBar(t)}
     ${t.duplicate_of ? `<div class="card">This was the same deterministic test as ${link(t.duplicate_of)}, written a second time. It was folded into that one and is kept as history.</div>` : ""}
-    ${!t.duplicate_of && !isCurrent(t) ? `<div class="card">A run against an alternative model, not the current one. It is not counted as a test of the model.</div>` : ""}
-    ${chain([claim && ["source", sourceLink(claim.source.reference) + `<br><span class="muted">${esc(cut(claim.source.title, 70))}</span>`], claim && claim.passage && ["passage", `<a href="#/passages/${parseRef(claim.passage).id}">“${esc(cut(get(claim.passage).text, 70))}”</a>`], ["claim", `<a href="#/claims/${parseRef(t.compares.claim).id}">${esc(cut(t.observed.statement, 90))}</a>`], ["this test", `${badge(t.outcome)}<br>${esc(p ? p.observable : "no comparison")}`], ["model", t.compares.model.map(r => `<a href="#/components/${parseRef(r).id}/v${parseRef(r).v}">${esc(get(r).name)}</a>`).join("<br>")]])}
-    <h2>Claim</h2><blockquote>${esc(t.observed.statement)}</blockquote>
-    ${claim && claim.passage ? `<p class="muted">One claim from this passage; the words it rests on are marked.</p>${marked(get(claim.passage).text, claimsOfPassage(parseRef(claim.passage).id), claim.id)}` : ""}
-    ${p ? `<h2>Comparison</h2>${numberLine(t)}<div class="tiles"><div class="tile"><b>${fmt(p.healthy)}</b><span>healthy arm</span></div><div class="tile"><b>${fmt(p.perturbed)}</b><span>perturbed arm</span></div><div class="tile"><b>${fmt(p.ratio)}×</b><span>perturbed / healthy</span></div><div class="tile"><b${expected(t).length > 10 ? ' style="font-size:15px;line-height:36px"' : ""}>${esc(expected(t))}</b><span>expected</span></div></div>
-    <p class="muted">${esc(t.method.description)}${t.method.tolerance != null ? ` Tolerance ${t.method.tolerance}.` : ""}</p>
-    <h3>How the claim was read</h3><p class="prose">${linkify(t.observed.reading)}</p>` : `<h2>Why it cannot test the model</h2><p class="prose">${linkify(t.uninformative_because)}</p>`}
-    ${cond ? `<h2>What was simulated</h2>${table(["Component", "Parameter", "Multiplied by"], (cond.perturbation || []).map(m => [link(m.component), esc(m.parameter), m.factor]))}<p class="muted">Run for ${fmt(cond.duration_days)} days.</p>` : ""}
+    ${t.replaced_by ? `<div class="card">This test checked more than one claim at once. It was replaced by one test per claim: ${t.replaced_by.map(r => link(r)).join("; ")}. It is kept as history.</div>` : ""}
+    ${!t.duplicate_of && !t.replaced_by && !isCurrent(t) ? `<div class="card">A run against an alternative model, not the current one. It is not counted as a test of the model.</div>` : ""}
+    <h2>The claim being tested</h2><blockquote>${esc(t.observed.statement)}</blockquote>
+    ${claim && claim.passage ? `<p class="muted">One claim from this passage; the words it rests on are marked. The passage's other claims have their own tests.</p>${marked(get(claim.passage).text, claimsOfPassage(parseRef(claim.passage).id), claim.id)}` : ""}
+    <p>${link(t.compares.claim, "Claim record")} · ${claim ? sourceLink(claim.source.reference) : ""}</p>
+    <h2>The test</h2>${plainTest(t)}
+    ${p ? `<h3>How the claim was read as this comparison</h3><p class="prose">${linkify(t.observed.reading)}</p>` : ""}
     <h3>How the source's setting was mapped</h3><p class="prose">${linkify(t.context.mapping)}</p>
     ${t.could_have_disagreed ? `<h3>Could the model have disagreed?</h3><p class="prose">${linkify(t.could_have_disagreed)}</p>` : ""}
     <h2>Assumptions invoked</h2>${t.assumptions.length ? t.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}
@@ -691,7 +694,7 @@ function coverageGrid() {
 // Assumptions: how much rests on each against how much has tested it.
 const KIND_COLOR = {parameter: "var(--series-1)", structural: "var(--series-2)", bridging: "var(--series-3)", data: "var(--ink2)"};
 function assumptionPlot() {
-  const points = ASSUMPTIONS.map(a => ({a, w: view(a.id).dependents.length, t: view(a.id).coverage.length, e: view(a.id).explains.length}));
+  const points = ASSUMPTIONS.map(a => ({a, w: view(a.id).dependents.length, t: view(a.id).coverage.length, e: view(a.id).explains.length + (view(a.id).blamed || []).length}));
   const Wd = 760, Hd = 380, pad = {l: 56, r: 20, t: 16, b: 44}, maxW = Math.max(1, ...points.map(p => p.w)), maxT = Math.max(1, ...points.map(p => p.t));
   const x = w => pad.l + w / maxW * (Wd - pad.l - pad.r), y = t => Hd - pad.b - t / maxT * (Hd - pad.t - pad.b);
   const stacks = {};
@@ -702,7 +705,7 @@ function assumptionPlot() {
     marks += `<a href="#/assumptions/${p.a.id}" ${tipAttr(`${p.a.kind}: ${cut(p.a.claim, 150)} — weight ${p.w}, attention ${p.t}, explains ${p.e} misfits`)}><circle cx="${cx}" cy="${cy}" r="5" fill="${KIND_COLOR[p.a.kind]}" stroke="${p.e ? "var(--ink)" : "var(--surface)"}" stroke-width="2"/></a>`;
   }
   const ticks = (max, n) => [...new Set(Array.from({length: n + 1}, (_, i) => Math.round(max * i / n)))];
-  return `<div class="legend">${Object.keys(KIND_COLOR).filter(k => points.some(p => p.a.kind === k)).map(k => `<span><i class="dot" style="background:${KIND_COLOR[k]}"></i>${k}</span>`).join("")}<span><i class="dot" style="background:var(--surface);border:2px solid var(--ink)"></i>dark ring: has been used to explain a misfit</span></div>
+  return `<div class="legend">${Object.keys(KIND_COLOR).filter(k => points.some(p => p.a.kind === k)).map(k => `<span><i class="dot" style="background:${KIND_COLOR[k]}"></i>${k}</span>`).join("")}<span><i class="dot" style="background:var(--surface);border:2px solid var(--ink)"></i>dark ring: has explained a misfit, or is the identified cause of one</span></div>
   <div class="scroll"><svg viewBox="0 0 ${Wd} ${Hd}" style="min-width:560px;max-width:${Wd}px" role="img" aria-label="Assumptions by weight and attention">
     <rect x="${x(maxW * 0.5)}" y="${y(Math.min(1, maxT)) - 62}" width="${x(maxW) - x(maxW * 0.5) + 12}" height="${y(0) - y(Math.min(1, maxT)) + 62}" fill="var(--band)" rx="6"/>
     <text x="${x(maxW * 0.5) + 8}" y="${y(Math.min(1, maxT)) - 48}" class="mlabel">much rests on these, little has tested them</text>
@@ -719,13 +722,13 @@ function numberLine(t) {
   const Wn = 620, Hn = 78, l = 30, r = 30, color = OUT_COLOR[t.outcome];
   let lo, hi, band, value, scale, ticks, unit;
   if (m.kind === "value_range") {
-    value = p[m.arm]; band = [m.low, m.high]; lo = 0; hi = Math.max(m.high, value) * 1.25 || 1;
+    value = p[m.arm]; lo = 0; hi = Math.max(m.high ?? m.low, value) * 1.25 || 1; band = [m.low ?? lo, m.high ?? hi];
     scale = v => l + (v - lo) / (hi - lo) * (Wn - l - r); ticks = [0, +(hi / 2).toPrecision(2), +hi.toPrecision(2)]; unit = `${m.arm} arm`;
   } else {
     value = p.ratio; const tol = m.tolerance ?? 0;
-    const edges = m.kind === "ratio_range" ? [m.low, m.high] : [1 - tol, 1 + tol];
-    lo = Math.min(0.05, value / 2, edges[0] / 2); hi = Math.max(20, value * 2, edges[1] * 2);
-    band = m.kind === "ratio_range" ? edges : t.observed.expected === "increased" ? [edges[1], hi] : t.observed.expected === "decreased" ? [lo, edges[0]] : edges;
+    const edges = m.kind === "ratio_range" ? [m.low ?? m.high, m.high ?? m.low] : [1 - tol, 1 + tol];
+    lo = Math.min(0.05, value / 2, (edges[0] || 0.1) / 2); hi = Math.max(20, value * 2, edges[1] * 2);
+    band = m.kind === "ratio_range" ? [m.low ?? lo, m.high ?? hi] : t.observed.expected === "increased" ? [edges[1], hi] : t.observed.expected === "decreased" ? [lo, edges[0]] : edges;
     scale = v => l + (Math.log(Math.max(v, lo)) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * (Wn - l - r);
     ticks = [0.01, 0.1, 1, 10, 100].filter(v => v >= lo && v <= hi); unit = "× healthy";
   }
@@ -738,6 +741,43 @@ function numberLine(t) {
     <circle cx="${vx}" cy="37" r="7" fill="${color}" stroke="var(--surface)" stroke-width="2"/>
     <text x="${vx}" y="76" text-anchor="middle" class="chip">model: ${fmt(value)}${m.kind === "value_range" ? "" : "×"}</text>
     <text x="${Wn - r}" y="12" text-anchor="end">${esc(unit)}</text></svg>`;
+}
+
+// What a test is, in plain words: what is done to the model, what is measured, what the claim
+// expects, and what the model gave.
+function portOf(name) { for (const c of COMPONENTS) for (const port of c.outputs) if (port.name === name) return port; return {name, units: "", description: name}; }
+function perturbationText(t, short) {
+  return (t.context.conditions?.perturbation || []).map(m => {
+    const ref = t.compares.model.find(r => parseRef(r).id === m.component), comp = ref && get(ref);
+    const value = ref && (D.parameter_values[ref] || {})[m.parameter], units = comp && (comp.parameters.find(x => x.name === m.parameter) || {}).units;
+    if (short) return `${m.parameter} × ${fmt(m.factor)}`;
+    return `multiply <b>${esc(m.parameter)}</b> by ${fmt(m.factor)}${value != null ? ` (from ${fmt(value)} to ${fmt(value * m.factor)} ${esc(units || "")})` : ""} in ${comp ? `<a href="#/components/${comp.id}/v${comp.version}">${esc(comp.name)}</a>` : esc(m.component)}`;
+  });
+}
+function plainTest(t) {
+  const p = t.prediction, m = t.method, cond = t.context.conditions;
+  if (!p) return `<div class="card testcard"><dl><dt>What was done</dt><dd>Nothing was run. The claim was read and judged unable to test the model.</dd><dt>Why</dt><dd class="prose">${linkify(t.uninformative_because)}</dd></dl></div>`;
+  const port = portOf(p.observable), changes = perturbationText(t), tol = m.tolerance, e = t.observed.expected, units = esc(port.units);
+  const done = changes.length ? `Take two copies of the model. Leave one alone (the healthy arm). In the other, ${changes.join(" and ")}. Run both for ${fmt(cond.duration_days)} days.` : `Run the model unchanged for ${fmt(cond.duration_days)} days.`;
+  const what = `${esc(port.description)} <span class="id">${esc(p.observable)}</span>, in ${units}`;
+  let measured, expect, got;
+  if (m.kind === "value_range") {
+    measured = `${what}, in the ${m.arm} arm at the end of the run.`;
+    expect = e.low == null ? `below ${fmt(e.high)} ${units}` : e.high == null ? `above ${fmt(e.low)} ${units}` : `between ${fmt(e.low)} and ${fmt(e.high)} ${units}`;
+    got = `${fmt(p[m.arm])} ${units}`;
+  } else {
+    measured = `${what}, at the end of the run: the changed arm as a multiple of the healthy arm.`;
+    expect = m.kind === "ratio_range" ? (e.low == null ? `less than ${fmt(e.high)} times healthy` : e.high == null ? `more than ${fmt(e.low)} times healthy` : `between ${fmt(e.low)} and ${fmt(e.high)} times healthy`)
+      : e === "increased" ? `higher than healthy by more than ${fmt(tol * 100)}%` : e === "decreased" ? `lower than healthy by more than ${fmt(tol * 100)}%` : `within ${fmt(tol * 100)}% of healthy`;
+    got = `${fmt(p.ratio)} times healthy (${fmt(p.perturbed)} against ${fmt(p.healthy)} ${units})`;
+  }
+  const verdict = t.outcome === "agrees" ? "The model agrees with the claim." : "The model disagrees with the claim.";
+  return `<div class="card testcard"><dl>
+    <dt>What is done</dt><dd>${done}</dd>
+    <dt>What is measured</dt><dd>${measured}</dd>
+    <dt>What the claim expects</dt><dd>${expect}</dd>
+    <dt>What the model gave</dt><dd><b>${got}</b>${p.on_bound ? " — exactly on the bound, which means no effect at all" : ""}</dd>
+    <dt>Result</dt><dd>${badge(t.outcome)} ${verdict}</dd></dl>${numberLine(t)}</div>`;
 }
 
 // A record's place in the chain: paper -> claim -> test -> model.
