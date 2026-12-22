@@ -98,6 +98,23 @@ def _components(root, references: list[str], perturbation: list[dict], changes) 
     return components, perturbation, multipliers
 
 
+# How close to a bound counts as on it. The solver is good to about this much, so a value
+# nearer than this to a bound has not cleared it.
+ON_BOUND = 1e-6
+
+
+def _in_range(value: float, low: float, high: float) -> tuple[dict, bool]:
+    """Whether a value is inside a range, clear of its bounds.
+
+    A value that sits on a bound, to the solver's precision, does not agree. That case
+    arises when the model shows exactly no effect and the bound is "no effect": then
+    rounding alone would decide the outcome.
+    """
+    on_bound = any(abs(value - bound) <= ON_BOUND * max(abs(bound), 1e-12) for bound in (low, high)
+                   if bound not in (float("-inf"), float("inf")))
+    return ({"on_bound": True} if on_bound else {}), (low <= value <= high and not on_bound)
+
+
 def _judge(comparison: dict, healthy: float, perturbed: float) -> tuple[dict, bool]:
     """Apply one comparison method; returns the extra prediction fields and whether it agrees."""
     kind = comparison.get("kind", "direction")
@@ -120,11 +137,11 @@ def _judge(comparison: dict, healthy: float, perturbed: float) -> tuple[dict, bo
     if kind == "ratio_range":
         if healthy == 0:
             raise ValueError(f"healthy {comparison['observable']} is 0; a ratio to the healthy arm is undefined")
-        return {}, low <= perturbed / healthy <= high
+        return _in_range(perturbed / healthy, low, high)
     if kind == "value_range":
         if comparison["arm"] not in ("healthy", "perturbed"):
             raise ValueError(f"arm must be healthy or perturbed, got {comparison['arm']!r}")
-        return {}, low <= (healthy if comparison["arm"] == "healthy" else perturbed) <= high
+        return _in_range(healthy if comparison["arm"] == "healthy" else perturbed, low, high)
     raise ValueError(f"unknown comparison kind {kind!r}")
 
 
@@ -158,8 +175,10 @@ def execute(root, inputs: dict, changes=()) -> dict:
 METHODS = {
     "direction": "Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond "
                  "1 +/- tolerance is increased or decreased; within it is unchanged.",
-    "ratio_range": "Ratio of the perturbed arm to the healthy arm at the end of the run, against a range.",
-    "value_range": "Value of one arm at the end of the run, in the component's units, against a range.",
+    "ratio_range": "Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. "
+                   "A value sitting on a bound, to the solver's precision, has not cleared it.",
+    "value_range": "Value of one arm at the end of the run, in the component's units, against a range. "
+                   "A value sitting on a bound, to the solver's precision, has not cleared it.",
 }
 
 

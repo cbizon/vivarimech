@@ -290,6 +290,8 @@ other claims are listed too. Look at what the comparison actually checks.
   - kind "value_range": low and high bound one arm's value; give arm.
   - reading: which words of that claim were read as this comparison.
   - could_have_disagreed: whether this model could have failed this part.
+Keep the numbers of the original comparison, including any margin it left: if the original bound
+was 4.8 to stay clear of 4.875, the part that inherits that bound keeps 4.8.
 Use only claim ids from the list."""
 
 

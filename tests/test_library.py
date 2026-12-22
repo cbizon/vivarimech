@@ -1099,3 +1099,16 @@ def test_a_range_may_be_one_sided(root):
     assert above["observed"]["expected"] == {"low": 5, "high": None}
     with pytest.raises(ValueError, match="a low bound, a high bound or both"):
         run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=None, high=None))
+
+
+def test_a_value_sitting_on_a_bound_has_not_cleared_it(root):
+    # The intestinal model's absorbed fraction is fixed, so absorbed copper scales exactly with
+    # intake. "Rose by less than intake did" must not pass on rounding.
+    test, fraction, amount = bundled_test(root)
+    exact = {**test["run"]["inputs"]["spec"], "claim": fraction["id"],
+             "comparison": {"kind": "ratio_range", "observable": "J_absorbed", "low": None, "high": 4.875, "reading": "r"}}
+    on_bound = run_test(root, exact)
+    assert on_bound["prediction"]["ratio"] == pytest.approx(4.875, rel=1e-9)
+    assert on_bound["prediction"]["on_bound"] is True and on_bound["outcome"] == "disagrees_unresolved"
+    clear = run_test(root, {**exact, "comparison": {**exact["comparison"], "high": 5.0}})
+    assert clear["outcome"] == "agrees" and "on_bound" not in clear["prediction"]
