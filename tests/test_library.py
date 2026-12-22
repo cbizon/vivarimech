@@ -1331,3 +1331,10 @@ def test_retiring_an_alternative_does_not_make_its_runs_stale(tested):
     accept(tested, swap(SATURABLE))  # which marks SATURABLE adopted; a second change must still be acceptable
     assert stale_tests(tested) == []
     accept(tested, proposal(0.05))
+
+
+def test_a_disagreeing_run_against_an_alternative_is_not_a_conflict(tested):
+    worker.run_against_alternative(tested, records.read(tested, "components", LIMITED))
+    against_alternative = [t for t in records.latest(tested, "tests") if LIMITED in str(t["compares"]["model"])]
+    assert any(t["outcome"] == "disagrees_unresolved" for t in against_alternative) or len(against_alternative) == 3
+    assert [c["test"] for c in conflicts(tested)] == [records.ref(conflict_test(tested))]
