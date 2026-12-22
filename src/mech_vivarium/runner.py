@@ -88,7 +88,8 @@ def _components(root, references: list[str], perturbation: list[dict], changes) 
     for change in changes:
         if "replace" in change and change["replace"] in by_id:
             by_id[change["replace"]] = records.read(root, "components", change["with"])
-    components = [by_id[component["id"]] for component in components]
+    components = composite.with_providers(root, [by_id[component["id"]] for component in components])
+    by_id.update({component["id"]: component for component in components if component["id"] not in by_id})
     perturbation = [{**multiplier, "component": by_id[multiplier["component"]]["id"]}
                     if multiplier["component"] in by_id else multiplier for multiplier in perturbation]
     multipliers = [_factor(root, by_id[change["component"]], change)
@@ -243,7 +244,8 @@ def run_test(root, spec: dict) -> dict:
         raise ValueError("a spec needs exactly one of comparison or uninformative_because")
 
     claim = records.read(root, "claims", spec["claim"])
-    components = [records.read(root, "components", component_id) for component_id in spec["model"]]
+    # The model is what the spec names, plus whatever those components read from.
+    components = composite.with_providers(root, [records.read(root, "components", cid) for cid in spec["model"]])
     comparison = spec.get("comparison")
     inputs = {"spec": spec, "claim": records.ref(claim), "components": [records.ref(c) for c in components]}
     result = execute(root, inputs)

@@ -470,16 +470,23 @@ def work_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tup
         raise ValueError(f"the proposal replaces {base_id!r}, which is not a component of the model")
     base = records.read(root, "components", base_id)
     alternative, actions = build_alternative(root, model, base, assumption, proposal)
-    actions += run_against_alternative(root, alternative)
+    more, decision, used = try_alternative(root, assumption, alternative, proposal["reason"], ask=ask)
+    usage.append(used)
+    return actions + more, f"{proposal['reason']}\nDecision: {decision}", usage
+
+
+def try_alternative(root, assumption: dict, alternative: dict, reason: str, ask=llm.ask) -> tuple[list[dict], str, dict]:
+    """Run a checked alternative against every test of its base, regress the swap, and adopt it if
+    the deciding step accepts the regression."""
+    actions = run_against_alternative(root, alternative)
     tests = blamed_tests(root, assumption["id"])
-    candidate = {"kind": "change", "reason": proposal["reason"], "assumptions": [],
+    candidate = {"kind": "change", "reason": reason, "assumptions": [],
                  "changes": [{"component": None, "parameter": None, "value": None,
-                              "replace": base_id, "with": alternative["id"]}]}
+                              "replace": alternative["alternative_to"], "with": alternative["id"]}]}
     evaluated = regress_candidates(root, tests[0], [candidate])
     decided, used = decide_resolution(tests[0], evaluated, ask=ask)
-    usage.append(used)
     actions += apply_resolution(root, tests[0], evaluated, decided["choice"], decided["reason"])
-    return actions, f"{proposal['reason']}\nDecision: {decided['reason']}", usage
+    return actions, decided["reason"], used
 
 
 # --- widening the model ------------------------------------------------------

@@ -17,6 +17,7 @@ from pathlib import Path
 from process_bigraph import Composite
 
 from mech_vivarium.document import ARMS, make_core
+from mech_vivarium import records
 from mech_vivarium.records import record_path, ref
 from mech_vivarium.roadrunner_process import load_runner
 
@@ -50,6 +51,29 @@ def depends_on(components: list[dict], observable: str) -> list[str]:
         found[component["id"]] = component
         queue.extend(producers[port["name"]] for port in component["inputs"])
     return sorted(ref(component) for component in found.values())
+
+
+def with_providers(root, components: list[dict]) -> list[dict]:
+    """The components plus whatever else is needed to feed their inputs.
+
+    A component may read a quantity another component writes. A model that names the
+    reader and not the writer cannot run, so the writer is added: the library's one live
+    component that writes that name. Repeats until every input is fed.
+    """
+    components = list(components)
+    while True:
+        written = {port["name"] for component in components for port in component["outputs"]}
+        unmet = sorted({port["name"] for component in components for port in component["inputs"]} - written)
+        if not unmet:
+            return components
+        have = {component["id"] for component in components}
+        writers = [c for c in records.latest(root, "components")
+                   if c["id"] not in have and not c.get("alternative_to") and c.get("adopted_as") != "rejected"
+                   and unmet[0] in {port["name"] for port in c["outputs"]}]
+        if len(writers) != 1:
+            raise KeyError(f"input {unmet[0]!r} is written by {[c['id'] for c in writers] or 'no component'}; "
+                           "the model cannot be completed")
+        components.append(writers[0])
 
 
 def _arm(root, components: list[dict], multipliers: list[dict], interval: float) -> dict:

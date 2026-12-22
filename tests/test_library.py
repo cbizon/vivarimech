@@ -1388,3 +1388,23 @@ def test_an_alternative_may_read_what_another_component_writes(root):
     unknown = {**saturable_uptake(), "name": "Reads nothing real", "new_inputs": ["Cu_spleen"]}
     with pytest.raises(ValueError, match="new_inputs must be written by another component"):
         worker.build_alternative(root, model, base, assumption, unknown)
+
+
+def test_a_test_of_the_smaller_model_pulls_in_what_an_alternative_reads(tested):
+    claim = records.read(tested, "claims", UNTESTED)
+    brain, _ = worker.build_component(tested, MODEL, claim, brain_component())
+    base, assumption = records.read(tested, "components", INTESTINE), records.read(tested, "assumptions", UNREGULATED)
+    reads_brain = saturable_uptake()
+    reads_brain["model"] = reads_brain["model"].replace("  diet_Cu = 1.2;", "  Cu_brain = 6;    // input: brain copper, mg\n  diet_Cu = 1.2;")
+    reads_brain["new_inputs"] = ["Cu_brain"]
+    alternative, _ = worker.build_alternative(tested, [*MODEL, brain["id"]], base, assumption, reads_brain)
+
+    actions = worker.run_against_alternative(tested, alternative)  # the stored specs name only the two components
+    rerun = records.read_ref(tested, "tests", actions[0]["ref"])
+    assert f"{brain['id']}@v1" in rerun["compares"]["model"] and f"{brain['id']}@v1" in rerun["run"]["depends_on"]
+    report = regress(tested, {"id": "p-reads", "reason": "t", "changes": [{"replace": INTESTINE, "with": alternative["id"]}]})
+    assert report["summary"]["newly_disagreeing"] == 0 and len(report["tests"]) == 4
+
+    orphan = {**alternative, "inputs": [{"name": "Cu_spleen", "units": "mg", "description": "x"}]}
+    with pytest.raises(KeyError, match="Cu_spleen.*no component"):
+        composite.with_providers(tested, [orphan])
