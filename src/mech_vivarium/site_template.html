@@ -255,6 +255,35 @@ const PAGES = {
     <h2>Recent activity</h2>${timeline()}<p><a href="#/activity">Full trail →</a></p>`;
   },
 
+  findings: () => {
+    const changes = all("changes").sort((a, b) => a.run.timestamp.localeCompare(b.run.timestamp));
+    const untestable = TESTS.filter(t => t.outcome === "uninformative"), informed = TESTS.filter(t => t.context.informed_the_model);
+    const declined = all("work").filter(w => (w.error || "").startsWith("Declined"));
+    const changeCard = (c, i) => {
+      const report = get(c.regression), fixed = c.reconciled.filter(e => e.outcome_before !== "agrees" && e.outcome_after === "agrees");
+      const broke = c.reconciled.filter(e => e.outcome_before === "agrees" && e.outcome_after !== "agrees");
+      const what = (c.proposal.changes || [c.proposal.change]).map(ch => ch.replace ? `replaced ${link(ch.replace)} with the structure of ${link(ch.with)}` : `set <b>${esc(ch.parameter)}</b> to ${fmt(ch.value)} in ${link(ch.component)}`).join("; ");
+      return `<div class="card"><h3>${i + 1}. ${c.new_versions.map(r => link(r)).join(", ")}</h3><p>The model ${what}.</p>
+        ${fixed.length ? `<p><b>Misfits it settled:</b></p>${fixed.map(e => { const t = get(e.after); return `<blockquote>${esc(cut(t.observed.statement, 220))} ${link(e.after, "test")}</blockquote>`; }).join("")}` : ""}
+        <p class="muted">Re-ran ${c.reconciled.length} tests: ${fixed.length} newly agree, ${broke.length} newly disagree.</p>
+        <details><summary>The reasoning</summary><p class="prose">${linkify(c.proposal.reason)}</p></details></div>`;
+    };
+    return `<h1>Findings</h1><p class="sub">What testing the model against the evidence has shown so far: where the model was wrong and was changed, where it is still wrong, and what it cannot reach.</p>
+    <h2>The model was changed ${changes.length} time${changes.length === 1 ? "" : "s"} because the evidence required it</h2>
+    <p class="muted">Each change is a new structure or value adopted after it was run against every stored test. A change that fits the misfit it was written for is not independent support for itself; the tests it settled say so on their pages.</p>
+    ${changes.map(changeCard).join("") || '<p class="muted">None yet.</p>'}
+    <h2>Where the model still disagrees with the evidence</h2>
+    ${openConflicts.length ? openConflicts.map(c => { const t = get(c.test); return `<div class="card"><b>${link(c.test)}</b><blockquote>${esc(cut(t.observed.statement, 260))}</blockquote>${numberLine(t)}<p class="muted">${c.cause && c.cause.length ? `Cause identified, no fix available yet: ${c.cause.map(a => link(a)).join("; ")}.` : `${c.resolutions.length} candidate explanations on record, none accepted.`}</p></div>`; }).join("") : '<p class="muted">Nowhere, among the tests that could be run.</p>'}
+    <h2>What the model cannot reach</h2>
+    <p>${untestable.length} of ${TESTS.length} tests could not be run, because the model has no quantity the claim bears on. These are the model's edge.</p>
+    ${table(["Claim", "Why it could not be tested"], untestable.slice(0, 40).map(t => [`<a href="#/tests/${t.id}">${esc(cut(t.observed.statement, 150))}</a>`, esc(cut(t.uninformative_because, 170))]))}
+    ${untestable.length > 40 ? `<p class="muted">Showing 40 of ${untestable.length}. The rest are on the <a href="#/tests">Tests</a> page, filtered to uninformative.</p>` : ""}
+    <h2>Caveats on the count of agreements</h2>
+    <ul><li>${informed.length} agreeing tests are not independent: the component was written with the claim in view.</li>
+    <li>Most agreements are of direction only. Each test page says whether the model could have disagreed.</li>
+    ${declined.length ? `<li>${declined.length} items were declined by the worker model's safeguards and were not done.</li>` : ""}</ul>`;
+  },
+
   model: () => {
     const alternatives = COMPONENTS.filter(c => c.alternative_to && !c.adopted_as);
     const past = COMPONENTS.filter(c => c.adopted_as);
@@ -834,7 +863,7 @@ document.addEventListener("mousemove", e => {
 });
 
 // ---------- routing ----------
-const NAV = [["", "Overview"], ["model", "Model"], ["assumptions", "Assumptions"], ["claims", "Claims"], ["tests", "Tests"], ["sources", "Sources"], ["next", "Next steps"], ["activity", "Activity"]];
+const NAV = [["", "Overview"], ["findings", "Findings"], ["model", "Model"], ["assumptions", "Assumptions"], ["claims", "Claims"], ["tests", "Tests"], ["sources", "Sources"], ["next", "Next steps"], ["activity", "Activity"]];
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const [first, second, third] = parts;
