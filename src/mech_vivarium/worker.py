@@ -32,6 +32,7 @@ import json
 import re
 import subprocess
 import tempfile
+import urllib.error
 from pathlib import Path
 
 from mech_vivarium import composite, llm, passages, pubmed, records
@@ -1199,7 +1200,9 @@ def next_item(root, kinds=None, model_id: str | None = None) -> dict | None:
 
 def pending(root) -> list[dict]:
     """The queue, in order, without the items already worked in their current state."""
-    targets = {(work["item"]["kind"], work["item"]["target"]) for work in records.latest(root, "work")}
+    # An item that failed because a source could not be reached was not done and may be taken again.
+    targets = {(work["item"]["kind"], work["item"]["target"]) for work in records.latest(root, "work")
+               if not work.get("error", "").startswith("Unavailable:")}
 
     def same_conflict_as_before(item) -> bool:
         # Accepting any change re-runs the tests that depend on it, which gives a conflict's test a
@@ -1277,6 +1280,9 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
         # The decision named something that does not exist or left out something required. That is
         # an outcome of the step, not a crash: record it so the item is not retried unchanged.
         error = f"{type(problem).__name__}: {problem}"
+    except urllib.error.URLError as problem:
+        # A source could not be reached. Nothing was decided, so the item may be taken again later.
+        error = f"Unavailable: {problem}"
     except llm.Declined as problem:
         # The model declined to answer. The item is left undone and is not asked again another way.
         error = f"Declined by the model's safeguards, and left undone: {problem}"
@@ -1312,11 +1318,14 @@ def work(root, model: list[str], items: int, max_usd: float | None = None, commi
 
     ``kinds`` restricts the work to some kinds of item; the order within them is still the queue's.
     """
-    spent = 0.0
+    spent, tried = 0.0, set()
     for _ in range(items):
-        item = next_item(root, kinds, model if isinstance(model, str) else None)
+        item = next((i for i in pending(root) if (not kinds or i["kind"] in kinds)
+                     and (not isinstance(model, str) or belongs(root, i, model))
+                     and (i["kind"], i["target"]) not in tried), None)
         if item is None or (max_usd is not None and spent >= max_usd):
             break
+        tried.add((item["kind"], item["target"]))  # never the same item twice in one run, whatever happened to it
         record = do_item(root, item, model, ask)
         spent += record["llm"]["cost_usd"]
         if commit:

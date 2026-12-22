@@ -1528,3 +1528,17 @@ def test_a_conflict_rerun_to_the_same_number_is_not_new_work(tested):
     moved = records.read(tested, "tests", test["id"])
     assert moved["outcome"] == "disagrees_unresolved" and moved["prediction"]["ratio"] != pytest.approx(test["prediction"]["ratio"])
     assert worker.next_item(tested, ["conflict"])["target"] == records.ref(moved)
+
+
+def test_an_unreachable_source_leaves_the_item_to_be_taken_again(tested):
+    import urllib.error
+
+    def unreachable(system, prompt, schema, **options):
+        raise urllib.error.URLError("network is down")
+
+    item = next(item for item in queue(tested) if item["kind"] == "claim")
+    record = worker.do_item(tested, item, MODEL, ask=unreachable)
+    assert record["error"].startswith("Unavailable:") and record["actions"] == []
+    assert worker.next_item(tested, ["claim"])["target"] == item["target"]  # still to do
+    done = list(worker.work(tested, MODEL, items=3, ask=unreachable, kinds=["claim"]))
+    assert len({d["item"]["target"] for d in done}) == len(done)  # but not twice in one run
