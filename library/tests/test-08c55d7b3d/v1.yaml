@@ -1,0 +1,109 @@
+id: test-08c55d7b3d
+version: 1
+compares:
+  claim: claim-9d64428edc@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source setting is a human PET study with nine Wilson patients, five
+    carriers and eight healthy people. They received an IV 64Cu bolus and were imaged at 1.5, 6 and 20
+    hours, which is 0.0625, 0.25 and 0.83 days. The model has no isotope-labelled pool and no bolus input,
+    and it has only one tissue compartment, so none of this carries over.
+  source_details:
+  - Sandahl et al33 were able to elegantly show this process by using intravenous 64Cu in a cohort of
+    nine WD patients, five carriers, and eight healthy individuals, by performing positron emission tomography
+    (PET) at different time points (1.5, 6, and 20 hours) after the radiocopper administration.
+  - By visual examination of PET images, the severely impaired hepatobiliary excretion of copper was shown
+    in WD patients, together with the relative retention of radioactivity in the liver that persisted
+    over time.
+  - Basically, the index of radioactivity in blood was calculated over time after the administration of
+    the isotope.
+prediction: null
+observed:
+  statement: In Wilson disease (ATP7B deficiency), 64Cu dynamics and distribution can discriminate Wilson
+    disease patients from heterozygous carriers and healthy subjects in humans.
+  supports: null
+  passage: Altogether, 64Cu dynamics and distribution could discriminate WD patients from heterozygote
+    and healthy subjects, therefore constituting a novel diagnostic (although complex) approach with interesting
+    opportunities that can be exploited for drug development (to be continued in the next section).
+  span: 64Cu dynamics and distribution could discriminate WD patients from heterozygote and healthy subjects
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-d6ddc3aa
+run:
+  timestamp: '2026-12-22T18:05:53+00:00'
+  code_version:
+    commit: 3cca30c964f28bc24a61c9978c42c1304d96c9c5
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-9d64428edc
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source setting is a human PET study with nine Wilson patients,
+        five carriers and eight healthy people. They received an IV 64Cu bolus and were imaged at 1.5,
+        6 and 20 hours, which is 0.0625, 0.25 and 0.83 days. The model has no isotope-labelled pool and
+        no bolus input, and it has only one tissue compartment, so none of this carries over.
+      source_details:
+      - Sandahl et al33 were able to elegantly show this process by using intravenous 64Cu in a cohort
+        of nine WD patients, five carriers, and eight healthy individuals, by performing positron emission
+        tomography (PET) at different time points (1.5, 6, and 20 hours) after the radiocopper administration.
+      - By visual examination of PET images, the severely impaired hepatobiliary excretion of copper was
+        shown in WD patients, together with the relative retention of radioactivity in the liver that
+        persisted over time.
+      - Basically, the index of radioactivity in blood was calculated over time after the administration
+        of the isotope.
+      uninformative_because: |-
+        The claim is about how an intravenous 64Cu tracer moves and where it ends up over hours (PET at 1.5, 6 and 20 hours, plus a blood radioactivity index). It says this pattern separates three groups: Wilson patients, heterozygous carriers and healthy people. The model cannot represent this, for three reasons.
+        - There is no tracer. The components hold only bulk copper pools (Cu_plasma_NCC, Cu_plasma_Cp, Cu_hepatocyte) and their fluxes. A labelled IV bolus cannot be told apart from body copper, so no observable gives "64Cu dynamics", "blood radioactivity index" or "hepatic retention of radioactivity". In this model, bulk pools barely move within 20 hours.
+        - No output describes distribution between organs as an image would show it. The only tissue pool is the hepatocyte, and there are no peripheral tissues.
+        - The claim is that a measurement can discriminate three groups. A test here compares two arms on one observable, so it cannot show that heterozygotes are distinct from both healthy people and patients. Testing Wilson disease against healthy on bulk Cu_hepatocyte would only repeat earlier Wilson tests (for example claim-9a87870486, claim-f5842e89c2). It would not test this proposition.
+
+        To make this claim testable, the model would need two additions:
+        - A labelled copy of the plasma, hepatocyte and biliary pools, with the same rate constants and an IV bolus input into Cu_plasma_NCC, read at hour-scale time points.
+        - A mapping for heterozygous carriers, for example ATP7B_activity at an intermediate fraction. No such mapping exists in the assumption list, and the material gives no residual activity for carriers.
+        Even then, splitting the three groups would take two tests, one for patients against healthy and one for carriers against healthy, each on the same tracer observable.
+    claim: claim-9d64428edc@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about how an intravenous 64Cu tracer moves and where it ends up over hours (PET at 1.5, 6 and 20 hours, plus a blood radioactivity index). It says this pattern separates three groups: Wilson patients, heterozygous carriers and healthy people. The model cannot represent this, for three reasons.
+  - There is no tracer. The components hold only bulk copper pools (Cu_plasma_NCC, Cu_plasma_Cp, Cu_hepatocyte) and their fluxes. A labelled IV bolus cannot be told apart from body copper, so no observable gives "64Cu dynamics", "blood radioactivity index" or "hepatic retention of radioactivity". In this model, bulk pools barely move within 20 hours.
+  - No output describes distribution between organs as an image would show it. The only tissue pool is the hepatocyte, and there are no peripheral tissues.
+  - The claim is that a measurement can discriminate three groups. A test here compares two arms on one observable, so it cannot show that heterozygotes are distinct from both healthy people and patients. Testing Wilson disease against healthy on bulk Cu_hepatocyte would only repeat earlier Wilson tests (for example claim-9a87870486, claim-f5842e89c2). It would not test this proposition.
+
+  To make this claim testable, the model would need two additions:
+  - A labelled copy of the plasma, hepatocyte and biliary pools, with the same rate constants and an IV bolus input into Cu_plasma_NCC, read at hour-scale time points.
+  - A mapping for heterozygous carriers, for example ATP7B_activity at an intermediate fraction. No such mapping exists in the assumption list, and the material gives no residual activity for carriers.
+  Even then, splitting the three groups would take two tests, one for patients against healthy and one for carriers against healthy, each on the same tracer observable.
