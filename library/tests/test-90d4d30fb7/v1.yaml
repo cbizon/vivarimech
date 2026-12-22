@@ -1,0 +1,91 @@
+id: test-90d4d30fb7
+version: 1
+compares:
+  claim: claim-40df33f9df@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source setting is three human patients with primary biliary cirrhosis
+    given an intravenous radiocopper tracer and followed by plasma disappearance curves. Dose, sampling
+    times and time course are not given; only the abstract sentence was read. The model has no tracer
+    pools and no bolus dosing, so the setting cannot be mapped. Primary biliary cirrhosis could be mapped
+    as reduced k_bile in copper-hepatic-systemic, but only the steady-state mass of ceruloplasmin-bound
+    copper could then be read, not the tracer curve.
+prediction: null
+observed:
+  statement: All three patients with primary biliary cirrhosis studied showed a secondary rise in plasma
+    radiocopper after administration of radiocopper (64Cu or 67Cu).
+  supports: null
+  passage: Radiocopper (64Cu or 67Cu) studies in patients with primary biliary cirrhosis showed plasma
+    disappearance curves which allowed a clear distinction from Wilson's disease in that all three patients
+    with primary biliary cirrhosis showed a secondary rise in radiocopper that presumably represented
+    copper incorporation into ceruloplasmin.
+  span: all three patients with primary biliary cirrhosis showed a secondary rise in radiocopper
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-f32f96fd
+run:
+  timestamp: '2026-12-22T19:39:03+00:00'
+  code_version:
+    commit: e2d94954898535fcdc5a26d51f3a76bf24238631
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-40df33f9df
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source setting is three human patients with primary biliary cirrhosis
+        given an intravenous radiocopper tracer and followed by plasma disappearance curves. Dose, sampling
+        times and time course are not given; only the abstract sentence was read. The model has no tracer
+        pools and no bolus dosing, so the setting cannot be mapped. Primary biliary cirrhosis could be
+        mapped as reduced k_bile in copper-hepatic-systemic, but only the steady-state mass of ceruloplasmin-bound
+        copper could then be read, not the tracer curve.
+      uninformative_because: |-
+        The claim is about the shape of a tracer curve. After a single dose of 64Cu or 67Cu, plasma radiocopper first falls and then rises a second time, which the passage reads as labelled copper being built into ceruloplasmin. The model has nothing that can show this:
+        - It tracks total copper masses only (Cu_plasma_NCC, Cu_plasma_Cp, Cu_hepatocyte). It has no labelled or tracer copper and no way to follow a cohort of atoms.
+        - It has no bolus input. A test can only multiply parameters, and the only intake is a constant diet_Cu.
+        - The claim is about a shape within one arm (a dip and then a second rise). The test compares one observable between a healthy and a perturbed arm, and there is no such observable here.
+
+        A stand-in is possible: model primary biliary cirrhosis as reduced k_bile and ask whether Cu_plasma_Cp is kept or rises. That would test a different proposition, namely that ceruloplasmin loading still works when bile flow is impaired. It is not the radiocopper observation. It also could hardly fail. With ATP7B_activity unchanged, a lower k_bile makes Cu_hepatocyte larger, and saturable ceruloplasmin loading then pushes Cu_plasma_Cp up by construction. Recording that as agreement would overstate what was tested.
+
+        To make this claim testable, the model needs a tracer copy of the plasma, hepatocyte and ceruloplasmin pools, using the same rate constants as the copper pools, plus a way to give a single intravenous dose. A test could then compare the size or timing of the late rise in labelled ceruloplasmin copper between a cholestasis arm and a Wilson arm (ATP7B_activity reduced).
+    claim: claim-40df33f9df@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about the shape of a tracer curve. After a single dose of 64Cu or 67Cu, plasma radiocopper first falls and then rises a second time, which the passage reads as labelled copper being built into ceruloplasmin. The model has nothing that can show this:
+  - It tracks total copper masses only (Cu_plasma_NCC, Cu_plasma_Cp, Cu_hepatocyte). It has no labelled or tracer copper and no way to follow a cohort of atoms.
+  - It has no bolus input. A test can only multiply parameters, and the only intake is a constant diet_Cu.
+  - The claim is about a shape within one arm (a dip and then a second rise). The test compares one observable between a healthy and a perturbed arm, and there is no such observable here.
+
+  A stand-in is possible: model primary biliary cirrhosis as reduced k_bile and ask whether Cu_plasma_Cp is kept or rises. That would test a different proposition, namely that ceruloplasmin loading still works when bile flow is impaired. It is not the radiocopper observation. It also could hardly fail. With ATP7B_activity unchanged, a lower k_bile makes Cu_hepatocyte larger, and saturable ceruloplasmin loading then pushes Cu_plasma_Cp up by construction. Recording that as agreement would overstate what was tested.
+
+  To make this claim testable, the model needs a tracer copy of the plasma, hepatocyte and ceruloplasmin pools, using the same rate constants as the copper pools, plus a way to give a single intravenous dose. A test could then compare the size or timing of the late rise in labelled ceruloplasmin copper between a cholestasis arm and a Wilson arm (ATP7B_activity reduced).
