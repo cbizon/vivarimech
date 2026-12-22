@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from mech_vivarium import composite, records
+from mech_vivarium import biomodels_import, composite, records
 from mech_vivarium.changes import accept, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
@@ -530,3 +530,46 @@ def test_state_view_names_the_open_conflict(tested):
     text = state_markdown(tested)
     assert "## Open conflicts" in text and "Cu_plasma_Cp expected decreased" in text
     assert f"`{SATURABLE}@v1` (alternative to {HEPATIC})" in text
+
+
+# --- BioModels import ------------------------------------------------------
+
+PETERSON = SOURCES / "model.xml"  # BIOMD0000000613, already vendored for the CKD-MBD prototype
+
+
+def test_biomodels_entry_becomes_a_component_and_claims(tmp_path):
+    written = biomodels_import.import_model(PETERSON, "BIOMD0000000613", tmp_path, HUMAN, ["reactions", "parameters"])
+    component = records.read(tmp_path, "components", "biomodels-biomd0000000613")
+    assert written["components"] == [component["id"]]
+    assert component["source"]["id"] == "BIOMD0000000613" and component["source"]["publications"] == ["PMID:19732857"]
+    assert component["context"]["species"] == {"id": "NCBITaxon:9606", "label": None}
+    assert composite.model_path(tmp_path, component).read_bytes() == PETERSON.read_bytes()
+
+    claims = records.latest(tmp_path, "claims")
+    reactions = [claim for claim in claims if claim["about"]["section"] == "reactions"]
+    parameters = [claim for claim in claims if claim["about"]["section"] == "parameters"]
+    assert len(reactions) == 58 and len(parameters) == len(component["parameters"]) > 100
+    assert {claim["kind"] for claim in claims} == {"assertion"} and {claim["depth"] for claim in claims} == {-1}
+    assert {tuple(claim["assumptions"]) for claim in claims} == {("assume-bridge-computational-biomd0000000613",)}
+    assert all(claim["source"]["reference"] == "PMID:19732857" for claim in claims)
+    assert any("->" in claim["statement"] and claim["about"]["reactants"] for claim in reactions)
+
+    again = biomodels_import.import_model(PETERSON, "BIOMD0000000613", tmp_path, HUMAN, ["reactions"])
+    assert again["components"] == again["claims"] == again["assumptions"] == []
+    assert len(again["skipped"]) == 59
+
+
+def test_imported_biomodels_component_runs_in_the_composite(tmp_path):
+    biomodels_import.import_model(PETERSON, "BIOMD0000000613", tmp_path, HUMAN, [])
+    component = records.read(tmp_path, "components", "biomodels-biomd0000000613")
+    outputs = {port["name"] for port in component["outputs"]}
+    scale = [{"component": component["id"], "parameter": "GFR", "factor": 0.3}]
+    result = composite.run(tmp_path, [component], perturbation=scale, duration=240, interval=24)
+    assert set(result["healthy"]) == outputs
+    assert result["perturbed"]["PTH"] > 1.05 * result["healthy"]["PTH"]  # low GFR raises PTH
+
+
+@pytest.mark.live
+def test_biomodels_search_reaches_the_api():
+    found = biomodels_import.search("Peterson2010 calcium homeostasis bone remodelling")
+    assert "BIOMD0000000613" in {model["id"] for model in found["models"]}

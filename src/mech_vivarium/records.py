@@ -20,7 +20,7 @@ import yaml
 FIELDS = {
     "components": (
         {"id", "version", "name", "description", "model", "inputs", "outputs", "parameters", "context", "created"},
-        {"evidence", "alternative_to", "differs_by"},
+        {"evidence", "alternative_to", "differs_by", "source"},
     ),
     "assumptions": (
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},

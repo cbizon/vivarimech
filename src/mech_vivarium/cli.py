@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import records
+from mech_vivarium import biomodels_import, records
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import import_evidence
 from mech_vivarium.queue import queue, state_markdown
@@ -36,6 +36,17 @@ def main(argv=None):
     cmd.add_argument("source", type=Path)
     cmd.add_argument("--commit", required=True, help="dismech commit the file was copied from")
     cmd.add_argument("--select", nargs="+", required=True, help="YAML path prefixes, e.g. biochemical/0")
+    cmd.add_argument("--species-id", default="NCBITaxon:9606")
+    cmd.add_argument("--species-label", default="Homo sapiens")
+
+    cmd = commands.add_parser("search-biomodels", help="search BioModels for models")
+    cmd.add_argument("query")
+
+    cmd = commands.add_parser("import-biomodels", help="import a BioModels entry as a component and claims")
+    cmd.add_argument("model_id", help="e.g. BIOMD0000000613")
+    cmd.add_argument("--file", type=Path, help="SBML file already on disk; without it the entry is downloaded")
+    cmd.add_argument("--download-to", type=Path, help="directory for the downloaded file")
+    cmd.add_argument("--claims", nargs="*", default=["reactions"], choices=["reactions", "parameters"])
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
 
@@ -75,6 +86,19 @@ def main(argv=None):
             print(f"{kind}: {len(ids)}")
             for record_id in ids:
                 print(f"  {record_id}")
+    elif args.command == "search-biomodels":
+        found = biomodels_import.search(args.query)
+        print(f"{found['matches']} matches")
+        for model in found["models"]:
+            print(f"  {model['id']}  {model['format']}  {model['name']}")
+    elif args.command == "import-biomodels":
+        if args.file is None and args.download_to is None:
+            parser.error("give --file, or --download-to to fetch the entry")
+        sbml = args.file or biomodels_import.fetch(args.model_id, args.download_to)
+        written = biomodels_import.import_model(sbml, args.model_id, root,
+                                                {"id": args.species_id, "label": args.species_label}, args.claims)
+        for kind, ids in written.items():
+            print(f"{kind}: {len(ids)}")
     elif args.command == "parameter-assumptions":
         for reference in sync_parameter_assumptions(root, args.component):
             print(reference)
