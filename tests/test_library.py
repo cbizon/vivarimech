@@ -776,8 +776,8 @@ def test_a_conflict_left_open_is_not_worked_again_for_its_own_candidates(tested)
                                     "run": {"timestamp": "t"}})
     worker.apply_resolution(tested, test, worker.regress_candidates(tested, test, CANDIDATES), -1, "open")
     assert conflicts(tested)[0]["open"] and worker.next_item(tested, ["conflict"]) is None
-    rerun = run_test(tested, test["run"]["inputs"]["spec"])  # a new version of the test reopens it
-    assert worker.next_item(tested, ["conflict"])["target"] == records.ref(rerun)
+    run_test(tested, test["run"]["inputs"]["spec"])  # re-run to the same number: still not new work
+    assert worker.next_item(tested, ["conflict"]) is None
 
 
 def test_a_decision_the_library_rejects_is_recorded_not_raised(tested):
@@ -1515,3 +1515,30 @@ def test_a_settled_misfit_no_longer_asks_for_a_structure(root):
     assert not [i for i in queue(root) if i["kind"] == "structure"]
     actions, note, used = worker.try_alternative(root, assumption, records.read(root, "components", LIMITED), "r")
     assert note.startswith("No live misfit") and used["cost_usd"] == 0.0
+
+
+def test_a_conflict_rerun_to_the_same_number_is_not_new_work(tested):
+    test = conflict_test(tested)
+    item = worker.next_item(tested, ["conflict"])
+    records.append(tested, "work", {"id": "work-c", "item": item, "fingerprint": worker.fingerprint(item), "actions": [],
+                                    "notes": "", "llm": {"calls": 0, "cost_usd": 0, "models": []}, "run": {"timestamp": "t"}})
+    same = run_test(tested, test["run"]["inputs"]["spec"])  # what reconciling after an unrelated change does
+    assert same["version"] == 2 and worker.next_item(tested, ["conflict"]) is None
+    accept(tested, proposal(0.007))  # a change that moves the number: the conflict is worth another look
+    moved = records.read(tested, "tests", test["id"])
+    assert moved["outcome"] == "disagrees_unresolved" and moved["prediction"]["ratio"] != pytest.approx(test["prediction"]["ratio"])
+    assert worker.next_item(tested, ["conflict"])["target"] == records.ref(moved)
+
+
+def test_an_unreachable_source_leaves_the_item_to_be_taken_again(tested):
+    import urllib.error
+
+    def unreachable(system, prompt, schema, **options):
+        raise urllib.error.URLError("network is down")
+
+    item = next(item for item in queue(tested) if item["kind"] == "claim")
+    record = worker.do_item(tested, item, MODEL, ask=unreachable)
+    assert record["error"].startswith("Unavailable:") and record["actions"] == []
+    assert worker.next_item(tested, ["claim"])["target"] == item["target"]  # still to do
+    done = list(worker.work(tested, MODEL, items=3, ask=unreachable, kinds=["claim"]))
+    assert len({d["item"]["target"] for d in done}) == len(done)  # but not twice in one run

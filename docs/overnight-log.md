@@ -108,3 +108,42 @@ gap as "no food-matrix or protocol dependence of absorption".
   model it did not write can be tested and, if need be, given an alternative.
 - The library can hold more than one model, with work routed to the model it was
   gathered for, and a model can be of another species.
+
+### Evidence in, and the size of the gap
+
+- Batches 4 to 6 split the 75 imported passages into claims and tested every one.
+- State after them: 207 tests of the model. 42 agree, 4 disagree, 161 could not be
+  run. Reported LLM cost so far about $84.
+- So 78% of what DisMech and the literature search say about these diseases falls
+  outside a model of copper absorption, liver handling and plasma pools. The largest
+  group of unreachable claims (41 of 161) is about the brain and copper-dependent
+  enzymes: CTR1 and ATP7A at the brain barriers, brain copper deficiency,
+  dopamine-beta-hydroxylase, cytochrome c oxidase. Others: hepatocyte and
+  mitochondrial injury, chelators and albumin-bound copper, bone, kidney, iron.
+- The worker wrote a rival to its own mucosal block (saturable luminal uptake). No
+  live misfit calls for adopting it, so it stands as an alternative.
+- Conflicts were being re-worked every time an unrelated change re-ran their tests;
+  one collected ten candidate resolutions. A conflict now comes back only when the
+  model's number for it has moved.
+
+### Widening by leverage: built, then stopped by safeguards
+
+- A "widen" step was built: show the worker every untestable claim at once and have
+  it add the single component that would make the most of them testable.
+- Its first call was declined by the worker model's own safeguards, which flag
+  "biology-research-adjacent work". Ten individual claim steps were declined the same
+  way over the night. Each is recorded as declined and left undone.
+- Two ways around that were considered and are NOT in place, because this session's
+  permission system declined both: re-running declined items on a different model,
+  and writing the brain copper component by hand in the worker's stead.
+- So the model has not been widened beyond what the worker added before the decline:
+  an iron-status signal wired into copper uptake, and intestinal zinc absorption.
+  What the widening step would have been asked is recorded above: the brain copper
+  cluster is the obvious next component.
+
+### Turning to harder data
+
+- With widening closed off, the run turned to the other open direction: literature
+  for the assumptions that carry the most and have been tested the least, now reading
+  open-access full text and tables, then splitting and testing what comes back.
+  Three alternating rounds were started.

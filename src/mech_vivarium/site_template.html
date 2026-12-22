@@ -243,6 +243,7 @@ const PAGES = {
       <div class="tile"><b>${openConflicts.length}</b><span>open conflicts</span></div>
       <div class="tile"><b>${ASSUMPTIONS.length}</b><span>assumptions</span></div>
       <div class="tile"><b>${pendingQueue.length}</b><span>items of open work</span></div>
+      ${all("work").some(w => (w.error || "").startsWith("Declined")) ? `<div class="tile"><b>${all("work").filter(w => (w.error || "").startsWith("Declined")).length}</b><span>items the worker's model declined; left undone</span></div>` : ""}
     </div>
     <h2>The model</h2><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Click a box for its component.</p>
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p><a href="#/model">Components, alternatives and time courses →</a></p>
@@ -324,6 +325,7 @@ const PAGES = {
     const cost = work.reduce((s, w) => s + (w.llm.cost_usd || 0), 0);
     return `<h1>Activity</h1><p class="sub">The trail: every item of work, every accepted change and every resolution. ${work.length} items worked, reported LLM cost $${cost.toFixed(2)}.</p>
     <h2>Timeline</h2>${timeline()}
+    ${work.some(w => w.error) ? `<h2>Items that were not done</h2><p class="muted">Declined by the worker model's own safeguards, or rejected because the decision named something that does not exist. Each is left as it was.</p>${table(["Item", "Why"], work.filter(w => w.error).map(w => [`${esc(w.item.kind)} ${link(w.item.target)}`, esc(cut(w.error, 200))]))}` : ""}
     <h2>Accepted changes</h2>${table(["Change", "New versions", "Tests re-run", "Why"], all("changes").map(c => [link(refOf(c)), c.new_versions.map(r => link(r)).join("<br>"), c.reconciled.length, esc(cut(c.proposal.reason, 220))]))}
     <h2>Resolutions</h2>${table(["Resolution", "Test", "Status", "Reason"], all("resolutions").map(r => [link(refOf(r)), r.tests.map(t => link(t)).join("<br>"), badge(r.status), esc(cut(r.reason, 220))]))}
     <h2>Work log</h2>${workTable(work)}
