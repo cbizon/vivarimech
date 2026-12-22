@@ -557,6 +557,12 @@ function modelGraph(refs) {
     if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: rx.id, ref: p.ref}; }
     if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: rx.id, ref: p.ref}; }
     edges.push({from, to, label: rx.id, rate: rx.rate, params: rx.parameters, ref: p.ref});
+    // A flux in one component that is driven by a pool in another: show what it reads.
+    for (const name of new Set(rx.rate.match(/[A-Za-z_]\w*/g) || [])) {
+      const target = rx.products[0] || rx.reactants[0];
+      if (p.st.inputs.includes(name) && nodes[name] && nodes[name].kind === "species" && target && name !== target)
+        edges.push({from: name, to: target, label: "", rate: `${rx.id} reads ${name}`, params: [], ref: p.ref, reads: true});
+    }
   }
   return {nodes, edges, parts};
 }
@@ -608,9 +614,9 @@ function modelDiagram(refs, scenario) {
     const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed);
     const chip = hit ? `${hit.replace("_activity", "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
     svg += `<g ${tipAttr(`${e.label}: rate = ${e.rate}${e.joins ? ` (passed between components as ${e.joins})` : ""}`)}>
-      <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
+      <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : e.reads ? 1 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : e.reads ? 'stroke-dasharray="2 3"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
-      ${terminal ? "" : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label)}</text>`}
+      ${terminal || e.reads ? "" : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label)}</text>`}
       ${chip ? `<rect x="${mid.x - chip.length * 3.4 - 6}" y="${mid.y - 9}" width="${chip.length * 6.8 + 12}" height="18" rx="9" fill="var(--surface)" stroke="${hit ? "var(--critical)" : "var(--ink)"}"/><text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" class="chip">${esc(chip)}</text>` : ""}</g>`;
   }
   for (const n of Object.values(g.nodes)) {
@@ -623,7 +629,7 @@ function modelDiagram(refs, scenario) {
       <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="nname">${esc(n.id.replace(/^Cu_/, "Cu "))}</text>
       <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" class="nsub">${esc(second)}</text></a>`;
   }
-  const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span></div>` : "";
+  const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span><span><i style="background:none;height:0;border-top:1px dotted var(--ink2)"></i>one pool drives a flux elsewhere</span></div>` : "";
   return `${key}<div class="scroll"><svg viewBox="0 0 ${size.width} ${size.height}" style="min-width:${Math.min(size.width, 760)}px;max-width:${size.width}px" class="diagram" role="img" aria-label="Diagram of the model: copper pools as boxes and fluxes as arrows">
     <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink2)"/></marker>
     <marker id="arrowHit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--critical)"/></marker></defs>${svg}</svg></div>`;
