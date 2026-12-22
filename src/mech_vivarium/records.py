@@ -41,7 +41,7 @@ FIELDS = {
     ),
     "tests": (
         {"id", "version", "compares", "context", "prediction", "observed", "method", "outcome", "assumptions", "run"},
-        {"could_have_disagreed", "uninformative_because", "duplicate_of"},
+        {"could_have_disagreed", "uninformative_because", "duplicate_of", "replaced_by"},
     ),
     "resolutions": (
         {"id", "version", "tests", "decision", "status", "reason", "assumptions", "new_versions", "created"},
@@ -141,7 +141,8 @@ def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
     """The latest version of every record of a kind.
 
     A claim that was superseded (replaced by claims drawn from its passage), the tests of
-    such a claim, and a test folded into an identical one are history. They are left out
+    such a claim, a test folded into an identical one, and a test replaced by one test
+    per claim are history. They are left out
     unless asked for.
     """
     directory = Path(root) / kind
@@ -154,7 +155,7 @@ def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
         return [claim for claim in found if "superseded_by" not in claim]
     superseded = {claim["id"] for claim in latest(root, "claims", include_superseded=True) if "superseded_by" in claim}
     return [test for test in found
-            if "duplicate_of" not in test and test["compares"]["claim"].rpartition("@v")[0] not in superseded]
+            if "duplicate_of" not in test and "replaced_by" not in test and test["compares"]["claim"].rpartition("@v")[0] not in superseded]
 
 
 def ref(record: dict) -> str:
@@ -175,6 +176,8 @@ def assumption_view(root, assumption_id: str) -> dict:
     - ``explains``: resolutions that use it to explain a misfit while leaving the
       model unchanged. An assumption that explains many misfits and has little
       coverage is being used as an escape hatch.
+    - ``blamed``: resolutions that name it as the cause of a misfit the model cannot
+      yet fix. Each is an argument for writing the alternative.
     Weight is ``len(dependents)`` and attention is ``len(coverage)``. Both are counts
     over the graph, not judgements; the judgement is the record's ``standing``.
     """
@@ -193,4 +196,7 @@ def assumption_view(root, assumption_id: str) -> dict:
             dependents.append(ref(test))
     explains = [ref(resolution) for resolution in latest(root, "resolutions")
                 if resolution["decision"] == "model_unchanged" and assumption_id in resolution["assumptions"]]
-    return {"coverage": coverage, "dependents": dependents, "explains": explains}
+    blamed = [ref(resolution) for resolution in latest(root, "resolutions")
+              if resolution["decision"] == "cause_identified" and resolution["status"] == "accepted"
+              and assumption_id in resolution["assumptions"]]
+    return {"coverage": coverage, "dependents": dependents, "explains": explains, "blamed": blamed}

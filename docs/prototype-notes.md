@@ -203,3 +203,31 @@ disagree, 3 uninformative) and 14 runs against alternatives. The earlier headlin
 The saturable-loading alternative is the same model text as the base component at v2,
 so its runs repeat the base tests exactly. They are kept apart, not folded, because
 they are recorded against a different component.
+
+## A test checks one claim, and a known cause is not a settlement
+
+Three things found by reading one test page.
+
+- **A carried test still checked two claims.** The high-copper-intake test compared
+  absorbed copper to a band of 1 to 4.8 times healthy. The lower bound was one claim
+  (the amount absorbed was higher) and the upper bound another (fractional absorption
+  was lower), but it was filed under the first. `mech review-tests` has each live
+  test checked against its claim and replaces one that checks several with one test
+  per claim. Of the 30 live tests, this was the only one.
+- **Rounding decided a comparison.** Split out, "absorbed copper rose by less than
+  intake" passed on 4.874999999998 against a bound of 4.875, when the model's
+  fraction is exactly constant. A value within the solver's precision of a bound now
+  counts as on it and does not agree.
+- **"Model unchanged" was closing conflicts it should not.** The worker had accepted
+  it for this test with the reason that the model is structurally wrong and nothing
+  can fix it. That is a cause, not a settlement. `cause_identified` now records the
+  assumptions at fault and leaves the conflict open; `model_unchanged` means only
+  that the model is right to stand and the comparison is off.
+
+The copper library now has 17 tests of the model: 12 agree, 2 disagree, 3 are
+uninformative. Both disagreements are about intestinal absorption, and both are open.
+One has its cause identified (`assume-struct-absorption-unregulated`) and no
+alternative component to change to.
+
+A test page now states the test first: what is done to the model, what is measured,
+what the claim expects, what the model gave.

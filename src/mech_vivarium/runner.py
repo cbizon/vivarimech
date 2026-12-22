@@ -17,7 +17,7 @@ claim was read as something the model can be compared to:
       tolerance: 0.1
       reading: prose
     # or a range, for a claim that gives numbers:
-    #   {kind: ratio_range, observable: ..., low: 5, high: 50, reading: ...}
+    #   {kind: ratio_range, observable: ..., low: 5, high: 50, reading: ...}   (either bound may be left out)
     #   {kind: value_range, observable: ..., arm: healthy, low: 2, high: 4, reading: ...}
     could_have_disagreed: prose    # optional
     assumptions: [ids]             # beyond those the claim already carries
@@ -98,6 +98,23 @@ def _components(root, references: list[str], perturbation: list[dict], changes) 
     return components, perturbation, multipliers
 
 
+# How close to a bound counts as on it. The solver is good to about this much, so a value
+# nearer than this to a bound has not cleared it.
+ON_BOUND = 1e-6
+
+
+def _in_range(value: float, low: float, high: float) -> tuple[dict, bool]:
+    """Whether a value is inside a range, clear of its bounds.
+
+    A value that sits on a bound, to the solver's precision, does not agree. That case
+    arises when the model shows exactly no effect and the bound is "no effect": then
+    rounding alone would decide the outcome.
+    """
+    on_bound = any(abs(value - bound) <= ON_BOUND * max(abs(bound), 1e-12) for bound in (low, high)
+                   if bound not in (float("-inf"), float("inf")))
+    return ({"on_bound": True} if on_bound else {}), (low <= value <= high and not on_bound)
+
+
 def _judge(comparison: dict, healthy: float, perturbed: float) -> tuple[dict, bool]:
     """Apply one comparison method; returns the extra prediction fields and whether it agrees."""
     kind = comparison.get("kind", "direction")
@@ -110,17 +127,21 @@ def _judge(comparison: dict, healthy: float, perturbed: float) -> tuple[dict, bo
         ratio = perturbed / healthy
         direction = "increased" if ratio > 1 + tolerance else "decreased" if ratio < 1 - tolerance else "unchanged"
         return {"direction": direction}, direction == comparison["expected"]
-    low, high = float(comparison["low"]), float(comparison["high"])
+    if comparison.get("low") is None and comparison.get("high") is None:
+        raise ValueError("a range needs a low bound, a high bound or both")
+    # A range may be one-sided: "less than 4.8" has no low bound.
+    low = float("-inf") if comparison.get("low") is None else float(comparison["low"])
+    high = float("inf") if comparison.get("high") is None else float(comparison["high"])
     if low > high:
         raise ValueError(f"range low {low} is above high {high}")
     if kind == "ratio_range":
         if healthy == 0:
             raise ValueError(f"healthy {comparison['observable']} is 0; a ratio to the healthy arm is undefined")
-        return {}, low <= perturbed / healthy <= high
+        return _in_range(perturbed / healthy, low, high)
     if kind == "value_range":
         if comparison["arm"] not in ("healthy", "perturbed"):
             raise ValueError(f"arm must be healthy or perturbed, got {comparison['arm']!r}")
-        return {}, low <= (healthy if comparison["arm"] == "healthy" else perturbed) <= high
+        return _in_range(healthy if comparison["arm"] == "healthy" else perturbed, low, high)
     raise ValueError(f"unknown comparison kind {kind!r}")
 
 
@@ -154,8 +175,10 @@ def execute(root, inputs: dict, changes=()) -> dict:
 METHODS = {
     "direction": "Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond "
                  "1 +/- tolerance is increased or decreased; within it is unchanged.",
-    "ratio_range": "Ratio of the perturbed arm to the healthy arm at the end of the run, against a range.",
-    "value_range": "Value of one arm at the end of the run, in the component's units, against a range.",
+    "ratio_range": "Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. "
+                   "A value sitting on a bound, to the solver's precision, has not cleared it.",
+    "value_range": "Value of one arm at the end of the run, in the component's units, against a range. "
+                   "A value sitting on a bound, to the solver's precision, has not cleared it.",
 }
 
 
@@ -163,13 +186,13 @@ def _method(comparison: dict) -> dict:
     kind = comparison.get("kind", "direction")
     fields = {"direction": ("tolerance",), "ratio_range": ("low", "high"), "value_range": ("arm", "low", "high")}[kind]
     return {"kind": "direction_vs_healthy_arm" if kind == "direction" else kind,
-            **{field: comparison[field] for field in fields}, "description": METHODS[kind]}
+            **{field: comparison.get(field) for field in fields}, "description": METHODS[kind]}
 
 
 def _expected(comparison: dict):
     if comparison.get("kind", "direction") == "direction":
         return comparison["expected"]
-    return {"low": comparison["low"], "high": comparison["high"]}
+    return {"low": comparison.get("low"), "high": comparison.get("high")}
 
 
 def identity(claim_id: str, spec: dict) -> str:
