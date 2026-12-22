@@ -1,0 +1,531 @@
+id: proposal-worker-test-893cf29d3d-f63234
+version: 1
+proposal:
+  id: proposal-worker-test-893cf29d3d-f63234
+  reason: |-
+    WHY THIS STRUCTURE. Two misfits (test-893cf29d3d, test-fdeece4598) are about one thing: fractional absorption should fall as intake rises and rise as intake falls. In the base component every flux is linear in diet_Cu, so J_absorbed scales exactly with intake (ratios 4.875 and 0.317). No parameter value can change that, so the misfit is structural. The smallest change that fixes it, without adding an input from copper-hepatic-systemic, is to let enterocyte copper inhibit uptake: J_uptake = f_uptake*diet_Cu*(K_block+Cu_ent_ref)/(K_block+Cu_enterocyte). Enterocyte copper rises with intake, so uptake is held back at high intake and released at low intake. Nothing else changes: same pool, same export and shed fluxes, same outputs, same parameter names and values. J_fecal_gut is rewritten as diet_Cu - J_uptake + k_shed*Cu_enterocyte. The base formula (1 - f_uptake)*diet_Cu only holds when uptake is a fixed fraction of intake.
+
+    CALIBRATION (unperturbed). Cu_ent_ref is set to the base healthy pool, 0.1 mg. So at Cu_enterocyte = 0.1 the inhibition factor is (0.1+0.1)/(0.1+0.1) = 1:
+    - J_uptake = 0.6*1.2*1 = 0.72 mg/day, same as base.
+    - Steady state: 0.72 = (6.0*1.0 + 1.2)*Cu_enterocyte = 7.2*Cu_enterocyte, so Cu_enterocyte = 0.1 mg, same as base. The pool starts at 0.1.
+    - J_absorbed = 6.0*1.0*0.1 = 0.6 mg/day.
+    - Shed = 1.2*0.1 = 0.12 mg/day.
+    - J_fecal_gut = 1.2 - 0.72 + 0.12 = 0.6 mg/day. The base gives (0.4*1.2) + 0.12 = 0.6.
+    Every flux and pool matches the base at healthy values.
+
+    PREDICTIONS FOR THE MISFITS. Let r = Cu_enterocyte/0.1 and d = the diet factor. At steady state 7.2*0.1*r = 0.72*d*(K_block+0.1)/(K_block+0.1*r). With k = K_block/0.1 this reduces to r^2 + k*r - d*(k+1) = 0, and the J_absorbed ratio equals r. With K_block = 0.1 (k = 1), r^2 + r - 2d = 0:
+    - test-fdeece4598 (d = 0.317): r = (-1 + sqrt(1 + 2.536))/2 = 0.440. That meets the bound of at least 0.33 (base gave 0.317). Fractional absorption = 0.440*0.6/(0.317*1.2) = 0.264/0.380 = 69%, against 50% at healthy intake.
+    - test-893cf29d3d (d = 4.875): r = (-1 + sqrt(1 + 39))/2 = 2.662. That is under 4.875 and well off the bound (base gave 4.875, on the bound). Fractional absorption = 1.597/5.85 = 27%.
+    - test-77a66db01e (amount absorbed rises at high intake) still agrees, at 2.66x.
+
+    HOW WEAK THIS IS. These two tests only require K_block ≤ 1.6 mg. That comes from the low-intake bound: r ≥ 0.33 at d = 0.317 needs 0.1089 + 0.33k ≥ 0.317k + 0.317, so k ≤ 16. Any smaller K_block passes, down to the limit r = sqrt(d) (0.56 and 2.21). So the tests could have rejected a weak block, but they cannot tell this structure from other saturating ones. Simple saturable luminal uptake would pass them just as well. So would regulation by liver copper. Agreement here says only that some intake-dependent damping exists, and K_block = 0.1 is a guess inside the allowed range.
+
+    NOT ADDRESSED. test-d989cfc525 (healthy J_absorbed between 0.348 and 0.54) is not fixed and cannot be under these instructions. The healthy steady state must stay at 0.6. Also, test-572f48d57f (0.48 to 0.67, agrees) and test-7a07008f5c (0.66 to 0.9, disagrees) pull the healthy value in other directions. No single value satisfies all three ranges, so this is a conflict between claims about baseline absorption, not a structural problem. test-7a07008f5c also stays unresolved.
+
+    WHAT IT MIGHT BREAK.
+    - Under the ATP7A knockdowns, copper backs up in the enterocyte and now also shuts down uptake. At ATP7A_activity = 0.05, solving 1.5x^2 + 0.15x - 0.144 = 0 gives Cu_enterocyte = 0.264 mg and J_absorbed = 0.079 (ratio 0.13, base 0.24). At 0.01, Cu_enterocyte = 0.292 and J_absorbed = 0.0175 (ratio 0.029, base 0.057). The direction-only tests (test-19b39e86dd, test-7f51fafaa0) still agree. The Menkes plasma copper and ceruloplasmin tests should still show decreases, probably larger ones, but I have not run them.
+    - Enterocyte copper accumulation in Menkes is predicted smaller: 2.6x instead of 4.2x.
+    - The Wilson disease tests are untouched, because there is no coupling to copper-hepatic-systemic.
+    - The open gap: this regulates absorption by copper in the gut wall, not by whole-body status, and it still has no biliary reabsorption. If absorption is really controlled by liver or systemic copper, this model will miss it. It would not lower absorption when the body is loaded with copper by a route other than diet, such as Wilson disease or parenteral copper.
+  changes:
+  - replace: copper-intestinal-absorption
+    with: copper-intestinal-absorption-mucosal-copper-block
+changes:
+- replace: copper-intestinal-absorption@v1
+  with: copper-intestinal-absorption-mucosal-copper-block@v1
+  assumptions:
+  - assume-struct-absorption-unregulated
+tests:
+- test: test-0140f85a89@v1
+  claim: claim-f80dbfc517@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.38748229878467955
+    outcome: agrees
+  after:
+    ratio: 0.23453775923279718
+    outcome: agrees
+  status: unchanged
+- test: test-02e4ac8108@v2
+  claim: claim-22b99d78c7@v1
+  observable: Cu_plasma_NCC
+  expected: increased
+  before:
+    ratio: 2.352062946651216
+    outcome: agrees
+  after:
+    ratio: 2.352062946632278
+    outcome: agrees
+  status: unchanged
+- test: test-0562f8e837@v2
+  claim: claim-138806208a@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.0948915382275222
+    outcome: agrees
+  after:
+    ratio: 0.09489153822745648
+    outcome: agrees
+  status: unchanged
+- test: test-09acad99ea@v1
+  claim: claim-f80dbfc517@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.38748229878467955
+    outcome: agrees
+  after:
+    ratio: 0.23453775923279718
+    outcome: agrees
+  status: unchanged
+- test: test-19b39e86dd@v1
+  claim: claim-eeb638455d@v1
+  observable: J_absorbed
+  expected: decreased
+  before:
+    ratio: 0.0571428559371836
+    outcome: agrees
+  after:
+    ratio: 0.029173924976795707
+    outcome: agrees
+  status: unchanged
+- test: test-1bdeb5dcc6@v2
+  claim: claim-8475fc74b5@v1
+  observable: J_urinary
+  expected: increased
+  before:
+    ratio: 2.352062946651216
+    outcome: agrees
+  after:
+    ratio: 2.352062946632278
+    outcome: agrees
+  status: unchanged
+- test: test-1e11a41e8f@v2
+  claim: claim-f5842e89c2@v1
+  observable: Cu_hepatocyte
+  expected: increased
+  before:
+    ratio: 18.576687899883407
+    outcome: agrees
+  after:
+    ratio: 18.576687899637545
+    outcome: agrees
+  status: unchanged
+- test: test-237b201831@v1
+  claim: claim-4dd22cc810@v1
+  observable: Cu_hepatocyte
+  expected: increased
+  before:
+    ratio: 18.576687899883407
+    outcome: agrees
+  after:
+    ratio: 18.576687899637545
+    outcome: agrees
+  status: unchanged
+- test: test-2cfd2e612c@v1
+  claim: claim-f5842e89c2@v1
+  observable: Cu_hepatocyte
+  expected: increased
+  before:
+    ratio: 18.576687899883407
+    outcome: agrees
+  after:
+    ratio: 18.576687899637545
+    outcome: agrees
+  status: unchanged
+- test: test-2ff21645e2@v1
+  claim: claim-f80dbfc517@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.2402942122235277
+    outcome: agrees
+  after:
+    ratio: 0.13251644110697214
+    outcome: agrees
+  status: unchanged
+- test: test-37cd9563b2@v1
+  claim: claim-710a42f8be@v1
+  observable: J_biliary
+  expected: decreased
+  before:
+    ratio: 0.430666502430611
+    outcome: agrees
+  after:
+    ratio: 0.4306665024306115
+    outcome: agrees
+  status: unchanged
+- test: test-572f48d57f@v1
+  claim: claim-ed33d0dc16@v1
+  observable: J_absorbed
+  expected:
+    low: 0.48
+    high: 0.67
+  before:
+    ratio: 1.0
+    outcome: agrees
+  after:
+    ratio: 1.0
+    outcome: agrees
+  status: unchanged
+- test: test-5b33ee54b2@v1
+  claim: claim-633fd438cd@v1
+  observable: Cu_plasma_total
+  expected: decreased
+  before:
+    ratio: 0.3727299675133996
+    outcome: agrees
+  after:
+    ratio: 0.22427752436705997
+    outcome: agrees
+  status: unchanged
+- test: test-682bf7184b@v1
+  claim: claim-8475fc74b5@v1
+  observable: J_urinary
+  expected: increased
+  before:
+    ratio: 8.012815974618519
+    outcome: agrees
+  after:
+    ratio: 8.012815974618519
+    outcome: agrees
+  status: unchanged
+- test: test-6abcd67a60@v1
+  claim: claim-16a8b09472@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.0948915382275222
+    outcome: agrees
+  after:
+    ratio: 0.09489153822745648
+    outcome: agrees
+  status: unchanged
+- test: test-77a66db01e@v2
+  claim: claim-bf57c64aaf@v1
+  observable: J_absorbed
+  expected: increased
+  before:
+    ratio: 4.874999999998507
+    outcome: agrees
+  after:
+    ratio: 2.66227766031799
+    outcome: agrees
+  status: unchanged
+- test: test-78be401437@v1
+  claim: claim-f5842e89c2@v1
+  observable: Cu_hepatocyte
+  expected: increased
+  before:
+    ratio: 12.59547739825016
+    outcome: agrees
+  after:
+    ratio: 12.595477398250162
+    outcome: agrees
+  status: unchanged
+- test: test-7a07008f5c@v1
+  claim: claim-193a031693@v1
+  observable: J_absorbed
+  expected:
+    low: 0.66
+    high: 0.9
+  before:
+    ratio: 1.0
+    outcome: disagrees_unresolved
+  after:
+    ratio: 1.0
+    outcome: disagrees_unresolved
+  status: unchanged
+- test: test-7f51fafaa0@v1
+  claim: claim-03a6fe1fb9@v1
+  observable: J_absorbed
+  expected: decreased
+  before:
+    ratio: 0.24000000000000007
+    outcome: agrees
+  after:
+    ratio: 0.13192354826475222
+    outcome: agrees
+  status: unchanged
+- test: test-8496f3e1e4@v1
+  claim: claim-633fd438cd@v1
+  observable: Cu_plasma_total
+  expected: decreased
+  before:
+    ratio: 0.3727299675133996
+    outcome: agrees
+  after:
+    ratio: 0.22427752436705997
+    outcome: agrees
+  status: unchanged
+- test: test-893cf29d3d@v2
+  claim: claim-8ea511a561@v1
+  observable: J_absorbed
+  expected:
+    low: null
+    high: 4.875
+  before:
+    ratio: 4.874999999998507
+    outcome: disagrees_unresolved
+  after:
+    ratio: 2.66227766031799
+    outcome: agrees
+  status: newly_agreeing
+- test: test-9523068c98@v1
+  claim: claim-c4ac426d30@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.018224978666725466
+    outcome: agrees
+  after:
+    ratio: 0.0182249786667252
+    outcome: agrees
+  status: unchanged
+- test: test-9ac90ac9b2@v1
+  claim: claim-138806208a@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.6297738699106338
+    outcome: agrees
+  after:
+    ratio: 0.6297738699106339
+    outcome: agrees
+  status: unchanged
+- test: test-b420e918ff@v1
+  claim: claim-710a42f8be@v1
+  observable: J_biliary
+  expected: decreased
+  before:
+    ratio: 0.41132244990806693
+    outcome: agrees
+  after:
+    ratio: 0.41132244990811623
+    outcome: agrees
+  status: unchanged
+- test: test-b93c6b177e@v1
+  claim: claim-22b99d78c7@v1
+  observable: Cu_plasma_NCC
+  expected: increased
+  before:
+    ratio: 2.352062946651216
+    outcome: agrees
+  after:
+    ratio: 2.352062946632278
+    outcome: agrees
+  status: unchanged
+- test: test-be87924829@v1
+  claim: claim-633fd438cd@v1
+  observable: Cu_plasma_total
+  expected: decreased
+  before:
+    ratio: 0.24019677600399741
+    outcome: agrees
+  after:
+    ratio: 0.13242027974405698
+    outcome: agrees
+  status: unchanged
+- test: test-cfeb682146@v1
+  claim: claim-8475fc74b5@v1
+  observable: J_urinary
+  expected: increased
+  before:
+    ratio: 2.352062946651216
+    outcome: agrees
+  after:
+    ratio: 2.352062946632278
+    outcome: agrees
+  status: unchanged
+- test: test-d82359df15@v1
+  claim: claim-1c34ab0e8b@v1
+  observable: Cu_hepatocyte
+  expected: increased
+  before:
+    ratio: 4.873991930632086
+    outcome: agrees
+  after:
+    ratio: 2.6616976045373515
+    outcome: agrees
+  status: unchanged
+- test: test-d989cfc525@v1
+  claim: claim-8e0599ee88@v1
+  observable: J_absorbed
+  expected:
+    low: 0.348
+    high: 0.54
+  before:
+    ratio: 1.0
+    outcome: disagrees_unresolved
+  after:
+    ratio: 1.0
+    outcome: disagrees_unresolved
+  status: unchanged
+- test: test-e813583fc3@v1
+  claim: claim-5b60877a86@v1
+  observable: J_absorbed
+  expected:
+    low: 0.54
+    high: 0.83
+  before:
+    ratio: 1.0
+    outcome: agrees
+  after:
+    ratio: 1.0
+    outcome: agrees
+  status: unchanged
+- test: test-e943001969@v1
+  claim: claim-138806208a@v1
+  observable: Cu_plasma_Cp
+  expected: decreased
+  before:
+    ratio: 0.0948915382275222
+    outcome: agrees
+  after:
+    ratio: 0.09489153822745648
+    outcome: agrees
+  status: unchanged
+- test: test-ea66cc083f@v1
+  claim: claim-3db154d5b7@v1
+  observable: J_absorbed
+  expected:
+    low: 0.684
+    high: 0.876
+  before:
+    ratio: 1.0
+    outcome: disagrees_unresolved
+  after:
+    ratio: 1.0
+    outcome: disagrees_unresolved
+  status: unchanged
+- test: test-eaced77315@v1
+  claim: claim-22b99d78c7@v1
+  observable: Cu_plasma_NCC
+  expected: increased
+  before:
+    ratio: 8.012815974618519
+    outcome: agrees
+  after:
+    ratio: 8.012815974618519
+    outcome: agrees
+  status: unchanged
+- test: test-f141e63829@v1
+  claim: claim-f613d529b2@v1
+  observable: J_absorbed
+  expected: decreased
+  before:
+    ratio: 0.24000000000000007
+    outcome: agrees
+  after:
+    ratio: 0.13192354826475222
+    outcome: agrees
+  status: unchanged
+- test: test-f5e8ca8b2b@v1
+  claim: claim-710a42f8be@v1
+  observable: J_biliary
+  expected: decreased
+  before:
+    ratio: 0.430666502430611
+    outcome: agrees
+  after:
+    ratio: 0.4306665024306115
+    outcome: agrees
+  status: unchanged
+- test: test-fdeece4598@v1
+  claim: claim-6e9d18db71@v1
+  observable: J_absorbed
+  expected:
+    low: 0.33
+    high: null
+  before:
+    ratio: 0.3170000033044136
+    outcome: disagrees_unresolved
+  after:
+    ratio: 0.4402127375859295
+    outcome: agrees
+  status: newly_agreeing
+not_dependent:
+- test-0338995c88@v1
+- test-03504a1c84@v1
+- test-0a18b11dcd@v1
+- test-0a1fc373bc@v1
+- test-0af2fb9115@v1
+- test-12600a7bf5@v1
+- test-164a0d33f8@v1
+- test-1d8476ba04@v1
+- test-1e34f367fe@v1
+- test-23364f54f6@v1
+- test-23c50784f4@v1
+- test-2b26edeb7e@v1
+- test-2c40430369@v1
+- test-2e0db97ada@v1
+- test-300b21aa67@v1
+- test-30fef577e3@v1
+- test-319672c5de@v1
+- test-4662307110@v1
+- test-4dd635e9ac@v1
+- test-568d5993ef@v1
+- test-56a1ba549c@v1
+- test-6139c88647@v1
+- test-6562ccc3a7@v1
+- test-6950aabfc5@v1
+- test-6a9014aebe@v1
+- test-6c8f71d321@v1
+- test-6cc23a215f@v1
+- test-70e6f81f3d@v1
+- test-77c5ce9f7b@v1
+- test-78f18554ee@v1
+- test-7ce9c8b5b5@v1
+- test-81164da133@v1
+- test-83e57deca8@v1
+- test-848166795b@v1
+- test-849cfbbdab@v1
+- test-8d4f0016d3@v1
+- test-8ddb87ad1b@v1
+- test-9b961525db@v1
+- test-9bc8f3dece@v1
+- test-9d3b784ab7@v1
+- test-a40f81b3e5@v1
+- test-aeb007035a@v1
+- test-b0f49ff592@v1
+- test-b41994bf2e@v1
+- test-b7df63ea86@v1
+- test-ba2e0687e2@v1
+- test-bb1eab48c7@v1
+- test-bcf755a6cc@v1
+- test-c0d6f5ebbb@v1
+- test-c293929fe9@v1
+- test-c986c0d6c4@v1
+- test-cb090c1b08@v1
+- test-ceb641e003@v1
+- test-d0efe5c40c@v1
+- test-d2a387bb66@v1
+- test-d5cefb7bc8@v1
+- test-d77a2f7b0d@v1
+- test-d7b2fca1a3@v1
+- test-d94da8fd70@v1
+- test-d98a6f137e@v1
+- test-da743b1c48@v1
+- test-df91ade98b@v1
+- test-dfbb341c71@v1
+- test-e0853f53b1@v1
+- test-e54389bd3d@v1
+- test-f722ac0d39@v1
+- test-fe427a3f65@v1
+summary:
+  unchanged: 34
+  newly_disagreeing: 0
+  newly_agreeing: 2
+run:
+  timestamp: '2026-12-22T06:29:32+00:00'
+  code_version:
+    commit: 760c7904c03d633ba9b524377da3b0dedb380852
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,98 @@
+id: copper-intestinal-absorption-mucosal-copper-block
+version: 2
+inputs: []
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+name: Intestinal copper absorption, mucosal copper block
+description: |-
+  Alternative to copper-intestinal-absorption written by the worker: mucosal copper block. WHY THIS STRUCTURE. Two misfits (test-893cf29d3d, test-fdeece4598) are about one thing: fractional absorption should fall as intake rises and rise as intake falls. In the base component every flux is linear in diet_Cu, so J_absorbed scales exactly with intake (ratios 4.875 and 0.317). No parameter value can change that, so the misfit is structural. The smallest change that fixes it, without adding an input from copper-hepatic-systemic, is to let enterocyte copper inhibit uptake: J_uptake = f_uptake*diet_Cu*(K_block+Cu_ent_ref)/(K_block+Cu_enterocyte). Enterocyte copper rises with intake, so uptake is held back at high intake and released at low intake. Nothing else changes: same pool, same export and shed fluxes, same outputs, same parameter names and values. J_fecal_gut is rewritten as diet_Cu - J_uptake + k_shed*Cu_enterocyte. The base formula (1 - f_uptake)*diet_Cu only holds when uptake is a fixed fraction of intake.
+
+  CALIBRATION (unperturbed). Cu_ent_ref is set to the base healthy pool, 0.1 mg. So at Cu_enterocyte = 0.1 the inhibition factor is (0.1+0.1)/(0.1+0.1) = 1:
+  - J_uptake = 0.6*1.2*1 = 0.72 mg/day, same as base.
+  - Steady state: 0.72 = (6.0*1.0 + 1.2)*Cu_enterocyte = 7.2*Cu_enterocyte, so Cu_enterocyte = 0.1 mg, same as base. The pool starts at 0.1.
+  - J_absorbed = 6.0*1.0*0.1 = 0.6 mg/day.
+  - Shed = 1.2*0.1 = 0.12 mg/day.
+  - J_fecal_gut = 1.2 - 0.72 + 0.12 = 0.6 mg/day. The base gives (0.4*1.2) + 0.12 = 0.6.
+  Every flux and pool matches the base at healthy values.
+
+  PREDICTIONS FOR THE MISFITS. Let r = Cu_enterocyte/0.1 and d = the diet factor. At steady state 7.2*0.1*r = 0.72*d*(K_block+0.1)/(K_block+0.1*r). With k = K_block/0.1 this reduces to r^2 + k*r - d*(k+1) = 0, and the J_absorbed ratio equals r. With K_block = 0.1 (k = 1), r^2 + r - 2d = 0:
+  - test-fdeece4598 (d = 0.317): r = (-1 + sqrt(1 + 2.536))/2 = 0.440. That meets the bound of at least 0.33 (base gave 0.317). Fractional absorption = 0.440*0.6/(0.317*1.2) = 0.264/0.380 = 69%, against 50% at healthy intake.
+  - test-893cf29d3d (d = 4.875): r = (-1 + sqrt(1 + 39))/2 = 2.662. That is under 4.875 and well off the bound (base gave 4.875, on the bound). Fractional absorption = 1.597/5.85 = 27%.
+  - test-77a66db01e (amount absorbed rises at high intake) still agrees, at 2.66x.
+
+  HOW WEAK THIS IS. These two tests only require K_block ≤ 1.6 mg. That comes from the low-intake bound: r ≥ 0.33 at d = 0.317 needs 0.1089 + 0.33k ≥ 0.317k + 0.317, so k ≤ 16. Any smaller K_block passes, down to the limit r = sqrt(d) (0.56 and 2.21). So the tests could have rejected a weak block, but they cannot tell this structure from other saturating ones. Simple saturable luminal uptake would pass them just as well. So would regulation by liver copper. Agreement here says only that some intake-dependent damping exists, and K_block = 0.1 is a guess inside the allowed range.
+
+  NOT ADDRESSED. test-d989cfc525 (healthy J_absorbed between 0.348 and 0.54) is not fixed and cannot be under these instructions. The healthy steady state must stay at 0.6. Also, test-572f48d57f (0.48 to 0.67, agrees) and test-7a07008f5c (0.66 to 0.9, disagrees) pull the healthy value in other directions. No single value satisfies all three ranges, so this is a conflict between claims about baseline absorption, not a structural problem. test-7a07008f5c also stays unresolved.
+
+  WHAT IT MIGHT BREAK.
+  - Under the ATP7A knockdowns, copper backs up in the enterocyte and now also shuts down uptake. At ATP7A_activity = 0.05, solving 1.5x^2 + 0.15x - 0.144 = 0 gives Cu_enterocyte = 0.264 mg and J_absorbed = 0.079 (ratio 0.13, base 0.24). At 0.01, Cu_enterocyte = 0.292 and J_absorbed = 0.0175 (ratio 0.029, base 0.057). The direction-only tests (test-19b39e86dd, test-7f51fafaa0) still agree. The Menkes plasma copper and ceruloplasmin tests should still show decreases, probably larger ones, but I have not run them.
+  - Enterocyte copper accumulation in Menkes is predicted smaller: 2.6x instead of 4.2x.
+  - The Wilson disease tests are untouched, because there is no coupling to copper-hepatic-systemic.
+  - The open gap: this regulates absorption by copper in the gut wall, not by whole-body status, and it still has no biliary reabsorption. If absorption is really controlled by liver or systemic copper, this model will miss it. It would not lower absorption when the body is loaded with copper by a route other than diet, such as Wilson disease or parenteral copper.
+alternative_to: copper-intestinal-absorption
+differs_by:
+- assume-struct-absorption-unregulated
+written_by: worker
+written_for:
+- claim-6e9d18db71@v1
+- claim-8e0599ee88@v1
+- claim-8ea511a561@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 21bb5102da1ef57486a561e223df52d4a54a5c762bf10d23ca3ed18ee06751f1
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_block
+  units: mg
+  basis: Written by the worker. A guess. Set equal to the healthy enterocyte pool (0.1 mg, itself a guess
+    in the base component), so uptake is half-inhibited at healthy copper. The only constraint from the
+    material is K_block ≤ 1.6 mg. That comes from test-fdeece4598, which requires a J_absorbed ratio of
+    at least 0.33 when diet_Cu is multiplied by 0.317. test-893cf29d3d only requires a ratio below 4.875,
+    which any finite K_block meets. No source checked.
+- name: Cu_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_enterocyte (0.1
+    mg). It is used so the inhibition factor is exactly 1 at the healthy state and f_uptake keeps its
+    base meaning and value. The 0.1 mg pool size is a guess carried over from the base component.
+evidence: []
+created: '2026-12-22'
+adopted_as: copper-intestinal-absorption@v2
