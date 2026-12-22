@@ -145,7 +145,8 @@ def read(root, kind: str, record_id: str, version: int | None = None) -> dict:
 def _load(path: str, modified: int, size: int) -> dict:
     # Records are never rewritten, so a parsed file stays valid; the key still carries the
     # file's time and size in case one is edited by hand.
-    return yaml.safe_load(Path(path).read_text())
+    # The C parser reads the same YAML several times faster; the library is thousands of files.
+    return yaml.load(Path(path).read_text(), Loader=yaml.CSafeLoader)
 
 
 def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:

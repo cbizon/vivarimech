@@ -225,13 +225,27 @@ def identity_of(test: dict) -> str:
     return identity(test["compares"]["claim"].rpartition("@v")[0], test["run"]["inputs"]["spec"])
 
 
+_identities: dict[str, dict[str, str]] = {}  # library path -> {test identity: test id}
+
+
 def test_id(root, claim: dict, spec: dict) -> str:
-    """The id of the stored test with this identity, or a new id if there is none."""
+    """The id of the stored test with this identity, or a new id if there is none.
+
+    Reading every stored test to find one is what made recording a test slow, so the identities
+    are indexed once per process and added to as tests are written. A hit is checked against the
+    stored record, because a test can be retired after it was indexed.
+    """
     key = identity(claim["id"], spec)
-    for test in records.latest(root, "tests"):
-        if identity_of(test) == key:
-            return test["id"]
-    return f"test-{hashlib.sha1(key.encode()).hexdigest()[:10]}"
+    index = _identities.get(str(Path(root).resolve()))
+    if index is None:
+        index = _identities[str(Path(root).resolve())] = {identity_of(test): test["id"] for test in records.latest(root, "tests")}
+    found = index.get(key)
+    if found:
+        stored = records.read(root, "tests", found)
+        if "duplicate_of" not in stored and "replaced_by" not in stored and "superseded_by" not in claim:
+            return found
+    index[key] = f"test-{hashlib.sha1(key.encode()).hexdigest()[:10]}"
+    return index[key]
 
 
 def run_test(root, spec: dict) -> dict:
