@@ -41,7 +41,7 @@ FIELDS = {
     ),
     "tests": (
         {"id", "version", "compares", "context", "prediction", "observed", "method", "outcome", "assumptions", "run"},
-        {"could_have_disagreed", "uninformative_because"},
+        {"could_have_disagreed", "uninformative_because", "duplicate_of"},
     ),
     "resolutions": (
         {"id", "version", "tests", "decision", "status", "reason", "assumptions", "new_versions", "created"},
@@ -140,8 +140,9 @@ def _load(path: str, modified: int, size: int) -> dict:
 def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
     """The latest version of every record of a kind.
 
-    A claim that was superseded (replaced by claims drawn from its passage) and the tests
-    of such a claim are history. They are left out unless asked for.
+    A claim that was superseded (replaced by claims drawn from its passage), the tests of
+    such a claim, and a test folded into an identical one are history. They are left out
+    unless asked for.
     """
     directory = Path(root) / kind
     if not directory.is_dir():
@@ -152,7 +153,8 @@ def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
     if kind == "claims":
         return [claim for claim in found if "superseded_by" not in claim]
     superseded = {claim["id"] for claim in latest(root, "claims", include_superseded=True) if "superseded_by" in claim}
-    return [test for test in found if test["compares"]["claim"].rpartition("@v")[0] not in superseded]
+    return [test for test in found
+            if "duplicate_of" not in test and test["compares"]["claim"].rpartition("@v")[0] not in superseded]
 
 
 def ref(record: dict) -> str:

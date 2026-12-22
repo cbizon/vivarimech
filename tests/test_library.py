@@ -19,7 +19,7 @@ from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
 from mech_vivarium.queue import queue, separating_tests, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
-from mech_vivarium.runner import replay, run_test
+from mech_vivarium.runner import fold_duplicates, identity, replay, run_test
 
 REPO = Path(__file__).parent.parent
 SPECS = REPO / "examples" / "copper" / "tests"
@@ -959,3 +959,53 @@ def test_worker_splits_a_passage_with_the_llm(root):
     decision, _ = worker.decide_split(root, passage)
     passages.apply_split(root, passage, decision)
     assert len(passages.claims_of(root, passage["id"])) == 3
+
+
+# --- one deterministic test counts once ------------------------------------
+
+def reworded(name):
+    """The same test as the named spec, written the way the worker writes it."""
+    other = spec(name)
+    other["conditions"]["duration_days"] = float(other["conditions"]["duration_days"])
+    other["conditions"]["interval_days"] = float(other["conditions"]["interval_days"])
+    other["mapping"], other["comparison"]["reading"] = "Said differently.", "Read the same way, in other words."
+    other["assumptions"] = [*other["assumptions"], "assume-struct-biliary-excretion-linear"]
+    return other
+
+
+def test_identity_ignores_prose_and_number_format_but_not_what_is_run():
+    base = spec("wilson-hepatic-copper")
+    assert identity("c", base) == identity("c", reworded("wilson-hepatic-copper"))
+    longer = spec("wilson-hepatic-copper")
+    longer["conditions"]["duration_days"] = 7300
+    looser = spec("wilson-hepatic-copper")
+    looser["comparison"]["tolerance"] = 0.5
+    assert len({identity("c", base), identity("c", longer), identity("c", looser), identity("d", base)}) == 4
+
+
+def test_the_same_test_written_twice_is_one_test(root):
+    first = run_test(root, spec("wilson-hepatic-copper"))
+    second = run_test(root, reworded("wilson-hepatic-copper"))
+    assert second["id"] == first["id"] and second["version"] == 2
+    assert len(records.latest(root, "tests")) == 1
+    assert "assume-struct-biliary-excretion-linear" in second["assumptions"]
+
+
+def test_folding_keeps_one_of_each_identical_test(root):
+    kept = run_test(root, spec("wilson-ceruloplasmin"))
+    twin = {**kept, "id": "test-zz-twin", "version": 1, "assumptions": [*kept["assumptions"], "assume-struct-biliary-excretion-linear"]}
+    twin["run"] = {**kept["run"], "inputs": {**kept["run"]["inputs"], "spec": reworded("wilson-ceruloplasmin")}}
+    records.write(root, "tests", twin)
+    other = run_test(root, spec("wilson-hepatic-copper"))
+    resolve(root, resolution(records.read(root, "tests", "test-zz-twin")))
+    assert len(records.latest(root, "tests")) == 3
+
+    (fold,) = fold_duplicates(root)
+    assert fold == {"kept": f"{kept['id']}@v2", "folded": ["test-zz-twin@v1"]}
+    live = records.latest(root, "tests")
+    assert sorted(t["id"] for t in live) == sorted([kept["id"], other["id"]])
+    assert records.read(root, "tests", "test-zz-twin")["duplicate_of"] == f"{kept['id']}@v2"
+    assert "assume-struct-biliary-excretion-linear" in records.read(root, "tests", kept["id"])["assumptions"]
+    assert f"{kept['id']}@v2" in records.read(root, "resolutions", "resolution-x")["tests"]
+    assert len(records.assumption_view(root, "assume-struct-cp-loading-linear")["coverage"]) == 1
+    assert fold_duplicates(root) == []

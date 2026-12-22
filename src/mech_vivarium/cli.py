@@ -11,7 +11,7 @@ from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
-from mech_vivarium.runner import replay, run_test
+from mech_vivarium.runner import fold_duplicates, replay, run_test
 
 
 def print_report(report: dict):
@@ -79,6 +79,8 @@ def main(argv=None):
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
 
     commands.add_parser("migrate-passages", help="one-off: turn whole-quote claims into passages and atomic claims")
+
+    commands.add_parser("fold-duplicates", help="fold stored tests that are the same deterministic test into one")
 
     commands.add_parser("queue", help="list open work, ranked")
     commands.add_parser("state", help="print the current-state view as markdown")
@@ -161,6 +163,9 @@ def main(argv=None):
             result = migrate.carry_over(root, passage_id, claim_ids, decision)
             print(f"{passage_id}: {len(claim_ids)} old claims -> {len(result['claims'])} claims, "
                   f"{len(result['carried'])} tests carried, not carried: {result['tests_not_carried'] or 'none'}")
+    elif args.command == "fold-duplicates":
+        for entry in fold_duplicates(root):
+            print(f"kept {entry['kept']}, folded {entry['folded']}")
     elif args.command == "queue":
         for item in queue(root):
             print(f"{item['category']}  {item['score']:5.1f}  {item['kind']:11s} {item['target']}\n      {item['why']}")
