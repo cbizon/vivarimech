@@ -61,6 +61,7 @@ svg text { fill: var(--ink2); font-size: 10px; }
 .legend { flex-wrap: wrap; } .legend i.dot { width: 10px; height: 10px; border-radius: 50%; } .legend i.sw { width: 14px; height: 10px; border-radius: 2px; }
 .diagram .nname { fill: var(--ink); font-size: 13px; font-weight: 600; } .diagram .nsub { fill: var(--ink2); font-size: 11px; }
 .diagram .elabel { font-size: 10.5px; } .diagram .chip, svg .chip { fill: var(--ink); font-size: 11px; font-weight: 600; } .diagram .terminal { font-size: 12px; font-style: italic; }
+.diagram .lane { font-size: 11px; font-weight: 600; fill: var(--ink2); letter-spacing: .03em; } .diagram .elabel.reads { font-style: italic; }
 .diagram a:hover rect { stroke-width: 2.2; } .diagram g:hover path:first-child { stroke-width: 2.6; }
 svg .mlabel { font-size: 11px; } svg .mhead { font-size: 12px; font-weight: 600; fill: var(--ink); } svg .glyphin { fill: #fff; font-size: 8px; font-weight: 700; pointer-events: none; }
 #evmap .dim { opacity: .12; } #evmap path { transition: opacity .1s; }
@@ -414,15 +415,23 @@ const DETAIL = {
     const tests = ALL_TESTS.filter(t => dependsOn(t, c.id));
     const changes = all("changes").filter(ch => ch.new_versions.some(r => parseRef(r).id === c.id));
     const alternatives = COMPONENTS.filter(a => a.alternative_to === c.id);
+    // Which components read what this one writes. Worked out from the records as they are now, since
+    // a component's own description is fixed when it is written and can fall behind.
+    const reads = (o, name) => o.id !== c.id && o.inputs.some(port => port.name === name);
+    const readers = name => D.model.map(get).filter(o => reads(o, name));
+    const untried = name => COMPONENTS.filter(o => o.alternative_to && !o.adopted_as && reads(o, name)).length;
+    const readCell = name => (readers(name).map(o => link(refOf(o))).join("<br>") || '<span class="muted">nothing in the model</span>') + (untried(name) ? `<br><span class="muted">and ${untried(name)} alternative${untried(name) > 1 ? "s" : ""} not yet decided</span>` : "");
+    const readBy = c.outputs.flatMap(port => readers(port.name).map(o => [port.name, o]));
     return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
     ${c.written_by ? `<div class="card">Written by the ${esc(c.written_by)}${c.written_for && c.written_for.length ? `, with these claims in view: ${c.written_for.map(r => link(r)).join("; ")}. Tests of those claims against it are not independent.` : "."}${c.adopted_as ? (c.adopted_as === "rejected" ? " It failed its checks and was never used." : ` It was adopted and is now ${link(c.adopted_as)}.`) : ""}</div>` : ""}
+    ${c.written_by ? `<p class="muted">The text below was written with the component and has not changed since. In the model as it stands now: ${readBy.length ? readBy.map(([name, o]) => `${link(refOf(o))} reads <b>${esc(name)}</b>`).join("; ") + "." : "no component in the model reads anything this one writes, so it does not affect the rest of the model."}</p>` : ""}
     <p class="prose">${linkify(c.description)}</p>
     ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>` : ""}
     ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p><h3>Claims that separate it from the base</h3>${table(["Claim", "Against base", "Against this"], (D.separating[ref] || []).map(s => [link(s.claim), link(s.base), link(s.alternative)]))}` : ""}
     ${alternatives.length ? `<h2>Alternatives</h2>${alternatives.map(a => link(refOf(a))).join("<br>")}` : ""}
     ${c.source ? `<h2>Source</h2>${gen(c.source)}` : ""}
     <h2>Valid where</h2>${terms(c.context)}
-    <h2>Reads and writes</h2>${table(["", "Name", "Units", "Description"], [...c.inputs.map(p => ["reads", esc(p.name), esc(p.units), esc(p.description)]), ...c.outputs.map(p => ["writes", esc(p.name), esc(p.units), esc(p.description)])])}
+    <h2>Reads and writes</h2>${table(["", "Name", "Units", "Description", "Read by"], [...c.inputs.map(p => ["reads", esc(p.name), esc(p.units), esc(p.description), ""]), ...c.outputs.map(p => ["writes", esc(p.name), esc(p.units), esc(p.description), readCell(p.name)])])}
     <h2>Parameters</h2>${table(["Name", "Value", "Units", "Basis", "Assumption"], c.parameters.map(p => { const a = paramAssumption(p.name); return [esc(p.name), values[p.name] ?? "–", esc(p.units), esc(p.basis), a ? `<a href="#/assumptions/${a.id}">attention ${view(a.id).coverage.length}</a>` : '<span class="muted">none</span>']; }))}
     <h2>Structural assumptions it rests on</h2>${table(["Assumption", "Kind", "Attention", "Explains"], resting.map(a => [link(refOf(a)), esc(a.kind), view(a.id).coverage.length, view(a.id).explains.length]))}
     <h2>Tests that depend on it</h2>${testTable(tests)}
@@ -607,38 +616,72 @@ function modelGraph(refs) {
     if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: rx.id, ref: p.ref}; }
     if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: rx.id, ref: p.ref}; }
     edges.push({from, to, label: rx.id, rate: rx.rate, params: rx.parameters, ref: p.ref});
-    // A flux in one component that is driven by a pool in another: show what it reads.
-    for (const name of new Set(rx.rate.match(/[A-Za-z_]\w*/g) || [])) {
-      const target = rx.products[0] || rx.reactants[0];
-      if (p.st.inputs.includes(name) && nodes[name] && nodes[name].kind === "species" && target && name !== target)
-        edges.push({from: name, to: target, label: "", rate: `${rx.id} reads ${name}`, params: [], ref: p.ref, reads: true});
+  }
+  // A flux in one component that is driven by something another component writes. The quantity
+  // passed may be a pool, or a signal computed from pools (iron status from the iron store), so
+  // it is traced back through the writer's rules to the pools it comes from.
+  const names = text => new Set(String(text).match(/[A-Za-z_]\w*/g) || []);
+  const leaves = (start, rules) => { const seen = new Set(), out = new Set(), queue = [...start];
+    while (queue.length) { const n = queue.pop(); if (seen.has(n)) continue; seen.add(n); if (rules[n]) queue.push(...names(rules[n])); else out.add(n); }
+    return out; };
+  const drawn = new Set();
+  for (const b of parts) for (const rx of b.st.reactions) {
+    const target = rx.products[0] || rx.reactants[0];
+    for (const input of leaves(names(rx.rate), b.st.rules)) {
+      if (!b.st.inputs.includes(input) || (joined.has(b.ref + "|" + rx.id) && rx.rate === input)) continue;
+      const writer = parts.find(a => a !== b && (a.st.species.some(sp => sp.id === input) || a.st.rules[input]));
+      if (!writer) continue;
+      const pools = writer.st.species.some(sp => sp.id === input) ? [input] : [...leaves([input], writer.st.rules)].filter(n => writer.st.species.some(sp => sp.id === n));
+      for (const pool of pools) {
+        const key = pool + ">" + target + ">" + input;
+        if (!target || pool === target || drawn.has(key)) continue;
+        drawn.add(key);
+        edges.push({from: pool, to: target, label: input, rate: `${rx.id} in ${b.comp.name} reads ${input}, which ${writer.comp.name} writes${pool === input ? "" : ` from ${pool}`}`, params: [], ref: b.ref, reads: true});
+      }
     }
   }
   return {nodes, edges, parts};
 }
 function layoutGraph(g) {
-  // Pools run left to right in the order copper reaches them. Inputs sit to the left of the pool
-  // they feed, and losses drop below the pool they leave.
-  const out = {}, depth = {}, species = Object.keys(g.nodes).filter(id => g.nodes[id].kind === "species");
-  g.edges.forEach(e => (out[e.from] ||= []).push(e.to));
-  let frontier = g.edges.filter(e => e.from.startsWith("src:")).map(e => e.to);
-  if (!frontier.length) frontier = species.slice(0, 1);
-  frontier.forEach(id => depth[id] = 0);
-  while (frontier.length) {
-    const next = [];
-    for (const id of frontier) for (const to of out[id] || []) if (g.nodes[to].kind === "species" && !(to in depth)) { depth[to] = depth[id] + 1; next.push(to); }
-    frontier = next;
+  // Each connected set of pools and fluxes gets its own lane, so one substance reads left to
+  // right in the order it moves. An input sits to the left of the pool it feeds, and a loss drops
+  // just below the pool it leaves, inside that pool's own lane. Dotted arrows between lanes show
+  // one lane driving a flux in another.
+  const species = Object.keys(g.nodes).filter(id => g.nodes[id].kind === "species"), flux = g.edges.filter(e => !e.reads);
+  const group = {}; species.forEach(id => group[id] = id);
+  const find = id => group[id] === id ? id : (group[id] = find(group[id]));
+  for (const e of flux) if (g.nodes[e.from].kind === "species" && g.nodes[e.to].kind === "species") group[find(e.from)] = find(e.to);
+  const lanes = {}; species.forEach(id => (lanes[find(id)] ||= []).push(id));
+  const ordered = Object.values(lanes).sort((a, b) => b.length - a.length);
+  const out = {}; flux.forEach(e => (out[e.from] ||= []).push(e.to));
+  const colW = 240, left = 200, laneGap = 34;
+  let y = 58, width = 0;
+  g.lanes = [];
+  for (const lane of ordered) {
+    const inLane = new Set(lane), depth = {};
+    let frontier = flux.filter(e => e.from.startsWith("src:") && inLane.has(e.to)).map(e => e.to);
+    if (!frontier.length) frontier = lane.slice(0, 1);
+    frontier.forEach(id => depth[id] = 0);
+    while (frontier.length) {
+      const next = [];
+      for (const id of frontier) for (const to of out[id] || []) if (inLane.has(to) && !(to in depth)) { depth[to] = depth[id] + 1; next.push(to); }
+      frontier = next;
+    }
+    const columns = [];
+    for (const id of lane) (columns[depth[id] ?? 0] ||= []).push(id);
+    const rows = Math.max(...columns.map(c => c ? c.length : 0)), rowH = 118, top = y;
+    columns.forEach((column, d) => (column || []).forEach((id, r) => Object.assign(g.nodes[id], {x: left + d * colW, y: top + r * rowH, lane: g.lanes.length})));
+    const drops = {};
+    for (const e of flux) {
+      if (e.from.startsWith("src:") && inLane.has(e.to)) Object.assign(g.nodes[e.from], {x: g.nodes[e.to].x - 150, y: g.nodes[e.to].y});
+      if (e.to.startsWith("sink:") && inLane.has(e.from)) { const n = drops[e.from] = (drops[e.from] || 0) + 1; Object.assign(g.nodes[e.to], {x: g.nodes[e.from].x + 40 + (n - 1) * 96, y: g.nodes[e.from].y + 66}); }
+    }
+    const comps = [...new Set(lane.map(id => g.nodes[id].comp.name.split(",")[0]))];
+    g.lanes.push({y: top - 40, label: comps.join("  ·  ")});
+    y = top + (rows - 1) * rowH + 66 + 46 + laneGap;
+    width = Math.max(width, left + (columns.length - 1) * colW + 190);
   }
-  const columns = [], colW = 235, rowH = 96, left = 190;
-  for (const id of species) (columns[depth[id] ?? 0] ||= []).push(id);
-  const rows = Math.max(...columns.map(c => c.length));
-  columns.forEach((column, d) => column.forEach((id, i) => Object.assign(g.nodes[id], {x: left + d * colW, y: 64 + i * rowH})));
-  const bottom = 64 + (rows - 1) * rowH + 118, drops = {};
-  for (const e of g.edges) {
-    if (e.from.startsWith("src:")) Object.assign(g.nodes[e.from], {x: g.nodes[e.to].x - 150, y: g.nodes[e.to].y});
-    if (e.to.startsWith("sink:")) { const n = drops[e.from] = (drops[e.from] || 0) + 1; Object.assign(g.nodes[e.to], {x: g.nodes[e.from].x + 70 + (n - 1) * 90, y: bottom}); }
-  }
-  return {width: left + (columns.length - 1) * colW + 170, height: bottom + 36};
+  return {width, height: y - laneGap + 6};
 }
 function ratioFill(ratio) {
   if (ratio == null || !isFinite(ratio) || ratio <= 0) return ["var(--surface)", 1];
@@ -656,27 +699,40 @@ function modelDiagram(refs, scenario) {
   const pairs = new Set(g.edges.map(e => e.from + ">" + e.to));
   const clip = (from, to, [hw, hh]) => { const dx = to.x - from.x, dy = to.y - from.y, k = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return {x: from.x + dx * k, y: from.y + dy * k}; };
   let svg = "";
+  const arriving = {};
   for (const e of g.edges) {
     const a = g.nodes[e.from], b = g.nodes[e.to], bend = pairs.has(e.to + ">" + e.from) ? 30 : 0;
-    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), c = {x: (a.x + b.x) / 2 - dy / len * bend * 2, y: (a.y + b.y) / 2 + dx / len * bend * 2};
-    const p0 = clip(a, c, half(a)), p1 = clip(b, c, half(b).map(v => v + 4)), terminal = a.kind === "terminal" || b.kind === "terminal", u = b.kind === "terminal" ? 0.62 : 0.5,
-      mid = {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    let c = {x: (a.x + b.x) / 2 - dy / len * bend * 2, y: (a.y + b.y) / 2 + dx / len * bend * 2}, side = 0;
+    if (e.reads && a.lane !== b.lane) {
+      // A link between lanes runs outside the pools: neighbouring lanes on the left, farther ones
+      // on the right, each further out than the last so no two share a path.
+      const far = Math.abs(a.lane - b.lane);
+      side = far <= 1 ? -1 : 1;
+      const n = arriving[e.to + side] = (arriving[e.to + side] || 0) + 1;
+      const reach = (far <= 1 ? 46 : 60 + 26 * far) + 20 * (n - 1);
+      c = {x: side < 0 ? Math.min(a.x, b.x) - 70 - reach : Math.max(a.x, b.x) + 70 + reach, y: (a.y + b.y) / 2};
+    }
+    const p0 = clip(a, c, half(a)), p1 = clip(b, c, half(b).map(v => v + 4)),
+      terminal = a.kind === "terminal" || b.kind === "terminal", u = 0.5,
+      mid = b.kind === "terminal" ? {x: b.x, y: b.y + 22} : {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
     const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed);
     const chip = hit ? `${hit.replace("_activity", "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
     svg += `<g ${tipAttr(`${e.label}: rate = ${e.rate}${e.joins ? ` (passed between components as ${e.joins})` : ""}`)}>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : e.reads ? 1 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : e.reads ? 'stroke-dasharray="2 3"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
-      ${terminal || e.reads ? "" : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label)}</text>`}
+      ${terminal ? "" : e.reads ? `<text x="${mid.x + (side < 0 ? -7 : 7)}" y="${mid.y + 3}" text-anchor="${side < 0 ? "end" : "start"}" class="elabel reads">${esc(e.label.replace(/_/g, " "))}</text>` : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label.replace(/_/g, " "))}</text>`}
       ${chip ? `<rect x="${mid.x - chip.length * 3.4 - 6}" y="${mid.y - 9}" width="${chip.length * 6.8 + 12}" height="18" rx="9" fill="var(--surface)" stroke="${hit ? "var(--critical)" : "var(--ink)"}"/><text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" class="chip">${esc(chip)}</text>` : ""}</g>`;
   }
+  for (const lane of g.lanes || []) svg += `<text x="14" y="${lane.y + 4}" class="lane">${esc(lane.label)}</text>`;
   for (const n of Object.values(g.nodes)) {
-    if (n.kind === "terminal") { svg += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" class="terminal">${esc(n.id.startsWith("src:") ? "in: " : "out: ")}${esc(n.label)}</text>`; continue; }
+    if (n.kind === "terminal") { svg += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" class="terminal">${esc(n.id.startsWith("src:") ? "in: " : "out: ")}${esc(n.label.replace(/_/g, " "))}</text>`; continue; }
     const h = end("healthy", n.id), p = end("perturbed", n.id), ratio = h ? p / h : null, [fill, opacity] = ratioFill(ratio);
     const second = ratio != null ? `${+ratio.toPrecision(3)}× healthy` : n.sub;
     svg += `<a href="#/components/${encodeURIComponent(n.comp.id)}" ${tipAttr(`${n.id} in ${n.sub}. Part of ${n.comp.name}.${ratio != null ? ` Healthy ${fmt(h)}, perturbed ${fmt(p)} at the end of the run.` : ""}`)}>
       <rect x="${n.x - 70}" y="${n.y - 24}" width="140" height="48" rx="8" fill="var(--surface)"/>
       <rect x="${n.x - 70}" y="${n.y - 24}" width="140" height="48" rx="8" fill="${fill}" fill-opacity="${opacity}" stroke="var(--ink)" stroke-width="1.2"/>
-      <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="nname">${esc(n.id.replace(/^Cu_/, "Cu "))}</text>
+      <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="nname">${esc(n.id.replace(/_/g, " "))}</text>
       <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" class="nsub">${esc(second)}</text></a>`;
   }
   const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span><span><i style="background:none;height:0;border-top:1px dotted var(--ink2)"></i>one pool drives a flux elsewhere</span></div>` : "";
