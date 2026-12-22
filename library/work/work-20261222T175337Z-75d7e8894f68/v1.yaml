@@ -1,0 +1,49 @@
+id: work-20261222T175337Z-75d7e8894f68
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-5a2d187323@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 75d7e8894f68
+actions:
+- wrote: test
+  ref: test-4aab8abbf2@v1
+  outcome: uninformative
+notes: |-
+  The claim is about how quickly an intravenous tracer bolus leaves arterial blood in healthy people over minutes to 90 min. The model can't represent that under this test design, for three reasons.
+
+  - **No tracer.** The model tracks only total (unlabelled) copper. It has no labelled pool, so a 64Cu tracer can't be told apart from the body's own copper.
+  - **No bolus.** A test can only multiply parameters. There is no way to inject an amount into a pool at time zero. In healthy people at steady state with nothing perturbed, plasma copper doesn't change at all, so there is no clearance curve to read.
+  - **No blood volume.** The model has no blood or plasma volume and no whole-blood compartment. The source reports activity as SUV in arterial whole blood and plasma (Fig. 3a), so its units can't be converted to the model's mass in mg. The span also gives no number: "rapidly" is qualitative.
+
+  The property does relate to a parameter the model has. Non-ceruloplasmin plasma copper (Cu_plasma_NCC) is drained by k_hepatic_uptake (4.0/day) and k_urine (0.1/day). That gives a first-order turnover of about 4.1/day, a half-life of ln2/4.1 ≈ 0.17 day, or about 4 h. I worked this out by hand from the listed rate constants and did not run it. It assumes nothing else drains Cu_plasma_NCC, which matches the balance written in the copper-hepatic-systemic description.
+
+  Whether a 4 h half-life counts as "rapid" on the paper's minutes-to-90-min sampling can't be judged from the span. Any threshold would be my invention. Testing this claim properly would need two additions to the harness:
+  - a labelled-copper tracer pool, or
+  - a bolus or initial-condition perturbation, with an observable for blood activity.
+llm:
+  calls: 2
+  cost_usd: 0.3859267
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T17:53:37+00:00'
+  code_version:
+    commit: 6600d50283601f2a8afced90d9e943b1906b51fc
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
