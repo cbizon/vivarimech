@@ -119,9 +119,11 @@ def state_markdown(root) -> str:
     open_conflicts = [conflict for conflict in conflicts(root) if conflict["open"]]
     for conflict in open_conflicts:
         test = records.read_ref(root, "tests", conflict["test"])
-        lines.append(f"- `{conflict['test']}`: {test['prediction']['observable']} expected "
-                     f"{test['observed']['expected']}, model gave {test['prediction']['ratio']:.3g}x healthy. "
-                     f"Claim: \"{test['observed']['statement'][:120]}\"")
+        prediction = test["prediction"]
+        gave = (f"{prediction[test['method']['arm']]:.3g} in the {test['method']['arm']} arm"
+                if test["method"]["kind"] == "value_range" else f"{prediction['ratio']:.3g}x healthy")
+        lines.append(f"- `{conflict['test']}`: {prediction['observable']} expected {test['observed']['expected']}, "
+                     f"model gave {gave}. Claim: \"{test['observed']['statement'][:120]}\"")
     if not open_conflicts:
         lines.append("None.")
 

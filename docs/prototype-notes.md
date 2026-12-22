@@ -59,6 +59,58 @@ Status: notes for discussion. Follows `first-slice-notes.md`.
 10. **Time is called `duration_days`** in a test context whatever the model's time
     unit. BIOMD0000000613 runs in hours.
 
+## The live run
+
+The worker was run on the copper library for 20 items, at a reported LLM cost of
+about $3. Every step is a commit and a `work` record. No step ended in an error.
+
+- **The ceruloplasmin conflict was resolved by a structural change.** The worker
+  proposed three candidates (swap to saturable loading, swap to limited storage,
+  leave the model and name the assumptions), regressed both swaps, and adopted
+  saturable loading as `copper-hepatic-systemic@v2`. It passed over raising
+  `k_release` by name, as hiding the problem. The other two candidates are on record.
+- **All 17 DisMech claims now have an outcome**: 14 agree, 3 are uninformative. The
+  worker wrote four mapping assumptions to run them, such as reading hepatocyte
+  copper as biopsy hepatic copper.
+- **Alternatives were run against all seven dependent tests each.** Nothing
+  separates them: every test agrees under all three hepatic models. The one test
+  that did separate them was the ceruloplasmin test, before the swap.
+- **Three assumptions were taken to the literature.** Each got a stated data need,
+  two PubMed queries and four to six claims, 15 in all; every kept quote was verbatim.
+  Three of the six queries matched nothing, and that is recorded.
+- **Three of those literature claims were then tested, and two disagree.**
+  - A copper-absorption tracer study gives 57% absorbed; the model's 50% is inside the
+    band the worker read from it. Agrees.
+  - A second study reports 65 +/- 4% from liver. The model's 0.6 mg/day is below that
+    band. Left open with six candidates: raise `f_uptake`, split the change with
+    `k_shed`, or treat a single test food as not comparable to a mixed diet.
+  - A third reports that fractional absorption falls as intake rises. The model's
+    fraction is fixed, so absorbed copper scales exactly with intake. The worker
+    accepted "model unchanged", explained by `assume-struct-absorption-unregulated`,
+    noting no parameter can produce the effect and there is no alternative to swap in.
+
+Things the run showed:
+
+- **The first literature disagreement is with an assumption written in the first
+  slice as "unexamined".** `assume-struct-absorption-unregulated` now explains one
+  misfit, and that count is visible in `mech assumptions`. The honest next step is a
+  runnable alternative for the intestinal component, which does not exist.
+- **Accepting "model unchanged" closes a conflict that arguably should stay
+  visible.** The explanation is that the model is structurally wrong. The conflict
+  leaves the open list, and only the assumption's "explains" count carries it.
+  Whether that kind of resolution should close a conflict is worth deciding.
+- **The adopted alternative is still listed as an alternative.** After the swap,
+  `copper-hepatic-systemic-saturable-cp` is the same model as the base at v2, and
+  the linear model survives only as base v1. Nothing names the linear model as the
+  live alternative now.
+- **A conflict left open was worked twice**, because adding candidates changed the
+  item's fingerprint. Fixed: only assumptions are re-taken on changed counts; a
+  conflict comes back when its test is re-run. The duplicate candidates remain.
+- **One extraction call took 16 minutes** on the default model. It now uses a faster
+  model at low effort (9 seconds for the same abstracts), and calls time out.
+- **12 literature claims are still untested** and 54 assumption items are open. The
+  run was stopped by item count, not because work ran out.
+
 ## What BioModels has for copper
 
 A search for "copper" returns three non-curated Pseudomonas aeruginosa models and no

@@ -754,6 +754,18 @@ def test_worked_items_are_not_taken_again_until_something_changes(tested):
     assert worker.next_item(tested)["target"] != top["target"]
 
 
+def test_a_conflict_left_open_is_not_worked_again_for_its_own_candidates(tested):
+    test = conflict_test(tested)
+    item = worker.next_item(tested, ["conflict"])
+    records.append(tested, "work", {"id": "work-y", "item": item, "fingerprint": worker.fingerprint(item), "actions": [],
+                                    "notes": "", "llm": {"calls": 0, "cost_usd": 0, "models": []},
+                                    "run": {"timestamp": "t"}})
+    worker.apply_resolution(tested, test, worker.regress_candidates(tested, test, CANDIDATES), -1, "open")
+    assert conflicts(tested)[0]["open"] and worker.next_item(tested, ["conflict"]) is None
+    rerun = run_test(tested, test["run"]["inputs"]["spec"])  # a new version of the test reopens it
+    assert worker.next_item(tested, ["conflict"])["target"] == records.ref(rerun)
+
+
 def test_a_decision_the_library_rejects_is_recorded_not_raised(tested):
     def bad_claim_decision(system, prompt, schema, **options):
         decision = claim_decision()
