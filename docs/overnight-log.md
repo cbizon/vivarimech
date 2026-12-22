@@ -200,16 +200,17 @@ gap as "no food-matrix or protocol dependence of absorption".
 
 ## Where the night ended
 
-Stopped at about $249 of reported LLM cost and 807 items of work, at 06:30. The
-remaining hours went to checks and analysis that cost only compute.
+The worker was stopped at about $249 of reported LLM cost and 807 items of work, at
+06:30. A final review pass (below) added a few dollars that are not itemised. The
+rest of the time went to checks and analysis that cost only compute.
 
 | | Start of night | End of night |
 |---|---|---|
 | Passages | 25 | 504 (240 not yet split into claims) |
 | Claims | 53 | 559 |
-| Tests of the copper model | 17 | 346: 73 agree, 18 disagree, 255 could not be run |
+| Tests of the copper model | 17 | 346: 76 agree, 15 disagree, 255 could not be run |
 | Tests of the iron model | none | 45: 4 agree, 1 disagrees, 40 could not be run |
-| Changes to model structure | 1 | 5, plus 5 alternatives on record |
+| Changes to the model | 1 | 6 (5 of structure, 1 of a parameter), plus 5 alternatives on record |
 | Data requests to the literature | 3 | 63 |
 | Models | copper | copper, iron (a published model, imported) |
 
@@ -226,9 +227,8 @@ every stored test, and adopted only on a clean regression.
 4. **Biliary excretion saturates.**
 5. **Zinc traps copper in the enterocyte**, for the zinc-therapy claims.
 
-Every one of these was written to fit the misfit that prompted it, and the tests it
-settled are marked as not independent. None is yet supported by a test it was not
-written for.
+Every one of these was written to fit the misfit that prompted it. Whether any of them
+is also supported by a test it was not written for has not been checked.
 
 ### Where the model is still wrong, and what that points at
 
@@ -277,3 +277,38 @@ conflicts together; none has been acted on.
   exactly one claim was not run on tonight's tests.
 - **Fit.** No parameters were refitted. The worker declined every parameter change it
   was offered that traded one paper for another.
+
+### Compute-only work after the worker stopped
+
+- **Sensitivity scan.** Each parameter of the two copper components was scaled from
+  a quarter to four times its value and the 91 runnable tests re-run. For most
+  parameters any scaling loses as many tests as it gains; the intake and uptake
+  parameters trade three to five tests either way, which is the absorption literature
+  disagreeing with itself. A few hepatic parameters gained tests and lost none.
+- **One constraint applied.** `k_hepatic_uptake` went from 2.067 to 4.0 per day, so
+  that non-ceruloplasmin copper is 5.3% of serum copper against the 5.5% measured as
+  exchangeable copper in 215 healthy controls. The old 10% was hand-set. On the
+  model's own tests: 3 newly agree (including total serum copper being lower in
+  Wilson's), none newly disagrees, 56 unchanged. This was proposed and applied by
+  hand, not by the worker, and its record says so. It rests on reading exchangeable
+  copper as the model's non-ceruloplasmin pool.
+- **Regression reports now count runs against alternatives apart.** The constraint
+  first looked unclean because one run against an alternative zinc component moved
+  out of its band. That is a comparison between models, not a test of the model.
+- **Review of tonight's tests.** About 975 of 1,040 runs were checked for whether each
+  tests exactly one claim. One comparison (run against five models) checked two
+  claims at once and was split. The review stopped on a malformed answer before the
+  last groups; that fault is fixed.
+- **Replay.** All 1,451 stored tests, including history, replay to their recorded
+  outcome.
+
+### Final state
+
+- Copper model: intestinal absorption v4, hepatic and plasma handling v4, an iron
+  status signal, intestinal zinc absorption. 346 tests: 76 agree, 15 disagree, 255
+  could not be run. 12 conflicts open.
+- Iron model: BIOMD0000000736 unchanged. 45 tests: 4 agree, 1 disagrees, 40 could not
+  be run.
+- 504 passages (240 not yet split), 559 claims (391 tested), 372 assumptions, 63
+  data requests.
+- 25 items were declined by the worker model's safeguards and left undone.
