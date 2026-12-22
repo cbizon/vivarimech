@@ -1,4 +1,4 @@
-"""Command line for the record library: import, test, replay, regress."""
+"""Command line for the record library: import, test, replay, regress, resolve."""
 
 import argparse
 import datetime
@@ -9,6 +9,7 @@ import yaml
 from mech_vivarium import composite, records
 from mech_vivarium.dismech_import import import_evidence
 from mech_vivarium.regression import regress
+from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import replay, run_test
 
 
@@ -63,6 +64,11 @@ def main(argv=None):
     cmd = commands.add_parser("regress", help="re-run dependent stored tests under a proposed parameter change")
     cmd.add_argument("proposal", type=Path)
 
+    cmd = commands.add_parser("resolve", help="record what was decided about one or more tests")
+    cmd.add_argument("resolution", type=Path)
+
+    commands.add_parser("conflicts", help="list disagreeing tests and the resolutions that name them")
+
     commands.add_parser("assumptions", help="list assumptions with derived weight and attention")
 
     args = parser.parse_args(argv)
@@ -99,11 +105,20 @@ def main(argv=None):
             print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
                   f"{entry['before']['ratio']:.3f}x -> {entry['after']['ratio']:.3f}x")
         print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
+    elif args.command == "resolve":
+        resolution = resolve(root, yaml.safe_load(args.resolution.read_text()))
+        print(f"{records.ref(resolution)}  {resolution['status']} {resolution['decision']}  {resolution['tests']}")
+    elif args.command == "conflicts":
+        for conflict in conflicts(root):
+            print(f"{'open    ' if conflict['open'] else 'resolved'} {conflict['test']}  {conflict['claim']}")
+            for entry in conflict["resolutions"]:
+                print(f"           {entry['status']:9s} {entry['decision']:15s} {entry['resolution']}")
     elif args.command == "assumptions":
         rows = []
         for assumption in records.latest(root, "assumptions"):
             view = records.assumption_view(root, assumption["id"])
-            rows.append((len(view["dependents"]), len(view["coverage"]), assumption["kind"], assumption["id"]))
-        print("weight attention kind        id")
-        for weight, attention, kind, assumption_id in sorted(rows, reverse=True):
-            print(f"{weight:6d} {attention:9d} {kind:11s} {assumption_id}")
+            rows.append((len(view["dependents"]), len(view["coverage"]), len(view["explains"]),
+                         assumption["kind"], assumption["id"]))
+        print("weight attention explains kind        id")
+        for weight, attention, explains, kind, assumption_id in sorted(rows, reverse=True):
+            print(f"{weight:6d} {attention:9d} {explains:8d} {kind:11s} {assumption_id}")

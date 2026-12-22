@@ -161,12 +161,13 @@ uv run mech parameter-assumptions copper-hepatic-systemic
 uv run mech test examples/copper/tests/*.yaml
 uv run mech replay
 uv run mech regress examples/copper/proposals/raise-hepatocyte-release.yaml
+uv run mech conflicts
 uv run mech assumptions
 ```
 
 - `library/`: the record store. One YAML file per record version at
   `library/<kind>/<id>/vN.yaml`, never rewritten. Kinds are `components`,
-  `assumptions`, `claims`, `tests` and `regressions`.
+  `assumptions`, `claims`, `tests`, `resolutions` and `regressions`.
 - `library/components/`: two components of normal copper handling, each an Antimony
   model next to its record. `copper-intestinal-absorption` has ATP7A;
   `copper-hepatic-systemic` has ATP7B. Wilson's is `ATP7B_activity x 0.05` and Menkes
@@ -177,6 +178,8 @@ uv run mech assumptions
 - `src/mech_vivarium/dismech_import.py`: evidence blocks to claims, plus the bridging
   assumption implied by `evidence_source`.
 - `src/mech_vivarium/runner.py`: claim + context to a test record; replay.
+- `src/mech_vivarium/resolutions.py`: what was decided about a disagreeing test, as
+  its own record; open conflicts.
 - `src/mech_vivarium/regression.py`: proposed parameter change to a regression report.
 - `examples/copper/`: the test contexts and change proposals that were run.
 - `src/mech_vivarium/dismech_sources/Wilsons_Disease.yaml`, `Menkes_Disease.yaml`:

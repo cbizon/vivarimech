@@ -1,0 +1,97 @@
+"""Resolutions: what was decided about a test, kept apart from the test itself.
+
+A test record says what was compared and what came out. A resolution says what was
+made of it, and points at one or more tests:
+
+    id: resolution-...
+    tests: [test-...@v1]
+    decision: model_unchanged      # model_unchanged | changes_model | constrains
+    status: candidate              # candidate | accepted
+    reason: prose
+    assumptions: [ids]             # the assumptions that explain the misfit
+    new_versions: [component@vN]   # for changes_model
+
+Several candidates can stand against the same test, which is how competing
+explanations stay open. A test is an open conflict while its latest version
+disagrees and no accepted resolution names it. Resolutions match tests by id, so an
+accepted explanation still covers the test after it is re-run; if a model change
+makes the re-run agree, the test is no longer a conflict at all.
+
+Revising a resolution, including accepting a candidate, is a new version of it.
+"""
+
+import datetime
+
+from mech_vivarium import records
+
+DECISIONS = ("model_unchanged", "changes_model", "constrains")
+STATUSES = ("candidate", "accepted")
+
+
+def _test_id(reference: str) -> str:
+    return reference.rpartition("@v")[0]
+
+
+def resolve(root, resolution: dict) -> dict:
+    """Check a resolution against the store and append it."""
+    if resolution["decision"] not in DECISIONS:
+        raise ValueError(f"decision must be one of {DECISIONS}, got {resolution['decision']!r}")
+    if resolution["status"] not in STATUSES:
+        raise ValueError(f"status must be one of {STATUSES}, got {resolution['status']!r}")
+    if not resolution["tests"]:
+        raise ValueError("a resolution must name at least one test")
+    tests = [records.read_ref(root, "tests", reference) for reference in resolution["tests"]]
+    assumptions = resolution.get("assumptions") or []
+    new_versions = resolution.get("new_versions") or []
+    for assumption_id in assumptions:
+        records.read(root, "assumptions", assumption_id)
+    for reference in new_versions:
+        records.read_ref(root, "components", reference)
+
+    if resolution["decision"] == "model_unchanged":
+        agreeing = [records.ref(test) for test in tests if test["outcome"] != "disagrees_unresolved"]
+        if agreeing:
+            raise ValueError(f"model_unchanged explains a disagreement, but {agreeing} do not disagree")
+        if not assumptions:
+            raise ValueError("model_unchanged needs the assumption that explains the misfit")
+    if resolution["decision"] == "changes_model":
+        if not new_versions:
+            raise ValueError("changes_model needs the new component versions")
+        tested = {reference for test in tests for reference in test["compares"]["model"]}
+        if set(new_versions) & tested:
+            raise ValueError(f"new_versions {sorted(set(new_versions) & tested)} are the versions the tests ran against")
+
+    return records.append(root, "resolutions", {
+        "id": resolution["id"],
+        "tests": resolution["tests"],
+        "decision": resolution["decision"],
+        "status": resolution["status"],
+        "reason": resolution["reason"],
+        "assumptions": assumptions,
+        "new_versions": new_versions,
+        "created": datetime.date.today().isoformat(),
+    })
+
+
+def conflicts(root) -> list[dict]:
+    """Tests whose latest version disagrees, with the resolutions that name them.
+
+    ``open`` is true while none of those resolutions is accepted.
+    """
+    by_test: dict[str, list[dict]] = {}
+    for resolution in records.latest(root, "resolutions"):
+        for reference in resolution["tests"]:
+            by_test.setdefault(_test_id(reference), []).append(resolution)
+    found = []
+    for test in records.latest(root, "tests"):
+        if test["outcome"] != "disagrees_unresolved":
+            continue
+        resolutions = by_test.get(test["id"], [])
+        found.append({
+            "test": records.ref(test),
+            "claim": test["compares"]["claim"],
+            "open": not any(resolution["status"] == "accepted" for resolution in resolutions),
+            "resolutions": [{"resolution": records.ref(r), "decision": r["decision"], "status": r["status"]}
+                            for r in resolutions],
+        })
+    return found

@@ -14,6 +14,7 @@ from mech_vivarium import composite, records
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
 from mech_vivarium.regression import regress
+from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import replay, run_test
 
 REPO = Path(__file__).parent.parent
@@ -303,3 +304,62 @@ def test_regression_refuses_tests_that_no_longer_reproduce(tested):
     path.write_text(path.read_text().replace("outcome: agrees", "outcome: disagrees_unresolved"))
     with pytest.raises(RuntimeError, match="no longer reproduces"):
         regress(tested, proposal(0.05))
+
+
+# --- resolutions -----------------------------------------------------------
+
+def resolution(test, **overrides):
+    return {"id": "resolution-x", "tests": [records.ref(test)], "decision": "model_unchanged", "status": "candidate",
+            "reason": "r", "assumptions": ["assume-bridge-wilson-as-residual-atp7b"], **overrides}
+
+
+def test_disagreeing_test_is_an_open_conflict_until_a_resolution_is_accepted(root):
+    test = run_test(root, spec("wilson-ceruloplasmin"))
+    run_test(root, spec("wilson-hepatic-copper"))
+    assert [(c["test"], c["open"], c["resolutions"]) for c in conflicts(root)] == [(records.ref(test), True, [])]
+
+    resolve(root, resolution(test))
+    resolve(root, resolution(test, id="resolution-y", assumptions=["assume-struct-cp-loading-linear"]))
+    (conflict,) = conflicts(root)
+    assert conflict["open"] and len(conflict["resolutions"]) == 2  # competing explanations stay open
+
+    accepted = resolve(root, resolution(test, status="accepted"))
+    assert accepted["version"] == 2
+    (conflict,) = conflicts(root)
+    assert not conflict["open"]
+    assert records.read(root, "tests", test["id"]) == test  # the test record is untouched
+
+
+def test_accepted_explanation_still_covers_a_rerun_test(root):
+    test = run_test(root, spec("wilson-ceruloplasmin"))
+    resolve(root, resolution(test, status="accepted"))
+    rerun = run_test(root, spec("wilson-ceruloplasmin"))
+    (conflict,) = conflicts(root)
+    assert conflict["test"] == records.ref(rerun) and not conflict["open"]
+
+
+def test_assumption_view_counts_the_misfits_it_explains(root):
+    test = run_test(root, spec("wilson-ceruloplasmin"))
+    resolve(root, resolution(test))
+    assert records.assumption_view(root, "assume-bridge-wilson-as-residual-atp7b")["explains"] == ["resolution-x@v1"]
+    assert records.assumption_view(root, "assume-struct-cp-loading-linear")["explains"] == []
+
+
+def test_resolution_must_name_what_its_decision_needs(root):
+    disagreeing = run_test(root, spec("wilson-ceruloplasmin"))
+    agreeing = run_test(root, spec("wilson-hepatic-copper"))
+    with pytest.raises(ValueError, match="needs the assumption"):
+        resolve(root, resolution(disagreeing, assumptions=[]))
+    with pytest.raises(ValueError, match="do not disagree"):
+        resolve(root, resolution(agreeing))
+    with pytest.raises(KeyError, match="assume-nothing"):
+        resolve(root, resolution(disagreeing, assumptions=["assume-nothing"]))
+    with pytest.raises(ValueError, match="needs the new component versions"):
+        resolve(root, resolution(disagreeing, decision="changes_model"))
+    with pytest.raises(ValueError, match="are the versions the tests ran against"):
+        resolve(root, resolution(disagreeing, decision="changes_model", new_versions=[f"{HEPATIC}@v1"]))
+    with pytest.raises(ValueError, match="decision must be one of"):
+        resolve(root, resolution(disagreeing, decision="shrug"))
+    with pytest.raises(ValueError, match="status must be one of"):
+        resolve(root, resolution(disagreeing, status="final"))
+    assert records.latest(root, "resolutions") == []

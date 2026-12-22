@@ -42,10 +42,11 @@ ambiguity has the choice the slice made, as a proposal.
 2. **The five outcomes mix what a comparison found with what was decided about it.**
    The runner can find agrees, disagrees and uninformative. "Constrains", "changes the
    model" and "disagrees, with an explaining assumption" are decisions. The slice
-   writes `disagrees_unresolved`, and an open conflict is a test whose latest version
-   has that outcome. Proposal: resolution is a later record that names the assumption
-   or the new component version. Whether that is a new version of the test or its own
-   record kind is open.
+   writes `disagrees_unresolved` on the test and puts the decision in a separate
+   `resolutions` record that points at one or more tests. A resolution is a
+   `candidate` or `accepted`; several candidates can stand against one test, and a
+   test is an open conflict until one is accepted. Tests are never rewritten to
+   resolve them. No resolution has been written for the ceruloplasmin conflict.
 3. **A prose claim cannot be run.** Something has to say which observable and which
    direction the sentence means. The slice puts that in the test's context
    (`comparison.reading`), not on the claim, so one claim can be read in more than
@@ -92,9 +93,11 @@ already takes a list of changes internally. This is a direction, not a design.
 
 - **Accepting a change.** A regression report says what a change would do. Writing
   the new component version is not built.
-- **Resolving a disagreement.** See 2.
-- **Work queue.** `mech assumptions` prints weight and attention per assumption,
-  which is the ranking input. Nothing consumes it.
+- **Accepting `changes_model`.** A resolution can name new component versions, but
+  nothing writes them or re-runs the tests against them.
+- **Work queue.** `mech conflicts` lists open conflicts, and `mech assumptions` prints
+  weight, attention and misfits explained per assumption. Those are the ranking
+  inputs. Nothing consumes them.
 - **Quantitative comparison.** Only direction against the healthy arm. `method.kind`
   is where others would go.
 - **DisMech.** The importer needs nothing from DisMech beyond evidence blocks, so

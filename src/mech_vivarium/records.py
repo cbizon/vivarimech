@@ -7,7 +7,7 @@ every change is a commit.
 Only the fields the system computes over are structured. Assessments (``standing``,
 ``strength``, ``mapping``) are prose and stay prose.
 
-An assumption's ``coverage`` and ``dependents`` are not stored. They are derived
+An assumption's ``coverage``, ``dependents`` and ``explains`` are not stored. They are derived
 from test records (see ``assumption_view``), because storing them would mean
 rewriting the assumption every time a test ran.
 """
@@ -34,6 +34,10 @@ FIELDS = {
     "tests": (
         {"id", "version", "compares", "context", "prediction", "observed", "method", "outcome", "assumptions", "run"},
         {"could_have_disagreed", "uninformative_because"},
+    ),
+    "resolutions": (
+        {"id", "version", "tests", "decision", "status", "reason", "assumptions", "new_versions", "created"},
+        set(),
     ),
     "regressions": (
         {"id", "version", "proposal", "change", "tests", "not_dependent", "summary", "run"},
@@ -127,6 +131,9 @@ def assumption_view(root, assumption_id: str) -> dict:
     - ``coverage``: tests that invoked the assumption, with the conditions they ran.
     - ``dependents``: claims that carry it, plus tests that invoked it or that
       depend on a component it applies to.
+    - ``explains``: resolutions that use it to explain a misfit while leaving the
+      model unchanged. An assumption that explains many misfits and has little
+      coverage is being used as an escape hatch.
     Weight is ``len(dependents)`` and attention is ``len(coverage)``. Both are counts
     over the graph, not judgements; the judgement is the record's ``standing``.
     """
@@ -143,4 +150,6 @@ def assumption_view(root, assumption_id: str) -> dict:
             coverage.append({"test": ref(test), "outcome": test["outcome"], "conditions": test["context"]["conditions"]})
         if invoked or applies_to & depends:
             dependents.append(ref(test))
-    return {"coverage": coverage, "dependents": dependents}
+    explains = [ref(resolution) for resolution in latest(root, "resolutions")
+                if resolution["decision"] == "model_unchanged" and assumption_id in resolution["assumptions"]]
+    return {"coverage": coverage, "dependents": dependents, "explains": explains}
