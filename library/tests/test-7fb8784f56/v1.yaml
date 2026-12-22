@@ -1,0 +1,88 @@
+id: test-7fb8784f56
+version: 1
+compares:
+  claim: claim-e8937a2027@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    No mapping was made.
+
+    - The source compares cirrhosis rates across ATP7B genotype groups in human Wilson disease patients. Only the abstract sentence was read, not the full paper.
+    - The model has no cirrhosis or liver injury.
+    - The model has no genotype-to-activity relationship. Its one Wilson mapping uses a single fixed residual ATP7B activity.
+prediction: null
+observed:
+  statement: In Wilson disease patients (ATP7B mutations), the presence of cirrhosis did not correlate
+    with ATP7B genotype.
+  supports: null
+  passage: The presence of cirrhosis did not correlate with the genotype.
+  span: The presence of cirrhosis did not correlate with the genotype.
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+run:
+  timestamp: '2026-12-22T20:08:12+00:00'
+  code_version:
+    commit: 08dd94901f55e8ae511ef7e245feb69ab2823ff8
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-e8937a2027
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        No mapping was made.
+
+        - The source compares cirrhosis rates across ATP7B genotype groups in human Wilson disease patients. Only the abstract sentence was read, not the full paper.
+        - The model has no cirrhosis or liver injury.
+        - The model has no genotype-to-activity relationship. Its one Wilson mapping uses a single fixed residual ATP7B activity.
+      uninformative_because: |-
+        The claim is a null association between ATP7B genotype and cirrhosis across a Wilson disease cohort. The model cannot test it, for two reasons.
+
+        - **No cirrhosis observable.** The model has no liver injury, fibrosis or cirrhosis. assume-struct-no-hepatocyte-injury states that hepatocytes store any amount of copper without injury. Nothing among the outputs (Cu_hepatocyte, Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, J_biliary, J_urinary and the intestinal fluxes) stands for cirrhosis.
+        - **No genotype variable.** Every Wilson patient is represented the same way, as ATP7B_activity at 5% of normal (assume-bridge-wilson-as-residual-atp7b). The model has no genotype classes and no variation between patients, so it cannot compute a correlation across a cohort.
+
+        One way to force a test would be to treat different genotypes as different ATP7B_activity residuals and read Cu_hepatocyte as a stand-in for cirrhosis. That fails on both counts:
+        - It would need two new bridges that the material does not support: a genotype-to-residual-activity mapping, and hepatocyte copper standing for cirrhosis.
+        - In this model, Cu_hepatocyte depends strongly on ATP7B_activity through saturable biliary excretion. A run would therefore contradict the claim only because of the bridges chosen. It would not test any mechanism the model represents.
+    claim: claim-e8937a2027@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is a null association between ATP7B genotype and cirrhosis across a Wilson disease cohort. The model cannot test it, for two reasons.
+
+  - **No cirrhosis observable.** The model has no liver injury, fibrosis or cirrhosis. assume-struct-no-hepatocyte-injury states that hepatocytes store any amount of copper without injury. Nothing among the outputs (Cu_hepatocyte, Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, J_biliary, J_urinary and the intestinal fluxes) stands for cirrhosis.
+  - **No genotype variable.** Every Wilson patient is represented the same way, as ATP7B_activity at 5% of normal (assume-bridge-wilson-as-residual-atp7b). The model has no genotype classes and no variation between patients, so it cannot compute a correlation across a cohort.
+
+  One way to force a test would be to treat different genotypes as different ATP7B_activity residuals and read Cu_hepatocyte as a stand-in for cirrhosis. That fails on both counts:
+  - It would need two new bridges that the material does not support: a genotype-to-residual-activity mapping, and hepatocyte copper standing for cirrhosis.
+  - In this model, Cu_hepatocyte depends strongly on ATP7B_activity through saturable biliary excretion. A run would therefore contradict the claim only because of the bridges chosen. It would not test any mechanism the model represents.
