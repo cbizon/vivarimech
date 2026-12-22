@@ -131,8 +131,8 @@ REVIEW_SCHEMA = _object(
 
 
 STRUCTURE_SCHEMA = _object(
-    ["name", "reason", "assumption", "model", "new_parameters"],
-    name=STRING, reason=STRING,
+    ["component", "name", "reason", "assumption", "model", "new_parameters", "new_inputs"],
+    component=STRING, name=STRING, reason=STRING, new_inputs={"type": "array", "items": STRING},
     assumption=_object(["claim", "alternative", "standing"], claim=STRING, alternative=STRING, standing=STRING),
     model=STRING,
     new_parameters={"type": "array", "items": _object(["name", "units", "basis"], name=STRING, units=STRING, basis=STRING)},
@@ -306,13 +306,19 @@ ANTIMONY_NOTES = """Antimony, as used here:
 - `Y := expression;` for a quantity computed from others (a flux, a total).
 - Use `^` for powers. No events, no piecewise, no functions other than arithmetic."""
 
-STRUCTURE_TASK = """An assumption this component rests on has been named as the cause of misfits the model
-cannot fix by changing a number. Write an alternative component that replaces the assumption.
+STRUCTURE_TASK = """An assumption has been named as the cause of misfits the model cannot fix by changing a
+number. Write an alternative to one of the model's components that replaces the assumption.
 
+- component: the id of the model component your alternative replaces. Usually the one the
+  assumption applies to; but if the fault is that another component ignores something this one
+  writes, replace that other component.
 - model: the complete Antimony text of the alternative. Change as little as you can: keep every
   pool, flux and parameter the misfits do not concern, with the same names and values.
-- It must still define every output of the base component, and read every input, by the same
-  names, so it can be swapped in.
+- It must still define every output of the component it replaces, and read every input, by the
+  same names, so it can be swapped in.
+- new_inputs: it may also read quantities that OTHER components of the model write. List their
+  names, and declare each as a parameter in the Antimony with its healthy value as the default.
+  Otherwise leave the list empty.
 - Calibrate it. With nothing perturbed it must sit at the same steady state as the base component:
   choose the new parameters so that every flux and pool is unchanged at the healthy values, and
   start the pools at those values. Show the arithmetic in "reason".
@@ -348,14 +354,19 @@ def _test_brief(test: dict) -> dict:
             "model_gave": test["prediction"], "outcome": test["outcome"]}
 
 
-def decide_structure(root, assumption: dict, base: dict, ask=llm.ask) -> tuple[dict, dict]:
-    others = [t for t in records.latest(root, "tests") if t["prediction"]
-              and any(reference.rpartition("@v")[0] == base["id"] for reference in t["run"]["depends_on"])]
+def decide_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    components = model_components(root, model)
+    others = [t for t in records.latest(root, "tests") if t["prediction"] and t["outcome"] == "agrees"
+              and {reference.rpartition("@v")[0] for reference in t["compares"]["model"]} <= set(model)]
+    healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
     prompt = STRUCTURE_TASK + "\n\n" + _dump(
-        assumption_named_as_the_cause=assumption, base_component=_component_brief(root, base),
-        base_model_source=composite.model_path(root, base).read_text(),
+        assumption_named_as_the_cause=assumption,
+        model_components=[{**_component_brief(root, c), "model_source": composite.model_path(root, c).read_text()
+                           if c["model"]["format"] == "antimony" else "(not Antimony; cannot be replaced)"}
+                          for c in components],
+        healthy_values_of_what_the_model_writes=healthy,
         misfits=[_test_brief(t) for t in blamed_tests(root, assumption["id"])],
-        other_tests_that_depend_on_the_component=[_test_brief(t) for t in others][:20])
+        tests_that_agree_now_and_should_not_break=[_test_brief(t) for t in others][:25])
     return ask(SYSTEM, prompt, STRUCTURE_SCHEMA, effort="high")
 
 
@@ -381,8 +392,16 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     missing += [port["name"] for port in base["inputs"] if port["name"] not in ids["parameters"]]
     if missing:
         raise ValueError(f"the proposed model lacks inputs or outputs of {base['id']}: {missing}")
+    written_elsewhere = {port["name"]: port for cid in model if cid != base["id"]
+                         for port in records.read(root, "components", cid)["outputs"]}
+    new_inputs = [name for name in proposal.get("new_inputs") or [] if name not in {port["name"] for port in base["inputs"]}]
+    bad_inputs = [name for name in new_inputs if name not in written_elsewhere or name not in ids["parameters"]]
+    if bad_inputs:
+        raise ValueError(f"new_inputs must be written by another component of the model and be parameters of the "
+                         f"proposed model: {bad_inputs}")
     kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
-    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in {k["name"] for k in kept}]
+    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
+             and p["name"] not in {k["name"] for k in kept}]
     unknown = [p["name"] for p in proposal["new_parameters"] if p["name"] not in ids["parameters"]]
     if unknown:
         raise ValueError(f"new_parameters names parameters the model does not have: {unknown}")
@@ -391,7 +410,9 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     directory.mkdir(parents=True)
     (directory / "v1.ant").write_text(text)
     component = {
-        **{key: base[key] for key in ("inputs", "outputs", "context")},
+        **{key: base[key] for key in ("outputs", "context")},
+        "inputs": [*base["inputs"], *[{"name": name, "units": written_elsewhere[name]["units"],
+                                       "description": "Read from the model."} for name in new_inputs]],
         "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
         "description": f"Alternative to {base['id']} written by the worker: {proposal['name']}. {proposal['reason']}",
         "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": "worker",
@@ -440,12 +461,14 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
 def work_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
     """Write an alternative for a blamed assumption, test it, and adopt it if the tests support it."""
     usage = []
-    base_id = next((cid for cid in assumption["applies_to"] if cid in model), None)
-    if base_id is None:
+    if not set(assumption["applies_to"]) & set(model):
         raise ValueError(f"{assumption['id']} applies to no component of the model")
-    base = records.read(root, "components", base_id)
-    proposal, used = decide_structure(root, assumption, base, ask=ask)
+    proposal, used = decide_structure(root, assumption, model, ask=ask)
     usage.append(used)
+    base_id = proposal["component"]
+    if base_id not in model:
+        raise ValueError(f"the proposal replaces {base_id!r}, which is not a component of the model")
+    base = records.read(root, "components", base_id)
     alternative, actions = build_alternative(root, model, base, assumption, proposal)
     actions += run_against_alternative(root, alternative)
     tests = blamed_tests(root, assumption["id"])

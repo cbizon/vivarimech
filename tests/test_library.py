@@ -1126,7 +1126,8 @@ def saturable_uptake(vmax=2.16):
     text = text.replace("J_fecal_gut := (1 - f_uptake) * diet_Cu + k_shed * Cu_enterocyte;",
                         "J_fecal_gut := diet_Cu - Vmax_uptake * diet_Cu / (Km_uptake + diet_Cu) + k_shed * Cu_enterocyte;")
     assert "f_uptake" not in text
-    return {"name": "Saturable uptake", "reason": "Uptake saturates, so the fraction falls as intake rises.", "model": text,
+    return {"component": INTESTINE, "new_inputs": [],
+            "name": "Saturable uptake", "reason": "Uptake saturates, so the fraction falls as intake rises.", "model": text,
             "assumption": {"claim": "Enterocyte copper uptake saturates in dietary copper.", "alternative": "Uptake is a fixed fraction.",
                            "standing": "Unexamined."},
             "new_parameters": [{"name": "Vmax_uptake", "units": "mg/day", "basis": "Calibrated to 0.72 mg/day at 1.2 mg/day intake."},
@@ -1368,3 +1369,22 @@ def test_human_evidence_for_a_mouse_model_gets_a_cross_species_bridge(tmp_path):
     assert len(passage["assumptions"]) == 2 and passage["context"]["model"] == "iron"
     cross = next(records.read(tmp_path, "assumptions", a) for a in passage["assumptions"] if "human-to-model" in a)
     assert "holds in Mus musculus" in cross["claim"] and len(written["assumptions"]) == 2
+
+
+def test_an_alternative_may_read_what_another_component_writes(root):
+    claim = records.read(root, "claims", UNTESTED)
+    brain, _ = worker.build_component(root, MODEL, claim, brain_component())
+    model = [*MODEL, brain["id"]]
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    reads_brain = saturable_uptake()
+    reads_brain["model"] = reads_brain["model"].replace("  diet_Cu = 1.2;", "  Cu_brain = 6;    // input: brain copper, mg\n  diet_Cu = 1.2;")
+    reads_brain["model"] = reads_brain["model"].replace("Vmax_uptake * diet_Cu / (Km_uptake + diet_Cu);", "Vmax_uptake * diet_Cu / (Km_uptake + diet_Cu) * 6 / Cu_brain;", 1)
+    reads_brain["new_inputs"] = ["Cu_brain"]
+    written, _ = worker.build_alternative(root, model, base, assumption, reads_brain)
+    assert [port["name"] for port in written["inputs"]] == ["Cu_brain"]
+    wider = [written, records.read(root, "components", HEPATIC), brain]
+    assert f"{brain['id']}@v1" in composite.depends_on(wider, "J_absorbed")  # the loop is in the wiring now
+
+    unknown = {**saturable_uptake(), "name": "Reads nothing real", "new_inputs": ["Cu_spleen"]}
+    with pytest.raises(ValueError, match="new_inputs must be written by another component"):
+        worker.build_alternative(root, model, base, assumption, unknown)
