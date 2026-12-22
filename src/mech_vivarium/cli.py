@@ -86,6 +86,7 @@ def main(argv=None):
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
+    cmd.add_argument("--model", help="the models record to show (default: the library's first)")
 
     commands.add_parser("migrate-passages", help="one-off: turn whole-quote claims into passages and atomic claims")
 
@@ -175,7 +176,7 @@ def main(argv=None):
             for action in record["actions"]:
                 print(f"  {action}")
     elif args.command == "site":
-        print(site.build(root, args.out))
+        print(site.build(root, args.out, args.model))
     elif args.command == "migrate-passages":
         for passage_id, claim_ids in migrate.passages_from_claims(root).items():
             passage = records.read(root, "passages", passage_id)
