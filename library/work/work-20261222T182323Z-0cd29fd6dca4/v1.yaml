@@ -1,0 +1,46 @@
+id: work-20261222T182323Z-0cd29fd6dca4
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-d297c12265@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 0cd29fd6dca4
+actions:
+- wrote: test
+  ref: test-45818931fe@v1
+  outcome: uninformative
+notes: |-
+  The claim reports an effective clearance half-life for a radiotracer: 67Cu that moved from an antibody conjugate onto ceruloplasmin. The model does not represent this quantity, and there is no fair way to build it from the outputs that exist.
+
+  1. **No tracer in the model.** The model has no labelled copper, no tracer pool and no antibody-conjugate source. It has only one unlabelled pool, Cu_plasma_Cp. That pool is filled by saturable loading (Vmax_Cp_load, K_Cp_load, ATP7B_activity) and drained by first-order turnover (k_Cp_turnover = 0.126/day, a half-life of about 5.5 days).
+
+  2. **"Effective" half-life is not ceruloplasmin catabolism.** For a radionuclide, effective half-life combines biological clearance with physical decay. The physical half-life of 67Cu is about 2.6 days. That figure is general knowledge and is not in the material. The reported effective value of 3.7 days is longer than 2.6 days. That is impossible if the curve shows only biological loss plus decay: 1/3.7 − 1/2.6 is negative. So the curve must also include continued transfer of 67Cu from the circulating conjugate onto ceruloplasmin. The number therefore mixes three things: the conjugate's own kinetics, the rate of copper transfer to ceruloplasmin, physical decay, and CP turnover. Only the last of these is in the model.
+
+  3. **A rough test is possible, but its result would mean nothing.** One could set Vmax_Cp_load to zero and read the decay of Cu_plasma_Cp. That gives a ratio of exp(−0.126 × 3.7) ≈ 0.63 at 3.7 days, against the 0.5 a 3.7-day half-life implies. Agreement or disagreement would not tell us whether k_Cp_turnover is right, because the source number is not a measure of CP catabolism. Tuning k_Cp_turnover toward 3.7 days on this basis would change a parameter to match a quantity that means something else.
+
+  4. **Lymphoma patients are not represented.** Nothing in the model stands for lymphoma patients on radioimmunotherapy. Only the abstract sentence was read. The full text was not.
+llm:
+  calls: 1
+  cost_usd: 0.32921700000000004
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T18:23:23+00:00'
+  code_version:
+    commit: fc5bb7ec24381953268aa0ed88f61c3884020b1a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
