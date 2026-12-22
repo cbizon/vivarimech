@@ -1270,37 +1270,51 @@ def test_a_component_that_breaks_the_rules_is_rejected(root):
         worker.build_component(root, MODEL, claim, collides)
 
 
+def plan(*claim_ids):
+    return {"note": "", "proposals": [{"name": "Brain copper", "adds": "Cu_brain, mg", "reads": ["Cu_plasma_NCC"],
+                                       "claims": list(claim_ids), "why": "Reaches the brain claims."}]}
+
+
 def test_worker_widens_the_model_and_tests_the_claim(root):
     copper_model(root)
     untestable = run_test(root, {**spec("wilson-hepatic-iron"), "claim": UNTESTED})
+    other = run_test(root, spec("wilson-hepatic-iron"))  # a second untestable claim the addition does not reach
 
     def scripted(system, prompt, schema, **options):
+        if schema is worker.PLAN_SCHEMA:
+            assert UNTESTED in prompt and other["compares"]["claim"].rpartition("@v")[0] in prompt
+            return plan(UNTESTED, "claim-not-in-the-library"), {"model": "none", "cost_usd": 0.0}
         if schema is worker.EXTEND_SCHEMA:
             return brain_component(), {"model": "none", "cost_usd": 0.0}
         decision = claim_decision()
         decision["comparison"]["observable"] = "Cu_brain"
         return decision, {"model": "none", "cost_usd": 0.0}
 
-    item = next(item for item in queue(root) if item["kind"] == "gap")
+    item = next(item for item in queue(root) if item["kind"] == "widen")
+    assert item["target"] == "copper@v1" and worker.belongs(root, item, "copper")
     record = worker.do_item(root, item, "copper", ask=scripted)
-    assert "error" not in record
+    assert "error" not in record and record["llm"]["calls"] == 3
     assert records.read(root, "models", "copper")["components"] == [*MODEL, "copper-brain-copper"]
+    assert records.read(root, "components", "copper-brain-copper")["written_for"] == [f"{UNTESTED}@v1"]
     new = next(records.read_ref(root, "tests", a["ref"]) for a in record["actions"] if a.get("wrote") == "test")
     assert new["prediction"]["observable"] == "Cu_brain" and new["outcome"] == "agrees"
     assert new["context"]["informed_the_model"] == ["copper-brain-copper@v1"]  # not an independent test
     assert records.read(root, "tests", untestable["id"])["replaced_by"] == [records.ref(new)]
-    assert not [item for item in queue(root) if item["kind"] == "gap"]
+    # the model grew, so it is asked again what to add, and the claim it did not reach is worth another look
+    assert next(i for i in queue(root) if i["kind"] == "widen")["target"] == "copper@v2"
+    assert [i["target"] for i in queue(root) if i["kind"] == "gap"] == [records.ref(other)]
 
 
-def test_worker_can_rule_a_claim_out_of_scope(root):
+def test_worker_can_find_nothing_worth_adding(root):
+    copper_model(root)
     untestable = run_test(root, spec("wilson-hepatic-iron"))
 
     def scripted(system, prompt, schema, **options):
-        return {**brain_component(), "decision": "out_of_scope", "reason": "Not about copper handling."}, {"model": "none", "cost_usd": 0.0}
+        return {"proposals": [], "note": "What is left is about study design."}, {"model": "none", "cost_usd": 0.0}
 
-    record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "gap"), MODEL, ask=scripted)
-    assert record["actions"] == [] and record["notes"].startswith("Out of scope")
-    assert records.read(root, "tests", untestable["id"]) == untestable and worker.next_item(root, ["gap"]) is None
+    record = worker.do_item(root, next(i for i in queue(root) if i["kind"] == "widen"), "copper", ask=scripted)
+    assert record["actions"] == [] and record["notes"].startswith("Nothing worth adding: What is left")
+    assert records.read(root, "tests", untestable["id"]) == untestable and worker.next_item(root, ["widen", "gap"]) is None
 
 
 def test_a_gap_is_retested_before_the_model_is_widened_again(root):
@@ -1429,3 +1443,75 @@ def test_a_declined_request_is_recorded_and_the_item_left_undone(tested):
     record = worker.do_item(tested, item, MODEL, ask=declines)
     assert record["error"].startswith("Declined by the model's safeguards") and record["actions"] == []
     assert worker.next_item(tested, ["claim"])["target"] != item["target"]
+
+
+# --- full text and tables ---------------------------------------------------
+
+JATS = b"""<pmc-articleset><article><front/><body>
+<sec><title>Results</title><p>Serum copper was lower in patients (p &lt; 0.001).</p>
+<table-wrap id="t1"><label>Table 1</label><caption><p>Parameters of copper metabolism.</p></caption>
+<table><thead><tr><th/><th>Healthy volunteers</th><th>Patients with WD</th></tr></thead>
+<tbody><tr><td>N</td><td>75</td><td>76</td></tr>
+<tr><td>Serum copper, ug/dL (mean)</td><td>110</td><td>45</td></tr>
+<tr><td colspan="3">Presentation</td></tr></tbody></table></table-wrap></sec>
+</body></article></pmc-articleset>"""
+ROW = "Table 1 (Parameters of copper metabolism.) :: Serum copper, ug/dL (mean) :: Healthy volunteers = 110; Patients with WD = 45"
+
+
+def test_a_table_is_rendered_one_self_contained_line_per_row():
+    text = pubmed.render_fulltext(JATS)
+    lines = text.split("\n")
+    assert lines[0] == "Table 1 (Parameters of copper metabolism.) :: N :: Healthy volunteers = 75; Patients with WD = 76"
+    assert lines[1] == ROW and len(lines) == 3  # the row with nothing but a label is dropped
+    assert lines[2] == "[Results] Serum copper was lower in patients (p < 0.001)."
+    assert pubmed.render_fulltext(b"<pmc-articleset><article><front/></article></pmc-articleset>") is None
+
+
+def test_a_quote_from_full_text_is_checked_against_the_full_text(root):
+    assumption = records.read(root, "assumptions", "assume-struct-cp-loading-linear")
+    paper = {"pmid": "333", "title": "Copper in WD", "abstract": passages.squash(pubmed.render_fulltext(JATS)), "pmcid": "9"}
+    found = [{"pmid": "333", "quote": ROW, "evidence_source": "HUMAN_CLINICAL", "organism": "human", "relevance": "Serum copper in both groups."},
+             {"pmid": "333", "quote": "Serum copper was 45 in patients.", "evidence_source": "HUMAN_CLINICAL", "organism": "human", "relevance": "x"}]
+    actions = worker.apply_extraction(root, assumption, "serum copper", [], [], {"claims": [], "note": ""}, [paper], found)
+    request = records.read_ref(root, "requests", actions[-1]["ref"])
+    (kept,) = request["passages"]
+    passage = records.read_ref(root, "passages", kept)
+    assert passage["text"] == ROW and passage["attachments"][0]["where"] == "table" and passage["attachments"][0]["pmcid"] == "PMC9"
+    assert request["rejected"][0]["why"] == "not verbatim in the full text"
+    passages.apply_split(root, passage, {"note": "", "claims": [{"statement": "Mean serum copper is 45 ug/dL in Wilson disease patients against 110 in healthy volunteers.",
+                                                               "span": ROW, "attachments": [0], "tests": []}]})
+    (claim,) = passages.claims_of(root, passage["id"])
+    assert claim["depth"] == 1 and "line of a table" in claim["strength"]
+
+
+@pytest.mark.live
+def test_full_text_is_fetched_from_pmc():
+    pmcid = pubmed.pmc_id("39139457")
+    assert pmcid and "Table 1" in pubmed.fulltext(pmcid)
+    assert pubmed.pmc_id("9625096") is None  # not in PubMed Central
+
+
+def test_conditions_read_from_the_paper_are_stored_with_the_test(root):
+    claim = records.read(root, "claims", UNTESTED)
+    lines = ["Dietary copper intake was 0.66 mg/d for 24 d.", "Eleven young men took part."]
+    actions = worker.apply_claim_decision(root, claim, claim_decision(), MODEL, lines)
+    test = records.read_ref(root, "tests", actions[-1]["ref"])
+    assert test["context"]["source_details"] == lines and test["run"]["inputs"]["spec"]["source_details"] == lines
+    assert replay(root, test)["reproduces"]
+
+
+def test_source_details_needs_an_open_access_pmid():
+    assert worker.source_details({"source": {"reference": "ORPHA:905"}, "statement": "x"}) == ([], [])
+
+
+def test_a_settled_misfit_no_longer_asks_for_a_structure(root):
+    disagreeing = blamed_conflict(root)
+    assert [i for i in queue(root) if i["kind"] == "structure"]
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    alternative, _ = worker.build_alternative(root, MODEL, base, assumption, saturable_uptake())
+    accept(root, {"id": "p-settle", "reason": "t", "changes": [{"replace": INTESTINE, "with": alternative["id"]}]})
+    assert records.read(root, "tests", disagreeing["id"])["outcome"] == "agrees"
+    assert worker.blamed_tests(root, UNREGULATED) == []
+    assert not [i for i in queue(root) if i["kind"] == "structure"]
+    actions, note, used = worker.try_alternative(root, assumption, records.read(root, "components", LIMITED), "r")
+    assert note.startswith("No live misfit") and used["cost_usd"] == 0.0

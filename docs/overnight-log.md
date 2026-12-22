@@ -42,3 +42,69 @@ wrong. Every disagreement is recorded; nothing is tuned away.
 - A component records the claims it was written for. A test of such a claim is
   marked as not independent.
 - The store no longer re-reads everything per assumption; each item is worked once.
+
+### The worker changes the model's structure
+
+- `assume-struct-absorption-unregulated` had been named as the cause of two misfits:
+  fractional copper absorption falls as intake rises and rises as it falls, and the
+  model's fraction was fixed.
+- The worker wrote a "mucosal copper block": enterocyte copper inhibits uptake. It
+  calibrated it to the healthy state by hand-checkable arithmetic, and it passed the
+  checks (loads, same inputs and outputs, same healthy steady state).
+- Regression over 36 tests: 2 newly agreeing, 0 newly disagreeing. Adopted as
+  `copper-intestinal-absorption@v2`.
+- Its own caveat, recorded with the component: the two tests only require the block
+  to be stronger than a threshold; they cannot tell this structure from simple
+  saturable uptake or from regulation by liver copper. `K_block` is a guess.
+- Three bookkeeping faults surfaced and were fixed on the way: a stale-test check
+  that fired on retired alternatives; alternative-model runs being listed as open
+  conflicts; and tests of the smaller model not pulling in a component that an
+  alternative reads.
+
+### The worker refuses to tune
+
+Three conflicts remain, all on the baseline fraction of copper absorbed: 65% from
+goose liver (two labelings), 37% luminal disappearance, against the model's 50%, with
+two other studies (57%, and a 48 to 67% band) agreeing. Each time the worker was
+offered a new `f_uptake` it regressed it and declined, with the same reasoning: the
+bands do not overlap, so any value only picks which paper to match. It names the real
+gap as "no food-matrix or protocol dependence of absorption".
+
+### The model gets wider
+
+- For a claim that iron-deprived rats accumulate hepatic copper, the worker wrote an
+  iron-status component. It could not connect it, because a new component may only
+  read the model, and recorded the missing wiring as the cause of the next misfit.
+- After the rules were widened (an alternative may read what another component
+  writes, and may replace a component other than the one blamed), it wrote
+  `copper-intestinal-absorption@v3`, where an iron-status factor scales uptake.
+  Regression: 1 newly agreeing, 0 newly disagreeing, 38 unchanged.
+- Its caveat: "The agreement is nearly uninformative. With the factor wired in, any
+  positive gain raises absorption... this test could not have disagreed." The test is
+  marked as not independent, since the component was written for that claim.
+- It also added an intestinal zinc absorption component for a zinc claim that came
+  back from a copper search, and ruled most other untestable claims out of scope
+  (study design, survey method, prevalence, biomarker validation).
+
+### More evidence, and what it shows about the model's reach
+
+- Imported 75 more DisMech passages: Wilson's mechanisms and treatments, Menkes, the
+  CTR1 copper-import defect, aceruloplasminemia.
+- Partway through testing them: of 100 tests of the model, 29 agree, 3 disagree and
+  68 could not be run. Most of what DisMech says about these diseases is downstream
+  of copper handling (hepatocyte injury, neurodegeneration, cuproenzymes), where the
+  model has nothing. That is the honest size of the model against the evidence.
+- Three requests were declined by the model's own safeguards as "biology-research-
+  adjacent". Those items are recorded as declined and left undone.
+
+### Capabilities added for harder data
+
+- The literature step now reads open-access full text from PubMed Central, with each
+  table row rendered as a self-contained quotable line. A claim from a table line has
+  provenance depth 1.
+- Before testing a claim that carries a number, the worker reads the paper's stated
+  conditions (intake, dose, duration, method, units) and stores them with the test.
+- An imported SBML model is shown to the worker as readable equations, so a published
+  model it did not write can be tested and, if need be, given an alternative.
+- The library can hold more than one model, with work routed to the model it was
+  gathered for, and a model can be of another species.

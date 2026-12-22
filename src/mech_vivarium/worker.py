@@ -4,6 +4,8 @@ There are five kinds of work, one per kind of queue item:
 
 - **passage**: draw the atomic claims out of a quoted passage, each tied to the words
   it rests on.
+- **widen**: look at every claim that could not be tested and add the one component
+  that would make the most of them testable.
 - **claim**: read an untested claim and write the context for a test of it, or say
   why it cannot test the model. Then run the test.
 - **conflict**: propose ways to resolve a disagreement (changes to the model, or an
@@ -54,6 +56,17 @@ Rules:
 - A model that could not have disagreed with a claim has learned little from agreeing; say so when
   that is the case.
 - A parameter change that hides a structural problem is worse than an open conflict."""
+
+def model_for(root, component_ids) -> dict | None:
+    """The models record that holds any of these components, if there is one."""
+    wanted = set(component_ids)
+    return next((m for m in records.latest(root, "models") if wanted & set(m["components"])), None)
+
+
+def species_for(root, component_ids) -> dict:
+    """The species a model describes; human unless its record says otherwise."""
+    return (model_for(root, component_ids) or {}).get("species") or HUMAN
+
 
 STRING, NUMBER = {"type": "string"}, {"type": "number"}
 NULLABLE_STRING, NULLABLE_NUMBER = {"type": ["string", "null"]}, {"type": ["number", "null"]}
@@ -151,6 +164,18 @@ EXTEND_SCHEMA = _object(
 )
 
 
+DETAILS_SCHEMA = _object(["lines", "note"], lines={"type": "array", "items": STRING}, note=STRING)
+
+
+PLAN_SCHEMA = _object(
+    ["proposals", "note"],
+    proposals={"type": "array", "items": _object(["name", "adds", "reads", "claims", "why"], name=STRING, adds=STRING,
+                                                 reads={"type": "array", "items": STRING},
+                                                 claims={"type": "array", "items": STRING}, why=STRING)},
+    note=STRING,
+)
+
+
 # --- what the LLM is shown ---------------------------------------------------
 
 def _component_brief(root, component: dict) -> dict:
@@ -197,7 +222,8 @@ parameters, then compares one observable. Time is in days.
   - kind "value_range": low and high bound the value of one arm, in the observable's units. Use only if
     the claim gives numbers you can convert to those units, and show the conversion in "reading".
 - mapping: how the source's setting (species, patients, system, time) was mapped onto the simulation,
-  and what was lost.
+  and what was lost. Where the paper's own conditions are given, use them: set the model's intake,
+  dose or duration to the study's, and convert its units to the model's, showing the arithmetic.
 - reading: which words of the claim were read as this comparison.
 - could_have_disagreed: whether this model could have failed this test, and why.
 - assumptions: ids of existing assumptions the test invokes. Reuse an existing mapping assumption
@@ -205,11 +231,36 @@ parameters, then compares one observable. Time is in days.
   not in the list."""
 
 
-def decide_claim(root, claim: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+DETAILS_TASK = """A claim from this paper is about to be tested against a model. Copy out the lines of the
+paper that state the conditions under which the claimed quantity was measured: who or what was
+studied and how many, doses or intakes with units, how long, the method and what exactly it
+measures, and the units of the result. Each entry is ONE whole line or one sentence, copied
+exactly; it is checked against the text and dropped if it does not match. At most ten. If the
+paper does not state the conditions, return an empty list and say so in note."""
+
+
+def source_details(claim: dict, ask=llm.ask) -> tuple[list[str], list[dict]]:
+    """Lines from the claim's paper stating the conditions of what it measured, where the full text
+    is open access. Returns the lines (verbatim-checked) and usage."""
+    reference = claim["source"].get("reference", "")
+    if not reference.startswith("PMID:"):
+        return [], []
+    pmcid = pubmed.pmc_id(reference.removeprefix("PMID:"))
+    text = pubmed.fulltext(pmcid) if pmcid else None
+    if not text:
+        return [], []
+    answer, used = ask(SYSTEM, DETAILS_TASK + "\n\n" + _dump(claim={"statement": claim["statement"], "span": claim.get("span")})
+                       + "\n\n## full text\n" + text, DETAILS_SCHEMA, model="sonnet", effort="low")
+    squashed = passages.squash(text)
+    return [line for line in map(passages.squash, answer["lines"]) if line in squashed], [used]
+
+
+def decide_claim(root, claim: dict, model: list[str], ask=llm.ask, details=()) -> tuple[dict, dict]:
     components = [records.read(root, "components", component_id) for component_id in model]
     passage = records.read_ref(root, "passages", claim["passage"])["text"] if claim.get("passage") else None
     prompt = CLAIM_TASK + "\n\n" + _dump(
-        claim=claim, passage_the_claim_was_drawn_from=passage, model_components=[_component_brief(root, c) for c in components],
+        claim=claim, passage_the_claim_was_drawn_from=passage,
+        conditions_stated_in_the_paper=list(details) or "The paper's full text was not read.", model_components=[_component_brief(root, c) for c in components],
         existing_assumptions=_assumption_briefs(root),
         earlier_tests_of_the_same_source=[
             {"claim": t["compares"]["claim"], "conditions": t["context"]["conditions"], "mapping": t["context"]["mapping"]}
@@ -228,7 +279,7 @@ def _check_comparison(comparison: dict):
         raise ValueError("a value_range comparison needs arm")
 
 
-def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) -> list[dict]:
+def apply_claim_decision(root, claim: dict, decision: dict, model: list[str], details=()) -> list[dict]:
     """Write any new assumptions the decision needs, then run and record the test."""
     actions = []
     assumptions = list(decision["assumptions"])
@@ -238,7 +289,8 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) ->
         if not records.versions(root, "assumptions", assumption_id):
             records.append(root, "assumptions", {
                 "id": assumption_id, "claim": new["claim"], "kind": "bridging",
-                "context": {"disease": claim["context"].get("disease"), "species": HUMAN, "condition": new["condition"]},
+                "context": {"disease": claim["context"].get("disease"), "species": species_for(root, model),
+                            "condition": new["condition"]},
                 "applies_to": [], "evidence": {"for": [], "against": []}, "alternative": new["alternative"],
                 "standing": f"Written by the worker to run a test of {records.ref(claim)}. {new['standing']}",
                 "created": datetime.date.today().isoformat(),
@@ -246,7 +298,8 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str]) ->
             actions.append({"wrote": "assumption", "ref": f"{assumption_id}@v1"})
         assumptions.append(assumption_id)
 
-    spec = {"claim": claim["id"], "model": model, "mapping": decision["mapping"]}
+    spec = {"claim": claim["id"], "model": model, "mapping": decision["mapping"],
+            **({"source_details": list(details)} if details else {})}
     if decision["decision"] == "uninformative":
         spec["uninformative_because"] = decision["reason"]
     else:
@@ -482,6 +535,11 @@ def try_alternative(root, assumption: dict, alternative: dict, reason: str, ask=
     the deciding step accepts the regression."""
     actions = run_against_alternative(root, alternative)
     tests = blamed_tests(root, assumption["id"])
+    if not tests:
+        # The misfits that were blamed on the assumption have since been settled another way.
+        return actions, ("No live misfit is blamed on this assumption any more, so there is nothing to adopt it for. "
+                         "It stays as an alternative; its runs against the base's tests are recorded."), \
+            {"model": "none", "cost_usd": 0.0}
     candidate = {"kind": "change", "reason": reason, "assumptions": [],
                  "changes": [{"component": None, "parameter": None, "value": None,
                               "replace": alternative["alternative_to"], "with": alternative["id"]}]}
@@ -493,59 +551,18 @@ def try_alternative(root, assumption: dict, alternative: dict, reason: str, ask=
 
 # --- widening the model ------------------------------------------------------
 
-EXTEND_TASK = """This claim could not be tested, because the model has nothing the claim bears on. Decide
-whether the model should be widened to reach it.
-
-- decision "out_of_scope": the claim is not about the handling of a substance, a flux, a pool, or a
-  measurable consequence that a mechanistic model of normal physiology would hold. For example a
-  claim about study design, prevalence, genetics of inheritance, or a psychological symptom with no
-  stated mechanism. Give the reason and leave the rest empty.
-- decision "extend": write ONE new component of normal biology that gives the model the quantity
-  the claim is about. It is a component of normal physiology first; the disease or treatment in
-  the claim must then be expressible as a multiplier on one of its parameters or on an existing one.
-  - It may read quantities the model already writes. List them in inputs, and declare each as a
-    parameter in the Antimony with the model's healthy value as its default.
-  - It must not redefine anything the model already writes. Its outputs are new names.
-  - Keep it small: the fewest pools and fluxes that represent the mechanism. Linear kinetics
-    unless the claim itself is about saturation or a threshold.
-  - Calibrate it so that with the model at its healthy state the new pools are at steady state,
-    and start them there. Show the arithmetic in "reason".
-  - parameters: every parameter except the inputs, with units and an honest basis. Most will be
-    guesses; say so. Do not cite sources you were not given.
-  - assumptions: the structural choices the component makes, each as a claim, what would be true
-    if it were wrong, and its standing.
-  - condition: one sentence on where the component is meant to hold.
-  - name: two or three words. description: what it represents.
-
-""" + ANTIMONY_NOTES
-
-
 def model_components(root, model: list[str]) -> list[dict]:
     return [records.read(root, "components", component_id) for component_id in model]
 
 
-def decide_extension(root, test: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
-    claim = records.read_ref(root, "claims", test["compares"]["claim"])
-    passage = records.read_ref(root, "passages", claim["passage"])["text"] if claim.get("passage") else None
-    components = model_components(root, model)
-    healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
-    prompt = EXTEND_TASK + "\n\n" + _dump(
-        claim={"id": claim["id"], "statement": claim["statement"], "context": claim["context"]}, passage=passage,
-        why_it_could_not_be_tested=test.get("uninformative_because"),
-        model_components=[_component_brief(root, c) for c in components],
-        healthy_values_of_what_the_model_writes=healthy,
-        other_claims_not_yet_testable=[t["observed"]["statement"] for t in records.latest(root, "tests")
-                                       if t["outcome"] == "uninformative" and t["id"] != test["id"]][:25])
-    return ask(SYSTEM, prompt, EXTEND_SCHEMA, effort="high")
-
-
-def build_component(root, model: list[str], claim: dict, proposal: dict, prefix: str = "copper") -> tuple[dict, list[dict]]:
+def build_component(root, model: list[str], claim, proposal: dict, prefix: str = "copper") -> tuple[dict, list[dict]]:
     """Check a proposed new component and write it, with its assumptions.
 
     It must load, read only what the model writes, write only new names, and with the
     model at its healthy state settle to a steady, finite, non-negative state. Raises
     ``ValueError`` if not.
     """
+    claims = claim if isinstance(claim, list) else [claim]  # the claims it is written for
     slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
     component_id = slug if slug.startswith(f"{prefix}-") else f"{prefix}-{slug}"
     if records.versions(root, "components", component_id):
@@ -577,15 +594,15 @@ def build_component(root, model: list[str], claim: dict, proposal: dict, prefix:
     (directory / "v1.ant").write_text(text)
     written = records.append(root, "components", {
         "id": component_id, "name": proposal["name"][:1].upper() + proposal["name"][1:],
-        "description": f"{proposal['description']}\nWritten by the worker so that {records.ref(claim)} could be tested. "
-                       f"{proposal['reason']}",
-        "written_by": "worker", "written_for": [records.ref(claim)],
+        "description": f"{proposal['description']}\nWritten by the worker so that "
+                       f"{', '.join(records.ref(c) for c in claims)} could be tested. {proposal['reason']}",
+        "written_by": "worker", "written_for": [records.ref(c) for c in claims],
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "inputs": [{"name": name, "units": next(port["units"] for c in components for port in c["outputs"] if port["name"] == name),
                     "description": "Read from the model."} for name in inputs],
         "outputs": outputs,
         "parameters": [{**p, "basis": f"Written by the worker. {p['basis']}"} for p in proposal["parameters"] if p["name"] not in inputs],
-        "context": {"species": HUMAN, "condition": proposal["condition"]},
+        "context": {"species": species_for(root, model), "condition": proposal["condition"]},
         "evidence": [], "created": datetime.date.today().isoformat(),
     })
     try:
@@ -632,37 +649,113 @@ def add_to_model(root, model_id: str, component: dict, why: str) -> dict:
 
 
 def work_gap(root, test: dict, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
-    """Widen the model so an untestable claim can be tested, or record that it is out of scope."""
+    """Ask again whether a claim can be tested, now that the model is wider than when it was tried."""
     ids = current_model(root, model)
-    usage = []
     claim = records.read_ref(root, "claims", test["compares"]["claim"])
-    tested_against = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
-    if set(ids) - tested_against:
-        # The model has grown since this claim was found untestable. Ask again before widening it further.
-        decision, used = decide_claim(root, claim, ids, ask=ask)
-        usage.append(used)
-        if decision["decision"] == "test":
-            actions = apply_claim_decision(root, claim, decision, ids)
-            new_tests = [action["ref"] for action in actions if action.get("wrote") == "test"]
-            records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
-            return actions, f"Testable now that the model is wider. {decision['reason']}", usage
-    proposal, used = decide_extension(root, test, ids, ask=ask)
+    decision, used = decide_claim(root, claim, ids, ask=ask)
+    if decision["decision"] != "test":
+        return [], f"Still not testable against the wider model. {decision['reason']}", [used]
+    actions = apply_claim_decision(root, claim, decision, ids)
+    new_tests = [action["ref"] for action in actions if action.get("wrote") == "test"]
+    records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
+    return actions, f"Testable now that the model is wider. {decision['reason']}", [used]
+
+
+PLAN_TASK = """These claims could not be tested because the model has nothing they bear on. Propose what to
+add to the model next.
+
+Rank up to four additions by how much each would let the model be tested: how many of the listed
+claims it would make testable, and how directly. Each is ONE new component of normal physiology,
+small, that reads quantities the model already writes.
+- name: two or three words.
+- adds: the pools, fluxes or measurable consequences it would give the model, with units.
+- reads: names of quantities the model already writes that it would read.
+- claims: ids of the listed claims it would make testable. Only claims it would really reach.
+- why: why this is the next thing to add, and what it would not cover.
+Leave a claim out if it is not about how the body handles a substance or a measurable consequence
+of that (study design, prevalence, inheritance, clinical practice). If nothing worth adding
+remains, return no proposals and say why in note."""
+
+WRITE_TASK = """Write the component described under "addition_to_write" so that the listed claims can be tested.
+It is a component of normal physiology first; the disease or treatment in each claim must then be
+expressible as a multiplier on one of its parameters or on an existing parameter of the model.
+Set decision to "extend".
+- It may read quantities the model already writes. List them in inputs, and declare each as a
+  parameter in the Antimony with the model's healthy value as its default.
+- It must not redefine anything the model already writes. Its outputs are new names.
+- Keep it small: the fewest pools and fluxes that represent the mechanism. Linear kinetics unless
+  a claim is itself about saturation or a threshold.
+- Calibrate it so that with the model at its healthy state the new pools are at steady state, and
+  start them there. Show the arithmetic in "reason".
+- parameters: every parameter except the inputs, with units and an honest basis. Most will be
+  guesses; say so. Do not cite sources you were not given.
+- assumptions: the structural choices it makes, each as a claim, what would be true if it were
+  wrong, and its standing.
+- condition: one sentence on where the component is meant to hold.
+
+""" + ANTIMONY_NOTES
+
+
+def untestable(root, model_id: str | None) -> list[dict]:
+    """Live tests that could not be run, for this model's share of the claims."""
+    found = [test for test in records.latest(root, "tests") if test["outcome"] == "uninformative"]
+    if model_id is None:
+        return found
+    return [test for test in found if belongs(root, {"kind": "gap", "target": records.ref(test)}, model_id)]
+
+
+def decide_plan(root, tests: list[dict], model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    components = model_components(root, model)
+    prompt = PLAN_TASK + "\n\n" + _dump(
+        model_components=[_component_brief(root, c) for c in components],
+        claims_that_could_not_be_tested=[{"id": t["compares"]["claim"].rpartition("@v")[0], "statement": t["observed"]["statement"],
+                                          "why_not": (t.get("uninformative_because") or "")[:260]} for t in tests][:140])
+    return ask(SYSTEM, prompt, PLAN_SCHEMA, effort="high")
+
+
+def decide_component(root, plan: dict, claims: list[dict], model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    components = model_components(root, model)
+    healthy = composite.run(root, components, duration=3650.0, interval=30.0)["healthy"]
+    prompt = WRITE_TASK + "\n\n" + _dump(
+        addition_to_write=plan, claims=[{"id": c["id"], "statement": c["statement"], "context": c["context"]} for c in claims],
+        model_components=[_component_brief(root, c) for c in components], healthy_values_of_what_the_model_writes=healthy)
+    return ask(SYSTEM, prompt, EXTEND_SCHEMA, effort="high")
+
+
+def work_widen(root, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Add the one component that would make the most untestable claims testable, then test them."""
+    ids = current_model(root, model)
+    tests = untestable(root, model if isinstance(model, str) else None)
+    by_claim = {t["compares"]["claim"].rpartition("@v")[0]: t for t in tests}
+    plan, used = decide_plan(root, tests, ids, ask=ask)
+    usage = [used]
+    proposals = [p for p in plan["proposals"] if any(c in by_claim for c in p["claims"])]
+    if not proposals:
+        return [], f"Nothing worth adding: {plan['note']}", usage
+    chosen = proposals[0]
+    claims = [records.read(root, "claims", claim_id) for claim_id in chosen["claims"] if claim_id in by_claim]
+    proposal, used = decide_component(root, chosen, claims, ids, ask=ask)
     usage.append(used)
-    if proposal["decision"] == "out_of_scope":
-        return [], f"Out of scope: {proposal['reason']}", usage
-    component, actions = build_component(root, ids, claim, proposal, prefix=model if isinstance(model, str) else "copper")
+    component, actions = build_component(root, ids, claims, proposal, prefix=model if isinstance(model, str) else "copper")
     if isinstance(model, str):
-        updated = add_to_model(root, model, component, f"Added {component['id']} so that {records.ref(claim)} could be tested.")
+        updated = add_to_model(root, model, component, f"Added {component['id']}: {chosen['adds']}")
         actions.append({"wrote": "model", "ref": records.ref(updated)})
     wider = [*ids, component["id"]]
-    decision, used = decide_claim(root, claim, wider, ask=ask)
-    usage.append(used)
-    tested = apply_claim_decision(root, claim, decision, wider)
-    actions += tested
-    new_tests = [action["ref"] for action in tested if action.get("wrote") == "test"]
-    if new_tests and records.read_ref(root, "tests", new_tests[-1])["id"] != test["id"]:
-        records.append(root, "tests", {**records.read(root, "tests", test["id"]), "replaced_by": new_tests[-1:]})
-    return actions, proposal["reason"], usage
+    for claim in claims:
+        try:
+            decision, used = decide_claim(root, claim, wider, ask=ask)
+            usage.append(used)
+            tested = apply_claim_decision(root, claim, decision, wider)
+        except (KeyError, ValueError, llm.Declined) as problem:
+            actions.append({"rejected": "test", "claim": records.ref(claim), "why": f"{type(problem).__name__}: {problem}"[:300]})
+            continue
+        actions += tested
+        new = [action["ref"] for action in tested if action.get("wrote") == "test"]
+        old = by_claim[claim["id"]]
+        if new and records.read_ref(root, "tests", new[-1])["id"] != old["id"]:
+            records.append(root, "tests", {**records.read(root, "tests", old["id"]), "replaced_by": new[-1:]})
+    others = "; ".join(f"{p['name']} ({len(p['claims'])} claims)" for p in proposals[1:])
+    return actions, f"{chosen['why']}\nOther additions considered: {others or 'none'}.\n{proposal['reason']}", usage
 
 
 # --- reviewing a test against its claim --------------------------------------
@@ -927,6 +1020,53 @@ def decide_request(root, assumption: dict, ask=llm.ask) -> tuple[dict, dict]:
     return ask(SYSTEM, prompt, REQUEST_SCHEMA)
 
 
+FULLTEXT_TASK = """From this paper's full text, extract what it measured that bears on the data request below.
+
+The text is given as lines. A table has been rendered one row per line, as
+"Table N (caption) :: row :: column = value; column = value".
+- quote: ONE whole line, or one sentence from a line, copied exactly, character for character. It
+  is checked against the text and dropped if it does not match. For a table, quote the whole line.
+- Prefer measured quantities: values with units, group comparisons, time courses, dose responses.
+  A table line that reports the quantity in a control group and a patient or treated group is the
+  best thing you can find.
+- evidence_source: HUMAN_CLINICAL, MODEL_ORGANISM, IN_VITRO, COMPUTATIONAL, or OTHER.
+- organism: the species or system, as the paper names it.
+- relevance: one sentence on how it bears on the request, naming units and groups.
+- At most eight. Return an empty list if the paper reports nothing that bears on the request, and
+  say why in note."""
+
+
+def decide_fulltext(need: str, pmid: str, title: str, text: str, ask=llm.ask) -> tuple[dict, dict]:
+    answer, used = ask(SYSTEM, FULLTEXT_TASK + "\n\n" + _dump(data_request=need, paper={"pmid": pmid, "title": title})
+                       + "\n\n## full text\n" + text, EXTRACT_SCHEMA, model="sonnet", effort="low")
+    for item in answer["claims"]:
+        item["pmid"] = pmid
+    return answer, used
+
+
+def read_fulltexts(need: str, articles: list[dict], limit: int = 2, ask=llm.ask) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
+    """Read the open-access full text of up to ``limit`` of the articles.
+
+    Returns the searches made, the papers read (as ``{pmid, title, abstract}`` with the
+    rendered full text standing in for the abstract), what was extracted, and usage.
+    """
+    searches, papers, extracted, usage = [], [], [], []
+    for article in articles:
+        if len(papers) >= limit:
+            break
+        pmcid = pubmed.pmc_id(article["pmid"])
+        text = pubmed.fulltext(pmcid) if pmcid else None
+        searches.append({"source": "PMC full text", "query": f"PMID:{article['pmid']}", "matches": int(bool(text)),
+                         "read": [f"PMC{pmcid}"] if text else []})
+        if not text:
+            continue
+        answer, used = decide_fulltext(need, article["pmid"], article["title"], text, ask=ask)
+        usage.append(used)
+        papers.append({"pmid": article["pmid"], "title": article["title"], "abstract": passages.squash(text), "pmcid": pmcid})
+        extracted.extend(answer["claims"])
+    return searches, papers, extracted, usage
+
+
 def decide_extraction(need: str, articles: list[dict], ask=llm.ask) -> tuple[dict, dict]:
     # Copying sentences out of abstracts needs little reasoning, and the default model took a
     # quarter of an hour over five abstracts. A faster model at low effort does it in seconds.
@@ -939,34 +1079,48 @@ def _squash(text: str) -> str:
 
 
 def apply_extraction(root, assumption: dict, need: str, searches: list[dict], articles: list[dict],
-                     extraction: dict) -> list[dict]:
-    """Keep the extracted quotes that are verbatim in their abstract, as passages; record the request."""
+                     extraction: dict, fulltexts: list[dict] = (), from_fulltext: list[dict] = ()) -> list[dict]:
+    """Keep the extracted quotes that are verbatim in their source, as passages; record the request.
+
+    ``fulltexts`` are papers whose full text was read and ``from_fulltext`` what was
+    extracted from them; those quotes are checked against the full text.
+    """
     by_pmid = {article["pmid"]: article for article in articles}
+    full = {paper["pmid"]: paper for paper in fulltexts}
+    tagged = [(item, by_pmid.get(item["pmid"]), "PubMed abstract") for item in extraction["claims"]]
+    tagged += [(item, full.get(item["pmid"]), "PMC full text") for item in from_fulltext]
     actions, kept, rejected = [], [], []
     context = {key: assumption["context"][key] for key in ("cell_types", "anatomy", "genes")
                if key in assumption["context"]}
-    for item in extraction["claims"]:
-        article = by_pmid.get(item["pmid"])
+    for item, article, resource in tagged:
         quote = passages.squash(item["quote"])
+        where = "abstract" if resource == "PubMed abstract" else "full text"
         if article is None or quote not in article["abstract"]:
             rejected.append({"pmid": item["pmid"], "quote": quote,
-                             "why": "no such abstract was fetched" if article is None else "not verbatim in the abstract"})
+                             "why": f"no such {where} was fetched" if article is None else f"not verbatim in the {where}"})
             continue
         source = item["evidence_source"]
         bridge, new = passages.bridging_assumption(
-            root, source, f"the subject of {assumption['id']}", "literature search", HUMAN,
+            root, source, f"the subject of {assumption['id']}", "literature search",
+            species_for(root, assumption["applies_to"]),
             assumption["id"].removeprefix("assume-"), {"requested_for": assumption["id"]},
             f"Unexamined. Written when literature found for {assumption['id']} was tagged {source}.")
         if new:
             actions.append({"wrote": "assumption", "ref": f"{bridge}@v1"})
         passage, status = passages.add_passage(
             root, quote, {"reference": f"PMID:{item['pmid']}", "title": article["title"]},
-            {"resource": "PubMed abstract", "request": need, "requested_for": assumption["id"],
+            {"resource": resource, "request": need, "requested_for": assumption["id"],
              "evidence_source": source, "organism": item["organism"], "relevance": item["relevance"],
-             "explanation": "Found by a search made for an assumption and selected by the worker from the abstract; "
-                            "the paper itself was not read. Context terms are those of the assumption, not terms "
-                            "read from the paper."},
-            {**context, "species": HUMAN if source == "HUMAN_CLINICAL" else None}, [bridge] if bridge else [])
+             **({"pmcid": f"PMC{article['pmcid']}", "where": "table" if quote.startswith("Table") else "text"}
+                if resource == "PMC full text" else {}),
+             "explanation": ("Found by a search made for an assumption and selected by the worker from the paper's "
+                             "open-access full text." if resource == "PMC full text" else
+                             "Found by a search made for an assumption and selected by the worker from the abstract; "
+                             "the paper itself was not read.")
+                            + " Context terms are those of the assumption, not terms read from the paper."},
+            {**context, "species": HUMAN if source == "HUMAN_CLINICAL" else None,
+             **({"model": home["id"]} if (home := model_for(root, assumption["applies_to"])) else {})},
+            [bridge] if bridge else [])
         kept.append(records.ref(passage))
         if status != "unchanged":
             actions.append({"wrote": "passage", "ref": records.ref(passage)})
@@ -1017,6 +1171,8 @@ def belongs(root, item: dict, model_id: str) -> bool:
     def tagged(context):
         return context.get("model") == model_id if context.get("model") else first
 
+    if item["kind"] == "widen":
+        return item["target"].rpartition("@v")[0] == model_id
     record = records.read_ref(root, {"passage": "passages", "claim": "claims", "gap": "tests", "conflict": "tests",
                                      "assumption": "assumptions", "structure": "assumptions",
                                      "alternative": "components"}[item["kind"]], item["target"])
@@ -1065,9 +1221,17 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             actions = passages.apply_split(root, passage, decision)
         elif item["kind"] == "claim":
             claim = records.read_ref(root, "claims", item["target"])
-            decision = call(decide_claim, root, claim, model)
+            details = []
+            if re.search(r"\d", claim.get("span") or claim["statement"]):  # a claim with a number: read its conditions
+                details, used = source_details(claim, ask=ask)
+                usage.extend(used)
+            decision, used = decide_claim(root, claim, model, ask=ask, details=details)
+            usage.append(used)
             notes = decision["reason"]
-            actions = apply_claim_decision(root, claim, decision, model)
+            actions = apply_claim_decision(root, claim, decision, model, details)
+        elif item["kind"] == "widen":
+            actions, notes, used = work_widen(root, original_model, ask)
+            usage.extend(used)
         elif item["kind"] == "gap":
             actions, notes, used = work_gap(root, records.read_ref(root, "tests", item["target"]), original_model, ask)
             usage.extend(used)
@@ -1089,7 +1253,10 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             notes = request["need"]
             searches, articles = search_literature(request["pubmed_queries"])
             extraction = call(decide_extraction, request["need"], articles) if articles else {"claims": [], "note": "No abstracts were found."}
-            actions = apply_extraction(root, assumption, request["need"], searches, articles, extraction)
+            more, papers, from_fulltext, used = read_fulltexts(request["need"], articles, ask=ask)
+            usage.extend(used)
+            actions = apply_extraction(root, assumption, request["need"], [*searches, *more], articles, extraction,
+                                       papers, from_fulltext)
         else:
             raise ValueError(f"unknown queue item kind {item['kind']!r}")
     except (KeyError, ValueError) as problem:

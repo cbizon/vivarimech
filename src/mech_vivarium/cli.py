@@ -49,6 +49,7 @@ def main(argv=None):
     cmd.add_argument("--file", type=Path, help="SBML file already on disk; without it the entry is downloaded")
     cmd.add_argument("--download-to", type=Path, help="directory for the downloaded file")
     cmd.add_argument("--claims", nargs="*", default=["reactions"], choices=["reactions", "parameters"])
+    cmd.add_argument("--model", help="the models record the model's claims are gathered for")
     cmd.add_argument("--species-id", default="NCBITaxon:9606")
     cmd.add_argument("--species-label", default="Homo sapiens")
 
@@ -81,7 +82,7 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
@@ -125,7 +126,8 @@ def main(argv=None):
             parser.error("give --file, or --download-to to fetch the entry")
         sbml = args.file or biomodels_import.fetch(args.model_id, args.download_to)
         written = biomodels_import.import_model(sbml, args.model_id, root,
-                                                {"id": args.species_id, "label": args.species_label}, args.claims)
+                                                {"id": args.species_id, "label": args.species_label}, args.claims,
+                                                getattr(args, "model", None))
         for kind, ids in written.items():
             print(f"{kind}: {len(ids)}")
     elif args.command == "new-model":
