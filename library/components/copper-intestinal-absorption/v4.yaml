@@ -1,0 +1,137 @@
+id: copper-intestinal-absorption
+version: 4
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export
+description: |-
+  Alternative to copper-intestinal-absorption written by the worker: zinc-trapped export. WHY THIS COMPONENT
+  - test-b8ba4d69fe (diet_Zn x15, 180 days) expects J_absorbed to decrease. The model gives a ratio of exactly 1.0.
+  - The cause is wiring, not a number. copper-intestinal-absorption reads nothing written by copper-intestinal-zinc-absorption, so no zinc parameter can move any copper output. Changing a value cannot fix this.
+  - The fault is that the copper component ignores zinc, so the copper component is the one replaced. The zinc component is left as it is: the claim is about zinc acting on copper, and nothing in the material asks copper to act on zinc.
+
+  WHY THIS STRUCTURE
+  - Zinc is made to reduce the copper in the enterocyte that is available for ATP7A export. The export term is multiplied by (K_Zn_MT + Zn_ent_ref)/(K_Zn_MT + Zn_enterocyte).
+  - This stands for the usual textbook account: zinc induces enterocyte metallothionein, which binds copper and holds it until the cell is shed. That account is from general knowledge. It is not in the material and no source was checked.
+  - Zn_enterocyte stands in for metallothionein. There is no metallothionein pool and no induction delay.
+  - Copper held this way still counts in Cu_enterocyte. It therefore still feeds the existing mucosal block, and it leaves through the existing shed flux.
+  - I rejected an alternative where zinc competes with copper at the brush border. That would also lower J_absorbed. However, the assumption's own note says a zinc-deprivation claim (65Cu luminal disappearance, not yet testable) reports no change in uptake. A direct uptake term would act most strongly on exactly that quantity.
+  - Everything else is unchanged from v3: the pool, the uptake, shed and fecal expressions, the iron factor, and every parameter name and value. J_absorbed uses the same zinc factor as the export flux, so mass balance still closes.
+
+  CALIBRATION (nothing perturbed)
+  - Zn_enterocyte = 0.6944444 mg, the zinc component's healthy value (5/7.2). Zn_ent_ref = 0.6944444.
+  - Zinc factor = (5 + 0.6944444)/(5 + 0.6944444) = 1.
+  - Cu_uptake_iron_factor = 1, so J_uptake = 0.6*1*1.2*(0.2/0.2) = 0.72 mg/day.
+  - Losses: (6.0*1*1 + 1.2)*0.1 = 0.72. So Cu_enterocyte = 0.1 mg is at steady state, and the pool starts there.
+  - J_absorbed = 6.0*1*1*0.1 = 0.6 mg/day. J_fecal_gut = 1.2 - 0.72 + 0.12 = 0.6 mg/day.
+  - All match the healthy values.
+
+  PREDICTION FOR THE MISFIT (hand calculation, not run)
+  - diet_Zn x15 = 150 mg/day. The zinc pool's time constant is 1/7.2 day, so by 180 days Zn_enterocyte has reached 15*0.6944 = 10.417 mg.
+  - Zinc factor = 5.6944/15.4167 = 0.3694, so the effective export rate = 6*0.3694 = 2.216 per day.
+  - Copper steady state: 0.144/(0.1 + C) = (2.216 + 1.2)*C, so 3.416C^2 + 0.3416C - 0.144 = 0, giving C = 0.1614 mg.
+  - J_absorbed = 2.216*0.1614 = 0.358 mg/day, a ratio of about 0.60. That counts as "decreased".
+  - Other predicted values:
+    - Cu_enterocyte rises about 1.6x.
+    - J_uptake falls to about 0.551, through the mucosal block.
+    - J_fecal_gut rises to about 0.843.
+    - Check: 0.358 + 0.843 = 1.2.
+
+  HOW LITTLE THIS SHOWS
+  - Setting the ratio to 0.9 and solving gives a zinc factor of 0.796. That means any K_Zn_MT below about 37 mg makes the test agree.
+  - The coupling was added with the sign the claim asks for, so the claim could not have disagreed across that range. The agreement restates the structural choice. It is not evidence for the trapping mechanism.
+  - The size of the effect (0.60) rests entirely on the guessed K_Zn_MT.
+
+  WHAT IT MIGHT BREAK
+  - No other test perturbs zinc, and the factor is exactly 1 whenever diet_Zn is at its default. So every listed agreeing test (Wilson, Menkes, aceruloplasminemia, CTR1, diet_Cu, iron, and the zinc value-range test) keeps its numbers.
+  - test-572f48d57f (young men on 16.5 mg zinc) uses the healthy arm, where diet_Zn = 10. If diet_Zn were set to 16.5:
+    - Zn_enterocyte = 1.146 and the factor = 0.9265.
+    - Solving 6.759C^2 + 0.676C - 0.144 = 0 gives C = 0.1043 and J_absorbed of about 0.58.
+    - That is still inside 0.48–0.67.
+  - Zinc deprivation (Zn_enterocyte → 0):
+    - The factor becomes 1.139 and J_uptake rises about 3.7%. That is "unchanged" at a 0.1 tolerance, so it is consistent with the untested 65Cu luminal-disappearance report.
+    - With K_Zn_MT = Zn_ent_ref, uptake would rise about 21%. This is part of why the larger guess was chosen, so the value is partly fitted to an untested claim.
+  - New predictions that nothing here tests:
+    - Zinc raises enterocyte copper. A brush-border competition route would lower it, so an enterocyte-copper-under-zinc claim would tell the two routes apart.
+    - With no metallothionein induction delay, the effect starts within days rather than the weeks seen clinically.
+  - Hepatic copper will fall under zinc because J_absorbed falls. That is consistent with the therapy's intent but not checked against any claim.
+  - High zinc supplementation is outside the zinc component's stated context. That component is linear, so its 15x Zn_enterocyte is itself unchecked.
+model:
+  file: v4.ant
+  format: antimony
+  sha256: 46f9896c067c923ad50afbebf0c494198d879ef1a918dfb56bb0a037b340be9b
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_block
+  units: mg
+  basis: Written by the worker. A guess. Set equal to the healthy enterocyte pool (0.1 mg, itself a guess
+    in the base component), so uptake is half-inhibited at healthy copper. The only constraint from the
+    material is K_block ≤ 1.6 mg. That comes from test-fdeece4598, which requires a J_absorbed ratio of
+    at least 0.33 when diet_Cu is multiplied by 0.317. test-893cf29d3d only requires a ratio below 4.875,
+    which any finite K_block meets. No source checked.
+- name: Cu_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_enterocyte (0.1
+    mg). It is used so the inhibition factor is exactly 1 at the healthy state and f_uptake keeps its
+    base meaning and value. The 0.1 mg pool size is a guess carried over from the base component.
+- name: K_Zn_MT
+  units: mg
+  basis: Written by the worker. Guess, no source. The misfit needs only K_Zn_MT below about 37 mg. I chose
+    5 mg rather than a value equal to the healthy pool (0.694 mg) so that zinc deprivation changes copper
+    uptake by under 10%. That matches what the assumption's note says an untested 65Cu luminal-disappearance
+    claim reports. So the value is partly fitted to that untested claim. Nothing constrains the size of
+    the zinc effect.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+evidence:
+- Changed by proposal-worker-test-893cf29d3d-f63234 on 2026-12-22. Model taken from copper-intestinal-absorption-mucosal-copper-block@v1.
+- Changed by proposal-worker-test-0eabbc5fbd-59a721 on 2026-12-22. Model taken from copper-intestinal-absorption-iron-scaled-uptake@v1.
+- Changed by proposal-worker-test-b8ba4d69fe-8dc1b5 on 2026-12-22. Model taken from copper-intestinal-absorption-zinc-trapped-export@v1.
+created: '2026-12-22'
