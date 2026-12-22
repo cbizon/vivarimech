@@ -1429,3 +1429,49 @@ def test_a_declined_request_is_recorded_and_the_item_left_undone(tested):
     record = worker.do_item(tested, item, MODEL, ask=declines)
     assert record["error"].startswith("Declined by the model's safeguards") and record["actions"] == []
     assert worker.next_item(tested, ["claim"])["target"] != item["target"]
+
+
+# --- full text and tables ---------------------------------------------------
+
+JATS = b"""<pmc-articleset><article><front/><body>
+<sec><title>Results</title><p>Serum copper was lower in patients (p &lt; 0.001).</p>
+<table-wrap id="t1"><label>Table 1</label><caption><p>Parameters of copper metabolism.</p></caption>
+<table><thead><tr><th/><th>Healthy volunteers</th><th>Patients with WD</th></tr></thead>
+<tbody><tr><td>N</td><td>75</td><td>76</td></tr>
+<tr><td>Serum copper, ug/dL (mean)</td><td>110</td><td>45</td></tr>
+<tr><td colspan="3">Presentation</td></tr></tbody></table></table-wrap></sec>
+</body></article></pmc-articleset>"""
+ROW = "Table 1 (Parameters of copper metabolism.) :: Serum copper, ug/dL (mean) :: Healthy volunteers = 110; Patients with WD = 45"
+
+
+def test_a_table_is_rendered_one_self_contained_line_per_row():
+    text = pubmed.render_fulltext(JATS)
+    lines = text.split("\n")
+    assert lines[0] == "Table 1 (Parameters of copper metabolism.) :: N :: Healthy volunteers = 75; Patients with WD = 76"
+    assert lines[1] == ROW and len(lines) == 3  # the row with nothing but a label is dropped
+    assert lines[2] == "[Results] Serum copper was lower in patients (p < 0.001)."
+    assert pubmed.render_fulltext(b"<pmc-articleset><article><front/></article></pmc-articleset>") is None
+
+
+def test_a_quote_from_full_text_is_checked_against_the_full_text(root):
+    assumption = records.read(root, "assumptions", "assume-struct-cp-loading-linear")
+    paper = {"pmid": "333", "title": "Copper in WD", "abstract": passages.squash(pubmed.render_fulltext(JATS)), "pmcid": "9"}
+    found = [{"pmid": "333", "quote": ROW, "evidence_source": "HUMAN_CLINICAL", "organism": "human", "relevance": "Serum copper in both groups."},
+             {"pmid": "333", "quote": "Serum copper was 45 in patients.", "evidence_source": "HUMAN_CLINICAL", "organism": "human", "relevance": "x"}]
+    actions = worker.apply_extraction(root, assumption, "serum copper", [], [], {"claims": [], "note": ""}, [paper], found)
+    request = records.read_ref(root, "requests", actions[-1]["ref"])
+    (kept,) = request["passages"]
+    passage = records.read_ref(root, "passages", kept)
+    assert passage["text"] == ROW and passage["attachments"][0]["where"] == "table" and passage["attachments"][0]["pmcid"] == "PMC9"
+    assert request["rejected"][0]["why"] == "not verbatim in the full text"
+    passages.apply_split(root, passage, {"note": "", "claims": [{"statement": "Mean serum copper is 45 ug/dL in Wilson disease patients against 110 in healthy volunteers.",
+                                                               "span": ROW, "attachments": [0], "tests": []}]})
+    (claim,) = passages.claims_of(root, passage["id"])
+    assert claim["depth"] == 1 and "line of a table" in claim["strength"]
+
+
+@pytest.mark.live
+def test_full_text_is_fetched_from_pmc():
+    pmcid = pubmed.pmc_id("39139457")
+    assert pmcid and "Table 1" in pubmed.fulltext(pmcid)
+    assert pubmed.pmc_id("9625096") is None  # not in PubMed Central

@@ -1,4 +1,10 @@
-"""PubMed search and abstracts through NCBI E-utilities."""
+"""PubMed search and abstracts, and open-access full text from PubMed Central, through NCBI
+E-utilities.
+
+Full text is rendered as plain lines the worker can quote exactly. A table becomes one
+self-contained line per data row, naming the table, the row and each column, because a bare
+row of numbers means nothing once it is lifted out of its table.
+"""
 
 import json
 import urllib.parse
@@ -37,3 +43,66 @@ def fetch(pmids: list[str]) -> list[dict]:
     if not pmids:
         return []
     return parse_articles(_get("efetch.fcgi", id=",".join(pmids), retmode="xml"))
+
+
+def _get_from(db: str, endpoint: str, **params) -> bytes:
+    url = f"{EUTILS}/{endpoint}?{urllib.parse.urlencode({'db': db, 'tool': 'mech-prototype', **params})}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mech-prototype"}), timeout=90) as response:
+        return response.read()
+
+
+def pmc_id(pmid: str) -> str | None:
+    """The PubMed Central id of an article, if it has full text there."""
+    found = json.loads(_get_from("pmc", "elink.fcgi", dbfrom="pubmed", id=pmid, retmode="json"))
+    for linkset in found.get("linksets", []):
+        for link in linkset.get("linksetdbs", []):
+            if link["linkname"] == "pubmed_pmc" and link["links"]:
+                return str(link["links"][0])
+    return None
+
+
+def _text(element) -> str:
+    return " ".join("".join(element.itertext()).split()) if element is not None else ""
+
+
+def render_table(table) -> list[str]:
+    """One line per data row of a JATS table: ``Table 1 (caption) :: row :: column = value; ...``."""
+    label, caption = _text(table.find("label")) or "Table", _text(table.find("caption"))
+    heads = [[_text(cell) for cell in row] for row in table.findall(".//thead/tr")]
+    columns = heads[-1] if heads else []
+    lines = []
+    for row in table.findall(".//tbody/tr"):
+        cells = [_text(cell) for cell in row]
+        if len(cells) < 2 or not any(cells[1:]):
+            continue
+        values = "; ".join(f"{columns[i] if i < len(columns) and columns[i] else f'column {i}'} = {value}"
+                           for i, value in enumerate(cells[1:], start=1) if value)
+        lines.append(f"{label} ({caption}) :: {cells[0]} :: {values}")
+    return lines
+
+
+def render_fulltext(xml: bytes, limit: int = 45000) -> str | None:
+    """An article's tables and body paragraphs as plain lines, tables first. None if there is no body."""
+    article = ET.fromstring(xml).find(".//article")
+    body = article.find("body") if article is not None else None
+    if body is None:
+        return None
+    lines = [line for table in article.iter("table-wrap") for line in render_table(table)]
+    for section in body.iter("sec"):
+        title = _text(section.find("title"))
+        for paragraph in section.findall("p"):
+            text = _text(paragraph)
+            if text:
+                lines.append(f"[{title}] {text}" if title else text)
+    out, size = [], 0
+    for line in lines:
+        if size + len(line) > limit:
+            break
+        out.append(line)
+        size += len(line) + 1
+    return "\n".join(out) or None
+
+
+def fulltext(pmcid: str) -> str | None:
+    """The open-access full text of a PubMed Central article, rendered; None if it is not served."""
+    return render_fulltext(_get_from("pmc", "efetch.fcgi", id=pmcid, retmode="xml"))

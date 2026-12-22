@@ -939,6 +939,53 @@ def decide_request(root, assumption: dict, ask=llm.ask) -> tuple[dict, dict]:
     return ask(SYSTEM, prompt, REQUEST_SCHEMA)
 
 
+FULLTEXT_TASK = """From this paper's full text, extract what it measured that bears on the data request below.
+
+The text is given as lines. A table has been rendered one row per line, as
+"Table N (caption) :: row :: column = value; column = value".
+- quote: ONE whole line, or one sentence from a line, copied exactly, character for character. It
+  is checked against the text and dropped if it does not match. For a table, quote the whole line.
+- Prefer measured quantities: values with units, group comparisons, time courses, dose responses.
+  A table line that reports the quantity in a control group and a patient or treated group is the
+  best thing you can find.
+- evidence_source: HUMAN_CLINICAL, MODEL_ORGANISM, IN_VITRO, COMPUTATIONAL, or OTHER.
+- organism: the species or system, as the paper names it.
+- relevance: one sentence on how it bears on the request, naming units and groups.
+- At most eight. Return an empty list if the paper reports nothing that bears on the request, and
+  say why in note."""
+
+
+def decide_fulltext(need: str, pmid: str, title: str, text: str, ask=llm.ask) -> tuple[dict, dict]:
+    answer, used = ask(SYSTEM, FULLTEXT_TASK + "\n\n" + _dump(data_request=need, paper={"pmid": pmid, "title": title})
+                       + "\n\n## full text\n" + text, EXTRACT_SCHEMA, model="sonnet", effort="low")
+    for item in answer["claims"]:
+        item["pmid"] = pmid
+    return answer, used
+
+
+def read_fulltexts(need: str, articles: list[dict], limit: int = 2, ask=llm.ask) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
+    """Read the open-access full text of up to ``limit`` of the articles.
+
+    Returns the searches made, the papers read (as ``{pmid, title, abstract}`` with the
+    rendered full text standing in for the abstract), what was extracted, and usage.
+    """
+    searches, papers, extracted, usage = [], [], [], []
+    for article in articles:
+        if len(papers) >= limit:
+            break
+        pmcid = pubmed.pmc_id(article["pmid"])
+        text = pubmed.fulltext(pmcid) if pmcid else None
+        searches.append({"source": "PMC full text", "query": f"PMID:{article['pmid']}", "matches": int(bool(text)),
+                         "read": [f"PMC{pmcid}"] if text else []})
+        if not text:
+            continue
+        answer, used = decide_fulltext(need, article["pmid"], article["title"], text, ask=ask)
+        usage.append(used)
+        papers.append({"pmid": article["pmid"], "title": article["title"], "abstract": passages.squash(text), "pmcid": pmcid})
+        extracted.extend(answer["claims"])
+    return searches, papers, extracted, usage
+
+
 def decide_extraction(need: str, articles: list[dict], ask=llm.ask) -> tuple[dict, dict]:
     # Copying sentences out of abstracts needs little reasoning, and the default model took a
     # quarter of an hour over five abstracts. A faster model at low effort does it in seconds.
@@ -951,18 +998,25 @@ def _squash(text: str) -> str:
 
 
 def apply_extraction(root, assumption: dict, need: str, searches: list[dict], articles: list[dict],
-                     extraction: dict) -> list[dict]:
-    """Keep the extracted quotes that are verbatim in their abstract, as passages; record the request."""
+                     extraction: dict, fulltexts: list[dict] = (), from_fulltext: list[dict] = ()) -> list[dict]:
+    """Keep the extracted quotes that are verbatim in their source, as passages; record the request.
+
+    ``fulltexts`` are papers whose full text was read and ``from_fulltext`` what was
+    extracted from them; those quotes are checked against the full text.
+    """
     by_pmid = {article["pmid"]: article for article in articles}
+    full = {paper["pmid"]: paper for paper in fulltexts}
+    tagged = [(item, by_pmid.get(item["pmid"]), "PubMed abstract") for item in extraction["claims"]]
+    tagged += [(item, full.get(item["pmid"]), "PMC full text") for item in from_fulltext]
     actions, kept, rejected = [], [], []
     context = {key: assumption["context"][key] for key in ("cell_types", "anatomy", "genes")
                if key in assumption["context"]}
-    for item in extraction["claims"]:
-        article = by_pmid.get(item["pmid"])
+    for item, article, resource in tagged:
         quote = passages.squash(item["quote"])
+        where = "abstract" if resource == "PubMed abstract" else "full text"
         if article is None or quote not in article["abstract"]:
             rejected.append({"pmid": item["pmid"], "quote": quote,
-                             "why": "no such abstract was fetched" if article is None else "not verbatim in the abstract"})
+                             "why": f"no such {where} was fetched" if article is None else f"not verbatim in the {where}"})
             continue
         source = item["evidence_source"]
         bridge, new = passages.bridging_assumption(
@@ -974,11 +1028,15 @@ def apply_extraction(root, assumption: dict, need: str, searches: list[dict], ar
             actions.append({"wrote": "assumption", "ref": f"{bridge}@v1"})
         passage, status = passages.add_passage(
             root, quote, {"reference": f"PMID:{item['pmid']}", "title": article["title"]},
-            {"resource": "PubMed abstract", "request": need, "requested_for": assumption["id"],
+            {"resource": resource, "request": need, "requested_for": assumption["id"],
              "evidence_source": source, "organism": item["organism"], "relevance": item["relevance"],
-             "explanation": "Found by a search made for an assumption and selected by the worker from the abstract; "
-                            "the paper itself was not read. Context terms are those of the assumption, not terms "
-                            "read from the paper."},
+             **({"pmcid": f"PMC{article['pmcid']}", "where": "table" if quote.startswith("Table") else "text"}
+                if resource == "PMC full text" else {}),
+             "explanation": ("Found by a search made for an assumption and selected by the worker from the paper's "
+                             "open-access full text." if resource == "PMC full text" else
+                             "Found by a search made for an assumption and selected by the worker from the abstract; "
+                             "the paper itself was not read.")
+                            + " Context terms are those of the assumption, not terms read from the paper."},
             {**context, "species": HUMAN if source == "HUMAN_CLINICAL" else None,
              **({"model": home["id"]} if (home := model_for(root, assumption["applies_to"])) else {})},
             [bridge] if bridge else [])
@@ -1104,7 +1162,10 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             notes = request["need"]
             searches, articles = search_literature(request["pubmed_queries"])
             extraction = call(decide_extraction, request["need"], articles) if articles else {"claims": [], "note": "No abstracts were found."}
-            actions = apply_extraction(root, assumption, request["need"], searches, articles, extraction)
+            more, papers, from_fulltext, used = read_fulltexts(request["need"], articles, ask=ask)
+            usage.extend(used)
+            actions = apply_extraction(root, assumption, request["need"], [*searches, *more], articles, extraction,
+                                       papers, from_fulltext)
         else:
             raise ValueError(f"unknown queue item kind {item['kind']!r}")
     except (KeyError, ValueError) as problem:
