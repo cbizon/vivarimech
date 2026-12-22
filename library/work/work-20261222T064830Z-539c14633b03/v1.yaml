@@ -1,0 +1,72 @@
+id: work-20261222T064830Z-539c14633b03
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-2c40430369@v1
+  score: 0
+  why: A claim the model could not be tested against. Either the model lacks the quantity and could be
+    extended, or the claim is out of scope.
+fingerprint: 539c14633b03
+actions:
+- wrote: component
+  ref: copper-intestinal-zinc-absorption@v1
+- wrote: assumption
+  ref: assume-struct-worker-intestinal-zinc-absorption-1@v1
+- wrote: assumption
+  ref: assume-struct-worker-intestinal-zinc-absorption-2@v1
+- wrote: assumption
+  ref: assume-struct-worker-intestinal-zinc-absorption-3@v1
+- wrote: assumption
+  ref: assume-struct-worker-intestinal-zinc-absorption-4@v1
+- wrote: assumption
+  ref: assume-struct-worker-intestinal-zinc-absorption-5@v1
+- wrote: assumption
+  ref: assume-param-copper-intestinal-zinc-absorption-diet-zn@v1
+- wrote: assumption
+  ref: assume-param-copper-intestinal-zinc-absorption-f-zn-uptake@v1
+- wrote: assumption
+  ref: assume-param-copper-intestinal-zinc-absorption-k-zn-export@v1
+- wrote: assumption
+  ref: assume-param-copper-intestinal-zinc-absorption-k-zn-shed@v1
+- wrote: model
+  ref: copper@v3
+- wrote: assumption
+  ref: assume-bridge-worker-worker-oc-study-zinc-average-as-healthy-baseline@v1
+- wrote: test
+  ref: test-80747f0956@v1
+  outcome: agrees
+notes: |-
+  The claim is about a flux, intestinal zinc absorption, given as a fraction of intake. A mechanistic model of normal physiology would hold this, so the claim is in scope. The model has no zinc at all, so it needs a new component. The component below copies the structure of the copper absorption component: luminal uptake into one enterocyte pool, export to portal blood, and loss by shedding. It has no mucosal block and reads nothing from the copper components. The claim is a healthy baseline, so no perturbation is needed. Oral contraceptive use, or any other condition, would act as a multiplier on f_Zn_uptake or k_Zn_export.
+
+  CALIBRATION (healthy, no perturbation):
+  - Uptake: f_Zn_uptake*diet_Zn = 0.5*10 = 5.0 mg/day.
+  - Losses from the pool: (k_Zn_export + k_Zn_shed)*Zn_enterocyte = (6.0 + 1.2)*Zn_enterocyte = 7.2*Zn_enterocyte.
+  - Steady state: Zn_enterocyte = 5.0/7.2 = 0.6944 mg. The pool starts there.
+  - J_Zn_absorbed = 6.0*0.6944 = 4.167 mg/day.
+  - Shed = 1.2*0.6944 = 0.833 mg/day.
+  - J_Zn_fecal_gut = 10 - 5.0 + 0.833 = 5.833 mg/day.
+  - Mass balance: 4.167 + 5.833 = 10.0. It closes.
+  - frac_Zn_absorbed = 4.167/10 = 0.417 (41.7%). The claim says 38%.
+
+  HOW LITTLE THIS TEST CAN SHOW. At steady state, fractional absorption is f_Zn_uptake*k_Zn_export/(k_Zn_export + k_Zn_shed). It does not depend on diet_Zn, because every rate is linear. The value is set entirely by guessed parameters.
+  - I did not tune to 38%. f_Zn_uptake = 0.5 is a guess. The export and shed rate constants are copied from the copper component, so 5/6 of what enters the enterocyte is exported.
+  - Whether the claim agrees therefore depends on how close a guess happens to land and on the test's tolerance. It does not depend on any mechanism.
+  - If f_Zn_uptake were later set to make 38% exactly, the model could not disagree, and agreeing would teach nothing.
+  - The component is worth adding because it gives later zinc claims a quantity to act on. For example, the material includes a claim about zinc deprivation and copper uptake in young men, and any claim about how absorption changes with intake would also apply. It is not worth adding because of this one number.
+llm:
+  calls: 3
+  cost_usd: 0.8031594
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T06:48:30+00:00'
+  code_version:
+    commit: f0d5a0b35985cf7bac6021669acfc9cbe1cdf38a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
