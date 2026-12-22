@@ -1,0 +1,149 @@
+id: test-89e55ced72
+version: 1
+compares:
+  claim: claim-e17ea9d508@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      parameter: diet_Zn
+      factor: 15
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    evidence_source: null
+  mapping: |-
+    Source: a review sentence (PMID:37741465). Its full text was not read, and it gives no zinc dose, duration, patient group or measurement. Model: the healthy adult copper model. diet_Zn in copper-intestinal-zinc-absorption is multiplied by 15 (10 → 150 mg/day) and held for 180 days, then compared with the same model unperturbed. This reuses assume-bridge-worker-zinc-therapy-as-scaled-diet-zn, the mapping used for the earlier zinc-therapy claim. The factor of 15 and the 180 days are worker choices, not values from this source.
+
+    Units: the claim has no numbers to convert. 'Copper absorption in the gut' is read as J_absorbed (mg/day), which is copper exported from enterocytes to portal blood, i.e. net absorption.
+
+    Hand estimate, not run, taken from the copper-intestinal-absorption v4 description:
+    - Zn_enterocyte reaches about 10.4 mg within days, because the zinc pool's time constant is about 0.14 day.
+    - The zinc factor is 5.694/15.417 ≈ 0.37.
+    - Cu_enterocyte ≈ 0.161 mg, so J_absorbed ≈ 0.358 mg/day against 0.6 mg/day healthy, a ratio of about 0.60.
+
+    What is lost:
+    - The Wilson ATP7B defect is left out. In this model J_absorbed does not read hepatic copper, so adding the defect would not change the comparison, and adding it to only one arm would confound it.
+    - Metallothionein is not modelled. Zn_enterocyte stands in for it, and there is no induction delay, so the model's effect appears in days rather than the weeks seen clinically.
+    - 150 mg/day zinc is outside the stated context of copper-intestinal-zinc-absorption, which is linear and has no saturation.
+    - 'Works by' (therapeutic efficacy, a fall in hepatic copper, clinical outcome) is not tested. Only the direction of the absorption flux is. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5029328249242419
+  perturbed: 0.31856110477528454
+  ratio: 0.6334068666591215
+  direction: decreased
+observed:
+  statement: In Wilson disease, zinc therapy works by reducing copper absorption in the gut.
+  supports: null
+  passage: reduction of copper absorption in the gut (zinc therapy)
+  span: reduction of copper absorption in the gut (zinc therapy)
+  expected: decreased
+  reading: '''reduction of copper absorption in the gut (zinc therapy)'' is read as a lower J_absorbed
+    (copper exported from enterocytes to portal blood) when zinc intake is raised, perturbed arm against
+    healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-zinc-therapy-as-scaled-diet-zn
+- assume-struct-worker-intestinal-zinc-absorption-1
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-22T23:30:38+00:00'
+  code_version:
+    commit: 37e88f69a52e1ab5ce4fb048e8f987bf5175fac7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v3
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-e17ea9d508
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-apo-cp-limited-loading
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      mapping: |-
+        Source: a review sentence (PMID:37741465). Its full text was not read, and it gives no zinc dose, duration, patient group or measurement. Model: the healthy adult copper model. diet_Zn in copper-intestinal-zinc-absorption is multiplied by 15 (10 → 150 mg/day) and held for 180 days, then compared with the same model unperturbed. This reuses assume-bridge-worker-zinc-therapy-as-scaled-diet-zn, the mapping used for the earlier zinc-therapy claim. The factor of 15 and the 180 days are worker choices, not values from this source.
+
+        Units: the claim has no numbers to convert. 'Copper absorption in the gut' is read as J_absorbed (mg/day), which is copper exported from enterocytes to portal blood, i.e. net absorption.
+
+        Hand estimate, not run, taken from the copper-intestinal-absorption v4 description:
+        - Zn_enterocyte reaches about 10.4 mg within days, because the zinc pool's time constant is about 0.14 day.
+        - The zinc factor is 5.694/15.417 ≈ 0.37.
+        - Cu_enterocyte ≈ 0.161 mg, so J_absorbed ≈ 0.358 mg/day against 0.6 mg/day healthy, a ratio of about 0.60.
+
+        What is lost:
+        - The Wilson ATP7B defect is left out. In this model J_absorbed does not read hepatic copper, so adding the defect would not change the comparison, and adding it to only one arm would confound it.
+        - Metallothionein is not modelled. Zn_enterocyte stands in for it, and there is no induction delay, so the model's effect appears in days rather than the weeks seen clinically.
+        - 150 mg/day zinc is outside the stated context of copper-intestinal-zinc-absorption, which is linear and has no saturation.
+        - 'Works by' (therapeutic efficacy, a fall in hepatic copper, clinical outcome) is not tested. Only the direction of the absorption flux is. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+          parameter: diet_Zn
+          factor: 15
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: decreased
+        tolerance: 0.1
+        reading: '''reduction of copper absorption in the gut (zinc therapy)'' is read as a lower J_absorbed
+          (copper exported from enterocytes to portal blood) when zinc intake is raised, perturbed arm
+          against healthy arm.'
+      could_have_disagreed: 'In practice, no. Before v4 the model gave a ratio of exactly 1.0, because
+        copper absorption read nothing from zinc. The zinc-trapped-export term was then added with the
+        sign this claim asks for, to fit test-b8ba4d69fe, which checks the same proposition. For any K_Zn_MT
+        below about 37 mg the test agrees, and K_Zn_MT = 5 mg is a guess. Agreement restates that structural
+        choice. It is not independent evidence for zinc lowering copper absorption, or for the metallothionein-trapping
+        route over brush-border competition. Both routes lower J_absorbed. A claim about enterocyte copper
+        under zinc would tell them apart: trapping raises it, competition lowers it. This test adds essentially
+        nothing beyond test-b8ba4d69fe and should be recorded as a duplicate.'
+      assumptions:
+      - assume-bridge-worker-zinc-therapy-as-scaled-diet-zn
+      - assume-struct-worker-intestinal-zinc-absorption-1
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-e17ea9d508@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-apo-cp-limited-loading@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'In practice, no. Before v4 the model gave a ratio of exactly 1.0, because copper
+  absorption read nothing from zinc. The zinc-trapped-export term was then added with the sign this claim
+  asks for, to fit test-b8ba4d69fe, which checks the same proposition. For any K_Zn_MT below about 37
+  mg the test agrees, and K_Zn_MT = 5 mg is a guess. Agreement restates that structural choice. It is
+  not independent evidence for zinc lowering copper absorption, or for the metallothionein-trapping route
+  over brush-border competition. Both routes lower J_absorbed. A claim about enterocyte copper under zinc
+  would tell them apart: trapping raises it, competition lowers it. This test adds essentially nothing
+  beyond test-b8ba4d69fe and should be recorded as a duplicate.'

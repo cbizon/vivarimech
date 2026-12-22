@@ -1,0 +1,185 @@
+id: test-e61f4037be
+version: 1
+compares:
+  claim: claim-91568d45ed@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading@v3
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    disease:
+      id: MONDO:0010651
+      label: Menkes disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0002306
+      label: epithelial cell of proximal tubule
+    - id: CL:0000540
+      label: neuron
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    - id: UBERON:0002113
+      label: kidney
+    - id: UBERON:0000955
+      label: brain
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    biological_processes:
+    - id: GO:0006825
+      label: copper ion transport
+    molecular_functions:
+    - id: GO:0140581
+      label: P-type monovalent copper transporter activity
+    cellular_components:
+    - id: GO:0005794
+      label: Golgi apparatus
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Menkes disease patients are mapped to the healthy adult model with intestinal ATP7A_activity held at 5% of normal for 180 days, under assume-bridge-menkes-as-residual-atp7a and as in earlier tests from this source. The run is compared with the same model unperturbed. The intestinal component is copper-intestinal-absorption v3 (mucosal block, iron factor held at 1). The plasma side is copper-hepatic-systemic v2 (saturable ceruloplasmin loading). "Blood" copper is read as the model's total plasma copper, which is a mass in mg. The model has no plasma volume, so only the direction carries over.
+
+    What is lost:
+    - The patients are infants and the model is adult-sized.
+    - ATP7A outside the gut is not represented: no placental transfer, no blood-brain barrier, no kidney, no cuproenzyme delivery.
+    - The residual activity of 5% is a guess; the source gives no number.
+    - Clinical serum copper is a concentration, while the model holds a mass.
+
+    Timing: the hepatic time constant is about 17 days and the ceruloplasmin half-life about 5.5 days, so 180 days is close to steady state.
+
+    Hand estimate, not run: at steady state the enterocyte pool satisfies 0.144/(0.1+E) = 1.5E, giving E ≈ 0.26 mg. J_absorbed is then about 0.3 × 0.26 ≈ 0.08 mg/day, against 0.6 mg/day in health, a ratio of about 0.13. Total plasma copper should fall with it. Run against copper-hepatic-systemic-iron-gated-ceruloplasmin-loading in place of copper-hepatic-systemic.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.675510574585056
+  perturbed: 0.7316764622778117
+  ratio: 0.27347171385831176
+  direction: decreased
+observed:
+  statement: Menkes disease is linked to a biochemical phenotype of low copper levels in the blood.
+  supports: null
+  passage: Both conditions are linked to a biochemical phenotype (low copper levels in the blood and a
+    copper deficiency in the brain) that denotes abnormal copper metabolism.
+  span: low copper levels in the blood
+  expected: decreased
+  reading: '"low copper levels in the blood" in Menkes disease was read as total plasma copper being lower
+    in the perturbed arm (reduced ATP7A) than in the healthy arm. The claim gives no numbers, so only
+    the direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-a119be63
+- assume-bridge-human-clinical-b01cf63d
+- assume-bridge-human-clinical-eea3da3e
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-22T23:29:35+00:00'
+  code_version:
+    commit: 37e88f69a52e1ab5ce4fb048e8f987bf5175fac7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading@v3
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-91568d45ed
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Menkes disease patients are mapped to the healthy adult model with intestinal ATP7A_activity held at 5% of normal for 180 days, under assume-bridge-menkes-as-residual-atp7a and as in earlier tests from this source. The run is compared with the same model unperturbed. The intestinal component is copper-intestinal-absorption v3 (mucosal block, iron factor held at 1). The plasma side is copper-hepatic-systemic v2 (saturable ceruloplasmin loading). "Blood" copper is read as the model's total plasma copper, which is a mass in mg. The model has no plasma volume, so only the direction carries over.
+
+        What is lost:
+        - The patients are infants and the model is adult-sized.
+        - ATP7A outside the gut is not represented: no placental transfer, no blood-brain barrier, no kidney, no cuproenzyme delivery.
+        - The residual activity of 5% is a guess; the source gives no number.
+        - Clinical serum copper is a concentration, while the model holds a mass.
+
+        Timing: the hepatic time constant is about 17 days and the ceruloplasmin half-life about 5.5 days, so 180 days is close to steady state.
+
+        Hand estimate, not run: at steady state the enterocyte pool satisfies 0.144/(0.1+E) = 1.5E, giving E ≈ 0.26 mg. J_absorbed is then about 0.3 × 0.26 ≈ 0.08 mg/day, against 0.6 mg/day in health, a ratio of about 0.13. Total plasma copper should fall with it. Run against copper-hepatic-systemic-iron-gated-ceruloplasmin-loading in place of copper-hepatic-systemic.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: '"low copper levels in the blood" in Menkes disease was read as total plasma copper being
+          lower in the perturbed arm (reduced ATP7A) than in the healthy arm. The claim gives no numbers,
+          so only the direction is tested.'
+      could_have_disagreed: 'In practice, no. In this model, lowering ATP7A_activity lowers export from
+        the enterocyte, so J_absorbed falls. The mucosal block also cuts uptake as enterocyte copper builds
+        up, which pushes in the same direction. Every path from J_absorbed to plasma copper rises with
+        its input: linear hepatic uptake, release and urinary loss, and ceruloplasmin loading that saturates
+        but still increases with hepatocyte copper. Nothing in the model compensates (there is no regulation
+        by body copper status and no other route of entry). So the fall in Cu_plasma_total follows from
+        the structure for any reduction in ATP7A_activity. Agreement shows only that the model wires gut
+        export to plasma copper. It does not test the size of the fall, the residual activity, or anything
+        specific to infants or to Menkes disease.'
+      assumptions:
+      - assume-bridge-human-clinical-a119be63
+      - assume-bridge-human-clinical-b01cf63d
+      - assume-bridge-human-clinical-eea3da3e
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-91568d45ed@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading@v3
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: 'In practice, no. In this model, lowering ATP7A_activity lowers export from the
+  enterocyte, so J_absorbed falls. The mucosal block also cuts uptake as enterocyte copper builds up,
+  which pushes in the same direction. Every path from J_absorbed to plasma copper rises with its input:
+  linear hepatic uptake, release and urinary loss, and ceruloplasmin loading that saturates but still
+  increases with hepatocyte copper. Nothing in the model compensates (there is no regulation by body copper
+  status and no other route of entry). So the fall in Cu_plasma_total follows from the structure for any
+  reduction in ATP7A_activity. Agreement shows only that the model wires gut export to plasma copper.
+  It does not test the size of the fall, the residual activity, or anything specific to infants or to
+  Menkes disease.'

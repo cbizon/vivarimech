@@ -1,0 +1,197 @@
+id: test-bad4553771
+version: 1
+compares:
+  claim: claim-4e7440aa28@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v6
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0002306
+      label: epithelial cell of proximal tubule
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    - id: UBERON:0002113
+      label: kidney
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    - **Source:** patient 7 in a retrospective Korean paediatric Menkes cohort (PMID:30618512, Table 1). Born at 37 weeks, 3.07 kg. First symptom was seizure at 3 months. Carries an ATP7A exon 19–21 deletion. Serum copper 7.0 µg/dL (paper's normal range 65–140 µg/dL). Serum ceruloplasmin 6.0 mg/dL.
+    - **Model setting:** the existing Menkes mapping (assume-bridge-menkes-as-residual-atp7a). ATP7A_activity in copper-intestinal-absorption is multiplied by 0.05 and held for 180 days. The perturbed arm is compared with the unperturbed healthy model. Serum copper is read as Cu_plasma_total, by direction only (assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper).
+    - **What is lost:**
+      - The patient is an infant. The model is adult-sized and has adult rate constants.
+      - The patient's age when copper was measured is not in the span, so the 180 days is the library's convention, not the study's time.
+      - The exon 19–21 deletion probably leaves ATP7A close to null. The 5% residual is a guess carried over from earlier tests, not a value read from this genotype.
+      - ATP7A outside the gut (placenta, blood–brain barrier, other tissues) is not represented. Neither is copper that crossed the placenta before birth.
+      - This is one patient. The model stands for no one in particular.
+      - Ceruloplasmin (6.0 mg/dL) is in the same table row but is a separate claim. It is not tested here.
+    - **Unit conversion:** not possible. 7.0 µg/dL is 0.07 mg/L, and the model has no plasma volume to turn that into a mass in mg.
+    - **Hand estimate, not run:** at ATP7A ×0.05 with the mucosal block, the enterocyte steady state solves 1.5C² + 0.15C − 0.144 = 0. That gives C ≈ 0.264 mg and J_absorbed ≈ 0.3 × 0.264 ≈ 0.079 mg/day, about 0.13 of healthy. Plasma copper should fall toward a similar fraction over 180 days.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University Children's
+    Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea between 2005
+    and 2017 were included in this study.
+  - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by retrospective
+    review of the medical records.
+  - Mutational analysis of the ATP7A gene was carried out by direct sequencing and/or multiplex ligation-dependent
+    probe amplification.14
+  - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL (ranges,
+    7–66 μg/dL; normal, 65–140 μg/dL).
+  - 'Table 1 (Phenotypes and genotypes of the patients) :: 7 :: GA, wk = 37; BWt, kg = 3.07; Initial symptoms
+    = Seizure; Onset, months = 3; ATP7A mutations = Exon 19–21 deletiona; Serum copper, µg/dL = 7.0; Serum
+    ceruloplasm, mg/dL = 6.0'
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.896921004026792
+  perturbed: 0.7643250393304681
+  ratio: 0.26384048383371084
+  direction: decreased
+observed:
+  statement: In a Menkes disease patient (patient 7) with an ATP7A exon 19–21 deletion, serum copper was
+    low at 7.0 µg/dL.
+  supports: null
+  passage: 'Table 1 (Phenotypes and genotypes of the patients) :: 7 :: GA, wk = 37; BWt, kg = 3.07; Initial
+    symptoms = Seizure; Onset, months = 3; ATP7A mutations = Exon 19–21 deletiona; Serum copper, µg/dL
+    = 7.0; Serum ceruloplasm, mg/dL = 6.0'
+  span: ATP7A mutations = Exon 19–21 deletiona; Serum copper, µg/dL = 7.0
+  expected: decreased
+  reading: '''serum copper was low at 7.0 µg/dL'' is read as total plasma copper being lower in the perturbed
+    (Menkes) arm than in the healthy arm. The number 7.0 µg/dL is not used. It cannot be converted to
+    the model''s mg units without a plasma volume. A fold change against the paper''s adult-independent
+    normal range (7/140 to 7/65, about 0.05 to 0.11) was considered and not used: the healthy arm is an
+    adult model, and the size of the model''s fall depends on the guessed 5% residual.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+- assume-bridge-human-clinical-eea3da3e
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-22T23:31:10+00:00'
+  code_version:
+    commit: 37e88f69a52e1ab5ce4fb048e8f987bf5175fac7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v6
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-4e7440aa28
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        - **Source:** patient 7 in a retrospective Korean paediatric Menkes cohort (PMID:30618512, Table 1). Born at 37 weeks, 3.07 kg. First symptom was seizure at 3 months. Carries an ATP7A exon 19–21 deletion. Serum copper 7.0 µg/dL (paper's normal range 65–140 µg/dL). Serum ceruloplasmin 6.0 mg/dL.
+        - **Model setting:** the existing Menkes mapping (assume-bridge-menkes-as-residual-atp7a). ATP7A_activity in copper-intestinal-absorption is multiplied by 0.05 and held for 180 days. The perturbed arm is compared with the unperturbed healthy model. Serum copper is read as Cu_plasma_total, by direction only (assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper).
+        - **What is lost:**
+          - The patient is an infant. The model is adult-sized and has adult rate constants.
+          - The patient's age when copper was measured is not in the span, so the 180 days is the library's convention, not the study's time.
+          - The exon 19–21 deletion probably leaves ATP7A close to null. The 5% residual is a guess carried over from earlier tests, not a value read from this genotype.
+          - ATP7A outside the gut (placenta, blood–brain barrier, other tissues) is not represented. Neither is copper that crossed the placenta before birth.
+          - This is one patient. The model stands for no one in particular.
+          - Ceruloplasmin (6.0 mg/dL) is in the same table row but is a separate claim. It is not tested here.
+        - **Unit conversion:** not possible. 7.0 µg/dL is 0.07 mg/L, and the model has no plasma volume to turn that into a mass in mg.
+        - **Hand estimate, not run:** at ATP7A ×0.05 with the mucosal block, the enterocyte steady state solves 1.5C² + 0.15C − 0.144 = 0. That gives C ≈ 0.264 mg and J_absorbed ≈ 0.3 × 0.264 ≈ 0.079 mg/day, about 0.13 of healthy. Plasma copper should fall toward a similar fraction over 180 days.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University
+        Children's Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea
+        between 2005 and 2017 were included in this study.
+      - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by
+        retrospective review of the medical records.
+      - Mutational analysis of the ATP7A gene was carried out by direct sequencing and/or multiplex ligation-dependent
+        probe amplification.14
+      - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL
+        (ranges, 7–66 μg/dL; normal, 65–140 μg/dL).
+      - 'Table 1 (Phenotypes and genotypes of the patients) :: 7 :: GA, wk = 37; BWt, kg = 3.07; Initial
+        symptoms = Seizure; Onset, months = 3; ATP7A mutations = Exon 19–21 deletiona; Serum copper, µg/dL
+        = 7.0; Serum ceruloplasm, mg/dL = 6.0'
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: '''serum copper was low at 7.0 µg/dL'' is read as total plasma copper being lower in
+          the perturbed (Menkes) arm than in the healthy arm. The number 7.0 µg/dL is not used. It cannot
+          be converted to the model''s mg units without a plasma volume. A fold change against the paper''s
+          adult-independent normal range (7/140 to 7/65, about 0.05 to 0.11) was considered and not used:
+          the healthy arm is an adult model, and the size of the model''s fall depends on the guessed
+          5% residual.'
+      could_have_disagreed: 'Practically no. In this model, the only way into plasma is copper exported
+        by ATP7A from the enterocyte. Lowering ATP7A_activity lowers J_absorbed, so plasma copper has
+        to fall for any factor below 1. Earlier Menkes tests from this library already agree on the direction.
+        So this test mostly confirms the wiring. It is not evidence about the mechanism. A ratio test
+        using the patient''s numbers could have disagreed: by the hand estimate, the model falls to roughly
+        0.13–0.2 of healthy, against about 0.05–0.11 implied by the patient. But that outcome would depend
+        mainly on the guessed 5% residual and the 180-day duration, so it was not used.'
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+      - assume-bridge-human-clinical-eea3da3e
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-4e7440aa28@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v6
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: 'Practically no. In this model, the only way into plasma is copper exported by ATP7A
+  from the enterocyte. Lowering ATP7A_activity lowers J_absorbed, so plasma copper has to fall for any
+  factor below 1. Earlier Menkes tests from this library already agree on the direction. So this test
+  mostly confirms the wiring. It is not evidence about the mechanism. A ratio test using the patient''s
+  numbers could have disagreed: by the hand estimate, the model falls to roughly 0.13–0.2 of healthy,
+  against about 0.05–0.11 implied by the patient. But that outcome would depend mainly on the guessed
+  5% residual and the 180-day duration, so it was not used.'
