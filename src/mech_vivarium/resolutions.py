@@ -100,9 +100,13 @@ def conflicts(root) -> list[dict]:
     for resolution in records.latest(root, "resolutions"):
         for reference in resolution["tests"]:
             by_test.setdefault(_test_id(reference), []).append(resolution)
+    # A run against a named alternative is a comparison between models, not a conflict of the model.
+    alternatives = {component["id"] for component in records.latest(root, "components") if component.get("alternative_to")}
     found = []
     for test in records.latest(root, "tests"):
         if test["outcome"] != "disagrees_unresolved":
+            continue
+        if alternatives & {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}:
             continue
         resolutions = by_test.get(test["id"], [])
         found.append({
