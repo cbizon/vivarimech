@@ -1,0 +1,38 @@
+// Normal plasma and hepatocyte copper handling. Amounts in mg, time in days.
+// Same as copper-hepatic-systemic v3 (saturable Cp loading, saturable bile) except that
+// ceruloplasmin loading is multiplied by an iron factor, 1 - g_Cp_iron*(1 - Fe_status), which is 1 in health.
+model copper_hepatic_systemic_iron_gated_cp_loading()
+  compartment plasma = 1;
+  compartment hepatocyte = 1;
+  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.29995404;     // non-ceruloplasmin-bound, healthy steady state
+  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.69842358;       // ceruloplasmin-bound, healthy steady state
+  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10.00008063; // healthy steady state
+
+  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day
+  Fe_status = 1.0;           // input from copper-iron-status-signal: Fe_store relative to healthy, relative; 1 in health
+  k_hepatic_uptake = 2.067;  // plasma NCC -> hepatocyte, /day
+  k_release = 0.005;         // hepatocyte -> plasma NCC, /day
+  k_urine = 0.1;             // urinary loss of plasma NCC, /day
+  k_bile = 0.057;            // ATP7B-dependent biliary excretion per mg at healthy hepatocyte copper, /day
+  K_bile = 50;               // hepatocyte copper at which biliary excretion is half its maximum, mg (guess)
+  Cu_hep_ref = 10.00008063;  // healthy hepatocyte copper; makes bile equal k_bile*ATP7B_activity*Cu_hepatocyte in health, mg
+  Vmax_Cp_load = 0.68;       // maximal ATP7B-dependent ceruloplasmin loading, mg/day
+  K_Cp_load = 10;            // hepatocyte copper at half-maximal loading, mg
+  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism, copper back to hepatocyte, /day
+  ATP7B_activity = 1.0;      // relative ATP7B function; 1 is normal
+  g_Cp_iron = 1.0;           // fractional fall in ceruloplasmin loading per unit fall in Fe_status, dimensionless (guess)
+
+  Cp_iron_factor := 1 - g_Cp_iron * (1 - Fe_status);  // relative; 1 in health
+
+  absorb: -> Cu_plasma_NCC; J_absorbed;
+  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake * Cu_plasma_NCC;
+  release: Cu_hepatocyte -> Cu_plasma_NCC; k_release * Cu_hepatocyte;
+  urine: Cu_plasma_NCC -> ; k_urine * Cu_plasma_NCC;
+  bile: Cu_hepatocyte -> ; k_bile * ATP7B_activity * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);
+  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load * ATP7B_activity * Cp_iron_factor * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);
+  Cp_turnover: Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover * Cu_plasma_Cp;
+
+  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;
+  J_biliary := k_bile * ATP7B_activity * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);
+  J_urinary := k_urine * Cu_plasma_NCC;
+end
