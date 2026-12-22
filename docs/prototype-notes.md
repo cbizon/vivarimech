@@ -150,3 +150,37 @@ trail, and the next steps.
   again. That rule needs tightening before the worker runs unattended for long.
 - Building takes about 30 seconds, mostly from recomputing each assumption's view
   by re-reading the library.
+
+## Passages and atomic claims
+
+The first import stored each quoted sentence as a claim. That was wrong in two ways.
+A sentence often says several things, and a test bears on one of them, so "this claim
+agrees" was really "one part of this sentence passed one test". And the same sentence
+cited from six DisMech nodes became six claims, so one sentence from one review
+counted as six pieces of evidence.
+
+- **A passage** is the quoted text and its source, stored once. Each place it was
+  cited from is an attachment on it.
+- **A claim** is one proposition drawn from a passage, with the exact words it rests
+  on (`span`, checked to be verbatim). A passage has as many claims as it makes.
+- **A test** bears on one claim. A claim is tested or untested; agreeing and
+  disagreeing belong to its tests. A passage's status is a roll-up, such as
+  "6 claims, 1 tested".
+- **Splitting is the worker's step** for every source, since it takes judgement.
+  Importers and the literature search write passages; a `passage` item in the queue
+  gets split before its claims can be tested.
+
+The copper library was migrated: 32 whole-quote claims became 25 passages and 53
+atomic claims. All 34 live tests were re-run against the claim each one tested. 16
+claims are tested and 37 are not. Three passages assert nothing testable (they
+describe a study's design) and have no claims. The old claims and their tests are
+kept as superseded history and left out of every current view.
+
+Still open:
+
+- Two claims from different sources that say the same thing are two claims, as the
+  design intends, but nothing groups them. Corroboration and false independence
+  across sources are not yet visible.
+- Where a passage lists results "respectively", each claim's span is the whole
+  sentence, because no shorter run of words carries one result.
+- A claim's wording is the splitter's. The span is checked; the paraphrase is not.

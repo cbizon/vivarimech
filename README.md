@@ -185,7 +185,7 @@ uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --
 
 - `library/`: the record store. One YAML file per record version at
   `library/<kind>/<id>/vN.yaml`, never rewritten. Kinds: `components`, `assumptions`,
-  `claims`, `tests`, `resolutions`, `regressions`, `changes`, `requests`, `work`.
+  `passages`, `claims`, `tests`, `resolutions`, `regressions`, `changes`, `requests`, `work`.
 - `library/components/`: normal copper handling as `copper-intestinal-absorption`
   (ATP7A) and `copper-hepatic-systemic` (ATP7B), plus two alternatives to the hepatic
   component that each drop one structural assumption. Wilson's is
@@ -200,7 +200,9 @@ uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --
 | `changes.py` | Accept a proposal: new component versions, assumptions moved, stale tests re-run |
 | `resolutions.py` | What was decided about a disagreeing test; open conflicts |
 | `queue.py` | Ranked open work and the current-state view, both derived |
-| `dismech_import.py` | DisMech evidence blocks to claims and bridging assumptions |
+| `passages.py` | Quoted passages, and the atomic claims drawn from them |
+| `dismech_import.py` | DisMech evidence blocks to passages and bridging assumptions |
+| `migrate.py` | One-off: whole-quote claims to passages and atomic claims |
 | `biomodels_import.py` | A BioModels entry to a component and claims |
 | `pubmed.py`, `llm.py` | PubMed E-utilities; one structured question to Claude through the `claude` CLI |
 | `worker.py` | Takes the top queue item and does it, leaving a `work` record |
