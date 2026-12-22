@@ -268,12 +268,27 @@ const PAGES = {
         <p class="muted">Re-ran ${c.reconciled.length} tests: ${fixed.length} newly agree, ${broke.length} newly disagree.</p>
         <details><summary>The reasoning</summary><p class="prose">${linkify(c.proposal.reason)}</p></details></div>`;
     };
+    // Claims that report ranges for the same quantity under the same conditions which do not overlap:
+    // no model can agree with both.
+    const ranged = TESTS.filter(t => t.method && t.method.kind !== "direction_vs_healthy_arm" && t.observed.expected && t.observed.expected.low != null && t.observed.expected.high != null);
+    const key = t => JSON.stringify([t.prediction.observable, t.method.kind, t.method.arm || "", (t.context.conditions.perturbation || []).map(m => [m.parameter, m.factor])]);
+    const clashes = [];
+    for (let i = 0; i < ranged.length; i++) for (let j = i + 1; j < ranged.length; j++) {
+      const a = ranged[i], b = ranged[j];
+      if (key(a) !== key(b) || parseRef(a.compares.claim).id === parseRef(b.compares.claim).id) continue;
+      if (a.observed.expected.high < b.observed.expected.low || b.observed.expected.high < a.observed.expected.low) clashes.push([a, b]);
+    }
+    const clashCard = ([a, b]) => `<div class="card"><p><b>${esc(portOf(a.prediction.observable).description)}</b> <span class="id">${esc(a.prediction.observable)}</span>, ${(a.context.conditions.perturbation || []).length ? "under " + esc(perturbationText(a, true).join(" and ")) : "with nothing perturbed"}</p>
+      ${[a, b].map(t => `<blockquote>${esc(cut(t.observed.statement, 200))}<br><span class="muted">read as ${esc(expected(t))}; the model gave ${esc(predicted(t))}</span> ${badge(t.outcome)} ${link(refOf(t), "test")}</blockquote>`).join("")}</div>`;
     return `<h1>Findings</h1><p class="sub">What testing the model against the evidence has shown so far: where the model was wrong and was changed, where it is still wrong, and what it cannot reach.</p>
     <h2>The model was changed ${changes.length} time${changes.length === 1 ? "" : "s"} because the evidence required it</h2>
     <p class="muted">Each change is a new structure or value adopted after it was run against every stored test. A change that fits the misfit it was written for is not independent support for itself; the tests it settled say so on their pages.</p>
     ${changes.map(changeCard).join("") || '<p class="muted">None yet.</p>'}
     <h2>Where the model still disagrees with the evidence</h2>
     ${openConflicts.length ? openConflicts.map(c => { const t = get(c.test); return `<div class="card"><b>${link(c.test)}</b><blockquote>${esc(cut(t.observed.statement, 260))}</blockquote>${numberLine(t)}<p class="muted">${c.cause && c.cause.length ? `Cause identified, no fix available yet: ${c.cause.map(a => link(a)).join("; ")}.` : `${c.resolutions.length} candidate explanations on record, none accepted.`}</p></div>`; }).join("") : '<p class="muted">Nowhere, among the tests that could be run.</p>'}
+    <h2>Where the evidence disagrees with itself</h2>
+    <p class="muted">Pairs of claims that were read as ranges for the same quantity under the same conditions, where the ranges do not overlap. No model can agree with both; either the readings are wrong or the sources measured different things.</p>
+    ${clashes.length ? clashes.slice(0, 12).map(clashCard).join("") : '<p class="muted">No such pair among the tests so far.</p>'}
     <h2>What the model cannot reach</h2>
     <p>${untestable.length} of ${TESTS.length} tests could not be run, because the model has no quantity the claim bears on. These are the model's edge.</p>
     ${table(["Claim", "Why it could not be tested"], untestable.slice(0, 40).map(t => [`<a href="#/tests/${t.id}">${esc(cut(t.observed.statement, 150))}</a>`, esc(cut(t.uninformative_because, 170))]))}
