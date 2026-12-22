@@ -5,6 +5,7 @@ the real record store.
 """
 
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -27,11 +28,25 @@ WILSON = [{"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}]
 MENKES = [{"component": INTESTINE, "parameter": "ATP7A_activity", "factor": 0.05}]
 
 
+# The library keeps changing as work is done on it, so the tests run against it as it
+# stood at one commit: both copper components at v1, the two hepatic alternatives, the
+# DisMech claims, and no tests.
+LIBRARY_SNAPSHOT = "e61d0a7"
+
+
+@pytest.fixture(scope="session")
+def snapshot(tmp_path_factory):
+    directory = tmp_path_factory.mktemp("snapshot")
+    paths = [f"library/{kind}" for kind in ("components", "assumptions", "claims")]
+    archive = subprocess.run(["git", "-C", str(REPO), "archive", LIBRARY_SNAPSHOT, *paths], check=True, capture_output=True)
+    subprocess.run(["tar", "-x", "-C", str(directory)], input=archive.stdout, check=True)
+    return directory / "library"
+
+
 @pytest.fixture
-def root(tmp_path):
-    """A library holding the repository's components, assumptions and claims, and no tests."""
-    for kind in ("components", "assumptions", "claims"):
-        shutil.copytree(REPO / "library" / kind, tmp_path / kind)
+def root(tmp_path, snapshot):
+    """A library holding the snapshot's components, assumptions and claims, and no tests."""
+    shutil.copytree(snapshot, tmp_path, dirs_exist_ok=True)
     return tmp_path
 
 
