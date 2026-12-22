@@ -1,0 +1,103 @@
+id: test-08e506dce0
+version: 1
+compares:
+  claim: claim-df534f1f24@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: No mapping was made. The source is in rats, with an intravenous radiocopper bolus and short-term
+    bile collection through a cannula. The collection time was not read, because only the abstract sentence
+    is available. The model is a human-scale, deterministic, total-mass copper model fed by diet. It has
+    no isotope label, no intravenous input, no separate asialo-ceruloplasmin pool, and no hepatic asialoglycoprotein-receptor
+    uptake path. Even setting the rat-to-human question aside (assume-bridge-model-organism-param-copper-hepatic-systemic-k-bile),
+    the quantity measured, the share of a labelled dose that reaches bile, has nothing in the model to
+    correspond to.
+prediction: null
+observed:
+  statement: In rats with cannulated bile ducts, a substantially larger fraction of injected radiocopper
+    (8.1%) was excreted in bile after administration of AsCPN (asialo-ceruloplasmin) than after ionic
+    copper or ceruloplasmin.
+  supports: null
+  passage: Similar amounts of radiocopper were recovered following injections of ionic Cu (3.1%) or CPN
+    (2%), but substantially larger amounts (8.1%) were excreted after administration of AsCPN.
+  span: but substantially larger amounts (8.1%) were excreted after administration of AsCPN
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-model-organism-param-copper-hepatic-systemic-k-bile
+run:
+  timestamp: '2026-12-22T19:03:19+00:00'
+  code_version:
+    commit: 5950367278ca078212f4b030000f1b9911bd96c3
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-df534f1f24
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source is in rats, with an intravenous radiocopper bolus and short-term
+        bile collection through a cannula. The collection time was not read, because only the abstract
+        sentence is available. The model is a human-scale, deterministic, total-mass copper model fed
+        by diet. It has no isotope label, no intravenous input, no separate asialo-ceruloplasmin pool,
+        and no hepatic asialoglycoprotein-receptor uptake path. Even setting the rat-to-human question
+        aside (assume-bridge-model-organism-param-copper-hepatic-systemic-k-bile), the quantity measured,
+        the share of a labelled dose that reaches bile, has nothing in the model to correspond to.
+      uninformative_because: |-
+        The claim compares how much of an injected radiocopper dose turns up in bile in bile-duct-cannulated rats, depending on the form the copper was given in: ionic copper (3.1%), ceruloplasmin (2%) or asialo-ceruloplasmin (8.1%). The model cannot represent this in three ways:
+        - It has no tracer. Every pool is total copper mass, so "fraction of an injected dose recovered in bile" has no observable. J_biliary is the bulk flux of all hepatocyte copper.
+        - It has no way to inject a bolus into plasma. The healthy and perturbed arms can differ only by parameter multipliers, and the model's only copper input is diet_Cu through the gut.
+        - It has no asialo-ceruloplasmin and no receptor-mediated uptake of ceruloplasmin by hepatocytes. Ceruloplasmin-bound copper returns to the hepatocyte only through one lumped first-order turnover term (k_Cp_turnover).
+
+        Raising k_Cp_turnover is the nearest dial, but it is not a fair stand-in:
+        - At steady state, loading equals turnover. Hepatocyte balance and J_biliary are set by intake minus urine.
+        - So raising k_Cp_turnover would shrink Cu_plasma_Cp but leave J_biliary essentially unchanged. That would be read as a conflict, but the conflict would come from the mapping, not from the biology.
+
+        The claim is a comparison between three tracer forms over a short collection period, not a comparison of a healthy state with a perturbed one. The model has no structure the proposition could bear on.
+    claim: claim-df534f1f24@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim compares how much of an injected radiocopper dose turns up in bile in bile-duct-cannulated rats, depending on the form the copper was given in: ionic copper (3.1%), ceruloplasmin (2%) or asialo-ceruloplasmin (8.1%). The model cannot represent this in three ways:
+  - It has no tracer. Every pool is total copper mass, so "fraction of an injected dose recovered in bile" has no observable. J_biliary is the bulk flux of all hepatocyte copper.
+  - It has no way to inject a bolus into plasma. The healthy and perturbed arms can differ only by parameter multipliers, and the model's only copper input is diet_Cu through the gut.
+  - It has no asialo-ceruloplasmin and no receptor-mediated uptake of ceruloplasmin by hepatocytes. Ceruloplasmin-bound copper returns to the hepatocyte only through one lumped first-order turnover term (k_Cp_turnover).
+
+  Raising k_Cp_turnover is the nearest dial, but it is not a fair stand-in:
+  - At steady state, loading equals turnover. Hepatocyte balance and J_biliary are set by intake minus urine.
+  - So raising k_Cp_turnover would shrink Cu_plasma_Cp but leave J_biliary essentially unchanged. That would be read as a conflict, but the conflict would come from the mapping, not from the biology.
+
+  The claim is a comparison between three tracer forms over a short collection period, not a comparison of a healthy state with a perturbed one. The model has no structure the proposition could bear on.
