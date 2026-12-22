@@ -147,3 +147,53 @@ gap as "no food-matrix or protocol dependence of absorption".
   for the assumptions that carry the most and have been tested the least, now reading
   open-access full text and tables, then splitting and testing what comes back.
   Three alternating rounds were started.
+
+### A numerical fault, found by reading one test
+
+- A test of six days on a low-copper diet reported no change in liver copper at all.
+  The run had been set up as a single coupling interval, and a component only sees
+  what another wrote at the start of each interval, so the diet never reached the
+  liver.
+- The worker now gives every run at least 40 coupling intervals. About 210 stored
+  tests had fewer; all were re-run finely. Values moved slightly and no outcome
+  changed, so nothing earlier in this log rested on the fault.
+
+### Literature with full text
+
+- NCBI rate-limited the first full-text rounds (HTTP 429) and each one stopped.
+  Requests are now paced and retried, and an unreachable source leaves the item to be
+  taken again.
+- 28 data requests have been made for the most load-bearing assumptions. Full-text
+  reading brought in table lines and reported values, for example hepatic 64Cu uptake
+  in Atp7b-knockout against control mice (52.3 +/- 6.6 against 10.9 +/- 1.7 %ID/g),
+  mean residence times of copper in liver, and non-ceruloplasmin copper in controls,
+  carriers and patients.
+- Disagreements these have produced so far, all still open:
+  - Patients with a CTR1 variant had normal serum copper and ceruloplasmin. The model
+    has CTR1-dependent uptake as the gut's only route and predicts a fall. This
+    points at copper uptake that does not need CTR1.
+  - Duodenal copper is lower in Atp7b-knockout mice. The model's gut knows nothing of
+    the liver, so nothing changes. This points at systemic regulation of the gut.
+  - Copper retention was negative in the first six days of a low-copper diet. The
+    model's liver falls by 6%, inside the tolerance a direction test allows.
+  - The three baseline absorption fractions that disagree with each other.
+
+### A second model: iron, from a published model
+
+- BIOMD0000000736 (Parmar 2017, mouse iron distribution, 10 pools, 22 reactions) was
+  imported unchanged as the one component of a second model. Nothing in it was
+  written here, so its tests are independent.
+- 57 DisMech passages on hemochromatosis, aceruloplasminemia and atransferrinemia
+  were gathered for it. Human evidence used for a mouse model carries a
+  cross-species bridging assumption as well as the usual one.
+- 45 claims tested so far: 4 agree, 1 disagrees, 40 could not be run.
+  - Agree: weakened hepcidin control raises non-transferrin-bound iron and drains the
+    duodenal pool (hyperabsorption); halved macrophage and liver export raises
+    splenic iron (read as hyperferritinaemia in ferroportin disease).
+  - Disagrees: ferroportin disease may come with anaemia. With export halved, red
+    cell iron barely moves (1.05 against 1.06e-5), because the storage pools simply
+    grow until the same flux leaves them.
+  - Could not be run: clinical practice, symptoms, organ damage, and hepcidin
+    regulation itself, which the published model holds as a fixed synthesis rate.
+- 83 iron claims are still untested. The run stopped at its spending limit, and at
+  nine untestable claims in ten the return was low.

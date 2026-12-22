@@ -1,0 +1,44 @@
+id: work-20261222T093143Z-952e7aece535
+version: 1
+item:
+  category: 5
+  kind: claim
+  target: claim-08082f1572@v1
+  score: 0
+  why: Untested. Context matches no component.
+fingerprint: 952e7aece535
+actions:
+- wrote: test
+  ref: test-47294ffb32@v1
+  outcome: uninformative
+notes: |-
+  The claim says that early genetic diagnosis plus periodic phlebotomy prevents liver cirrhosis, liver cancer and death in hereditary hemochromatosis. The model cannot test this, for three reasons.
+
+  1. The outcomes are not in the model. biomodels-biomd0000000736 is a mass-action model of iron distribution in mice. Its outputs are iron pools (FeDuo, FeRBC, FeSpleen, FeLiver, FeRest, FeBM, NTBI and the transferrin species). It has no liver injury, fibrosis, cirrhosis, cancer or survival. Reading FeLiver as a stand-in for cirrhosis would need a new bridge from iron load to tissue damage. Nothing in the material supports that bridge, and the test would then be about liver iron, not about the complications the claim names.
+
+  2. The treatment is not in the model. Phlebotomy removes red-cell iron from the body. The model has no path from RBC iron to the outside: RBC iron goes only to the spleen and is recycled. The only losses are DuoLoss and RestLoss. Any multiplier used to stand for phlebotomy would bend an unrelated rate (for example, raising kRestLoss) and would hide the missing structure. It would not represent the treatment.
+
+  3. The test design does not fit the claim. The claim compares treated with untreated patients who both have the disease. Early diagnosis also matters, so it is about when treatment starts. A test here compares an unperturbed healthy arm with one perturbed arm, using fixed multipliers held for the whole run. It cannot put the disease in both arms, and it cannot start a treatment partway through a run.
+
+  Testing this claim would need three changes:
+  - a component that removes RBC iron to the outside at a set rate;
+  - a way to put the hemochromatosis perturbation (for example, the raised-Ki mapping in assume-bridge-worker-worker-low-hepcidin-as-raised-ki) in both arms;
+  - an outcome linked to liver damage.
+
+  None of these exist in the material.
+llm:
+  calls: 1
+  cost_usd: 0.48111539999999997
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T09:31:43+00:00'
+  code_version:
+    commit: 18cd733c32bba6a223b3c0b6793520191a26e976
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

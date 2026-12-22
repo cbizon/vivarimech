@@ -1,0 +1,40 @@
+id: work-20261222T094448Z-5079861f1ad3
+version: 1
+item:
+  category: 5
+  kind: claim
+  target: claim-449374b211@v1
+  score: 0
+  why: Untested. Context matches no component.
+fingerprint: 5079861f1ad3
+actions:
+- wrote: test
+  ref: test-214bc71309@v1
+  outcome: uninformative
+notes: |-
+  The claim says that in atransferrinemia hepcidin is suppressed, and that the cause is increased erythropoietic drive. biomodels-biomd0000000736 cannot represent either part.
+
+  1. Hepcidin is fixed and does not respond to anything. It is declared as a boundary species ($Hepcidin). Its synthesis rate is a constant (HepcidinSynthesis_v). An event overwrites it to 1.1e-7 at any time after 0. Nothing in the model (transferrin, transferrin saturation, plasma iron, bone-marrow iron uptake or liver iron) feeds back onto hepcidin synthesis.
+  2. Hepcidin is not among the model's listed outputs.
+  3. The model has no erythropoietic drive, no erythropoietin and no erythroid regulator. The nearest parameters, kInBM and kInRBC, are first-order iron-transfer rate constants. Neither carries a signal to the liver.
+
+  Any perturbation that maps atransferrinemia (less transferrin) or higher erythropoietic demand (a larger kInBM) would leave hepcidin unchanged, simply because of how the model is built. Getting "hepcidin decreased" would mean editing HepcidinSynthesis_v or Ki directly, which just assumes the claim. Running the test would therefore show only that the model has no hepcidin regulation, which is already clear from reading the source. It would not test the claim.
+
+  This is recorded as a structural gap. It should not be treated as a conflict that a parameter change could fix. Testing the claim would need a component in which hepcidin synthesis is lowered by an erythroid signal (and raised by iron/transferrin saturation).
+llm:
+  calls: 2
+  cost_usd: 0.5592707
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T09:44:48+00:00'
+  code_version:
+    commit: 791033e8dd89e1601cf9d85af560b8fa95a8b4f2
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

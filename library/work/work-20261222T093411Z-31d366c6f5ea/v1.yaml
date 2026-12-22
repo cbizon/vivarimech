@@ -1,0 +1,38 @@
+id: work-20261222T093411Z-31d366c6f5ea
+version: 1
+item:
+  category: 5
+  kind: claim
+  target: claim-18e5c875b2@v1
+  score: 0
+  why: Untested. Context matches no component.
+fingerprint: 31d366c6f5ea
+actions:
+- wrote: test
+  ref: test-b299cf3543@v1
+  outcome: uninformative
+notes: |-
+  The claim is about iron concentration in the heart (5.3 mg/g against a normal of <1 mg/g, by T2* MRI). biomodels-biomd0000000736 has no heart compartment and no tissue iron concentration. The heart can only sit inside RestOfBody, and FeRest is lumped with all other non-hepatic, non-splenic, non-marrow tissue. It cannot be read as myocardial iron, and the model has no tissue mass to turn it into mg/g.
+
+  The disease also cannot be set up cleanly with the multipliers this test allows. Atransferrinemia means transferrin is missing. In this model, transferrin (Tf, Fe1Tf, Fe2Tf) is a set of conserved species with initial amounts, not a parameter. The only nearby parameters are the binding rate constants kNTBI_Fe1Tf and kFe1Tf_Fe2Tf, and slowing iron loading onto normal amounts of transferrin is not the same thing as having no transferrin.
+
+  There is also a structural gap that matters more than the missing observable. In this model, every tissue gets iron only from transferrin-bound iron (Fe1Tf_* and Fe2Tf_* reactions). NTBI has no route into any tissue; it can only bind transferrin. The mechanism the source points to, non-transferrin-bound iron building up and being taken up by the heart and liver, is therefore not in the model. If transferrin delivery were blocked, the model would send less iron to RestOfBody, not more.
+
+  Choosing parameter factors to force agreement here would hide this gap. It should be recorded as a missing structure (NTBI uptake into tissues, plus a cardiac compartment), not tested by stretching a proxy. The hepatic iron figure in the same passage (17.8 mg/g) is a separate claim. It runs into the same gap in NTBI uptake, even though FeLiver exists.
+llm:
+  calls: 2
+  cost_usd: 0.5486947000000001
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T09:34:11+00:00'
+  code_version:
+    commit: fb339ca363e5382bd939f0a7dace73ebf4dba1c1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,73 @@
+id: test-7da91a1c0c
+version: 1
+compares:
+  claim: claim-0cebe8d61b@v1
+  model:
+  - biomodels-biomd0000000736@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0006507
+      label: hereditary hemochromatosis
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: iron
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source is a clinical guideline (PMID:35662478) giving human diagnostic
+    thresholds. The full text was not read. The model is a mouse iron-distribution model with fixed hepcidin,
+    no ferritin, and no sex or menopause.
+prediction: null
+observed:
+  statement: In hereditary hemochromatosis (humans), the EASL guideline sets the biochemical threshold
+    suggesting iron overload in males and postmenopausal women at transferrin saturation (TSAT) above
+    50% together with serum ferritin above 300 μg/L.
+  supports: null
+  passage: TSAT >45% and ferritin >200 μg/L in females and TSAT >50% and ferritin >300 μg/L in males and
+    postmenopausal women
+  span: TSAT >50% and ferritin >300 μg/L in males and postmenopausal women
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-cc1430e2
+- assume-bridge-human-to-model-cc1430e2
+run:
+  timestamp: '2026-12-22T09:33:03+00:00'
+  code_version:
+    commit: abad156e8c99de03bdb6717fcbc9538e393e4b46
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-0cebe8d61b
+      model:
+      - biomodels-biomd0000000736
+      mapping: No mapping was made. The source is a clinical guideline (PMID:35662478) giving human diagnostic
+        thresholds. The full text was not read. The model is a mouse iron-distribution model with fixed
+        hepcidin, no ferritin, and no sex or menopause.
+      uninformative_because: |-
+        The claim sets a diagnostic rule: a guideline cutoff (TSAT >50% together with ferritin >300 μg/L in males and postmenopausal women) that suggests iron overload. It is not a measured outcome of a mechanism, so the model cannot agree or disagree with it. A test would also need things biomodels-biomd0000000736 does not provide:
+        - **No ferritin.** The model has no ferritin and no serum ferritin readout. Half of the joint criterion cannot be represented. The existing ferritin bridge (assume-bridge-worker-serum-ferritin-as-fe-store-direction) is tied to Fe_store in copper-iron-status-signal, not to this iron model, and it only works by direction. A cutoff of 300 μg/L needs a value.
+        - **No sex or menopause.** The model has no sex and no menopausal status, and the claim is stratified by both. The mouse model itself has no sex attached.
+        - **TSAT magnitudes can't be compared.** The model does compute TfSaturation, but assume-bridge-worker-tfsaturation-as-clinical-transferrin-saturation-and-plasma-iron-pool says its magnitudes should not be compared with clinical values. The model is mouse-sized, and its healthy value (about 47%) was never checked against a measurement. Comparing it with a 50% human cutoff would be decided mostly by that unchecked baseline, which sits just below the cutoff.
+
+        Whether hemochromatosis raises transferrin saturation or total body iron is a different claim. It has its own tests through the existing raised-Ki and TfSaturation/Total_Fe__g bridges. Re-running those under this claim would add no evidence.
+    claim: claim-0cebe8d61b@v1
+    components:
+    - biomodels-biomd0000000736@v1
+uninformative_because: |-
+  The claim sets a diagnostic rule: a guideline cutoff (TSAT >50% together with ferritin >300 μg/L in males and postmenopausal women) that suggests iron overload. It is not a measured outcome of a mechanism, so the model cannot agree or disagree with it. A test would also need things biomodels-biomd0000000736 does not provide:
+  - **No ferritin.** The model has no ferritin and no serum ferritin readout. Half of the joint criterion cannot be represented. The existing ferritin bridge (assume-bridge-worker-serum-ferritin-as-fe-store-direction) is tied to Fe_store in copper-iron-status-signal, not to this iron model, and it only works by direction. A cutoff of 300 μg/L needs a value.
+  - **No sex or menopause.** The model has no sex and no menopausal status, and the claim is stratified by both. The mouse model itself has no sex attached.
+  - **TSAT magnitudes can't be compared.** The model does compute TfSaturation, but assume-bridge-worker-tfsaturation-as-clinical-transferrin-saturation-and-plasma-iron-pool says its magnitudes should not be compared with clinical values. The model is mouse-sized, and its healthy value (about 47%) was never checked against a measurement. Comparing it with a 50% human cutoff would be decided mostly by that unchecked baseline, which sits just below the cutoff.
+
+  Whether hemochromatosis raises transferrin saturation or total body iron is a different claim. It has its own tests through the existing raised-Ki and TfSaturation/Total_Fe__g bridges. Re-running those under this claim would add no evidence.
