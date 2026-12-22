@@ -1,0 +1,88 @@
+id: test-3a888173d9
+version: 1
+compares:
+  claim: claim-60f905f87e@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. Young men on a 0.785 mg/d copper diet would be diet_Cu × (0.785/1.2) =
+    0.654 if the healthy default stood for the prior diet. But the prior diet is not in the material,
+    and the quantity reported (net retention over days 7–42) is not a model observable.
+prediction: null
+observed:
+  statement: In young men on a low-copper diet (0.785 mg/d), copper retention was slightly positive, averaging
+    0.093 mg/d, over the following 36 days.
+  supports: null
+  passage: Absorption averaged 55.6 +/- 0.9% and retention averaged -0.316 mg/d for 6 d and 0.093 mg/d
+    for the next 36 d of a low-Cu diet (0.785 mg/d).
+  span: 0.093 mg/d for the next 36 d
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+run:
+  timestamp: '2026-12-22T09:04:34+00:00'
+  code_version:
+    commit: b4d7555e5535bdd1e798c17b017d42ea42a30a1d
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-60f905f87e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. Young men on a 0.785 mg/d copper diet would be diet_Cu × (0.785/1.2)
+        = 0.654 if the healthy default stood for the prior diet. But the prior diet is not in the material,
+        and the quantity reported (net retention over days 7–42) is not a model observable.
+      uninformative_because: |-
+        The claim is about net copper retention: intake minus fecal and urinary losses, averaged over days 7–42 of a low-copper diet. It is a rate of change of whole-body copper within a single group over time. The model has no total-body copper and no retention or balance output. Its outputs are pool sizes (Cu_enterocyte, Cu_hepatocyte, plasma pools) and individual fluxes (J_absorbed, J_fecal_gut, J_biliary, J_urinary). A test compares one observable between a healthy arm and a perturbed arm at the end of a run. This claim instead compares one arm across two time windows, and gives a value that would have to be computed from several fluxes and diet_Cu. None of the observables bears on it directly.
+
+        The existing bridge assume-bridge-worker-retention-as-hepatocyte-copper does not fit here. That bridge reads higher retention at higher intake as higher end-of-run Cu_hepatocyte, which is a comparison between arms. This claim is a sign and size of retention within one arm, after intake was lowered. Read that way, it would ask Cu_hepatocyte to rise under a lower diet_Cu, which is the opposite of what the bridge's logic implies.
+
+        The diet the men were on before the low-copper diet is also not in the material, because only the abstract sentence was read. So the healthy arm's diet_Cu could not be set to match the study's starting point.
+
+        A structural problem to record, not to hide: if a net-retention output were added, the model would very likely disagree with this claim. In the model, every flux relaxes monotonically after a step in diet_Cu. Lowering intake from the 1.2 mg/day default to 0.785 mg/day (factor 0.654) should make net retention negative, approaching zero from below. Positive retention would appear only if the prior intake had been below 0.785 mg/day. The model has no copper-status regulation that could bring retention back up after it falls, such as body-copper control of absorption or of biliary excretion (see assume-struct-worker-mucosal-copper-block-intestinal-absorption and assume-struct-worker-saturable-biliary-excretion-hepatic-systemic). This is a hand argument and was not run. The passage's early retention of −0.316 mg/d for 6 days, followed by +0.093 mg/d, suggests adaptation that the model probably lacks. That is a possible target for a future structural change. Choosing parameter values to make the model fit it would not be appropriate.
+    claim: claim-60f905f87e@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about net copper retention: intake minus fecal and urinary losses, averaged over days 7–42 of a low-copper diet. It is a rate of change of whole-body copper within a single group over time. The model has no total-body copper and no retention or balance output. Its outputs are pool sizes (Cu_enterocyte, Cu_hepatocyte, plasma pools) and individual fluxes (J_absorbed, J_fecal_gut, J_biliary, J_urinary). A test compares one observable between a healthy arm and a perturbed arm at the end of a run. This claim instead compares one arm across two time windows, and gives a value that would have to be computed from several fluxes and diet_Cu. None of the observables bears on it directly.
+
+  The existing bridge assume-bridge-worker-retention-as-hepatocyte-copper does not fit here. That bridge reads higher retention at higher intake as higher end-of-run Cu_hepatocyte, which is a comparison between arms. This claim is a sign and size of retention within one arm, after intake was lowered. Read that way, it would ask Cu_hepatocyte to rise under a lower diet_Cu, which is the opposite of what the bridge's logic implies.
+
+  The diet the men were on before the low-copper diet is also not in the material, because only the abstract sentence was read. So the healthy arm's diet_Cu could not be set to match the study's starting point.
+
+  A structural problem to record, not to hide: if a net-retention output were added, the model would very likely disagree with this claim. In the model, every flux relaxes monotonically after a step in diet_Cu. Lowering intake from the 1.2 mg/day default to 0.785 mg/day (factor 0.654) should make net retention negative, approaching zero from below. Positive retention would appear only if the prior intake had been below 0.785 mg/day. The model has no copper-status regulation that could bring retention back up after it falls, such as body-copper control of absorption or of biliary excretion (see assume-struct-worker-mucosal-copper-block-intestinal-absorption and assume-struct-worker-saturable-biliary-excretion-hepatic-systemic). This is a hand argument and was not run. The passage's early retention of −0.316 mg/d for 6 days, followed by +0.093 mg/d, suggests adaptation that the model probably lacks. That is a possible target for a future structural change. Choosing parameter values to make the model fit it would not be appropriate.
