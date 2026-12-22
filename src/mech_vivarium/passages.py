@@ -45,6 +45,11 @@ BRIDGES = {
         "represents, in the individuals the model stands for.",
         "The observation reflects case mix, treatment, disease stage or diagnostic selection, not the mechanism.",
     ),
+    # Human evidence used in a model of another species.
+    "HUMAN_TO_MODEL": (
+        "What was observed in humans about {about} ({disease}) holds in {species}, the species the model describes.",
+        "The human finding does not carry over to {species}: the mechanism, its regulation or its scale differs.",
+    ),
     "COMPUTATIONAL": (
         "A computational result about {about} ({disease}) is evidence independent of this model.",
         "The source model shares structure or inherited parameters with this one, and agreement between them is "

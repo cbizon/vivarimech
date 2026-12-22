@@ -507,7 +507,7 @@ def decide_extension(root, test: dict, model: list[str], ask=llm.ask) -> tuple[d
     return ask(SYSTEM, prompt, EXTEND_SCHEMA, effort="high")
 
 
-def build_component(root, model: list[str], claim: dict, proposal: dict) -> tuple[dict, list[dict]]:
+def build_component(root, model: list[str], claim: dict, proposal: dict, prefix: str = "copper") -> tuple[dict, list[dict]]:
     """Check a proposed new component and write it, with its assumptions.
 
     It must load, read only what the model writes, write only new names, and with the
@@ -515,7 +515,7 @@ def build_component(root, model: list[str], claim: dict, proposal: dict) -> tupl
     ``ValueError`` if not.
     """
     slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
-    component_id = f"copper-{slug}" if not slug.startswith("copper-") else slug
+    component_id = slug if slug.startswith(f"{prefix}-") else f"{prefix}-{slug}"
     if records.versions(root, "components", component_id):
         raise ValueError(f"a component {component_id} already exists")
     components = model_components(root, model)
@@ -618,7 +618,7 @@ def work_gap(root, test: dict, model, ask=llm.ask) -> tuple[list[dict], str, lis
     usage.append(used)
     if proposal["decision"] == "out_of_scope":
         return [], f"Out of scope: {proposal['reason']}", usage
-    component, actions = build_component(root, ids, claim, proposal)
+    component, actions = build_component(root, ids, claim, proposal, prefix=model if isinstance(model, str) else "copper")
     if isinstance(model, str):
         updated = add_to_model(root, model, component, f"Added {component['id']} so that {records.ref(claim)} could be tested.")
         actions.append({"wrote": "model", "ref": records.ref(updated)})
@@ -966,7 +966,38 @@ def fingerprint(item: dict) -> str:
     return hashlib.sha1(f"{item['kind']}|{item['target']}|{item['why']}".encode()).hexdigest()[:12]
 
 
-def next_item(root, kinds=None) -> dict | None:
+def default_model(root) -> str | None:
+    """The model that untagged records belong to: the first one the library had."""
+    models = sorted(records.latest(root, "models"), key=lambda m: (records.read(root, "models", m["id"], 1)["created"], m["id"]))
+    return models[0]["id"] if models else None
+
+
+def belongs(root, item: dict, model_id: str) -> bool:
+    """Whether a queue item is work for this model.
+
+    Passages, claims and the tests of those claims carry the model they were gathered
+    for in their context; ones with no tag belong to the library's first model.
+    Assumptions and alternatives belong to the model whose components they concern.
+    """
+    components = set(records.read(root, "models", model_id)["components"])
+    first = default_model(root) == model_id
+
+    def tagged(context):
+        return context.get("model") == model_id if context.get("model") else first
+
+    record = records.read_ref(root, {"passage": "passages", "claim": "claims", "gap": "tests", "conflict": "tests",
+                                     "assumption": "assumptions", "structure": "assumptions",
+                                     "alternative": "components"}[item["kind"]], item["target"])
+    if item["kind"] in ("passage", "claim"):
+        return tagged(record["context"])
+    if item["kind"] in ("gap", "conflict"):
+        return tagged(record["context"]["source_context"])
+    if item["kind"] == "alternative":
+        return record["alternative_to"] in components
+    return bool(components & set(record["applies_to"])) or (not record["applies_to"] and first)
+
+
+def next_item(root, kinds=None, model_id: str | None = None) -> dict | None:
     """The top queue item, of the given kinds if any, not already worked in its current state.
 
     Every item is worked once per target. A target names a record version, so an item
@@ -974,7 +1005,8 @@ def next_item(root, kinds=None) -> dict | None:
     assumption when it is revised. It does not come back because the worker's own
     output changed the counts around it.
     """
-    return next((item for item in pending(root) if not kinds or item["kind"] in kinds), None)
+    return next((item for item in pending(root) if (not kinds or item["kind"] in kinds)
+                 and (model_id is None or belongs(root, item, model_id))), None)
 
 
 def pending(root) -> list[dict]:
@@ -1066,7 +1098,7 @@ def work(root, model: list[str], items: int, max_usd: float | None = None, commi
     """
     spent = 0.0
     for _ in range(items):
-        item = next_item(root, kinds)
+        item = next_item(root, kinds, model if isinstance(model, str) else None)
         if item is None or (max_usd is not None and spent >= max_usd):
             break
         record = do_item(root, item, model, ask)

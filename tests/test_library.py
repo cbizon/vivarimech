@@ -1338,3 +1338,33 @@ def test_a_disagreeing_run_against_an_alternative_is_not_a_conflict(tested):
     against_alternative = [t for t in records.latest(tested, "tests") if LIMITED in str(t["compares"]["model"])]
     assert any(t["outcome"] == "disagrees_unresolved" for t in against_alternative) or len(against_alternative) == 3
     assert [c["test"] for c in conflicts(tested)] == [records.ref(conflict_test(tested))]
+
+
+# --- more than one model ----------------------------------------------------
+
+def test_work_is_routed_to_the_model_it_was_gathered_for(root):
+    copper_model(root)
+    records.append(root, "models", {"id": "iron", "name": "Iron", "components": [HEPATIC], "created": "2026-12-23"})
+    assert worker.default_model(root) == "copper"
+    import_evidence(SOURCES / "Menkes_Disease.yaml", "a5307fe", root, HUMAN, ["biochemical/0"], model="iron")
+    tagged = next(p for p in records.latest(root, "passages") if p["context"].get("model") == "iron")
+    untagged, _ = passages.add_passage(root, SENTENCE, {"reference": "PMID:15205951", "title": "t"}, {"resource": "test"}, {}, [])
+    items = {item["target"]: item for item in queue(root) if item["kind"] == "passage"}
+    assert worker.belongs(root, items[records.ref(tagged)], "iron") and not worker.belongs(root, items[records.ref(tagged)], "copper")
+    assert worker.belongs(root, items[records.ref(untagged)], "copper") and not worker.belongs(root, items[records.ref(untagged)], "iron")
+    assert worker.next_item(root, ["passage"], "iron")["target"] == records.ref(tagged)
+    passages.apply_split(root, tagged, {"note": "", "claims": [{"statement": "Serum copper is low in Menkes disease.",
+                                                               "span": "low copper", "attachments": [], "tests": []}]})
+    claim_item = next(item for item in queue(root) if item["kind"] == "claim" and "Menkes" in records.read_ref(root, "claims", item["target"])["statement"])
+    assert worker.belongs(root, claim_item, "iron") and not worker.belongs(root, claim_item, "copper")
+    intestinal = {"kind": "assumption", "target": "assume-param-copper-intestinal-absorption-k-shed@v1"}
+    assert worker.belongs(root, intestinal, "copper") and not worker.belongs(root, intestinal, "iron")
+
+
+def test_human_evidence_for_a_mouse_model_gets_a_cross_species_bridge(tmp_path):
+    mouse = {"id": "NCBITaxon:10090", "label": "Mus musculus"}
+    written = import_evidence(SOURCES / "Menkes_Disease.yaml", "a5307fe", tmp_path, mouse, ["biochemical/0"], model="iron")
+    (passage,) = records.latest(tmp_path, "passages")
+    assert len(passage["assumptions"]) == 2 and passage["context"]["model"] == "iron"
+    cross = next(records.read(tmp_path, "assumptions", a) for a in passage["assumptions"] if "human-to-model" in a)
+    assert "holds in Mus musculus" in cross["claim"] and len(written["assumptions"]) == 2
