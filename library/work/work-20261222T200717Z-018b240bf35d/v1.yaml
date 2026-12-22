@@ -1,0 +1,46 @@
+id: work-20261222T200717Z-018b240bf35d
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-e2cef27d82@v1
+  score: 8
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 018b240bf35d
+actions:
+- wrote: test
+  ref: test-fce8b69eb0@v1
+  outcome: uninformative
+notes: |-
+  The claim is about where a dose of 67Cu tracer went: most of it stayed in the patient's liver, while in the control it moved faster into circulating ceruloplasmin. That is a statement about the fraction of a labelled dose and how fast it turns over. It is not a statement about total hepatic copper. The model has no tracer, no labelled pool and no output for the fraction of a dose held in a compartment. Its outputs are total pool masses (Cu_hepatocyte, Cu_plasma_Cp, Cu_plasma_NCC, Cu_plasma_total) and fluxes. A two-arm run that differs only by parameter multipliers cannot follow a labelled dose, so no observable bears on the proposition.
+
+  Using Cu_hepatocyte as a stand-in would misread the claim. Total liver copper and tracer retention are different quantities. Under the existing Menkes mapping (assume-bridge-menkes-as-residual-atp7a, ATP7A_activity x0.05 in the gut), Cu_hepatocyte falls. That says nothing about how a given dose divides between liver and ceruloplasmin.
+
+  Two structural points matter for anyone who later adds a tracer:
+  - In the model, Menkes acts only on intestinal ATP7A. Hepatic handling has the same rate laws in both arms. There is no ATP7A outside the gut, no metallothionein and no intracellular copper trapping.
+  - The model's per-mg exit rates from the hepatocyte rise as the pool shrinks. Ceruloplasmin loading per mg is Vmax_Cp_load*ATP7B_activity/(K_Cp_load + Cu_hepatocyte), and the saturable bile term behaves the same way. So in a copper-depleted Menkes liver, a labelled dose would be predicted to leave the liver for ceruloplasmin faster than in health. That is the opposite of the claim. This prediction comes from reading the rate expressions by hand. It has not been run, and it cannot be until the model can carry a tracer.
+
+  The route of 67Cu administration (oral or intravenous) is also unknown, because the full text was not read. If the dose was oral, the intestinal block would also shape where the label went.
+llm:
+  calls: 1
+  cost_usd: 0.3140754
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T20:07:17+00:00'
+  code_version:
+    commit: 090314dff4e4c0d7ebbb413b1baca7d193986026
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
