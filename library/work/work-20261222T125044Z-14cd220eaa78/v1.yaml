@@ -1,0 +1,48 @@
+id: work-20261222T125044Z-14cd220eaa78
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-dbca936282@v1
+  score: 10
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 14cd220eaa78
+actions:
+- wrote: test
+  ref: test-b60819bb85@v1
+  outcome: uninformative
+notes: |-
+  The claim reports a tracer pharmacokinetic quantity. It is the 24-hour integral of liver 64Cu activity after an intravenous bolus, not decay-corrected, divided by injected activity and multiplied by organ weight. The model cannot compute this:
+  - It has no tracer species, no labelled versus unlabelled copper, no radioactive decay and no bolus input.
+  - It has no organ masses, so it has no observable in hours that could be compared.
+
+  The only nearby observable is the steady-state Cu_hepatocyte mass, through assume-bridge-worker-pet-tracer-hepatic-retention-as-hepatocyte-copper. Using it here would be misleading for three reasons:
+  1. **It is not new.** Cu_hepatocyte rising under ATP7B_activity x0.05 has already been tested from this source (claim-4dd22cc810). It follows from the perturbation in any version of copper-hepatic-systemic, so it could not have disagreed.
+  2. **It may hide a real conflict.** In copper-hepatic-systemic the healthy hepatocyte pool turns over in about 10 mg / 0.62 mg/day ≈ 16 days. That is far longer than the 24-hour imaging window and the 64Cu mean life of about 18 h (half-life about 12.7 h, from general knowledge, not from the material). Hepatic uptake (k_hepatic_uptake) does not depend on ATP7B_activity. So a tracer version of this model would probably give nearly the same 24-hour liver residence time in both arms. The paper reports a threefold rise (0.821 to 2.448 h). This is a hand argument and has not been run. If it holds, a steady-state pool proxy would cover over a structural mismatch in early hepatic tracer handling rather than test it.
+  3. **It cannot use the claim's numbers.** It would compare a direction only and throw away the claim's values.
+
+  To make this claim testable, the model would need a labelled-copper subsystem with a bolus input and physical decay. It would also need a way to turn liver tracer into residence time, which needs a liver mass.
+llm:
+  calls: 2
+  cost_usd: 0.7678187000000001
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T12:50:44+00:00'
+  code_version:
+    commit: ca60734866b527dae17217da03c75661e789adf8
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
