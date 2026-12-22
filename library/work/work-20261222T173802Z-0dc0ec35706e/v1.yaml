@@ -1,0 +1,49 @@
+id: work-20261222T173802Z-0dc0ec35706e
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-0018c1abc9@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 0dc0ec35706e
+actions:
+- wrote: test
+  ref: test-83e46b3963@v1
+  outcome: uninformative
+notes: |-
+  The claim gives a single-pass hepatic extraction fraction for albumin-bound copper (more than 80% removed in one pass through the liver). The model has nothing that can express this.
+  - Albumin-bound copper falls inside Cu_plasma_NCC, which is one well-mixed plasma pool.
+  - Copper absorbed from the gut (J_absorbed) goes straight into that pool. There is no portal compartment and no liver blood flow, so the model has no "pass" through the liver.
+  - Hepatic uptake is a first-order rate, k_hepatic_uptake = 4.0 per day, applied to the whole pool. It is not an extraction fraction per pass.
+  - None of the outputs is an extraction ratio or a first-pass fraction.
+
+  It would be possible to compute k_hepatic_uptake / (k_hepatic_uptake + k_urine) = 4.0/4.1 ≈ 0.98. That number is the share of non-ceruloplasmin copper that eventually ends up in the liver rather than in urine. It is not first-pass extraction, and it is not an output. Calling it extraction would only restate two hand-set parameters, so it would not be a real test of the claim.
+
+  Testing this claim would need a structural change: a portal compartment between the gut and the systemic pool, with hepatic blood flow and an extraction step. A parameter change cannot supply that.
+
+  A side note that is not part of this claim: the passage also gives a plasma half-life of 10–20 minutes for albumin-bound copper. The model's hepatic uptake of 4.0 per day implies a half-life of about 4 hours. That is a separate claim, and it may conflict with the model if tested.
+llm:
+  calls: 2
+  cost_usd: 0.3615967
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T17:38:02+00:00'
+  code_version:
+    commit: e80cee6a28aa04b44b1913e9bf1e7973696fa74e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,97 @@
+id: test-83e46b3963
+version: 1
+compares:
+  claim: claim-0018c1abc9@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    species: null
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    model: copper
+    evidence_source: OTHER
+  mapping: No mapping was made. The source describes first-pass hepatic extraction in healthy humans.
+    It cites Cousins 1985, and the paper's own conditions were not read. The model has no portal circulation,
+    no hepatic blood flow and no per-pass extraction, so the claim's setting cannot be placed onto any
+    parameter or observable.
+prediction: null
+observed:
+  statement: In humans, albumin-bound copper is effectively extracted by the liver during the hepatic
+    first pass, with more than 80% extraction.
+  supports: null
+  passage: Albumin-bound copper in systemic plasma has a half-life of 10–20 min (Janssens and Van den
+    Hamer 1982) and is effectively extracted during the hepatic first pass (> 80%) (Cousins 1985).
+  span: is effectively extracted during the hepatic first pass (> 80%)
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-22T17:38:02+00:00'
+  code_version:
+    commit: e80cee6a28aa04b44b1913e9bf1e7973696fa74e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-0018c1abc9
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source describes first-pass hepatic extraction in healthy humans.
+        It cites Cousins 1985, and the paper's own conditions were not read. The model has no portal circulation,
+        no hepatic blood flow and no per-pass extraction, so the claim's setting cannot be placed onto
+        any parameter or observable.
+      uninformative_because: |-
+        The claim gives a single-pass hepatic extraction fraction for albumin-bound copper (more than 80% removed in one pass through the liver). The model has nothing that can express this.
+        - Albumin-bound copper falls inside Cu_plasma_NCC, which is one well-mixed plasma pool.
+        - Copper absorbed from the gut (J_absorbed) goes straight into that pool. There is no portal compartment and no liver blood flow, so the model has no "pass" through the liver.
+        - Hepatic uptake is a first-order rate, k_hepatic_uptake = 4.0 per day, applied to the whole pool. It is not an extraction fraction per pass.
+        - None of the outputs is an extraction ratio or a first-pass fraction.
+
+        It would be possible to compute k_hepatic_uptake / (k_hepatic_uptake + k_urine) = 4.0/4.1 ≈ 0.98. That number is the share of non-ceruloplasmin copper that eventually ends up in the liver rather than in urine. It is not first-pass extraction, and it is not an output. Calling it extraction would only restate two hand-set parameters, so it would not be a real test of the claim.
+
+        Testing this claim would need a structural change: a portal compartment between the gut and the systemic pool, with hepatic blood flow and an extraction step. A parameter change cannot supply that.
+
+        A side note that is not part of this claim: the passage also gives a plasma half-life of 10–20 minutes for albumin-bound copper. The model's hepatic uptake of 4.0 per day implies a half-life of about 4 hours. That is a separate claim, and it may conflict with the model if tested.
+    claim: claim-0018c1abc9@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim gives a single-pass hepatic extraction fraction for albumin-bound copper (more than 80% removed in one pass through the liver). The model has nothing that can express this.
+  - Albumin-bound copper falls inside Cu_plasma_NCC, which is one well-mixed plasma pool.
+  - Copper absorbed from the gut (J_absorbed) goes straight into that pool. There is no portal compartment and no liver blood flow, so the model has no "pass" through the liver.
+  - Hepatic uptake is a first-order rate, k_hepatic_uptake = 4.0 per day, applied to the whole pool. It is not an extraction fraction per pass.
+  - None of the outputs is an extraction ratio or a first-pass fraction.
+
+  It would be possible to compute k_hepatic_uptake / (k_hepatic_uptake + k_urine) = 4.0/4.1 ≈ 0.98. That number is the share of non-ceruloplasmin copper that eventually ends up in the liver rather than in urine. It is not first-pass extraction, and it is not an output. Calling it extraction would only restate two hand-set parameters, so it would not be a real test of the claim.
+
+  Testing this claim would need a structural change: a portal compartment between the gut and the systemic pool, with hepatic blood flow and an extraction step. A parameter change cannot supply that.
+
+  A side note that is not part of this claim: the passage also gives a plasma half-life of 10–20 minutes for albumin-bound copper. The model's hepatic uptake of 4.0 per day implies a half-life of about 4 hours. That is a separate claim, and it may conflict with the model if tested.
