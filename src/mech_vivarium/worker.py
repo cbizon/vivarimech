@@ -1200,7 +1200,21 @@ def next_item(root, kinds=None, model_id: str | None = None) -> dict | None:
 def pending(root) -> list[dict]:
     """The queue, in order, without the items already worked in their current state."""
     targets = {(work["item"]["kind"], work["item"]["target"]) for work in records.latest(root, "work")}
-    return [item for item in queue(root) if (item["kind"], item["target"]) not in targets]
+
+    def same_conflict_as_before(item) -> bool:
+        # Accepting any change re-runs the tests that depend on it, which gives a conflict's test a
+        # new version even when the model gives the same number. That is not a new conflict.
+        test_id = item["target"].rpartition("@v")[0]
+        now = records.read_ref(root, "tests", item["target"])["prediction"]
+        for kind, target in targets:
+            if kind == "conflict" and target.rpartition("@v")[0] == test_id:
+                then = records.read_ref(root, "tests", target)["prediction"]
+                if then and now and all(abs(then[k] - now[k]) <= 1e-6 * max(abs(now[k]), 1e-12) for k in ("healthy", "perturbed")):
+                    return True
+        return False
+
+    return [item for item in queue(root) if (item["kind"], item["target"]) not in targets
+            and not (item["kind"] == "conflict" and same_conflict_as_before(item))]
 
 
 def do_item(root, item: dict, model, ask=llm.ask) -> dict:
