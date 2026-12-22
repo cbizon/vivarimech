@@ -101,39 +101,43 @@ def remap(root, model: list[str]) -> list[dict]:
     return done
 
 
-# How a tissue model written before the gene dial is made to read it: what each rate expression
-# gains, and what is declared. Applied to alternatives that were live when the bases changed.
+# How a tissue model written before a gene dial is made to read it: what each rate expression
+# gains, and what is declared. One step per dial a tissue came to read, in the order they were
+# added, so a model that already has an earlier step gets only the later ones.
 READS = {
-    "copper-hepatic-systemic": {
-        "inputs": {"ATP7B_function": "body-wide ATP7B function; 1 is normal"},
-        "replace": {"ATP7B_activity": "ATP7B_activity * ATP7B_function"},
-        "parameters": {},
-    },
-    "copper-intestinal-absorption": {
-        "inputs": {"ATP7A_function": "body-wide ATP7A function; 1 is normal", "CTR1_function": "body-wide CTR1 function; 1 is normal"},
-        "replace": {"ATP7A_activity": "ATP7A_activity * ATP7A_function",
-                    "f_uptake": "f_uptake * (1 - CTR1_uptake_dependence * (1 - CTR1_function))"},
-        "parameters": {"CTR1_uptake_dependence": 1.0},
-    },
+    "copper-hepatic-systemic": [
+        {"inputs": {"ATP7B_function": "body-wide ATP7B function; 1 is normal"},
+         "replace": {"ATP7B_activity": "ATP7B_activity * ATP7B_function"}, "parameters": {}},
+        {"inputs": {"CTR1_function": "body-wide CTR1 function; 1 is normal"},
+         "replace": {"k_hepatic_uptake": "k_hepatic_uptake * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function))"},
+         "parameters": {"CTR1_hepatic_uptake_dependence": 0.5}},
+    ],
+    "copper-intestinal-absorption": [
+        {"inputs": {"ATP7A_function": "body-wide ATP7A function; 1 is normal", "CTR1_function": "body-wide CTR1 function; 1 is normal"},
+         "replace": {"ATP7A_activity": "ATP7A_activity * ATP7A_function",
+                     "f_uptake": "f_uptake * (1 - CTR1_uptake_dependence * (1 - CTR1_function))"},
+         "parameters": {"CTR1_uptake_dependence": 1.0}},
+    ],
 }
 
 
-def reading_gene_function(text: str, base_id: str) -> str:
-    """Antimony ``text`` of a tissue model, changed so it reads body-wide gene function."""
-    rule = READS[base_id]
-    lines = []
-    for line in text.splitlines():
-        code, mark, comment = line.partition("//")
-        declares = re.match(r"\s*(\w+)\s*=[^=]", code)
-        if not (declares and declares.group(1) in rule["replace"]):  # leave the dial's own declaration alone
-            for name, expression in rule["replace"].items():
-                code = re.sub(rf"\b{name}\b", expression, code)
-        lines.append(code + mark + comment)
-        if declares and declares.group(1) == next(iter(rule["replace"])):
-            indent = re.match(r"\s*", code).group(0)
-            lines += [f"{indent}{name} = 1.0;  // input from {GENES}: {meaning}" for name, meaning in rule["inputs"].items()]
-            lines += [f"{indent}{name} = {value};  // added with the gene dial" for name, value in rule["parameters"].items()]
-    return "\n".join(lines) + "\n"
+def reading_gene_function(text: str, steps: list[dict]) -> str:
+    """Antimony ``text`` of a tissue model, changed by ``steps`` so it reads body-wide gene function."""
+    for rule in steps:
+        lines = []
+        for line in text.splitlines():
+            code, mark, comment = line.partition("//")
+            declares = re.match(r"\s*(\w+)\s*=[^=]", code)
+            if not (declares and declares.group(1) in rule["replace"]):  # leave the parameter's own declaration alone
+                for name, expression in rule["replace"].items():
+                    code = re.sub(rf"\b{name}\b", expression, code)
+            lines.append(code + mark + comment)
+            if declares and declares.group(1) == next(iter(rule["replace"])):
+                indent = re.match(r"\s*", code).group(0)
+                lines += [f"{indent}{name} = 1.0;  // input from {GENES}: {meaning}" for name, meaning in rule["inputs"].items()]
+                lines += [f"{indent}{name} = {value};  // added with the gene dial" for name, value in rule["parameters"].items()]
+        text = "\n".join(lines) + "\n"
+    return text
 
 
 def update_alternatives(root, model: list[str]) -> list[dict]:
@@ -150,11 +154,14 @@ def update_alternatives(root, model: list[str]) -> list[dict]:
         base_id = alternative.get("alternative_to")
         if base_id not in READS or alternative.get("adopted_as"):
             continue
-        rule = READS[base_id]
-        if set(rule["inputs"]) <= {port["name"] for port in alternative["inputs"]}:
+        has = {port["name"] for port in alternative["inputs"]}
+        steps = [step for step in READS[base_id] if not set(step["inputs"]) <= has]
+        if not steps:
             continue
+        rule = {"inputs": {name: meaning for step in steps for name, meaning in step["inputs"].items() if name not in has},
+                "parameters": {name for step in steps for name in step["parameters"]}}
         base = records.read(root, "components", base_id)
-        text = reading_gene_function(composite.model_path(root, alternative).read_text(), base_id)
+        text = reading_gene_function(composite.model_path(root, alternative).read_text(), steps)
         swapped = [alternative["id"] if component_id == base_id else component_id for component_id in model]
 
         def healthy():

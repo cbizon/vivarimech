@@ -1735,6 +1735,6 @@ def test_an_inherited_defect_moves_to_the_body_wide_dial():
 def test_an_older_tissue_model_is_made_to_read_the_gene_dial():
     from mech_vivarium import germline
     text = "model m()\n  ATP7B_activity = 1.0;  // dial\n  bile: H -> ; k * ATP7B_activity * H;\nend\n"
-    changed = germline.reading_gene_function(text, "copper-hepatic-systemic")
+    changed = germline.reading_gene_function(text, germline.READS["copper-hepatic-systemic"][:1])
     assert "  ATP7B_activity = 1.0;  // dial\n  ATP7B_function = 1.0;" in changed
     assert "bile: H -> ; k * ATP7B_activity * ATP7B_function * H;" in changed

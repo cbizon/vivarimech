@@ -1,0 +1,148 @@
+id: test-e35402b178
+version: 3
+compares:
+  claim: claim-40819b23ef@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading@v3
+  - copper-iron-status-signal@v1
+  - copper-gene-function@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-iron-gated-ceruloplasmin-loading
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The source is a clinical cohort of human Wilson disease patients. We map it the same way as earlier tests from this source: the healthy adult model with ATP7B_activity held at 5% of normal for ten years (3650 days), run on copper-hepatic-systemic (v2, saturable ceruloplasmin loading) and compared with the same model unperturbed. What is lost:
+    - The cohort statistic itself. The model has no variation between patients, so "87.1% met the criterion" is reduced to "urinary copper is raised in the representative patient."
+    - The diagnostic threshold. The material does not give it, so it is not used.
+    - Age, disease stage, treatment status and genotype. None is represented.
+    - Hepatocyte injury. The model has none, so the rise in urinary copper comes only from passive release of stored liver copper at the fixed rate k_release.
+    Only direction carries over. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-iron-gated-ceruloplasmin-loading in place of copper-hepatic-systemic.
+prediction:
+  observable: J_urinary
+  healthy: 0.02999540389055605
+  perturbed: 0.26553422182285685
+  ratio: 8.852496962258254
+  direction: increased
+observed:
+  statement: In a cohort of patients with Wilson disease, the diagnostic criterion for 24-hour urinary
+    copper excretion was reached in 87.1% of patients.
+  supports: null
+  passage: Diagnostic criteria for non-caeruloplasmin-bound serum copper, serum caeruloplasmin, 24-h urinary
+    copper excretion, liver copper content, presence of Kayser-Fleischer rings and histological signs
+    of chronic liver damage were reached in 86.6%, 88.2%, 87.1%, 92.7%, 66.3% and 73% of patients, respectively.
+  span: Diagnostic criteria for non-caeruloplasmin-bound serum copper, serum caeruloplasmin, 24-h urinary
+    copper excretion, liver copper content, presence of Kayser-Fleischer rings and histological signs
+    of chronic liver damage were reached in 86.6%, 88.2%, 87.1%, 92.7%, 66.3% and 73% of patients, respectively.
+  expected: increased
+  reading: '"the diagnostic criterion for 24-hour urinary copper excretion was reached in 87.1% of patients"
+    is read as: in Wilson disease, 24-hour urinary copper is raised above normal in the typical patient.
+    So J_urinary in the perturbed arm should be higher than in the healthy arm. The 87.1% figure and the
+    unstated threshold are not used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-235fadab
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+- assume-struct-biliary-excretion-linear
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-22T22:50:50+00:00'
+  code_version:
+    commit: d8e3428c481eee56b1f00c89575c0b93fd24e9ac
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading@v3
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-40819b23ef
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading
+      - copper-iron-status-signal
+      mapping: |-
+        The source is a clinical cohort of human Wilson disease patients. We map it the same way as earlier tests from this source: the healthy adult model with ATP7B_activity held at 5% of normal for ten years (3650 days), run on copper-hepatic-systemic (v2, saturable ceruloplasmin loading) and compared with the same model unperturbed. What is lost:
+        - The cohort statistic itself. The model has no variation between patients, so "87.1% met the criterion" is reduced to "urinary copper is raised in the representative patient."
+        - The diagnostic threshold. The material does not give it, so it is not used.
+        - Age, disease stage, treatment status and genotype. None is represented.
+        - Hepatocyte injury. The model has none, so the rise in urinary copper comes only from passive release of stored liver copper at the fixed rate k_release.
+        Only direction carries over. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-iron-gated-ceruloplasmin-loading in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-iron-gated-ceruloplasmin-loading
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_urinary
+        expected: increased
+        tolerance: 0.1
+        reading: '"the diagnostic criterion for 24-hour urinary copper excretion was reached in 87.1%
+          of patients" is read as: in Wilson disease, 24-hour urinary copper is raised above normal in
+          the typical patient. So J_urinary in the perturbed arm should be higher than in the healthy
+          arm. The 87.1% figure and the unstated threshold are not used.'
+      could_have_disagreed: In practice, no. In copper-hepatic-systemic, cutting ATP7B_activity lowers
+        biliary excretion and ceruloplasmin loading, so hepatocyte copper builds up. Release to plasma
+        (k_release times Cu_hepatocyte) then rises, and so does urinary loss (k_urine times Cu_plasma_NCC).
+        The direction depends only on k_release being above zero, and k_release is an unconstrained guess
+        (0.005/day). Over ten years the model could only fail if k_release were zero or the run were far
+        too short. A pass therefore says little beyond what assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+        already states. A real test would need the diagnostic threshold and a model of variation between
+        patients, so the 87.1% fraction could be compared.
+      assumptions:
+      - assume-bridge-human-clinical-235fadab
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+      - assume-struct-biliary-excretion-linear
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-40819b23ef@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-iron-gated-ceruloplasmin-loading@v3
+    - copper-iron-status-signal@v1
+    - copper-gene-function@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: In practice, no. In copper-hepatic-systemic, cutting ATP7B_activity lowers biliary
+  excretion and ceruloplasmin loading, so hepatocyte copper builds up. Release to plasma (k_release times
+  Cu_hepatocyte) then rises, and so does urinary loss (k_urine times Cu_plasma_NCC). The direction depends
+  only on k_release being above zero, and k_release is an unconstrained guess (0.005/day). Over ten years
+  the model could only fail if k_release were zero or the run were far too short. A pass therefore says
+  little beyond what assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release already states.
+  A real test would need the diagnostic threshold and a model of variation between patients, so the 87.1%
+  fraction could be compared.
