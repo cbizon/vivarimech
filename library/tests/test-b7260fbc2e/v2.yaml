@@ -1,0 +1,154 @@
+id: test-b7260fbc2e
+version: 2
+compares:
+  claim: claim-22b99d78c7@v1
+  model:
+  - copper-intestinal-absorption@v1
+  - copper-hepatic-systemic@v2
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'Wilson disease patients from the cohort are mapped to the healthy adult model with ATP7B_activity
+    held at 5% of normal for ten years (3650 days), compared with the same model unperturbed. This reuses
+    the Wilson mapping from earlier tests of this source so the results are comparable. The run is against
+    copper-hepatic-systemic, which at v2 has saturable ceruloplasmin loading. Clinical non-ceruloplasmin-bound
+    copper is a serum concentration, usually calculated as total copper minus the copper attributed to
+    ceruloplasmin. It is read here as the model''s plasma mass Cu_plasma_NCC, in mg. Plasma volume is
+    fixed in the model, so direction carries over but magnitude does not. What is lost: patient age, how
+    long they had been ill, genotype, treatment status at diagnosis, hepatocyte injury and the copper
+    it releases, peripheral tissue copper, and the fact that the source reports the share of patients
+    past a cutoff rather than a group mean. A higher model value does not mean that about 87% of patients
+    would cross the cutoff.'
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.2999540393004298
+  perturbed: 0.7055107815369036
+  ratio: 2.352062946651216
+  direction: increased
+observed:
+  statement: In a cohort of patients with Wilson disease, the diagnostic criterion for non-caeruloplasmin-bound
+    serum copper was reached in 86.6% of patients.
+  supports: null
+  passage: Diagnostic criteria for non-caeruloplasmin-bound serum copper, serum caeruloplasmin, 24-h urinary
+    copper excretion, liver copper content, presence of Kayser-Fleischer rings and histological signs
+    of chronic liver damage were reached in 86.6%, 88.2%, 87.1%, 92.7%, 66.3% and 73% of patients, respectively.
+  span: Diagnostic criteria for non-caeruloplasmin-bound serum copper, serum caeruloplasmin, 24-h urinary
+    copper excretion, liver copper content, presence of Kayser-Fleischer rings and histological signs
+    of chronic liver damage were reached in 86.6%, 88.2%, 87.1%, 92.7%, 66.3% and 73% of patients, respectively.
+  expected: increased
+  reading: '''Diagnostic criteria for non-caeruloplasmin-bound serum copper ... were reached in 86.6%
+    ... of patients'', together with the curator''s label ''Elevated''. The criterion is an elevated value,
+    and most patients met it, so this is read as Cu_plasma_NCC higher in the perturbed arm than in the
+    healthy arm. The percentage is not used as a magnitude.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-235fadab
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-ncc-copper-as-clinical-free-copper
+- assume-struct-absorption-unregulated
+- assume-struct-biliary-excretion-linear
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-22T03:32:00+00:00'
+  code_version:
+    commit: 2e1ccb86171be920e38c5b282ac15608ebb72054
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-hepatic-systemic@v2
+  - copper-intestinal-absorption@v1
+  inputs:
+    spec:
+      claim: claim-22b99d78c7
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: 'Wilson disease patients from the cohort are mapped to the healthy adult model with ATP7B_activity
+        held at 5% of normal for ten years (3650 days), compared with the same model unperturbed. This
+        reuses the Wilson mapping from earlier tests of this source so the results are comparable. The
+        run is against copper-hepatic-systemic, which at v2 has saturable ceruloplasmin loading. Clinical
+        non-ceruloplasmin-bound copper is a serum concentration, usually calculated as total copper minus
+        the copper attributed to ceruloplasmin. It is read here as the model''s plasma mass Cu_plasma_NCC,
+        in mg. Plasma volume is fixed in the model, so direction carries over but magnitude does not.
+        What is lost: patient age, how long they had been ill, genotype, treatment status at diagnosis,
+        hepatocyte injury and the copper it releases, peripheral tissue copper, and the fact that the
+        source reports the share of patients past a cutoff rather than a group mean. A higher model value
+        does not mean that about 87% of patients would cross the cutoff.'
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_NCC
+        expected: increased
+        tolerance: 0.1
+        reading: '''Diagnostic criteria for non-caeruloplasmin-bound serum copper ... were reached in
+          86.6% ... of patients'', together with the curator''s label ''Elevated''. The criterion is an
+          elevated value, and most patients met it, so this is read as Cu_plasma_NCC higher in the perturbed
+          arm than in the healthy arm. The percentage is not used as a magnitude.'
+      could_have_disagreed: Barely. When ATP7B is reduced, biliary excretion and ceruloplasmin loading
+        both fall, so hepatocyte copper rises. In this model, hepatocyte copper goes back to plasma non-ceruloplasmin
+        copper at the fixed fractional rate k_release. At steady state, Cu_plasma_NCC is roughly (J_absorbed
+        + k_release·Cu_hepatocyte) / (k_hepatic_uptake + k_urine). Any rise in hepatocyte copper therefore
+        raises Cu_plasma_NCC, as long as k_release is above zero. The direction is close to built in by
+        the structure. The only way to get a different answer would be to set k_release near zero, and
+        even then any return of copper from ceruloplasmin turnover could still shift the result. How large
+        the rise is depends almost entirely on k_release (0.005/day), which the parameter's own basis
+        calls a guess that nothing constrains. Real Wilson disease is thought to raise free copper partly
+        through hepatocyte injury and copper spilling out of damaged cells. The model represents neither
+        (assume-struct-no-hepatocyte-injury). Agreement here does not show the model raises non-ceruloplasmin
+        copper for the right reason.
+      assumptions:
+      - assume-bridge-human-clinical-235fadab
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-ncc-copper-as-clinical-free-copper
+      - assume-struct-absorption-unregulated
+      - assume-struct-biliary-excretion-linear
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-22b99d78c7@v1
+    components:
+    - copper-intestinal-absorption@v1
+    - copper-hepatic-systemic@v2
+could_have_disagreed: Barely. When ATP7B is reduced, biliary excretion and ceruloplasmin loading both
+  fall, so hepatocyte copper rises. In this model, hepatocyte copper goes back to plasma non-ceruloplasmin
+  copper at the fixed fractional rate k_release. At steady state, Cu_plasma_NCC is roughly (J_absorbed
+  + k_release·Cu_hepatocyte) / (k_hepatic_uptake + k_urine). Any rise in hepatocyte copper therefore raises
+  Cu_plasma_NCC, as long as k_release is above zero. The direction is close to built in by the structure.
+  The only way to get a different answer would be to set k_release near zero, and even then any return
+  of copper from ceruloplasmin turnover could still shift the result. How large the rise is depends almost
+  entirely on k_release (0.005/day), which the parameter's own basis calls a guess that nothing constrains.
+  Real Wilson disease is thought to raise free copper partly through hepatocyte injury and copper spilling
+  out of damaged cells. The model represents neither (assume-struct-no-hepatocyte-injury). Agreement here
+  does not show the model raises non-ceruloplasmin copper for the right reason.
+duplicate_of: test-02e4ac8108@v2
