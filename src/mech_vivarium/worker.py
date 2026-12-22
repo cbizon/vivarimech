@@ -453,12 +453,15 @@ def decide_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> t
     return ask(SYSTEM, prompt, STRUCTURE_SCHEMA, effort="high")
 
 
-def build_alternative(root, model: list[str], base: dict, assumption: dict, proposal: dict) -> tuple[dict, list[dict]]:
+def build_alternative(root, model: list[str], base: dict, assumption: dict, proposal: dict,
+                      author: str = "worker") -> tuple[dict, list[dict]]:
     """Check a proposed alternative component and write it, with its assumption.
 
     It must load, offer the base component's inputs and outputs, and with nothing
     perturbed sit at the base model's steady state. Raises ``ValueError`` if not.
+    ``author`` is who wrote the proposal: "worker" or "hand".
     """
+    by = {"worker": "by the worker", "hand": "by hand"}[author]
     slug = re.sub(r"[^a-z0-9]+", "-", proposal["name"].lower()).strip("-")
     alt_id = f"{base['id']}-{slug}"
     if records.versions(root, "components", alt_id):
@@ -497,11 +500,11 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         "inputs": [*base["inputs"], *[{"name": name, "units": written_elsewhere[name]["units"],
                                        "description": "Read from the model."} for name in new_inputs]],
         "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
-        "description": f"Alternative to {base['id']} written by the worker: {proposal['name']}. {proposal['reason']}",
-        "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": "worker",
+        "description": f"Alternative to {base['id']} written {by}: {proposal['name']}. {proposal['reason']}",
+        "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": author,
         "written_for": sorted({test["compares"]["claim"] for test in blamed_tests(root, assumption["id"])}),
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
-        "parameters": [*kept, *[{**p, "basis": f"Written by the worker. {p['basis']}"} for p in added]],
+        "parameters": [*kept, *[{**p, "basis": f"Written {by}. {p['basis']}"} for p in added]],
         "evidence": [], "created": datetime.date.today().isoformat(),
     }
     written = records.append(root, "components", component)
@@ -528,12 +531,12 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         raise ValueError(str(problem)) from None
 
     new = proposal["assumption"]
-    assumption_id = f"assume-struct-worker-{slug}-{base['id'].removeprefix('copper-')}"
+    assumption_id = f"assume-struct-{author}-{slug}-{base['id'].removeprefix('copper-')}"
     records.append(root, "assumptions", {
         "id": assumption_id, "claim": new["claim"], "kind": "structural", "context": base["context"],
         "applies_to": [alt_id], "evidence": {"for": [], "against": []}, "alternative": new["alternative"],
         "alternative_component": base["id"],
-        "standing": f"Written by the worker as the alternative to {assumption['id']}. {new['standing']}",
+        "standing": f"Written {by} as the alternative to {assumption['id']}. {new['standing']}",
         "created": datetime.date.today().isoformat(),
     })
     actions = [{"wrote": "component", "ref": records.ref(written)}, {"wrote": "assumption", "ref": f"{assumption_id}@v1"}]
@@ -664,6 +667,28 @@ def build_component(root, model: list[str], claim, proposal: dict, prefix: str =
         actions.append({"wrote": "assumption", "ref": f"{assumption_id}@v1"})
     actions += [{"wrote": "assumption", "ref": reference} for reference in sync_parameter_assumptions(root, component_id)]
     return written, actions
+
+
+def add_alternative(root, model_id: str, proposal: dict) -> tuple[dict, list[dict]]:
+    """Write an alternative to a component of a model, written by hand.
+
+    ``proposal`` is what the worker's structure step would have produced, plus ``base`` (the
+    component it replaces) and ``differs_by``: the structural assumption of the base that it
+    drops, as an id, or as a whole assumption to record first if the base never stated it.
+    """
+    base = records.read(root, "components", proposal["base"])
+    dropped = proposal["differs_by"]
+    if isinstance(dropped, dict):
+        if not records.versions(root, "assumptions", dropped["id"]):
+            records.append(root, "assumptions", {
+                "id": dropped["id"], "claim": dropped["claim"], "kind": "structural", "context": {},
+                "applies_to": dropped["applies_to"], "evidence": {"for": [], "against": []},
+                "alternative": dropped["alternative"], "standing": dropped["standing"],
+                "created": datetime.date.today().isoformat(),
+            })
+        dropped = dropped["id"]
+    return build_alternative(root, current_model(root, model_id), base, records.read(root, "assumptions", dropped),
+                             proposal, author="hand")
 
 
 def add_component(root, model_id: str, proposal: dict) -> tuple[dict, list[dict]]:
@@ -1192,6 +1217,97 @@ def apply_extraction(root, assumption: dict, need: str, searches: list[dict], ar
     return actions
 
 
+def seek_data(root, assumption: dict, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """State the data that would test an assumption, search for it, and store what is found."""
+    request, used = decide_request(root, assumption, ask=ask)
+    usage = [used]
+    searches, articles = search_literature(request["pubmed_queries"])
+    extraction = {"claims": [], "note": "No abstracts were found."}
+    if articles:
+        extraction, used = decide_extraction(request["need"], articles, ask=ask)
+        usage.append(used)
+    more, papers, from_fulltext, used = read_fulltexts(request["need"], articles, ask=ask)
+    usage.extend(used)
+    actions = apply_extraction(root, assumption, request["need"], [*searches, *more], articles, extraction, papers, from_fulltext)
+    return actions, request["need"], usage
+
+
+HYPOTHESIS_TASK = """A test disagrees with the model and the cause has been identified, but nothing fixes it yet. The
+reasoning below names or implies hypotheses about what the model is missing. Draw them out so
+each can be pursued: data sought for it, and a structure written for it.
+
+Give at most three, the ones most likely to explain the misfit. For each:
+- component: the id of the component of the model whose structure it concerns.
+- claim: what the model assumes now that the hypothesis denies, as one plain sentence.
+- alternative: the hypothesis, stated as what would be true instead and what it would change in
+  the model's behaviour. Name direction where the reasoning gives one; say it is open where not.
+- decides: the measurement that would tell the two apart: analyte or process, tissue or cell
+  type, species, condition.
+- restates: the id of a listed assumption if the hypothesis is the alternative that assumption
+  already records; otherwise an empty string.
+Include hypotheses the reasoning set aside for lack of evidence: finding that evidence is the
+point. Leave out anything that is only about how the test was mapped. Return none if the
+reasoning contains no hypothesis about the model."""
+
+HYPOTHESIS_SCHEMA = _object(["hypotheses", "note"], hypotheses={"type": "array", "items": _object(
+    ["component", "claim", "alternative", "decides", "restates"], component=STRING, claim=STRING, alternative=STRING,
+    decides=STRING, restates=STRING)}, note=STRING)
+
+
+def decide_hypotheses(root, resolution: dict, model: list[str], ask=llm.ask) -> tuple[dict, dict]:
+    tests = [records.read_ref(root, "tests", reference) for reference in resolution["tests"]]
+    others = [r for r in records.latest(root, "resolutions") if r["id"] != resolution["id"] and set(r["tests"]) & set(resolution["tests"])]
+    prompt = HYPOTHESIS_TASK + "\n\n" + _dump(
+        reasoning=resolution["reason"], other_candidates_considered=[r["reason"] for r in others][:6],
+        tests=[{key: test[key] for key in ("id", "context", "prediction", "observed")} for test in tests],
+        model_components=[_component_brief(root, c) for c in model_components(root, model)],
+        assumptions=_assumption_briefs(root, kinds=("structural",), components=set(model), named=resolution["assumptions"]))
+    return ask(SYSTEM, prompt, HYPOTHESIS_SCHEMA, effort="high")
+
+
+def work_hypotheses(root, resolution: dict, model: list[str], ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Turn the hypotheses in a resolution's reasoning into assumptions, and seek data for each.
+
+    Each new hypothesis becomes a structural assumption on the component it concerns, blamed for
+    the misfit, so the queue then offers it for a structure to be written. A hypothesis an
+    existing assumption already records is not written again; data is sought for that one.
+    """
+    decision, used = decide_hypotheses(root, resolution, model, ask=ask)
+    usage, actions, raised = [used], [], []
+    digest = resolution["tests"][0].rpartition("@v")[0].removeprefix("test-")
+    for index, hypothesis in enumerate(decision["hypotheses"][:3]):
+        if hypothesis["restates"] and records.versions(root, "assumptions", hypothesis["restates"]):
+            assumption = records.read(root, "assumptions", hypothesis["restates"])
+        elif hypothesis["component"] not in model:
+            actions.append({"rejected": "hypothesis", "why": f"{hypothesis['component']} is not a component of the model"})
+            continue
+        else:
+            component = records.read(root, "components", hypothesis["component"])
+            assumption = records.append(root, "assumptions", {
+                "id": f"assume-hypothesis-{digest}-{index + 1}", "claim": hypothesis["claim"], "kind": "structural",
+                "context": component["context"], "applies_to": [component["id"]], "evidence": {"for": [], "against": []},
+                "alternative": hypothesis["alternative"],
+                "standing": f"Raised from {records.ref(resolution)} as a possible cause of the misfit. Untested. "
+                            f"Data that would decide: {hypothesis['decides']}",
+                "raised_by": records.ref(resolution), "created": datetime.date.today().isoformat(),
+            })
+            actions.append({"wrote": "assumption", "ref": records.ref(assumption)})
+        raised.append(assumption["id"])
+        try:
+            found, _, used = seek_data(root, assumption, ask)
+        except (urllib.error.URLError, llm.Declined) as problem:
+            actions.append({"rejected": "search", "for": assumption["id"], "why": f"{type(problem).__name__}: {problem}"[:200]})
+            continue
+        usage.extend(used)
+        actions += found
+    new = sorted(set(raised) - set(resolution["assumptions"]))
+    if new:
+        updated = records.append(root, "resolutions", {**resolution, "assumptions": [*resolution["assumptions"], *new],
+                                                       "created": datetime.date.today().isoformat()})
+        actions.append({"wrote": "resolution", "ref": records.ref(updated), "status": updated["status"], "decision": updated["decision"]})
+    return actions, decision["note"], usage
+
+
 def search_literature(queries: list[str], per_query: int = 5) -> tuple[list[dict], list[dict]]:
     searches, pmids = [], []
     for query in queries:
@@ -1229,6 +1345,9 @@ def belongs(root, item: dict, model_id: str) -> bool:
 
     if item["kind"] == "widen":
         return item["target"].rpartition("@v")[0] == model_id
+    if item["kind"] == "hypothesis":
+        resolution = records.read_ref(root, "resolutions", item["target"])
+        return tagged(records.read_ref(root, "tests", resolution["tests"][0])["context"]["source_context"])
     record = records.read_ref(root, {"passage": "passages", "claim": "claims", "gap": "tests", "conflict": "tests",
                                      "assumption": "assumptions", "structure": "assumptions",
                                      "alternative": "components"}[item["kind"]], item["target"])
@@ -1320,15 +1439,11 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             notes = f"{decided['reason']}\nData that would decide: {proposed['data_needed']}"
             actions = apply_resolution(root, test, evaluated, decided["choice"], decided["reason"])
         elif item["kind"] == "assumption":
-            assumption = records.read_ref(root, "assumptions", item["target"])
-            request = call(decide_request, root, assumption)
-            notes = request["need"]
-            searches, articles = search_literature(request["pubmed_queries"])
-            extraction = call(decide_extraction, request["need"], articles) if articles else {"claims": [], "note": "No abstracts were found."}
-            more, papers, from_fulltext, used = read_fulltexts(request["need"], articles, ask=ask)
+            actions, notes, used = seek_data(root, records.read_ref(root, "assumptions", item["target"]), ask)
             usage.extend(used)
-            actions = apply_extraction(root, assumption, request["need"], [*searches, *more], articles, extraction,
-                                       papers, from_fulltext)
+        elif item["kind"] == "hypothesis":
+            actions, notes, used = work_hypotheses(root, records.read_ref(root, "resolutions", item["target"]), model, ask)
+            usage.extend(used)
         else:
             raise ValueError(f"unknown queue item kind {item['kind']!r}")
     except (KeyError, ValueError) as problem:

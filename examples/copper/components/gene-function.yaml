@@ -1,0 +1,55 @@
+# A component written by hand. Add it with: mech add-component examples/copper/components/gene-function.yaml --model copper
+name: gene function
+adds: >-
+  One body-wide value for the function of each copper transporter gene (ATP7A, ATP7B, CTR1), relative to normal,
+  for tissue components to read.
+claims: []
+description: |-
+  The body-wide function of each copper transporter gene, relative to normal.
+  - A germline variant is one fact about a person. It is set here once and reaches every tissue that reads it.
+  - Each tissue component multiplies this value by its own local activity, which stays 1 unless something acts
+    on that tissue alone.
+  It has no pools and no dynamics. It does not model expression, regulation or dosage compensation.
+reason: |-
+  WHY IT IS NEEDED
+  - Until now each tissue component had its own dial for a gene, and nothing tied them together. A test of a
+    germline disease had to restate the defect tissue by tissue, and tissues added later were left at normal.
+  - ATP7A was set separately in gut and brain. CTR1 was named in brain and hidden inside the uptake fraction
+    in the gut.
+
+  HOW TO USE IT
+  - Germline defect: multiply ATP7A_germline, ATP7B_germline or CTR1_germline here.
+  - Tissue-specific defect (a conditional knockout, mosaicism, a drug acting in one tissue): multiply the
+    tissue component's own activity dial.
+  - The two multiply.
+
+  VALUES IN HEALTH
+  - All three are 1, so nothing in the model changes until one is perturbed.
+model: |
+  // Body-wide function of copper transporter genes, relative to normal. Written by hand.
+  model copper_gene_function()
+    ATP7A_germline = 1.0;  // relative function of the person's ATP7A; 1 is normal
+    ATP7B_germline = 1.0;  // relative function of the person's ATP7B; 1 is normal
+    CTR1_germline = 1.0;   // relative function of the person's CTR1 (SLC31A1); 1 is normal
+
+    ATP7A_function := ATP7A_germline;
+    ATP7B_function := ATP7B_germline;
+    CTR1_function := CTR1_germline;
+  end
+inputs: []
+outputs:
+- {name: ATP7A_function, units: relative, description: Body-wide ATP7A function; 1 is normal}
+- {name: ATP7B_function, units: relative, description: Body-wide ATP7B function; 1 is normal}
+- {name: CTR1_function, units: relative, description: Body-wide CTR1 function; 1 is normal}
+parameters:
+- {name: ATP7A_germline, units: relative, basis: "Dial for the person's ATP7A. 1 is normal by definition."}
+- {name: ATP7B_germline, units: relative, basis: "Dial for the person's ATP7B. 1 is normal by definition."}
+- {name: CTR1_germline, units: relative, basis: "Dial for the person's CTR1. 1 is normal by definition."}
+assumptions:
+- claim: A germline variant changes a gene's function by the same proportion in every tissue that uses it.
+  alternative: Residual function differs by tissue (splice variants, tissue-specific isoforms, different thresholds). Then one body-wide value misstates the defect in some tissues, and each tissue's local dial has to carry the difference.
+  standing: Untested. A stated simplification.
+- claim: Gene function is a fixed property of the person. Nothing in the model changes it, so there is no compensation when function is lost.
+  alternative: The remaining allele or another transporter is upregulated when function is low. Then a heterozygote would lose less than half of the function, and tissues would be less affected than the model says.
+  standing: Untested. The heterozygous Ctr1 mouse test, test-f8212579e3, bears on it.
+condition: Any individual; a constant over the run.

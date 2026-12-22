@@ -1,0 +1,104 @@
+id: copper-intestinal-absorption
+version: 5
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export, body-wide
+  gene function
+description: |-
+  Alternative to copper-intestinal-absorption written by hand: body-wide gene function. Same as copper-intestinal-absorption v4 except that it reads body-wide gene function.
+  - ATP7A export is multiplied by ATP7A_function as well as the local ATP7A_activity.
+  - Uptake is multiplied by 1 - CTR1_uptake_dependence*(1 - CTR1_function). With the dependence at 1, uptake is
+    proportional to CTR1 function. Until now a CTR1 defect was put onto f_uptake by whoever wrote the test.
+  - In health both inputs are 1 and nothing changes.
+model:
+  file: v5.ant
+  format: antimony
+  sha256: f37f9b72b3ee9bbbe3b00bcc7ab0712c0429798b1d0e85d02d222717b6677898
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_block
+  units: mg
+  basis: Written by the worker. A guess. Set equal to the healthy enterocyte pool (0.1 mg, itself a guess
+    in the base component), so uptake is half-inhibited at healthy copper. The only constraint from the
+    material is K_block ≤ 1.6 mg. That comes from test-fdeece4598, which requires a J_absorbed ratio of
+    at least 0.33 when diet_Cu is multiplied by 0.317. test-893cf29d3d only requires a ratio below 4.875,
+    which any finite K_block meets. No source checked.
+- name: Cu_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_enterocyte (0.1
+    mg). It is used so the inhibition factor is exactly 1 at the healthy state and f_uptake keeps its
+    base meaning and value. The 0.1 mg pool size is a guess carried over from the base component.
+- name: K_Zn_MT
+  units: mg
+  basis: Written by the worker. Guess, no source. The misfit needs only K_Zn_MT below about 37 mg. I chose
+    5 mg rather than a value equal to the healthy pool (0.694 mg) so that zinc deprivation changes copper
+    uptake by under 10%. That matches what the assumption's note says an untested 65Cu luminal-disappearance
+    claim reports. So the value is partly fitted to that untested claim. Nothing constrains the size of
+    the zinc effect.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+- name: CTR1_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 1, meaning all enterocyte copper uptake depends on CTR1. No source.
+    Mice lacking intestinal Ctr1 take copper into enterocytes but cannot use it, so the true picture is
+    not a simple loss of uptake.'
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+evidence:
+- Changed by proposal-worker-test-893cf29d3d-f63234 on 2026-12-22. Model taken from copper-intestinal-absorption-mucosal-copper-block@v1.
+- Changed by proposal-worker-test-0eabbc5fbd-59a721 on 2026-12-22. Model taken from copper-intestinal-absorption-iron-scaled-uptake@v1.
+- Changed by proposal-worker-test-b8ba4d69fe-8dc1b5 on 2026-12-22. Model taken from copper-intestinal-absorption-zinc-trapped-export@v1.
+- Changed by proposal-adopt-body-wide-gene-function on 2026-12-22. Model taken from copper-intestinal-absorption-body-wide-gene-function@v1.
+created: '2026-12-22'

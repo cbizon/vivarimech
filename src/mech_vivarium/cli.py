@@ -77,9 +77,11 @@ def main(argv=None):
     cmd = commands.add_parser("accept", help="regress a proposal, write the new versions, re-run stale tests")
     cmd.add_argument("proposal", type=Path)
 
-    cmd = commands.add_parser("add-component", help="check a component written by hand and add it to a model")
-    cmd.add_argument("proposal", type=Path)
-    cmd.add_argument("--model", required=True)
+    for name, text in (("add-component", "check a component written by hand and add it to a model"),
+                       ("add-alternative", "check an alternative to a component, written by hand, and record it")):
+        cmd = commands.add_parser(name, help=text)
+        cmd.add_argument("proposal", type=Path)
+        cmd.add_argument("--model", required=True)
     cmd = commands.add_parser("import-trial", help="record ClinicalTrials.gov posted results as a dataset and passages")
     cmd.add_argument("nct", nargs="+")
     cmd.add_argument("--model")
@@ -92,7 +94,7 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
@@ -175,8 +177,9 @@ def main(argv=None):
         for entry in change["reconciled"]:
             flag = "" if entry["as_regression_predicted"] else "  NOT AS THE REGRESSION PREDICTED"
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}{flag}")
-    elif args.command == "add-component":
-        component, actions = worker.add_component(root, args.model, yaml.safe_load(args.proposal.read_text()))
+    elif args.command in ("add-component", "add-alternative"):
+        add = worker.add_component if args.command == "add-component" else worker.add_alternative
+        component, actions = add(root, args.model, yaml.safe_load(args.proposal.read_text()))
         print(records.ref(component))
         for action in actions:
             print(f"  {action}")

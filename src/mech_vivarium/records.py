@@ -31,7 +31,7 @@ FIELDS = {
     ),
     "assumptions": (
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},
-        {"parameter", "alternative_component"},
+        {"parameter", "alternative_component", "raised_by"},
     ),
     # A passage is quoted text from a source. A claim is one proposition drawn from a passage.
     # A sentence that says three things is one passage and three claims.

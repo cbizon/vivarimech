@@ -79,6 +79,19 @@ def queue(root) -> list[dict]:
                                  + (f" Cause identified: {', '.join(conflict['cause'])}; no fix available yet."
                                     if conflict["cause"] else "")})
 
+    # A conflict whose cause is identified but not fixed: its resolution's reasoning holds hypotheses
+    # about what the model is missing. Draw them out once, so data and structures can be sought.
+    mined = {assumption["raised_by"].rpartition("@v")[0] for assumption in records.latest(root, "assumptions")
+             if assumption.get("raised_by")}
+    open_tests = {conflict["test"].rpartition("@v")[0] for conflict in conflicts(root) if conflict["open"]}
+    for resolution in records.latest(root, "resolutions"):
+        if (resolution["decision"] == "cause_identified" and resolution["status"] == "accepted"
+                and resolution["id"] not in mined
+                and open_tests & {reference.rpartition("@v")[0] for reference in resolution["tests"]}):
+            items.append({"category": 1, "kind": "hypothesis", "target": records.ref(resolution), "score": 0.5,
+                          "why": "A cause was identified for an open conflict and nothing fixes it yet. Its reasoning "
+                                 "holds hypotheses about what the model is missing; none has been drawn out."})
+
     views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
         view = views[assumption["id"]]
