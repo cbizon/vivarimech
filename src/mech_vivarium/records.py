@@ -39,6 +39,12 @@ FIELDS = {
         {"id", "version", "text", "source", "attachments", "context", "assumptions", "created"},
         {"split"},
     ),
+    # A dataset is a file retrieved from a source: where it is, when it was read, and its hash.
+    # The file itself is kept outside Git in a cache; the hash pins what was read.
+    "datasets": (
+        {"id", "version", "name", "resource", "url", "file", "sha256", "bytes", "retrieved", "description", "columns", "created"},
+        {"terms"},
+    ),
     "claims": (
         {"id", "version", "statement", "kind", "source", "about", "context", "data", "depth",
          "strength", "assumptions", "created"},

@@ -110,6 +110,7 @@ function label(rec) {
   if (!rec) return "";
   switch (KIND_OF[rec.id]) {
     case "components": return rec.name;
+    case "datasets": return rec.name;
     case "assumptions": return cut(rec.claim, 90);
     case "claims": return cut(rec.statement, 90);
     case "passages": return "“" + cut(rec.text, 88) + "”";
@@ -344,6 +345,7 @@ const PAGES = {
     return `<h1>Sources</h1><p class="sub">Where the evidence came from: the papers, the passages quoted from them, the claims drawn from each passage, and the searches that were made for data.</p>
     <h2>From source to model</h2>${evidenceMap()}
     <h2>Resources</h2>${table(["Reached through", "Claims", "Tested"], Object.entries(resources).map(([name, claims]) => [esc(name), claims.length, claims.filter(c => claimStatus(c) === "tested").length]))}
+    ${all("datasets").length ? `<h2>Datasets</h2><p class="muted">Files retrieved from a source and pinned by hash. Observations computed from them enter as passages and are tested like quoted text.</p>${table(["Dataset", "From", "Retrieved", "Size", "Observations"], all("datasets").map(d => [link(refOf(d)), esc(d.resource), esc(d.retrieved), `${Math.round(d.bytes / 1024)} kB`, PASSAGES.filter(q => q.attachments.some(a => (a.dataset || []).some(r => parseRef(r).id === d.id))).length]))}` : ""}
     <h2>Papers and entries</h2>${table(["Reference", "Title", "Passages", "Claims", "Tested", "Tests"], rows)}
     <h2>Passages</h2><p class="muted">Each quoted passage with the words its claims rest on marked. The numbers link to the claims.</p>
     ${PASSAGES.map(p => { const claims = claimsOfPassage(p.id); return `<div class="card">${marked(p.text, claims)}<p>${sourceLink(p.source.reference)} · <a href="#/passages/${p.id}">${rollup(claims)}</a> ${testGlyphs(claims.flatMap(c => testsOfClaim(c.id)))}</p></div>`; }).join("")}
@@ -469,12 +471,21 @@ const DETAIL = {
     <h2>Context</h2>${terms(c.context)}
     <h2>Assumptions it carries</h2>${c.assumptions.length ? c.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}${raw(c)}`;
   },
+  datasets: d => {
+    const drawn = PASSAGES.filter(q => q.attachments.some(a => (a.dataset || []).some(r => parseRef(r).id === d.id)));
+    return `<h1>${esc(d.name)}</h1><p class="sub"><span class="id">${refOf(d)}</span> · dataset from ${esc(d.resource)}</p>${versionsBar(d)}
+    <div class="card">A file retrieved on ${esc(d.retrieved)} from <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a>.<br>${Math.round(d.bytes / 1024)} kB, sha256 <code>${esc(d.sha256.slice(0, 16))}…</code>. The file is kept outside the library; this hash pins what was read.${d.terms ? `<br>${esc(d.terms)}` : ""}</div>
+    <p class="prose">${esc(d.description)}</p>
+    <h2>What is in it</h2>${table(["Column", "Units", "Meaning"], d.columns.map(c => [esc(c.name), esc(c.units || ""), esc(c.meaning)]))}
+    <h2>Observations computed from it: ${drawn.length}</h2>${drawn.map(q => { const claims = claimsOfPassage(q.id); return `<div class="card">${marked(q.text, claims)}<p><a href="#/passages/${q.id}">${rollup(claims)}</a> ${testGlyphs(claims.flatMap(c => testsOfClaim(c.id)))}</p></div>`; }).join("") || '<p class="muted">None yet.</p>'}${raw(d)}`;
+  },
   passages: p => {
     const claims = claimsOfPassage(p.id), was = p.attachments.map(a => a.was_claim).filter(Boolean);
     return `<h1>Passage</h1><p class="sub"><span class="id">${refOf(p)}</span> · ${sourceLink(p.source.reference)} · ${esc(p.source.title || "")}</p>${versionsBar(p)}
     ${marked(p.text, claims)}
     <h2>Its claims: ${rollup(claims)}</h2>${p.split ? table(["", "Claim", "Words it rests on", "Tests"], claims.map((c, i) => [String(i + 1), link(refOf(c)), `“${esc(c.span)}”`, claimTests(c)])) : '<p class="muted">Its claims have not been drawn out yet.</p>'}
     ${p.split && p.split.note ? `<p class="muted prose">${esc(p.split.note)}</p>` : ""}${p.split && p.split.rejected.length ? `<h3>Claims dropped at splitting</h3>${gen(p.split.rejected)}` : ""}
+    ${p.attachments.filter(a => a.dataset).map(a => `<div class="card"><b>Computed from data, not quoted from a paper.</b><br>Datasets: ${a.dataset.map(d => link(d)).join("; ")}<br>Query: <code>${esc(JSON.stringify(a.query))}</code></div>`).join("")}
     <h2>Where it was cited</h2>${table(["Through", "Cited for", "As", "Evidence source", "Why"], p.attachments.map(a => [esc(a.resource || ""), a.about ? gen(a.about.labels || a.about) : esc(a.requested_for || ""), esc(a.supports || ""), esc(a.evidence_source || "not given"), esc(cut(a.relevance || a.explanation || "", 260))]))}
     <h2>Context</h2>${terms(p.context)}
     <h2>Assumptions it carries</h2>${p.assumptions.length ? p.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}
@@ -946,7 +957,7 @@ function route() {
     const versions = R[first][second] || [];
     const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
     html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
-    section = {components: "model", models: "model", requests: "sources", passages: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
   } else html = (PAGES[first] || PAGES[""])();
   document.getElementById("main").innerHTML = html;
   document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");

@@ -75,3 +75,23 @@ PRIDE or GEO accession in their text without a data-availability section.
 - Depth recorded on every claim, as `data-sources.md` already asks.
 - The same counting rule as for tests: a paper's mean and the spreadsheet behind it are one
   measurement, not two.
+
+## What is built so far (2026-12-22)
+
+- `datasets` records: a retrieved file, its source, retrieval date and hash. Files are cached in
+  `data-cache/`, outside Git; reading a file that no longer matches its hash fails.
+- An observation computed from a dataset enters as a passage whose attachment names the datasets
+  and the query. Claims drawn from it have depth 3 and go to the front of the worker's queue.
+- `mech import-trial NCT...`: ClinicalTrials.gov posted results, one passage per baseline or
+  outcome measure. Six trials are in: 96 observations.
+- `mech import-nhanes`: NHANES 2011-2016 demographics, serum copper/zinc/selenium and first-day
+  dietary recall, nine files. Eight summary observations are in; `nhanes.QUERIES` lists them and
+  `nhanes.recompute` checks a stored observation against its files.
+
+Not built yet:
+
+- Tests that compare against a distribution. A dataset observation is still summarized to text
+  and tested as a mean or a range.
+- Survey weights for NHANES. Statistics are unweighted, and that is a recorded assumption.
+- A plasma volume in the model, so a serum concentration can be compared with a model mass.
+- Supplementary spreadsheets, Europe PMC, kinetics databases, expression atlases, mouse phenotypes.

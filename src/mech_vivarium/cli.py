@@ -80,6 +80,11 @@ def main(argv=None):
     cmd = commands.add_parser("add-component", help="check a component written by hand and add it to a model")
     cmd.add_argument("proposal", type=Path)
     cmd.add_argument("--model", required=True)
+    cmd = commands.add_parser("import-trial", help="record ClinicalTrials.gov posted results as a dataset and passages")
+    cmd.add_argument("nct", nargs="+")
+    cmd.add_argument("--model")
+    cmd = commands.add_parser("import-nhanes", help="record NHANES files as datasets and summary observations as passages")
+    cmd.add_argument("--model")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
     cmd.add_argument("--model", nargs="+", required=True,
@@ -174,6 +179,12 @@ def main(argv=None):
         component, actions = worker.add_component(root, args.model, yaml.safe_load(args.proposal.read_text()))
         print(records.ref(component))
         for action in actions:
+            print(f"  {action}")
+    elif args.command in ("import-trial", "import-nhanes"):
+        from mech_vivarium import ctgov, nhanes
+        found = ([action for nct in args.nct for action in ctgov.import_trial(root, nct, args.model)]
+                 if args.command == "import-trial" else nhanes.import_nhanes(root, args.model))
+        for action in found:
             print(f"  {action}")
     elif args.command == "reconcile":
         print(f"{len(stale_tests(root))} stale tests")
