@@ -1,0 +1,127 @@
+id: test-852f93cebc
+version: 1
+compares:
+  claim: claim-f5842e89c2@v1
+  model:
+  - copper-intestinal-absorption@v1
+  - copper-hepatic-systemic@v2
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    Wilson disease patients are mapped to the healthy adult model with ATP7B activity held at 5% of normal for ten years. This reuses the existing Wilson mapping and matches the conditions of earlier tests from this source. The perturbed arm is compared with the same model unperturbed. With ATP7B at 5%, the hepatocyte pool clears at roughly 0.057×0.05 + 0.005 plus a small ceruloplasmin-loading term, about 0.008–0.009 per day. That is a time constant of about 4 months, so ten years is effectively steady state. What is lost:
+    - The source describes diagnosed patients of unstated age, genotype and treatment.
+    - Clinical hepatic copper is a biopsy concentration (µg/g dry liver). The model gives a mass in mg with no liver mass, so only direction can be compared.
+    - Hepatocyte injury, cirrhosis and the patchy copper distribution that makes biopsy values variable are not represented.
+    - The ceruloplasmin and urinary parts of the sentence are not tested here.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.000080632806265
+  perturbed: 185.76837688931053
+  ratio: 18.576687899883407
+  direction: increased
+observed:
+  statement: In Wilson disease, increased hepatic copper content is a typical clinical/laboratory finding
+    used to make the diagnosis.
+  supports: null
+  passage: The diagnosis of WD is commonly made on the basis of typical clinical and laboratory findings,
+    including low serum ceruloplasmin, increased urinary copper excretion, and increased hepatic copper
+    content.
+  span: increased hepatic copper content
+  expected: increased
+  reading: '"increased hepatic copper content" is read as Cu_hepatocyte higher in the perturbed (Wilson)
+    arm than in the healthy arm at the end of the run. The claim gives no numbers, so only direction is
+    compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-struct-absorption-unregulated
+- assume-struct-biliary-excretion-linear
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-22T03:31:28+00:00'
+  code_version:
+    commit: 2e1ccb86171be920e38c5b282ac15608ebb72054
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-hepatic-systemic@v2
+  - copper-intestinal-absorption@v1
+  inputs:
+    spec:
+      claim: claim-f5842e89c2
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: |-
+        Wilson disease patients are mapped to the healthy adult model with ATP7B activity held at 5% of normal for ten years. This reuses the existing Wilson mapping and matches the conditions of earlier tests from this source. The perturbed arm is compared with the same model unperturbed. With ATP7B at 5%, the hepatocyte pool clears at roughly 0.057×0.05 + 0.005 plus a small ceruloplasmin-loading term, about 0.008–0.009 per day. That is a time constant of about 4 months, so ten years is effectively steady state. What is lost:
+        - The source describes diagnosed patients of unstated age, genotype and treatment.
+        - Clinical hepatic copper is a biopsy concentration (µg/g dry liver). The model gives a mass in mg with no liver mass, so only direction can be compared.
+        - Hepatocyte injury, cirrhosis and the patchy copper distribution that makes biopsy values variable are not represented.
+        - The ceruloplasmin and urinary parts of the sentence are not tested here.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"increased hepatic copper content" is read as Cu_hepatocyte higher in the perturbed
+          (Wilson) arm than in the healthy arm at the end of the run. The claim gives no numbers, so only
+          direction is compared.'
+      could_have_disagreed: 'Effectively no. Intake does not depend on hepatic state (assume-struct-absorption-unregulated).
+        Both ATP7B-dependent outflows (bile and ceruloplasmin loading) scale down with ATP7B_activity,
+        and release to plasma is a fixed fraction. Under those rules, any cut in ATP7B_activity must raise
+        Cu_hepatocyte at steady state. The model has no injury or storage limit (assume-struct-no-hepatocyte-injury)
+        that could cap or reverse the rise. So agreement follows from how the model is built and confirms
+        little beyond that: ATP7B is on the liver''s main exit route. The test does say a little about
+        magnitude, but only if the size of the rise is checked against clinical data, and the claim gives
+        no numbers for that.'
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-struct-absorption-unregulated
+      - assume-struct-biliary-excretion-linear
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-f5842e89c2@v1
+    components:
+    - copper-intestinal-absorption@v1
+    - copper-hepatic-systemic@v2
+could_have_disagreed: 'Effectively no. Intake does not depend on hepatic state (assume-struct-absorption-unregulated).
+  Both ATP7B-dependent outflows (bile and ceruloplasmin loading) scale down with ATP7B_activity, and release
+  to plasma is a fixed fraction. Under those rules, any cut in ATP7B_activity must raise Cu_hepatocyte
+  at steady state. The model has no injury or storage limit (assume-struct-no-hepatocyte-injury) that
+  could cap or reverse the rise. So agreement follows from how the model is built and confirms little
+  beyond that: ATP7B is on the liver''s main exit route. The test does say a little about magnitude, but
+  only if the size of the rise is checked against clinical data, and the claim gives no numbers for that.'

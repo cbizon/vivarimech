@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model library</title>
+<style>
+:root {
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --line: #e7e7e7; --axis: #c2c2c2;
+  --link: #1757ac; --series-1: #257de0; --series-2: #f47230;
+  --series-3: #00b894;
+  --good: #0aac23; --critical: #dc3c3d; --warning: #fbb315; --neutral: #8a8a8a; --band: #eef4fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --line: #303030; --axis: #474747;
+    --link: #84b9f3; --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --band: #1c2a3b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--link); text-decoration: none; } a:hover { text-decoration: underline; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+header .bar { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+header strong { font-size: 16px; }
+nav { display: flex; gap: 14px; flex-wrap: wrap; flex: 1; }
+nav a { color: var(--ink2); padding: 2px 0; border-bottom: 2px solid transparent; }
+nav a.on { color: var(--ink); border-bottom-color: var(--series-1); }
+input, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 4px; padding: 4px 8px; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 24px; margin: 4px 0 4px; line-height: 1.25; } h2 { font-size: 17px; margin: 28px 0 8px; } h3 { font-size: 15px; margin: 16px 0 6px; }
+.sub { color: var(--ink2); margin: 0 0 14px; }
+.id { font: 12px ui-monospace, Menlo, monospace; color: var(--ink2); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin: 10px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.tile b { display: block; font-size: 24px; font-weight: 600; } .tile span { color: var(--ink2); font-size: 13px; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; } td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.badge { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 12px; white-space: nowrap; border: 1px solid var(--axis); color: var(--ink); }
+.badge i { font-style: normal; font-weight: 700; margin-right: 4px; }
+.badge.good i { color: var(--good); } .badge.critical i { color: var(--critical); } .badge.warning i { color: #b97f00; } .badge.neutral i { color: var(--neutral); }
+.prose { white-space: pre-wrap; } blockquote { margin: 8px 0; padding: 6px 14px; border-left: 3px solid var(--axis); background: var(--surface); }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; font: 12.5px/1.45 ui-monospace, Menlo, monospace; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 6px 0; } dt { color: var(--ink2); } dd { margin: 0; min-width: 0; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+.muted { color: var(--ink2); } .worked { opacity: .55; }
+details { margin: 14px 0; } summary { cursor: pointer; color: var(--ink2); }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; position: relative; }
+.chart h4 { margin: 0; font-size: 13px; font-weight: 600; } .chart .u { color: var(--ink2); font-size: 12px; }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink2); margin: 6px 0; }
+.legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 4px; padding: 4px 8px; font-size: 12px; display: none; z-index: 9; box-shadow: 0 2px 8px #0003; }
+svg text { fill: var(--ink2); font-size: 10px; }
+.cat { margin: 18px 0 6px; font-weight: 600; }
+#tip { max-width: 320px; }
+.legend { flex-wrap: wrap; } .legend i.dot { width: 10px; height: 10px; border-radius: 50%; } .legend i.sw { width: 14px; height: 10px; border-radius: 2px; }
+.diagram .nname { fill: var(--ink); font-size: 13px; font-weight: 600; } .diagram .nsub { fill: var(--ink2); font-size: 11px; }
+.diagram .elabel { font-size: 10.5px; } .diagram .chip, svg .chip { fill: var(--ink); font-size: 11px; font-weight: 600; } .diagram .terminal { font-size: 12px; font-style: italic; }
+.diagram a:hover rect { stroke-width: 2.2; } .diagram g:hover path:first-child { stroke-width: 2.6; }
+svg .mlabel { font-size: 11px; } svg .mhead { font-size: 12px; font-weight: 600; fill: var(--ink); } svg .glyphin { fill: #fff; font-size: 8px; font-weight: 700; pointer-events: none; }
+#evmap .dim { opacity: .12; } #evmap path { transition: opacity .1s; }
+.segbar { display: flex; gap: 2px; height: 16px; border-radius: 4px; overflow: hidden; margin: 6px 0; } .segbar div { min-width: 4px; }
+.glyph { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 4px; color: #fff; font-weight: 700; font-size: 12px; margin: 1px 2px 1px 0; } .glyph:hover { text-decoration: none; outline: 2px solid var(--ink); }
+table.grid td, table.grid th { border-right: 1px solid var(--line); }
+.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 12px 0; } .chain .step { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; max-width: 300px; } .chain .step > span.muted { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; } .chain .arrow { align-self: center; color: var(--ink2); font-size: 18px; }
+.lanes { display: grid; gap: 6px; margin: 10px 0; } .lane { display: grid; grid-template-columns: 22px minmax(180px, 330px) 1fr 130px; gap: 10px; align-items: center; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; } .lane:hover { text-decoration: none; border-color: var(--axis); }
+.lane .n { font-weight: 700; color: var(--ink2); } .lane .bar { display: flex; gap: 2px; height: 12px; } .lane .bar i { display: block; border-radius: 3px; min-width: 0; } .lane .count { text-align: right; font-variant-numeric: tabular-nums; }
+blockquote.passage { font-size: 16px; line-height: 1.7; } mark { background: var(--band); color: inherit; border-bottom: 2px solid var(--series-1); padding: 1px 0; } mark.faint { background: none; border-bottom: 1px dotted var(--axis); }
+a.mk { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--series-1); border-radius: 8px; margin: 0 2px; vertical-align: super; } a.mk:hover { text-decoration: none; outline: 2px solid var(--ink); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+footer { max-width: 1180px; margin: 0 auto; padding: 20px; color: var(--ink2); font-size: 12px; }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <strong>Model library</strong>
+  <nav id="nav"></nav>
+  <input id="search" type="search" placeholder="Search records" aria-label="Search records">
+</div></header>
+<main id="main"></main>
+<footer id="foot"></footer>
+<div id="tip"></div>
+<script>
+const D = /*DATA*/null;
+const R = D.records;
+const KIND_OF = {};
+for (const kind in R) for (const id in R[kind]) KIND_OF[id] = kind;
+
+// ---------- helpers ----------
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const cut = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+const fmt = x => x == null ? "–" : typeof x === "number" ? (Math.abs(x) >= 1e6 || (Math.abs(x) < 0.001 && x !== 0) ? x.toExponential(2) : String(+x.toPrecision(4))) : String(x);
+const parseRef = ref => { const m = /^(.*)@v(\d+)$/.exec(ref || ""); return m ? {id: m[1], v: +m[2]} : {id: ref, v: null}; };
+const versionsOf = id => (R[KIND_OF[id]] || {})[id] || [];
+const latest = id => versionsOf(id).at(-1);
+const get = ref => { const {id, v} = parseRef(ref); return v ? versionsOf(id)[v - 1] : latest(id); };
+// A superseded claim (replaced by claims drawn from its passage) and its tests are history.
+const SUPERSEDED = new Set(Object.values(R.claims).map(vs => vs.at(-1)).filter(c => c.superseded_by).map(c => c.id));
+const all = kind => Object.values(R[kind] || {}).map(vs => vs.at(-1)).filter(r => !(kind === "claims" && r.superseded_by) && !(kind === "tests" && (r.duplicate_of || SUPERSEDED.has(parseRef(r.compares.claim).id))));
+const refOf = r => `${r.id}@v${r.version}`;
+
+function label(rec) {
+  if (!rec) return "";
+  switch (KIND_OF[rec.id]) {
+    case "components": return rec.name;
+    case "assumptions": return cut(rec.claim, 90);
+    case "claims": return cut(rec.statement, 90);
+    case "passages": return "“" + cut(rec.text, 88) + "”";
+    case "tests": return rec.prediction ? `${rec.prediction.observable}: ${expected(rec)}` : "No comparison";
+    case "requests": return cut(rec.need, 90);
+    case "work": return `${rec.item.kind} ${rec.item.target}`;
+    case "resolutions": return `${rec.decision.replace("_", " ")} (${rec.status})`;
+    default: return rec.id;
+  }
+}
+function link(ref, text) {
+  const {id, v} = parseRef(ref);
+  const kind = KIND_OF[id];
+  if (!kind) return `<span class="id">${esc(ref)}</span>`;
+  const rec = get(ref);
+  return `<a href="#/${kind}/${encodeURIComponent(id)}${v ? "/v" + v : ""}">${esc(text || label(rec))}</a> <span class="id">${esc(ref)}</span>`;
+}
+function sourceLink(reference) {
+  const [prefix, rest] = String(reference).split(/:(.*)/);
+  const urls = {PMID: "https://pubmed.ncbi.nlm.nih.gov/", ORPHA: "https://www.orpha.net/en/disease/detail/", DOI: "https://doi.org/", clinicaltrials: "https://clinicaltrials.gov/study/"};
+  const external = urls[prefix] ? ` <a href="${urls[prefix]}${esc(rest)}" target="_blank" rel="noopener">↗</a>` : "";
+  return `<a href="#/sources/${encodeURIComponent(reference)}">${esc(reference)}</a>${external}`;
+}
+function linkify(text) {
+  return esc(text).replace(/[A-Za-z][A-Za-z0-9_.-]*[A-Za-z0-9](@v\d+)?/g, token => {
+    const {id} = parseRef(token);
+    return KIND_OF[id] ? `<a href="#/${KIND_OF[id]}/${encodeURIComponent(id)}${/@v\d+$/.test(token) ? "/v" + parseRef(token).v : ""}">${token}</a>` : token;
+  }).replace(/PMID:\d+/g, m => `<a href="#/sources/${encodeURIComponent(m)}">${m}</a>`);
+}
+const OUTCOME = {
+  agrees: ["good", "✓", "agrees"], disagrees_unresolved: ["critical", "✕", "disagrees"], uninformative: ["neutral", "–", "uninformative"],
+  unchanged: ["neutral", "=", "unchanged"], newly_agreeing: ["good", "✓", "newly agreeing"], newly_disagreeing: ["critical", "✕", "newly disagreeing"],
+  accepted: ["good", "✓", "accepted"], candidate: ["warning", "?", "candidate"], untested: ["neutral", "·", "untested"], tested: ["neutral", "●", "tested"],
+};
+const badge = key => { const [cls, icon, text] = OUTCOME[key] || ["neutral", "·", key]; return `<span class="badge ${cls}"><i>${icon}</i>${esc(text)}</span>`; };
+function expected(test) {
+  const e = test.observed.expected;
+  if (e == null) return "–";
+  if (typeof e === "string") return e;
+  const unit = test.method.kind === "ratio_range" ? "× healthy" : `in ${test.method.arm} arm`;
+  return `${fmt(e.low)} to ${fmt(e.high)} ${unit}`;
+}
+function predicted(test) {
+  const p = test.prediction;
+  if (!p) return "–";
+  if (test.method.kind === "value_range") return fmt(p[test.method.arm]);
+  return `${fmt(p.ratio)}× healthy`;
+}
+// Generic renderer: any value, with references turned into links.
+function gen(value) {
+  if (value == null) return '<span class="muted">–</span>';
+  if (typeof value === "number" || typeof value === "boolean") return esc(fmt(value));
+  if (typeof value === "string") return `<span class="prose">${linkify(value)}</span>`;
+  if (Array.isArray(value)) {
+    if (!value.length) return '<span class="muted">none</span>';
+    if (value.every(v => v && typeof v === "object" && !Array.isArray(v))) {
+      const keys = [...new Set(value.flatMap(Object.keys))];
+      return `<div class="scroll"><table><tr>${keys.map(k => `<th>${esc(k)}</th>`).join("")}</tr>${value.map(row => `<tr>${keys.map(k => `<td>${gen(row[k])}</td>`).join("")}</tr>`).join("")}</table></div>`;
+    }
+    return value.map(gen).join("<br>");
+  }
+  return `<dl>${Object.entries(value).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${gen(v)}</dd>`).join("")}</dl>`;
+}
+const table = (heads, rows) => rows.length ? `<div class="scroll"><table><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ""}>${(r.cells || r).map(c => `<td${typeof c === "number" ? ' class="num"' : ""}>${typeof c === "number" ? fmt(c) : c}</td>`).join("")}</tr>`).join("")}</table></div>` : '<p class="muted">None.</p>';
+const terms = context => {
+  const out = [];
+  for (const [group, value] of Object.entries(context || {})) {
+    if (value == null) continue;
+    const list = Array.isArray(value) ? value : [value];
+    if (list.every(t => t && typeof t === "object" && "id" in t)) out.push([group, list.map(t => `${esc(t.label || "")} <span class="id">${esc(t.id)}</span>`).join(", ")]);
+    else out.push([group, gen(value)]);
+  }
+  return out.length ? `<dl>${out.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>` : '<p class="muted">No context recorded.</p>';
+};
+const raw = rec => `<details><summary>Full record</summary>${gen(rec)}</details>`;
+const versionsBar = (rec, extra) => {
+  const vs = versionsOf(rec.id);
+  if (vs.length < 2) return "";
+  return `<p class="sub">Versions: ${vs.map(v => v.version === rec.version ? `<b>v${v.version}</b>` : `<a href="#/${KIND_OF[rec.id]}/${encodeURIComponent(rec.id)}/v${v.version}">v${v.version}</a>`).join(" · ")}${rec.version !== vs.length ? " (you are viewing an older version)" : ""}${extra || ""}</p>`;
+};
+
+// ---------- derived lookups ----------
+// A test counts as evidence about the model only if it ran against the current model. Runs
+// against a named alternative are kept apart: they are there to tell the alternatives apart.
+const ALL_TESTS = all("tests"), MODEL_IDS = D.model.map(r => parseRef(r).id).sort().join("+");
+const isCurrent = t => t.compares.model.map(r => parseRef(r).id).sort().join("+") === MODEL_IDS;
+const TESTS = ALL_TESTS.filter(isCurrent), ALT_TESTS = ALL_TESTS.filter(t => !isCurrent(t)), CLAIMS = all("claims"), ASSUMPTIONS = all("assumptions"), COMPONENTS = all("components");
+const testsOfClaim = id => TESTS.filter(t => parseRef(t.compares.claim).id === id);
+// A claim is tested or not. Agreeing and disagreeing belong to its tests, not to the claim.
+const claimStatus = claim => testsOfClaim(claim.id).length ? "tested" : "untested";
+const testGlyphs = tests => tests.map(t => `<a class="glyph" href="#/tests/${t.id}" style="background:${OUT_COLOR[t.outcome]}" ${tipAttr(`${(OUTCOME[t.outcome] || [])[2]}: ${label(t)}; model gave ${predicted(t)} (${t.compares.model.map(r => parseRef(r).id.replace("copper-", "")).join(" + ")})`)}>${OUT_GLYPH[t.outcome]}</a>`).join("");
+const claimTests = claim => testGlyphs(testsOfClaim(claim.id)) || badge("untested");
+const PASSAGES = all("passages");
+const claimsOfPassage = id => CLAIMS.filter(c => c.passage && parseRef(c.passage).id === id);
+// A passage with the words each claim rests on marked, numbered in the order given.
+function marked(text, claims, focus) {
+  const spans = claims.map((c, i) => ({n: i + 1, id: c.id, start: text.indexOf(c.span), end: text.indexOf(c.span) + (c.span || "").length})).filter(sp => sp.start >= 0);
+  const cuts = [...new Set([0, text.length, ...spans.flatMap(sp => [sp.start, sp.end])])].sort((a, b) => a - b);
+  let html = "";
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const [a, b] = [cuts[i], cuts[i + 1]], covering = spans.filter(sp => sp.start <= a && sp.end >= b), piece = esc(text.slice(a, b));
+    const strong = focus && covering.some(sp => sp.id === focus);
+    html += covering.length ? `<mark class="${focus && !strong ? "faint" : ""}">${piece}</mark>` : piece;
+    html += spans.filter(sp => sp.end === b).map(sp => `<a class="mk" href="#/claims/${sp.id}">${sp.n}</a>`).join("");
+  }
+  return `<blockquote class="passage">${html}</blockquote>`;
+}
+const rollup = claims => { const tested = claims.filter(c => claimStatus(c) === "tested").length; return claims.length ? `${claims.length} claim${claims.length > 1 ? "s" : ""}, ${tested} tested` : "no claims drawn"; };
+const resource = claim => claim.source.via?.resource || "unknown";
+const dependsOn = (test, componentId) => test.run.depends_on.some(r => parseRef(r).id === componentId);
+const view = id => D.assumption_views[id] || {coverage: [], dependents: [], explains: []};
+const CATEGORY = {1: "Open conflicts", 2: "Assumptions carrying weight with little attention", 3: "Alternatives with no data that separates them", 4: "Untested claims on components shared across diseases", 5: "Other untested claims"};
+const openConflicts = D.conflicts.filter(c => c.open);
+const pendingQueue = D.queue.filter(i => !i.worked);
+
+// ---------- pages ----------
+const PAGES = {
+  "": () => {
+    const by = o => TESTS.filter(t => t.outcome === o).length;
+    const tested = CLAIMS.filter(c => claimStatus(c) !== "untested").length;
+    const work = all("work").sort((a, b) => b.run.timestamp.localeCompare(a.run.timestamp)).slice(0, 6);
+    return `<h1>Overview</h1><p class="sub">A library of mechanistic models of normal biology, tested against claims. Disease is a perturbation of the normal model.</p>
+    <div class="tiles">
+      <div class="tile"><b>${D.model.length}</b><span>components in the model, ${COMPONENTS.filter(c => c.alternative_to).length} alternatives</span></div>
+      <div class="tile"><b>${PASSAGES.length}</b><span>passages from ${new Set(PASSAGES.map(p => p.source.reference)).size} sources</span></div>
+      <div class="tile"><b>${CLAIMS.length}</b><span>claims drawn from them, ${tested} tested</span></div>
+      <div class="tile"><b>${TESTS.length}</b><span>tests of the model: ${by("agrees")} agree, ${by("disagrees_unresolved")} disagree, ${by("uninformative")} uninformative</span></div>
+      <div class="tile"><b>${ALT_TESTS.length}</b><span>runs of those tests against alternatives</span></div>
+      <div class="tile"><b>${openConflicts.length}</b><span>open conflicts</span></div>
+      <div class="tile"><b>${ASSUMPTIONS.length}</b><span>assumptions</span></div>
+      <div class="tile"><b>${pendingQueue.length}</b><span>items of open work</span></div>
+    </div>
+    <h2>The model</h2><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Click a box for its component.</p>
+    ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p><a href="#/model">Components, alternatives and time courses →</a></p>
+    <div class="two"><div><h2>How the tests came out</h2>${outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests of the model")}</div>
+    <div><h2>How many of the claims are tested</h2>${outcomeBar(ordered(countBy(CLAIMS, claimStatus)), CLAIMS.length + " claims")}</div></div>
+    <h2>Where the model has been pushed</h2><p class="muted">Each mark is one test of that quantity under that condition.</p>${coverageGrid()}
+    <h2>Open conflicts</h2>${openConflicts.length ? openConflicts.map(c => { const t = get(c.test); return `<div class="card"><b>${link(c.test)}</b><blockquote>${esc(cut(t.observed.statement, 220))}</blockquote>${numberLine(t)}<p class="muted">${c.resolutions.length} candidate resolutions, none accepted.</p></div>`; }).join("") : '<p class="muted">None.</p>'}
+    <h2>Next steps</h2>${lanes()}${pendingQueue.length ? `<p><b>Next:</b> ${esc(pendingQueue[0].kind)} ${link(pendingQueue[0].target)}</p>` : ""}
+    <h2>Recent activity</h2>${timeline()}<p><a href="#/activity">Full trail →</a></p>`;
+  },
+
+  model: () => {
+    const alternatives = COMPONENTS.filter(c => c.alternative_to);
+    return `<h1>Model</h1><p class="sub">The components under test, how they connect, their alternatives, and how the model behaves under the perturbations the tests used.</p>
+    ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Colour shows each pool at the end of the run against the healthy arm. Hover an arrow for its rate law.</p>
+    <h2>Components</h2>${table(["Component", "Reads", "Writes", "Parameters", "Tests depending on it"], D.model.map(ref => { const c = get(ref); return [link(ref), c.inputs.map(p => esc(p.name)).join(", ") || '<span class="muted">nothing</span>', c.outputs.map(p => esc(p.name)).join(", "), c.parameters.length, TESTS.filter(t => dependsOn(t, c.id)).length]; }))}
+    <p class="muted">Components are coupled where one writes a quantity another reads.</p>
+    <h2>Alternatives</h2><p class="muted">Each test of the model is also run with an alternative swapped in. Those runs are not counted as tests of the model; they are there to find a claim on which the two differ.</p>
+    ${table(["Alternative", "To", "Drops", "Runs against it", "Claims that separate it"], alternatives.map(c => { const runs = ALT_TESTS.filter(t => dependsOn(t, c.id)); return [link(refOf(c)), link(c.alternative_to), (c.differs_by || []).map(a => link(a)).join("<br>"), testGlyphs(runs) || '<span class="muted">none</span>', (D.separating[refOf(c)] || []).length || '<span class="muted">none</span>']; }))}
+    <h2>Other components in the library</h2>${table(["Component", "Source"], COMPONENTS.filter(c => !D.model.includes(refOf(c)) && !c.alternative_to).map(c => [link(refOf(c)), gen(c.source)]))}
+    <h2>Over time</h2>${D.scenarios.length ? `<p class="muted">The scenario chosen above, as time courses.</p><div id="scenarioView"></div>` : '<p class="muted">No tests have been run against the model yet.</p>'}`;
+  },
+
+  assumptions: () => listPage("Assumptions", "Every assumption is global. Weight is how many records rest on it; attention is how many tests have borne on it; explains is how many misfits it has been used to explain away." + "</p>" + assumptionPlot() + '<p class="sub">',
+    ASSUMPTIONS.map(a => ({rec: a, kind: a.kind, weight: view(a.id).dependents.length, attention: view(a.id).coverage.length, explains: view(a.id).explains.length})).sort((x, y) => y.weight - x.weight || x.attention - y.attention),
+    ["Assumption", "Kind", "Weight", "Attention", "Explains", "Applies to"],
+    r => [link(refOf(r.rec)), esc(r.kind), r.weight, r.attention, r.explains, r.rec.applies_to.map(id => `<a href="#/components/${id}">${esc(id)}</a>`).join("<br>") || '<span class="muted">–</span>'],
+    [["kind", "Kind", r => r.kind]]),
+
+  claims: () => listPage("Claims", "A claim is one proposition drawn from a quoted passage. A passage that says three things has three claims, and each is tested on its own. A claim is tested or untested; agreeing and disagreeing belong to its tests." + "</p>" + evidenceMap() + '<p class="sub">',
+    CLAIMS.map(c => ({rec: c, status: claimStatus(c), resource: resource(c), kind: c.kind})),
+    ["Claim", "Words it rests on", "Source", "From", "Tests"],
+    r => [link(refOf(r.rec)), r.rec.span ? `“${esc(cut(r.rec.span, 70))}”` : '<span class="muted">–</span>', sourceLink(r.rec.source.reference), esc(r.resource), claimTests(r.rec)],
+    [["status", "Status", r => r.status], ["resource", "From", r => r.resource], ["kind", "Kind", r => r.kind]]),
+
+  tests: () => listPage("Tests", "One comparison each: one claim against the model in a stated context. The same comparison run twice is one test. The bar and the grid count tests of the current model only; runs against alternatives are in the list below, marked." + "</p>" + outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests of the model") + "<h2>Where the model has been pushed</h2>" + coverageGrid() + '<p class="sub">',
+    ALL_TESTS.map(t => ({rec: t, outcome: t.outcome, observable: t.prediction?.observable || "none", against: isCurrent(t) ? "the model" : "an alternative"})).sort((a, b) => (a.against > b.against) - (a.against < b.against)),
+    ["Claim", "Observable", "Expected", "Model gave", "Outcome", "Against", "Test"],
+    r => [esc(cut(r.rec.observed.statement, 110)), esc(r.observable), esc(expected(r.rec)), esc(predicted(r.rec)), badge(r.outcome), isCurrent(r.rec) ? "the model" : esc(r.rec.compares.model.map(x => parseRef(x).id.replace("copper-", "")).filter(x => !D.model.some(m => parseRef(m).id === "copper-" + x)).join(", ")), `<a href="#/tests/${r.rec.id}"><span class="id">${refOf(r.rec)}</span></a>`],
+    [["outcome", "Outcome", r => r.outcome], ["observable", "Observable", r => r.observable], ["against", "Against", r => r.against]]),
+
+  sources: () => {
+    const by = {};
+    for (const p of PASSAGES) (by[p.source.reference] ||= {passages: [], claims: []}).passages.push(p);
+    for (const c of CLAIMS) (by[c.source.reference] ||= {passages: [], claims: []}).claims.push(c);
+    const resources = {};
+    for (const c of CLAIMS) (resources[resource(c)] ||= []).push(c);
+    const rows = Object.entries(by).sort((a, b) => b[1].claims.length - a[1].claims.length).map(([reference, g]) =>
+      [sourceLink(reference), esc(cut((g.passages[0] || g.claims[0]).source.title, 100)), g.passages.length, g.claims.length, g.claims.filter(c => claimStatus(c) === "tested").length, testGlyphs(g.claims.flatMap(c => testsOfClaim(c.id)))]);
+    return `<h1>Sources</h1><p class="sub">Where the evidence came from: the papers, the passages quoted from them, the claims drawn from each passage, and the searches that were made for data.</p>
+    <h2>From source to model</h2>${evidenceMap()}
+    <h2>Resources</h2>${table(["Reached through", "Claims", "Tested"], Object.entries(resources).map(([name, claims]) => [esc(name), claims.length, claims.filter(c => claimStatus(c) === "tested").length]))}
+    <h2>Papers and entries</h2>${table(["Reference", "Title", "Passages", "Claims", "Tested", "Tests"], rows)}
+    <h2>Passages</h2><p class="muted">Each quoted passage with the words its claims rest on marked. The numbers link to the claims.</p>
+    ${PASSAGES.map(p => { const claims = claimsOfPassage(p.id); return `<div class="card">${marked(p.text, claims)}<p>${sourceLink(p.source.reference)} · <a href="#/passages/${p.id}">${rollup(claims)}</a> ${testGlyphs(claims.flatMap(c => testsOfClaim(c.id)))}</p></div>`; }).join("")}
+    <h2>Data requests</h2><p class="muted">What an assumption needed, what was searched, and what came back. A search that found nothing is kept.</p>
+    ${table(["Request", "For", "Searches", "Passages found"], all("requests").map(q => [link(refOf(q)), link(q.for), q.searches.map(s => `${esc(s.query)} <span class="muted">(${s.matches} matches, ${s.read.length} read)</span>`).join("<br>"), (q.passages || q.claims).length]))}`;
+  },
+
+  next: () => {
+    const worked = D.queue.filter(i => i.worked);
+    let html = `<h1>Next steps</h1><p class="sub">Open work, ordered by how much it could change the library. The worker takes the first item not already worked in its current state.</p>`;
+    html += lanes();
+    html += pendingQueue.length ? `<div class="card"><b>Next:</b> ${esc(pendingQueue[0].kind)} ${link(pendingQueue[0].target)}<br><span class="muted">${linkify(pendingQueue[0].why)}</span></div>` : '<div class="card">Nothing is pending.</div>';
+    for (const category of [1, 2, 3, 4, 5]) {
+      const items = pendingQueue.filter(i => i.category === category);
+      html += `<div class="cat">${category}. ${CATEGORY[category]} <span class="muted">(${items.length})</span></div>${items.length ? queueTable(items) : '<p class="muted">None.</p>'}`;
+    }
+    html += `<h2>Already worked</h2><p class="muted">Still open, and worked once in their current state. An assumption comes back when the counts that rank it change; a conflict comes back when its test is re-run.</p>${queueTable(worked, true)}`;
+    if (D.stale.length) html += `<h2>Stale tests</h2>${D.stale.map(r => link(r)).join("<br>")}`;
+    return html;
+  },
+
+  activity: () => {
+    const work = all("work").sort((a, b) => b.run.timestamp.localeCompare(a.run.timestamp));
+    const cost = work.reduce((s, w) => s + (w.llm.cost_usd || 0), 0);
+    return `<h1>Activity</h1><p class="sub">The trail: every item of work, every accepted change and every resolution. ${work.length} items worked, reported LLM cost $${cost.toFixed(2)}.</p>
+    <h2>Timeline</h2>${timeline()}
+    <h2>Accepted changes</h2>${table(["Change", "New versions", "Tests re-run", "Why"], all("changes").map(c => [link(refOf(c)), c.new_versions.map(r => link(r)).join("<br>"), c.reconciled.length, esc(cut(c.proposal.reason, 220))]))}
+    <h2>Resolutions</h2>${table(["Resolution", "Test", "Status", "Reason"], all("resolutions").map(r => [link(refOf(r)), r.tests.map(t => link(t)).join("<br>"), badge(r.status), esc(cut(r.reason, 220))]))}
+    <h2>Work log</h2>${workTable(work)}
+    <h2>Regression reports</h2>${table(["Report", "Changes", "Unchanged", "Newly agreeing", "Newly disagreeing"], all("regressions").map(g => [link(refOf(g)), gen(g.changes || [g.change]), g.summary.unchanged, g.summary.newly_agreeing, g.summary.newly_disagreeing]))}`;
+  },
+};
+
+function conflictTable(list) {
+  return table(["Test", "Expected", "Model gave", "Claim", "Candidate resolutions"], list.map(c => { const t = get(c.test); return [link(c.test), esc(expected(t)), esc(predicted(t)), esc(cut(t.observed.statement, 130)), c.resolutions.length]; }));
+}
+function queueTable(items, worked) {
+  return table(["Kind", "Target", "Why"], items.map(i => ({cls: worked ? "worked" : "", cells: [esc(i.kind), link(i.target), linkify(i.why)]})));
+}
+function workTable(work) {
+  return table(["When", "Item", "What was written", "Notes"], work.map(w => [`<a href="#/work/${w.id}">${esc(w.run.timestamp.replace("T", " ").slice(0, 16))}</a>`, `${esc(w.item.kind)}<br>${link(w.item.target)}`,
+    (w.error ? `${badge("disagrees_unresolved").replace("disagrees", "error")} ${esc(w.error)}<br>` : "") + (w.actions.map(a => a.ref ? `${esc(a.wrote || "")} ${link(a.ref)}${a.outcome ? " " + badge(a.outcome) : ""}${a.status ? " " + badge(a.status) : ""}` : esc(JSON.stringify(a))).join("<br>") || '<span class="muted">nothing</span>'),
+    esc(cut(w.notes, 240))]));
+}
+
+// A filterable list page. Filters and the text box re-render only the table.
+let LIST = null;
+function listPage(title, sub, rows, heads, cells, filters) {
+  LIST = {rows, heads, cells, filters};
+  const selects = filters.map(([key, name, of]) => `<label>${name} <select data-filter="${key}"><option value="">all</option>${[...new Set(rows.map(of))].sort().map(v => `<option>${esc(v)}</option>`).join("")}</select></label>`).join("");
+  return `<h1>${title}</h1><p class="sub">${sub}</p><div class="filters"><input id="listText" type="search" placeholder="Filter by text">${selects}<span id="listCount" class="muted"></span></div><div id="listBody"></div>`;
+}
+function renderList() {
+  if (!LIST || !document.getElementById("listBody")) return;
+  const text = document.getElementById("listText").value.toLowerCase();
+  const chosen = {}; document.querySelectorAll("[data-filter]").forEach(s => chosen[s.dataset.filter] = s.value);
+  const rows = LIST.rows.filter(r => LIST.filters.every(([key, , of]) => !chosen[key] || String(of(r)) === chosen[key]) && (!text || JSON.stringify(r.rec).toLowerCase().includes(text)));
+  document.getElementById("listBody").innerHTML = table(LIST.heads, rows.map(LIST.cells));
+  document.getElementById("listCount").textContent = `${rows.length} of ${LIST.rows.length}`;
+}
+
+// ---------- record pages ----------
+const DETAIL = {
+  components: c => {
+    const ref = refOf(c), values = D.parameter_values[ref] || {};
+    const paramAssumption = name => ASSUMPTIONS.find(a => a.parameter && a.parameter.component === c.id && a.parameter.name === name);
+    const resting = ASSUMPTIONS.filter(a => !a.parameter && a.applies_to.includes(c.id));
+    const tests = ALL_TESTS.filter(t => dependsOn(t, c.id));
+    const changes = all("changes").filter(ch => ch.new_versions.some(r => parseRef(r).id === c.id));
+    const alternatives = COMPONENTS.filter(a => a.alternative_to === c.id);
+    return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
+    <p class="prose">${linkify(c.description)}</p>
+    ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>` : ""}
+    ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p><h3>Claims that separate it from the base</h3>${table(["Claim", "Against base", "Against this"], (D.separating[ref] || []).map(s => [link(s.claim), link(s.base), link(s.alternative)]))}` : ""}
+    ${alternatives.length ? `<h2>Alternatives</h2>${alternatives.map(a => link(refOf(a))).join("<br>")}` : ""}
+    ${c.source ? `<h2>Source</h2>${gen(c.source)}` : ""}
+    <h2>Valid where</h2>${terms(c.context)}
+    <h2>Reads and writes</h2>${table(["", "Name", "Units", "Description"], [...c.inputs.map(p => ["reads", esc(p.name), esc(p.units), esc(p.description)]), ...c.outputs.map(p => ["writes", esc(p.name), esc(p.units), esc(p.description)])])}
+    <h2>Parameters</h2>${table(["Name", "Value", "Units", "Basis", "Assumption"], c.parameters.map(p => { const a = paramAssumption(p.name); return [esc(p.name), values[p.name] ?? "–", esc(p.units), esc(p.basis), a ? `<a href="#/assumptions/${a.id}">attention ${view(a.id).coverage.length}</a>` : '<span class="muted">none</span>']; }))}
+    <h2>Structural assumptions it rests on</h2>${table(["Assumption", "Kind", "Attention", "Explains"], resting.map(a => [link(refOf(a)), esc(a.kind), view(a.id).coverage.length, view(a.id).explains.length]))}
+    <h2>Tests that depend on it</h2>${testTable(tests)}
+    ${changes.length ? `<h2>Changes</h2>${changes.map(ch => link(refOf(ch))).join("<br>")}` : ""}
+    ${D.model_source[ref] ? `<h2>Model source</h2><pre>${esc(D.model_source[ref])}</pre>` : `<p class="muted">Model file: ${esc(c.model.file)} (${esc(c.model.format)}), sha256 ${esc(c.model.sha256.slice(0, 12))}…</p>`}${raw(c)}`;
+  },
+  assumptions: a => {
+    const v = view(a.id), requests = all("requests").filter(q => parseRef(q.for).id === a.id);
+    return `<h1>${esc(a.claim)}</h1><p class="sub"><span class="id">${refOf(a)}</span> · ${esc(a.kind)} assumption</p>${versionsBar(a)}
+    <div class="tiles"><div class="tile"><b>${v.dependents.length}</b><span>weight: records resting on it</span></div><div class="tile"><b>${v.coverage.length}</b><span>attention: tests that bore on it</span></div><div class="tile"><b>${v.explains.length}</b><span>misfits it explains</span></div></div>
+    <h2>Standing</h2><p class="prose">${linkify(a.standing)}</p>
+    <h2>Alternative</h2><p class="prose">${linkify(a.alternative)}</p>${a.alternative_component ? `<p>Runnable as ${link(a.alternative_component)}</p>` : ""}
+    ${a.parameter ? `<h2>Parameter</h2>${gen(a.parameter)}` : ""}
+    <h2>Applies to</h2>${a.applies_to.length ? a.applies_to.map(id => link(id)).join("<br>") : '<p class="muted">No component. It is invoked by tests or carried by claims.</p>'}
+    <h2>Context</h2>${terms(a.context)}
+    <h2>Coverage: tests that invoked it</h2>${table(["Test", "Outcome", "Conditions"], v.coverage.map(cv => [link(cv.test), badge(cv.outcome), gen(cv.conditions)]))}
+    <h2>Misfits it explains</h2>${v.explains.length ? v.explains.map(r => link(r)).join("<br>") : '<p class="muted">None.</p>'}
+    <h2>Data requested for it</h2>${requests.length ? requests.map(q => `<div class="card">${link(refOf(q))}<p class="prose">${esc(q.need)}</p></div>`).join("") : '<p class="muted">No search has been made for this assumption.</p>'}
+    <h2>Everything that rests on it</h2>${v.dependents.length ? `<details><summary>${v.dependents.length} records</summary>${v.dependents.map(r => link(r)).join("<br>")}</details>` : '<p class="muted">Nothing.</p>'}
+    <h2>Evidence</h2>${gen(a.evidence)}${raw(a)}`;
+  },
+  claims: c => {
+    const tests = testsOfClaim(c.id), passage = c.passage && get(c.passage), siblings = passage ? claimsOfPassage(passage.id) : [];
+    if (c.superseded_by) return `<h1>Superseded claim</h1><p class="sub"><span class="id">${refOf(c)}</span></p>${versionsBar(c)}
+      <div class="card">This record treated a whole quoted passage as one claim. It was replaced by the claims drawn from ${link(c.superseded_by)}. It and its tests are kept as history.</div>
+      <blockquote>${esc(c.statement)}</blockquote>${raw(c)}`;
+    return `<h1>${esc(c.statement)}</h1><p class="sub"><span class="id">${refOf(c)}</span> · claim · ${esc(c.kind.replace("_", " "))} · ${tests.length ? `${tests.length} test${tests.length > 1 ? "s" : ""} ${testGlyphs(tests)}` : badge("untested")}</p>${versionsBar(c)}
+    ${passage ? `<h2>The passage it was drawn from</h2>${marked(passage.text, siblings, c.id)}<p>${sourceLink(c.source.reference)} · <span class="muted">${esc(c.source.title || "")}</span> · ${link(c.passage, "Passage")}</p>
+    ${siblings.length > 1 ? `<h3>The passage's other claims</h3>${table(["", "Claim", "Tests"], siblings.map((o, i) => ({cls: o.id === c.id ? "worked" : "", cells: [String(i + 1), o.id === c.id ? esc(o.statement) + " (this claim)" : link(refOf(o)), claimTests(o)]})))}` : ""}` : `<h2>Source</h2><p>${sourceLink(c.source.reference)} · ${esc(c.source.title || "")}</p>${gen(c.source.via)}`}
+    <h2>Tests of this claim</h2>${testTable(tests)}
+    ${ALT_TESTS.some(t => parseRef(t.compares.claim).id === c.id) ? `<h3>The same tests run against alternatives</h3><p class="muted">Not counted as tests of the model.</p>${testTable(ALT_TESTS.filter(t => parseRef(t.compares.claim).id === c.id))}` : ""}
+    <h2>Strength</h2><p class="prose">${linkify(c.strength)}</p><dl><dt>kind</dt><dd>${esc(c.kind.replace("_", " "))}</dd><dt>provenance depth</dt><dd>${esc(c.depth)}</dd></dl>
+    <h2>What it was cited for</h2>${gen(c.about)}
+    <h2>Context</h2>${terms(c.context)}
+    <h2>Assumptions it carries</h2>${c.assumptions.length ? c.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}${raw(c)}`;
+  },
+  passages: p => {
+    const claims = claimsOfPassage(p.id), was = p.attachments.map(a => a.was_claim).filter(Boolean);
+    return `<h1>Passage</h1><p class="sub"><span class="id">${refOf(p)}</span> · ${sourceLink(p.source.reference)} · ${esc(p.source.title || "")}</p>${versionsBar(p)}
+    ${marked(p.text, claims)}
+    <h2>Its claims: ${rollup(claims)}</h2>${p.split ? table(["", "Claim", "Words it rests on", "Tests"], claims.map((c, i) => [String(i + 1), link(refOf(c)), `“${esc(c.span)}”`, claimTests(c)])) : '<p class="muted">Its claims have not been drawn out yet.</p>'}
+    ${p.split && p.split.note ? `<p class="muted prose">${esc(p.split.note)}</p>` : ""}${p.split && p.split.rejected.length ? `<h3>Claims dropped at splitting</h3>${gen(p.split.rejected)}` : ""}
+    <h2>Where it was cited</h2>${table(["Through", "Cited for", "As", "Evidence source", "Why"], p.attachments.map(a => [esc(a.resource || ""), a.about ? gen(a.about.labels || a.about) : esc(a.requested_for || ""), esc(a.supports || ""), esc(a.evidence_source || "not given"), esc(cut(a.relevance || a.explanation || "", 260))]))}
+    <h2>Context</h2>${terms(p.context)}
+    <h2>Assumptions it carries</h2>${p.assumptions.length ? p.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}
+    ${was.length ? `<h2>Records it replaced</h2>${was.map(r => link(r)).join("<br>")}` : ""}${raw(p)}`;
+  },
+  tests: t => {
+    const p = t.prediction, resolutions = all("resolutions").filter(r => r.tests.some(x => parseRef(x).id === t.id));
+    const regressions = all("regressions").filter(g => g.tests.some(x => parseRef(x.test).id === t.id));
+    const claim = get(t.compares.claim), cond = t.context.conditions;
+    return `<h1>${p ? esc(p.observable) + ": expected " + esc(expected(t)) : "Claim examined, no comparison"}</h1>
+    <p class="sub"><span class="id">${refOf(t)}</span> · test · ${badge(t.outcome)}${D.stale.includes(refOf(t)) ? " · stale" : ""}</p>${versionsBar(t)}
+    ${t.duplicate_of ? `<div class="card">This was the same deterministic test as ${link(t.duplicate_of)}, written a second time. It was folded into that one and is kept as history.</div>` : ""}
+    ${!t.duplicate_of && !isCurrent(t) ? `<div class="card">A run against an alternative model, not the current one. It is not counted as a test of the model.</div>` : ""}
+    ${chain([claim && ["source", sourceLink(claim.source.reference) + `<br><span class="muted">${esc(cut(claim.source.title, 70))}</span>`], claim && claim.passage && ["passage", `<a href="#/passages/${parseRef(claim.passage).id}">“${esc(cut(get(claim.passage).text, 70))}”</a>`], ["claim", `<a href="#/claims/${parseRef(t.compares.claim).id}">${esc(cut(t.observed.statement, 90))}</a>`], ["this test", `${badge(t.outcome)}<br>${esc(p ? p.observable : "no comparison")}`], ["model", t.compares.model.map(r => `<a href="#/components/${parseRef(r).id}/v${parseRef(r).v}">${esc(get(r).name)}</a>`).join("<br>")]])}
+    <h2>Claim</h2><blockquote>${esc(t.observed.statement)}</blockquote>
+    ${claim && claim.passage ? `<p class="muted">One claim from this passage; the words it rests on are marked.</p>${marked(get(claim.passage).text, claimsOfPassage(parseRef(claim.passage).id), claim.id)}` : ""}
+    ${p ? `<h2>Comparison</h2>${numberLine(t)}<div class="tiles"><div class="tile"><b>${fmt(p.healthy)}</b><span>healthy arm</span></div><div class="tile"><b>${fmt(p.perturbed)}</b><span>perturbed arm</span></div><div class="tile"><b>${fmt(p.ratio)}×</b><span>perturbed / healthy</span></div><div class="tile"><b${expected(t).length > 10 ? ' style="font-size:15px;line-height:36px"' : ""}>${esc(expected(t))}</b><span>expected</span></div></div>
+    <p class="muted">${esc(t.method.description)}${t.method.tolerance != null ? ` Tolerance ${t.method.tolerance}.` : ""}</p>
+    <h3>How the claim was read</h3><p class="prose">${linkify(t.observed.reading)}</p>` : `<h2>Why it cannot test the model</h2><p class="prose">${linkify(t.uninformative_because)}</p>`}
+    ${cond ? `<h2>What was simulated</h2>${table(["Component", "Parameter", "Multiplied by"], (cond.perturbation || []).map(m => [link(m.component), esc(m.parameter), m.factor]))}<p class="muted">Run for ${fmt(cond.duration_days)} days.</p>` : ""}
+    <h3>How the source's setting was mapped</h3><p class="prose">${linkify(t.context.mapping)}</p>
+    ${t.could_have_disagreed ? `<h3>Could the model have disagreed?</h3><p class="prose">${linkify(t.could_have_disagreed)}</p>` : ""}
+    <h2>Assumptions invoked</h2>${t.assumptions.length ? t.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}
+    <h2>Resolutions</h2>${table(["Resolution", "Status", "Reason"], resolutions.map(r => [link(refOf(r)), badge(r.status), esc(cut(r.reason, 260))]))}
+    <h2>Model</h2>${t.compares.model.map(r => link(r)).join("<br>")}<p class="muted">Depends on: ${t.run.depends_on.map(esc).join(", ") || "nothing"}</p>
+    <h2>Regression reports that re-ran it</h2>${table(["Report", "Before", "After", "Status"], regressions.map(g => { const e = g.tests.find(x => parseRef(x.test).id === t.id); return [link(refOf(g)), `${fmt(e.before.ratio)}× ${badge(e.before.outcome)}`, `${fmt(e.after.ratio)}× ${badge(e.after.outcome)}`, badge(e.status)]; }))}
+    <h2>Run</h2>${gen({timestamp: t.run.timestamp, code_version: t.run.code_version, python: t.run.python, packages: t.run.packages})}${raw(t)}`;
+  },
+  regressions: g => `<h1>Regression report</h1><p class="sub"><span class="id">${refOf(g)}</span></p>${versionsBar(g)}<p class="prose">${linkify(g.proposal.reason)}</p>
+    <h2>Proposed changes</h2>${gen(g.changes || [g.change])}
+    <div class="tiles"><div class="tile"><b>${g.summary.unchanged}</b><span>unchanged</span></div><div class="tile"><b>${g.summary.newly_agreeing}</b><span>newly agreeing</span></div><div class="tile"><b>${g.summary.newly_disagreeing}</b><span>newly disagreeing</span></div><div class="tile"><b>${g.not_dependent.length}</b><span>tests not dependent</span></div></div>
+    <h2>Tests re-run</h2>${table(["Test", "Observable", "Before", "After", "Status"], g.tests.map(e => [link(e.test), esc(e.observable), `${fmt(e.before.ratio)}× ${badge(e.before.outcome)}`, `${fmt(e.after.ratio)}× ${badge(e.after.outcome)}`, badge(e.status)]))}${raw(g)}`,
+  changes: c => `<h1>Accepted change</h1><p class="sub"><span class="id">${refOf(c)}</span></p><p class="prose">${linkify(c.proposal.reason)}</p>
+    <h2>What changed</h2>${gen(c.proposal.changes || [c.proposal.change])}<p>Regression report: ${link(c.regression)}</p>
+    <h2>New versions</h2>${c.new_versions.map(r => link(r)).join("<br>")}
+    <h2>Assumptions revised</h2>${c.assumptions.map(r => link(r)).join("<br>") || '<p class="muted">None.</p>'}
+    <h2>Tests re-run</h2>${table(["Before", "After", "As the regression predicted"], c.reconciled.map(e => [`${link(e.before)} ${badge(e.outcome_before)}`, `${link(e.after)} ${badge(e.outcome_after)}`, e.as_regression_predicted ? "yes" : "<b>no</b>"]))}${raw(c)}`,
+  resolutions: r => `<h1>Resolution: ${esc(r.decision.replace("_", " "))}</h1><p class="sub"><span class="id">${refOf(r)}</span> · ${badge(r.status)}</p>${versionsBar(r)}
+    <h2>Tests</h2>${r.tests.map(t => link(t)).join("<br>")}<h2>Reason</h2><p class="prose">${linkify(r.reason)}</p>
+    ${r.assumptions.length ? `<h2>Assumptions that explain it</h2>${r.assumptions.map(a => link(a)).join("<br>")}` : ""}
+    ${r.new_versions.length ? `<h2>New versions</h2>${r.new_versions.map(a => link(a)).join("<br>")}` : ""}
+    ${r.regression ? `<h2>Regression report</h2>${link(r.regression)}` : ""}${raw(r)}`,
+  requests: q => `<h1>Data request</h1><p class="sub"><span class="id">${refOf(q)}</span> · for ${link(q.for)} · ${q.found ? "claims found" : "nothing found"}</p>
+    <h2>What was needed</h2><p class="prose">${linkify(q.need)}</p>
+    <h2>Searches</h2>${table(["Source", "Query", "Matches", "Read"], q.searches.map(s => [esc(s.source), esc(s.query), s.matches, s.read.map(id => sourceLink("PMID:" + id)).join(", ") || '<span class="muted">none</span>']))}
+    <h2>Passages kept</h2>${(q.passages || q.claims).map(c => link(c)).join("<br>") || '<p class="muted">None.</p>'}
+    <h2>Quotes rejected</h2>${gen(q.rejected)}${raw(q)}`,
+  work: w => `<h1>Work: ${esc(w.item.kind)}</h1><p class="sub"><span class="id">${refOf(w)}</span> · ${esc(w.run.timestamp)} · ${w.llm.calls} LLM calls, $${(w.llm.cost_usd || 0).toFixed(2)}</p>
+    <h2>Item</h2><p>${link(w.item.target)}</p><p class="muted">${linkify(w.item.why)}</p>
+    ${w.error ? `<h2>Error</h2><p class="prose">${esc(w.error)}</p>` : ""}
+    <h2>Notes</h2><p class="prose">${linkify(w.notes) || '<span class="muted">None.</span>'}</p><h2>What was written</h2>${gen(w.actions)}${raw(w)}`,
+};
+const versionsOfTests = claimId => testsOfClaim(claimId);
+function testTable(tests) {
+  return table(["Test", "Expected", "Model gave", "Outcome", "Model"], tests.map(t => [link(refOf(t)), esc(expected(t)), esc(predicted(t)), badge(t.outcome), t.compares.model.map(r => `<span class="id">${esc(r)}</span>`).join("<br>")]));
+}
+function sourcePage(reference) {
+  const claims = CLAIMS.filter(c => c.source.reference === reference), mine = PASSAGES.filter(p => p.source.reference === reference);
+  const read = all("requests").filter(q => q.searches.some(s => s.read.includes(reference.replace("PMID:", ""))));
+  const loose = claims.filter(c => !c.passage);
+  return `<h1>${esc((mine[0] || claims[0])?.source.title || reference)}</h1><p class="sub">${sourceLink(reference)} · ${mine.length} passages, ${claims.length} claims, ${claims.filter(c => claimStatus(c) === "tested").length} tested</p>
+    <h2>Passages quoted from this source</h2>${mine.map(p => { const cs = claimsOfPassage(p.id); return `<div class="card">${marked(p.text, cs)}<p><a href="#/passages/${p.id}">${rollup(cs)}</a></p>${table(["", "Claim", "Tests"], cs.map((c, i) => [String(i + 1), link(refOf(c)), claimTests(c)]))}</div>`; }).join("") || '<p class="muted">None.</p>'}
+    ${loose.length ? `<h2>Claims with no passage</h2>${table(["Claim", "Tests"], loose.map(c => [link(refOf(c)), claimTests(c)]))}` : ""}
+    ${read.length ? `<h2>Found by</h2>${read.map(q => link(refOf(q))).join("<br>")}` : ""}`;
+}
+function searchPage(query) {
+  const q = query.toLowerCase(), groups = [];
+  for (const kind in R) {
+    const hits = all(kind).filter(r => JSON.stringify(r).toLowerCase().includes(q));
+    if (hits.length) groups.push(`<h2>${kind} <span class="muted">(${hits.length})</span></h2>${hits.slice(0, 40).map(r => link(refOf(r))).join("<br>")}`);
+  }
+  return `<h1>Search: ${esc(query)}</h1>${groups.join("") || '<p class="muted">Nothing matches.</p>'}`;
+}
+
+// ---------- charts ----------
+function drawScenario() {
+  const el = document.getElementById("scenarioView"); if (!el) return;
+  const s = D.scenarios[+document.getElementById("scenario").value], units = {};
+  for (const ref of D.model) for (const port of get(ref).outputs) units[port.name] = port.units;
+  const names = Object.keys(s.series.healthy);
+  el.innerHTML = `<div class="legend"><span><i style="background:var(--series-1)"></i>healthy arm</span><span><i style="background:var(--series-2)"></i>perturbed arm</span></div>
+    <div class="charts">${names.map((n, i) => chart(n, units[n], s.series, i)).join("")}</div>
+    <details><summary>Table of end values</summary>${table(["Observable", "Units", "Healthy", "Perturbed", "Ratio"], names.map(n => { const h = s.series.healthy[n].at(-1), p = s.series.perturbed[n].at(-1); return [esc(n), esc(units[n] || ""), h, p, h ? p / h : "–"]; }))}</details>
+    <p class="muted">Tests run under this scenario: ${s.tests.map(r => link(r)).join(" · ")}</p>`;
+}
+const W = 270, H = 150, PAD = {l: 38, r: 8, t: 8, b: 20};
+function chart(name, units, series, index) {
+  const t = series.time, h = series.healthy[name], p = series.perturbed[name];
+  const top = Math.max(...h, ...p) * 1.08 || 1, tmax = t.at(-1);
+  const x = v => PAD.l + (v / tmax) * (W - PAD.l - PAD.r), y = v => H - PAD.b - (v / top) * (H - PAD.t - PAD.b);
+  const path = values => values.map((v, i) => `${i ? "L" : "M"}${x(t[i]).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const grid = [0, 0.5, 1].map(f => `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${y(top * f)}" y2="${y(top * f)}" stroke="var(--line)"/><text x="${PAD.l - 4}" y="${y(top * f) + 3}" text-anchor="end">${fmt(+(top * f).toPrecision(2))}</text>`).join("");
+  return `<div class="chart"><h4>${esc(name)} <span class="u">${esc(units || "")}</span></h4>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" data-chart="${esc(name)}" role="img" aria-label="${esc(name)} over time, healthy and perturbed arms">${grid}
+    <line x1="${PAD.l}" x2="${W - PAD.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/><text x="${PAD.l}" y="${H - 6}">0</text><text x="${W - PAD.r}" y="${H - 6}" text-anchor="end">${fmt(tmax)} days</text>
+    <path d="${path(h)}" fill="none" stroke="var(--series-1)" stroke-width="2"/><path d="${path(p)}" fill="none" stroke="var(--series-2)" stroke-width="2"/>
+    <line class="cross" y1="${PAD.t}" y2="${H - PAD.b}" stroke="var(--axis)" visibility="hidden"/></svg></div>`;
+}
+document.addEventListener("mousemove", e => {
+  const svg = e.target.closest && e.target.closest("svg[data-chart]"), tip = document.getElementById("tip");
+  if (!svg) { document.querySelectorAll(".cross").forEach(c => c.setAttribute("visibility", "hidden")); return; }
+  const s = D.scenarios[+document.getElementById("scenario").value].series, name = svg.dataset.chart, box = svg.getBoundingClientRect();
+  const fraction = ((e.clientX - box.left) / box.width * W - PAD.l) / (W - PAD.l - PAD.r);
+  const i = Math.max(0, Math.min(s.time.length - 1, Math.round(fraction * (s.time.length - 1))));
+  const cx = PAD.l + (s.time[i] / s.time.at(-1)) * (W - PAD.l - PAD.r), cross = svg.querySelector(".cross");
+  cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+  tip.innerHTML = `<b>day ${fmt(s.time[i])}</b><br>healthy ${fmt(s.healthy[name][i])}<br>perturbed ${fmt(s.perturbed[name][i])}`;
+  tip.style.display = "block"; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 12 + "px";
+});
+
+// ---------- diagrams ----------
+const tipAttr = text => `data-tip="${esc(text)}"`;
+const OUT_COLOR = {agrees: "var(--good)", disagrees_unresolved: "var(--critical)", uninformative: "var(--neutral)", untested: "var(--neutral)", tested: "var(--ink2)"};
+const OUT_GLYPH = {agrees: "✓", disagrees_unresolved: "✕", uninformative: "–", untested: "·", tested: "●"};
+const legendOutcomes = keys => `<div class="legend">${keys.map(k => `<span><b style="color:${OUT_COLOR[k]}">${OUT_GLYPH[k]}</b> ${esc((OUTCOME[k] || [0, 0, k])[2])}</span>`).join("")}</div>`;
+
+// The model as a graph: species are nodes, reactions are arrows. A reaction with nothing on one
+// side gets a terminal. Where one component's output feeds another's input, the two half-arrows
+// are joined into one.
+function modelGraph(refs) {
+  const nodes = {}, edges = [], parts = refs.map(ref => ({ref, comp: get(ref), st: D.structure[ref]})).filter(p => p.st);
+  for (const p of parts) for (const sp of p.st.species) nodes[sp.id] = {id: sp.id, kind: "species", sub: sp.compartment, ref: p.ref, comp: p.comp};
+  const joined = new Set();
+  for (const b of parts) for (const rx of b.st.reactions) {
+    if (rx.reactants.length || !b.st.inputs.includes(rx.rate)) continue;
+    for (const a of parts) {
+      const up = a.st.rules[rx.rate] && a.st.reactions.find(r => r.rate.replace(/\s/g, "") === a.st.rules[rx.rate] && !r.products.length);
+      if (!up) continue;
+      edges.push({from: up.reactants[0], to: rx.products[0], label: up.id, rate: up.rate, params: up.parameters, ref: a.ref, joins: rx.rate});
+      joined.add(a.ref + "|" + up.id); joined.add(b.ref + "|" + rx.id);
+    }
+  }
+  for (const p of parts) for (const rx of p.st.reactions) {
+    if (joined.has(p.ref + "|" + rx.id)) continue;
+    let from = rx.reactants[0], to = rx.products[0];
+    if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: rx.id, ref: p.ref}; }
+    if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: rx.id, ref: p.ref}; }
+    edges.push({from, to, label: rx.id, rate: rx.rate, params: rx.parameters, ref: p.ref});
+  }
+  return {nodes, edges, parts};
+}
+function layoutGraph(g) {
+  // Pools run left to right in the order copper reaches them. Inputs sit to the left of the pool
+  // they feed, and losses drop below the pool they leave.
+  const out = {}, depth = {}, species = Object.keys(g.nodes).filter(id => g.nodes[id].kind === "species");
+  g.edges.forEach(e => (out[e.from] ||= []).push(e.to));
+  let frontier = g.edges.filter(e => e.from.startsWith("src:")).map(e => e.to);
+  if (!frontier.length) frontier = species.slice(0, 1);
+  frontier.forEach(id => depth[id] = 0);
+  while (frontier.length) {
+    const next = [];
+    for (const id of frontier) for (const to of out[id] || []) if (g.nodes[to].kind === "species" && !(to in depth)) { depth[to] = depth[id] + 1; next.push(to); }
+    frontier = next;
+  }
+  const columns = [], colW = 235, rowH = 96, left = 190;
+  for (const id of species) (columns[depth[id] ?? 0] ||= []).push(id);
+  const rows = Math.max(...columns.map(c => c.length));
+  columns.forEach((column, d) => column.forEach((id, i) => Object.assign(g.nodes[id], {x: left + d * colW, y: 64 + i * rowH})));
+  const bottom = 64 + (rows - 1) * rowH + 118, drops = {};
+  for (const e of g.edges) {
+    if (e.from.startsWith("src:")) Object.assign(g.nodes[e.from], {x: g.nodes[e.to].x - 150, y: g.nodes[e.to].y});
+    if (e.to.startsWith("sink:")) { const n = drops[e.from] = (drops[e.from] || 0) + 1; Object.assign(g.nodes[e.to], {x: g.nodes[e.from].x + 70 + (n - 1) * 90, y: bottom}); }
+  }
+  return {width: left + (columns.length - 1) * colW + 170, height: bottom + 36};
+}
+function ratioFill(ratio) {
+  if (ratio == null || !isFinite(ratio) || ratio <= 0) return ["var(--surface)", 1];
+  const magnitude = Math.abs(Math.log2(ratio));
+  if (magnitude < 0.14) return ["var(--surface)", 1];
+  return [ratio > 1 ? "#dc3c3d" : "#257de0", magnitude < 1 ? 0.18 : magnitude < 2 ? 0.34 : 0.52];
+}
+function modelDiagram(refs, scenario) {
+  const g = modelGraph(refs);
+  if (!Object.keys(g.nodes).length) return '<p class="muted">No diagram: the model file is not Antimony.</p>';
+  const size = layoutGraph(g), half = n => n.kind === "species" ? [70, 24] : [34, 12];
+  const perturbed = {};
+  for (const m of scenario?.perturbation || []) perturbed[m.parameter] = m.factor;
+  const end = (arm, name) => scenario?.series[arm][name]?.at(-1);
+  const pairs = new Set(g.edges.map(e => e.from + ">" + e.to));
+  const clip = (from, to, [hw, hh]) => { const dx = to.x - from.x, dy = to.y - from.y, k = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return {x: from.x + dx * k, y: from.y + dy * k}; };
+  let svg = "";
+  for (const e of g.edges) {
+    const a = g.nodes[e.from], b = g.nodes[e.to], bend = pairs.has(e.to + ">" + e.from) ? 30 : 0;
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), c = {x: (a.x + b.x) / 2 - dy / len * bend * 2, y: (a.y + b.y) / 2 + dx / len * bend * 2};
+    const p0 = clip(a, c, half(a)), p1 = clip(b, c, half(b).map(v => v + 4)), terminal = a.kind === "terminal" || b.kind === "terminal", u = b.kind === "terminal" ? 0.62 : 0.5,
+      mid = {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
+    const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed);
+    const chip = hit ? `${hit.replace("_activity", "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
+    svg += `<g ${tipAttr(`${e.label}: rate = ${e.rate}${e.joins ? ` (passed between components as ${e.joins})` : ""}`)}>
+      <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
+      <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
+      ${terminal ? "" : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label)}</text>`}
+      ${chip ? `<rect x="${mid.x - chip.length * 3.4 - 6}" y="${mid.y - 9}" width="${chip.length * 6.8 + 12}" height="18" rx="9" fill="var(--surface)" stroke="${hit ? "var(--critical)" : "var(--ink)"}"/><text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" class="chip">${esc(chip)}</text>` : ""}</g>`;
+  }
+  for (const n of Object.values(g.nodes)) {
+    if (n.kind === "terminal") { svg += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" class="terminal">${esc(n.id.startsWith("src:") ? "in: " : "out: ")}${esc(n.label)}</text>`; continue; }
+    const h = end("healthy", n.id), p = end("perturbed", n.id), ratio = h ? p / h : null, [fill, opacity] = ratioFill(ratio);
+    const second = ratio != null ? `${+ratio.toPrecision(3)}× healthy` : n.sub;
+    svg += `<a href="#/components/${encodeURIComponent(n.comp.id)}" ${tipAttr(`${n.id} in ${n.sub}. Part of ${n.comp.name}.${ratio != null ? ` Healthy ${fmt(h)}, perturbed ${fmt(p)} at the end of the run.` : ""}`)}>
+      <rect x="${n.x - 70}" y="${n.y - 24}" width="140" height="48" rx="8" fill="var(--surface)"/>
+      <rect x="${n.x - 70}" y="${n.y - 24}" width="140" height="48" rx="8" fill="${fill}" fill-opacity="${opacity}" stroke="var(--ink)" stroke-width="1.2"/>
+      <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="nname">${esc(n.id.replace(/^Cu_/, "Cu "))}</text>
+      <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" class="nsub">${esc(second)}</text></a>`;
+  }
+  const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span></div>` : "";
+  return `${key}<div class="scroll"><svg viewBox="0 0 ${size.width} ${size.height}" style="min-width:${Math.min(size.width, 760)}px;max-width:${size.width}px" class="diagram" role="img" aria-label="Diagram of the model: copper pools as boxes and fluxes as arrows">
+    <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink2)"/></marker>
+    <marker id="arrowHit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--critical)"/></marker></defs>${svg}</svg></div>`;
+}
+const scenarioSelect = () => D.scenarios.length ? `<div class="filters"><label>Show the model under <select id="scenario">${D.scenarios.map((s, i) => `<option value="${i}">${esc(s.label)}</option>`).join("")}</select></label></div>` : "";
+function drawModelDiagram() {
+  const el = document.getElementById("modelDiagram"); if (!el) return;
+  const select = document.getElementById("scenario");
+  el.innerHTML = modelDiagram(D.model, select ? D.scenarios[+select.value] : null);
+}
+
+// Outcomes as one segmented bar.
+function outcomeBar(counts, total) {
+  const keys = Object.keys(counts).filter(k => counts[k]);
+  return `<div class="segbar">${keys.map(k => `<div style="flex:${counts[k]};background:${OUT_COLOR[k]}${k === "untested" ? ";opacity:.35" : ""}" ${tipAttr(`${counts[k]} ${(OUTCOME[k] || [0, 0, k])[2]}`)}></div>`).join("")}</div>
+    <div class="legend">${keys.map(k => `<span><b style="color:${OUT_COLOR[k]}">${OUT_GLYPH[k]}</b> ${counts[k]} ${esc((OUTCOME[k] || [0, 0, k])[2])}</span>`).join("")}<span class="muted">of ${total}</span></div>`;
+}
+const countBy = (list, of) => { const counts = {}; for (const item of list) counts[of(item)] = (counts[of(item)] || 0) + 1; return counts; };
+const ordered = counts => Object.fromEntries(["agrees", "disagrees_unresolved", "uninformative", "tested", "untested"].filter(k => counts[k]).map(k => [k, counts[k]]));
+
+// Papers -> claims -> tests -> what in the model they touch.
+function evidenceMap() {
+  const sources = [...new Set([...PASSAGES, ...CLAIMS].map(r => r.source.reference))];
+  const passageKey = c => c.passage ? parseRef(c.passage).id : "none:" + c.id;
+  const passagesIn = [...PASSAGES].sort((a, b) => sources.indexOf(a.source.reference) - sources.indexOf(b.source.reference));
+  const claims = [...CLAIMS].sort((a, b) => sources.indexOf(a.source.reference) - sources.indexOf(b.source.reference) || passagesIn.findIndex(p => p.id === passageKey(a)) - passagesIn.findIndex(p => p.id === passageKey(b)));
+  const tests = [...TESTS].sort((a, b) => claims.findIndex(c => c.id === parseRef(a.compares.claim).id) - claims.findIndex(c => c.id === parseRef(b.compares.claim).id));
+  const targetOf = t => t.prediction ? t.prediction.observable : "no comparison possible";
+  const targets = [...new Set(tests.map(targetOf))].sort((a, b) => (a === "no comparison possible") - (b === "no comparison possible") || a.localeCompare(b));
+  const X = [170, 330, 520, 720, 900], height = Math.max(sources.length, passagesIn.length, claims.length, tests.length, targets.length) * 17 + 50;
+  const y = (i, n) => 44 + (i + 0.5) * (height - 54) / n, pos = {};
+  sources.forEach((s, i) => pos["s:" + s] = y(i, sources.length)); passagesIn.forEach((p, i) => pos["p:" + p.id] = y(i, passagesIn.length));
+  claims.forEach((c, i) => pos["c:" + c.id] = y(i, claims.length)); tests.forEach((t, i) => pos["t:" + t.id] = y(i, tests.length)); targets.forEach((g, i) => pos["g:" + g] = y(i, targets.length));
+  const curve = (x1, y1, x2, y2) => `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+  const idsOf = list => list.map(c => c.id).join(" ") || "-";
+  let links = "", marks = "";
+  for (const p of passagesIn) links += `<path data-claims="${idsOf(claimsOfPassage(p.id))} p:${p.id}" d="${curve(X[0] + 6, pos["s:" + p.source.reference], X[1] - 6, pos["p:" + p.id])}" stroke="var(--axis)"/>`;
+  for (const c of claims) links += c.passage ? `<path data-claims="${c.id}" d="${curve(X[1] + 6, pos["p:" + passageKey(c)], X[2] - 6, pos["c:" + c.id])}" stroke="var(--axis)"/>` : `<path data-claims="${c.id}" d="${curve(X[0] + 6, pos["s:" + c.source.reference], X[2] - 6, pos["c:" + c.id])}" stroke="var(--axis)"/>`;
+  for (const t of tests) {
+    const claimId = parseRef(t.compares.claim).id;
+    links += `<path data-claims="${claimId}" d="${curve(X[2] + 6, pos["c:" + claimId], X[3] - 6, pos["t:" + t.id])}" stroke="${OUT_COLOR[t.outcome]}"/>`;
+    links += `<path data-claims="${claimId}" d="${curve(X[3] + 6, pos["t:" + t.id], X[4] - 6, pos["g:" + targetOf(t)])}" stroke="${OUT_COLOR[t.outcome]}"/>`;
+  }
+  for (const s of sources) {
+    const mine = claims.filter(c => c.source.reference === s), mineP = passagesIn.filter(p => p.source.reference === s);
+    marks += `<a href="#/sources/${encodeURIComponent(s)}" data-claims="${idsOf(mine)} ${mineP.map(p => "p:" + p.id).join(" ")}" ${tipAttr(`${s}: ${(mineP[0] || mine[0]).source.title || ""} (${mineP.length} passages, ${mine.length} claims)`)}><circle cx="${X[0]}" cy="${pos["s:" + s]}" r="5" fill="var(--ink2)"/><text x="${X[0] - 10}" y="${pos["s:" + s] + 3.5}" text-anchor="end" class="mlabel">${esc(cut(s, 22))}</text></a>`;
+  }
+  for (const p of passagesIn) {
+    const cs = claimsOfPassage(p.id);
+    marks += `<a href="#/passages/${p.id}" data-claims="${idsOf(cs)} p:${p.id}" ${tipAttr(`“${cut(p.text, 150)}” — ${rollup(cs)}`)}><rect x="${X[1] - 9}" y="${pos["p:" + p.id] - 4}" width="18" height="8" rx="2" fill="${cs.length ? "var(--ink2)" : "var(--surface)"}" stroke="var(--ink2)" stroke-width="1.5"/></a>`;
+  }
+  for (const c of claims) {
+    const tested = claimStatus(c) === "tested";
+    marks += `<a href="#/claims/${c.id}" data-claims="${c.id}" ${tipAttr(`${tested ? "tested" : "untested"}: ${cut(c.statement, 170)}`)}><circle cx="${X[2]}" cy="${pos["c:" + c.id]}" r="5" fill="${tested ? "var(--ink2)" : "var(--surface)"}" stroke="var(--ink2)" stroke-width="2"/></a>`;
+  }
+  for (const t of tests) marks += `<a href="#/tests/${t.id}" data-claims="${parseRef(t.compares.claim).id}" ${tipAttr(`${(OUTCOME[t.outcome] || [])[2]}: ${label(t)}; model gave ${predicted(t)}`)}><rect x="${X[3] - 5}" y="${pos["t:" + t.id] - 5}" width="10" height="10" rx="2" fill="${OUT_COLOR[t.outcome]}"/><text x="${X[3]}" y="${pos["t:" + t.id] + 3}" text-anchor="middle" class="glyphin">${OUT_GLYPH[t.outcome]}</text></a>`;
+  for (const g of targets) marks += `<g data-claims="${tests.filter(t => targetOf(t) === g).map(t => parseRef(t.compares.claim).id).join(" ")}"><circle cx="${X[4]}" cy="${pos["g:" + g]}" r="5" fill="var(--ink2)"/><text x="${X[4] + 10}" y="${pos["g:" + g] + 3.5}" class="mlabel">${esc(g)}</text></g>`;
+  const heads = ["Source", "Passage", "Claim", "Test", "Model observable"].map((h, i) => `<text x="${X[i]}" y="18" text-anchor="${i === 0 ? "end" : i === 4 ? "start" : "middle"}" class="mhead">${h}</text>`).join("");
+  return `${legendOutcomes(["agrees", "disagrees_unresolved", "uninformative"])}<div class="scroll"><svg id="evmap" viewBox="0 0 1100 ${height}" style="min-width:820px" role="img" aria-label="Evidence map from sources through passages, claims and tests to model observables">${heads}<g fill="none" stroke-width="1.5" class="links">${links}</g>${marks}</svg></div><p class="muted">A source is quoted in passages; each passage makes one or more claims; each claim has its own tests. Hollow marks are a passage with no claims or a claim with no test. Colour is the outcome of a test. Hover to follow one path; click to open the record.</p>`;
+}
+
+// Which observables have been tested under which disease.
+function coverageGrid() {
+  const withComparison = TESTS.filter(t => t.prediction);
+  const diseaseOf = t => t.context.source_context.disease?.label || "Normal physiology";
+  const diseases = [...new Set(withComparison.map(diseaseOf))].sort(), outputs = [];
+  for (const ref of D.model) for (const port of get(ref).outputs) outputs.push(port);
+  const cell = (name, disease) => withComparison.filter(t => t.prediction.observable === name && diseaseOf(t) === disease)
+    .map(t => `<a class="glyph" href="#/tests/${t.id}" style="background:${OUT_COLOR[t.outcome]}" ${tipAttr(`${(OUTCOME[t.outcome] || [])[2]}: expected ${expected(t)}, model gave ${predicted(t)} (${t.compares.model.map(r => parseRef(r).id.replace("copper-", "")).join(" + ")})`)}>${OUT_GLYPH[t.outcome]}</a>`).join("");
+  return `<div class="scroll"><table class="grid"><tr><th>Observable</th>${diseases.map(d => `<th>${esc(d)}</th>`).join("")}</tr>${outputs.map(port => `<tr><td>${esc(port.name)} <span class="muted">${esc(port.units)}</span></td>${diseases.map(d => `<td>${cell(port.name, d) || '<span class="muted">not tested</span>'}</td>`).join("")}</tr>`).join("")}</table></div>`;
+}
+
+// Assumptions: how much rests on each against how much has tested it.
+const KIND_COLOR = {parameter: "var(--series-1)", structural: "var(--series-2)", bridging: "var(--series-3)", data: "var(--ink2)"};
+function assumptionPlot() {
+  const points = ASSUMPTIONS.map(a => ({a, w: view(a.id).dependents.length, t: view(a.id).coverage.length, e: view(a.id).explains.length}));
+  const Wd = 760, Hd = 380, pad = {l: 56, r: 20, t: 16, b: 44}, maxW = Math.max(1, ...points.map(p => p.w)), maxT = Math.max(1, ...points.map(p => p.t));
+  const x = w => pad.l + w / maxW * (Wd - pad.l - pad.r), y = t => Hd - pad.b - t / maxT * (Hd - pad.t - pad.b);
+  const stacks = {};
+  let marks = "";
+  for (const p of points.sort((a, b) => a.a.kind.localeCompare(b.a.kind))) {
+    const key = p.w + "," + p.t, n = stacks[key] = (stacks[key] || 0) + 1, column = (n - 1) % 6, row = Math.floor((n - 1) / 6);
+    const cx = x(p.w) - column * 11, cy = y(p.t) - row * 11 - 7;
+    marks += `<a href="#/assumptions/${p.a.id}" ${tipAttr(`${p.a.kind}: ${cut(p.a.claim, 150)} — weight ${p.w}, attention ${p.t}, explains ${p.e} misfits`)}><circle cx="${cx}" cy="${cy}" r="5" fill="${KIND_COLOR[p.a.kind]}" stroke="${p.e ? "var(--ink)" : "var(--surface)"}" stroke-width="2"/></a>`;
+  }
+  const ticks = (max, n) => [...new Set(Array.from({length: n + 1}, (_, i) => Math.round(max * i / n)))];
+  return `<div class="legend">${Object.keys(KIND_COLOR).filter(k => points.some(p => p.a.kind === k)).map(k => `<span><i class="dot" style="background:${KIND_COLOR[k]}"></i>${k}</span>`).join("")}<span><i class="dot" style="background:var(--surface);border:2px solid var(--ink)"></i>dark ring: has been used to explain a misfit</span></div>
+  <div class="scroll"><svg viewBox="0 0 ${Wd} ${Hd}" style="min-width:560px;max-width:${Wd}px" role="img" aria-label="Assumptions by weight and attention">
+    <rect x="${x(maxW * 0.5)}" y="${y(Math.min(1, maxT)) - 62}" width="${x(maxW) - x(maxW * 0.5) + 12}" height="${y(0) - y(Math.min(1, maxT)) + 62}" fill="var(--band)" rx="6"/>
+    <text x="${x(maxW * 0.5) + 8}" y="${y(Math.min(1, maxT)) - 48}" class="mlabel">much rests on these, little has tested them</text>
+    ${ticks(maxW, 4).map(v => `<line x1="${x(v)}" x2="${x(v)}" y1="${pad.t}" y2="${Hd - pad.b}" stroke="var(--line)"/><text x="${x(v)}" y="${Hd - pad.b + 14}" text-anchor="middle">${v}</text>`).join("")}
+    ${ticks(maxT, 4).map(v => `<line x1="${pad.l}" x2="${Wd - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pad.l - 8}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join("")}
+    <line x1="${pad.l}" x2="${Wd - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/>
+    <text x="${(pad.l + Wd - pad.r) / 2}" y="${Hd - 8}" text-anchor="middle" class="mlabel">weight: records that rest on the assumption</text>
+    <text transform="translate(14 ${(pad.t + Hd - pad.b) / 2}) rotate(-90)" text-anchor="middle" class="mlabel">attention: tests that bore on it</text>${marks}</svg></div>`;
+}
+
+// One test: the expected band and where the model landed.
+function numberLine(t) {
+  const p = t.prediction, m = t.method; if (!p) return "";
+  const Wn = 620, Hn = 78, l = 30, r = 30, color = OUT_COLOR[t.outcome];
+  let lo, hi, band, value, scale, ticks, unit;
+  if (m.kind === "value_range") {
+    value = p[m.arm]; band = [m.low, m.high]; lo = 0; hi = Math.max(m.high, value) * 1.25 || 1;
+    scale = v => l + (v - lo) / (hi - lo) * (Wn - l - r); ticks = [0, +(hi / 2).toPrecision(2), +hi.toPrecision(2)]; unit = `${m.arm} arm`;
+  } else {
+    value = p.ratio; const tol = m.tolerance ?? 0;
+    const edges = m.kind === "ratio_range" ? [m.low, m.high] : [1 - tol, 1 + tol];
+    lo = Math.min(0.05, value / 2, edges[0] / 2); hi = Math.max(20, value * 2, edges[1] * 2);
+    band = m.kind === "ratio_range" ? edges : t.observed.expected === "increased" ? [edges[1], hi] : t.observed.expected === "decreased" ? [lo, edges[0]] : edges;
+    scale = v => l + (Math.log(Math.max(v, lo)) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * (Wn - l - r);
+    ticks = [0.01, 0.1, 1, 10, 100].filter(v => v >= lo && v <= hi); unit = "× healthy";
+  }
+  const vx = scale(value), bx0 = scale(Math.max(band[0], lo)), bx1 = scale(Math.min(band[1], hi));
+  return `<svg viewBox="0 0 ${Wn} ${Hn}" style="max-width:${Wn}px;width:100%" role="img" aria-label="Expected range and the model's value">
+    <rect x="${bx0}" y="26" width="${Math.max(bx1 - bx0, 2)}" height="22" fill="var(--band)" stroke="var(--series-1)" stroke-opacity=".5" rx="3"/>
+    <text x="${(bx0 + bx1) / 2}" y="20" text-anchor="middle" class="mlabel">expected by the claim</text>
+    <line x1="${l}" x2="${Wn - r}" y1="37" y2="37" stroke="var(--axis)"/>
+    ${ticks.map(v => `<line x1="${scale(v)}" x2="${scale(v)}" y1="33" y2="41" stroke="var(--axis)"/><text x="${scale(v)}" y="62" text-anchor="middle">${fmt(v)}${v === 1 && m.kind !== "value_range" ? " (healthy)" : ""}</text>`).join("")}
+    <circle cx="${vx}" cy="37" r="7" fill="${color}" stroke="var(--surface)" stroke-width="2"/>
+    <text x="${vx}" y="76" text-anchor="middle" class="chip">model: ${fmt(value)}${m.kind === "value_range" ? "" : "×"}</text>
+    <text x="${Wn - r}" y="12" text-anchor="end">${esc(unit)}</text></svg>`;
+}
+
+// A record's place in the chain: paper -> claim -> test -> model.
+function chain(steps) {
+  return `<div class="chain">${steps.filter(Boolean).map(([kind, html]) => `<div class="step"><span class="muted">${kind}</span>${html}</div>`).join('<div class="arrow">→</div>')}</div>`;
+}
+
+// Open work as lanes, and the trail as a timeline.
+function lanes() {
+  const most = Math.max(1, ...[1, 2, 3, 4, 5].map(c => D.queue.filter(i => i.category === c).length));
+  return `<div class="lanes">${[1, 2, 3, 4, 5].map(c => { const todo = pendingQueue.filter(i => i.category === c).length, done = D.queue.filter(i => i.category === c && i.worked).length;
+    return `<a class="lane" href="#/next"><span class="n">${c}</span><span class="name">${CATEGORY[c]}</span><span class="bar"><i style="width:${todo / most * 100}%;background:var(--series-1)" ${tipAttr(`${todo} to do`)}></i><i style="width:${done / most * 100}%;background:var(--series-1);opacity:.3" ${tipAttr(`${done} open, already worked once`)}></i></span><span class="count">${todo}${done ? ` <span class="muted">+${done} worked</span>` : ""}</span></a>`; }).join("")}</div>`;
+}
+function timeline() {
+  const work = all("work"); if (!work.length) return "";
+  const kinds = ["conflict", "claim", "alternative", "assumption"], times = work.map(w => Date.parse(w.run.timestamp)), t0 = Math.min(...times), t1 = Math.max(...times) + 1;
+  const Wt = 1000, l = 110, rowH = 30, x = t => l + (t - t0) / (t1 - t0) * (Wt - l - 30);
+  const marks = work.map(w => { const row = kinds.indexOf(w.item.kind), wrote = w.actions.filter(a => a.wrote).map(a => a.wrote);
+    const flag = w.error ? "var(--critical)" : w.actions.some(a => a.outcome === "disagrees_unresolved") ? "var(--critical)" : "var(--series-1)";
+    return `<a href="#/work/${w.id}" ${tipAttr(`${w.run.timestamp.slice(11, 16)} ${w.item.kind}: wrote ${Object.entries(countBy(wrote, v => v)).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing"}${w.error ? " (error)" : ""}`)}><circle cx="${x(Date.parse(w.run.timestamp))}" cy="${22 + row * rowH}" r="6" fill="${flag}" stroke="var(--surface)" stroke-width="2"/></a>`; }).join("");
+  return `<div class="scroll"><svg viewBox="0 0 ${Wt} ${kinds.length * rowH + 34}" style="min-width:640px" role="img" aria-label="Timeline of work items by kind">
+    ${kinds.map((k, i) => `<text x="${l - 14}" y="${26 + i * rowH}" text-anchor="end" class="mlabel">${k}</text><line x1="${l}" x2="${Wt - 30}" y1="${22 + i * rowH}" y2="${22 + i * rowH}" stroke="var(--line)"/>`).join("")}${marks}
+    <text x="${l}" y="${kinds.length * rowH + 26}">${new Date(t0).toISOString().slice(0, 16).replace("T", " ")}</text><text x="${Wt - 30}" y="${kinds.length * rowH + 26}" text-anchor="end">${new Date(t1).toISOString().slice(0, 16).replace("T", " ")}</text></svg></div>
+    <div class="legend"><span><i class="dot" style="background:var(--series-1)"></i>work item</span><span><i class="dot" style="background:var(--critical)"></i>produced a disagreement or an error</span></div>`;
+}
+document.addEventListener("mouseover", e => {
+  const map = document.getElementById("evmap"); if (!map) return;
+  const hit = e.target.closest && e.target.closest("#evmap [data-claims]"), keep = hit ? new Set(hit.dataset.claims.split(" ")) : null;
+  map.querySelectorAll("[data-claims]").forEach(el => el.classList.toggle("dim", !!keep && !el.dataset.claims.split(" ").some(id => keep.has(id))));
+});
+document.addEventListener("mousemove", e => {
+  const el = e.target.closest && e.target.closest("[data-tip]"), tip = document.getElementById("tip");
+  if (e.target.closest && e.target.closest("svg[data-chart]")) return;
+  if (!el) { tip.style.display = "none"; return; }
+  tip.textContent = el.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 340) + "px"; tip.style.top = e.clientY + 14 + "px";
+});
+
+// ---------- routing ----------
+const NAV = [["", "Overview"], ["model", "Model"], ["assumptions", "Assumptions"], ["claims", "Claims"], ["tests", "Tests"], ["sources", "Sources"], ["next", "Next steps"], ["activity", "Activity"]];
+function route() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  const [first, second, third] = parts;
+  let html, section = first;
+  LIST = null;
+  if (first === "search") html = searchPage(parts.slice(1).join("/"));
+  else if (first === "sources" && second) html = sourcePage(parts.slice(1).join("/"));
+  else if (second && R[first]) {
+    const versions = R[first][second] || [];
+    const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
+    html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
+    section = {components: "model", requests: "sources", passages: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+  } else html = (PAGES[first] || PAGES[""])();
+  document.getElementById("main").innerHTML = html;
+  document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");
+  renderList(); drawModelDiagram(); drawScenario(); window.scrollTo(0, 0);
+}
+document.addEventListener("input", e => { if (e.target.id === "listText" || e.target.dataset.filter) renderList(); if (e.target.id === "scenario") { drawModelDiagram(); drawScenario(); } });
+document.getElementById("search").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim()) location.hash = "#/search/" + encodeURIComponent(e.target.value.trim()); });
+document.getElementById("foot").textContent = `Built ${D.generated}${D.commit ? " from commit " + D.commit : ""}. Derived from the record library; build it again to refresh.`;
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

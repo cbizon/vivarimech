@@ -175,13 +175,17 @@ uv run mech conflicts
 uv run mech queue
 uv run mech state
 
+# browse it: one HTML file with a page per record, the model's time courses,
+# sources, the trail and the next steps
+uv run mech site            # writes site/index.html; open it in a browser
+
 # the loop, by the worker (needs the `claude` CLI signed in)
 uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --items 5 --max-usd 5
 ```
 
 - `library/`: the record store. One YAML file per record version at
   `library/<kind>/<id>/vN.yaml`, never rewritten. Kinds: `components`, `assumptions`,
-  `claims`, `tests`, `resolutions`, `regressions`, `changes`, `requests`, `work`.
+  `passages`, `claims`, `tests`, `resolutions`, `regressions`, `changes`, `requests`, `work`.
 - `library/components/`: normal copper handling as `copper-intestinal-absorption`
   (ATP7A) and `copper-hepatic-systemic` (ATP7B), plus two alternatives to the hepatic
   component that each drop one structural assumption. Wilson's is
@@ -196,10 +200,13 @@ uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --
 | `changes.py` | Accept a proposal: new component versions, assumptions moved, stale tests re-run |
 | `resolutions.py` | What was decided about a disagreeing test; open conflicts |
 | `queue.py` | Ranked open work and the current-state view, both derived |
-| `dismech_import.py` | DisMech evidence blocks to claims and bridging assumptions |
+| `passages.py` | Quoted passages, and the atomic claims drawn from them |
+| `dismech_import.py` | DisMech evidence blocks to passages and bridging assumptions |
+| `migrate.py` | One-off: whole-quote claims to passages and atomic claims |
 | `biomodels_import.py` | A BioModels entry to a component and claims |
 | `pubmed.py`, `llm.py` | PubMed E-utilities; one structured question to Claude through the `claude` CLI |
 | `worker.py` | Takes the top queue item and does it, leaving a `work` record |
+| `site.py`, `site_template.html` | The library browser: every record version as data in one page, rendered in the browser |
 
 Tests that call an outside service (BioModels, PubMed, the LLM) are marked `live` and
 are not run by default: `uv run pytest -m live`.

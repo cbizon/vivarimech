@@ -123,3 +123,83 @@ exercised on BIOMD0000000613, the calcium model already in this repository.
 - Reading full text, tables or figures.
 - Running more than one worker.
 - Phenotypes downstream of copper handling.
+
+## The library browser
+
+`mech site` writes `site/index.html`, one self-contained page with every record
+version in it. It has a page per record with links between them, the model's time
+courses under each perturbation the tests used, sources and data requests, the
+trail, and the next steps.
+
+- It leads with diagrams, with the tables underneath: the model as pools and fluxes
+  drawn from the model files, coloured by a chosen perturbation; a map from sources
+  through claims and tests to model observables; a grid of which observables were
+  tested under which disease; assumptions plotted by weight against attention; each
+  test as a number line with the expected band; open work as lanes; the trail as a
+  timeline.
+- The model diagram is generated, not drawn by hand. Two components are joined where
+  one's input is the rate of the other's reaction. It reads Antimony only, so an
+  imported SBML component has no diagram.
+- It is derived and is not committed. Build it again after the library changes.
+- "The model" is every component that is not a named alternative and not an
+  unmodified import, since the library still has no record that says which
+  components make up the model.
+- The next-steps page shows what the worker would take next. An assumption comes
+  back whenever its weight changes, and weight grows with every new test on its
+  component, so the three assumptions already taken to the literature are pending
+  again. That rule needs tightening before the worker runs unattended for long.
+- Building takes about 30 seconds, mostly from recomputing each assumption's view
+  by re-reading the library.
+
+## Passages and atomic claims
+
+The first import stored each quoted sentence as a claim. That was wrong in two ways.
+A sentence often says several things, and a test bears on one of them, so "this claim
+agrees" was really "one part of this sentence passed one test". And the same sentence
+cited from six DisMech nodes became six claims, so one sentence from one review
+counted as six pieces of evidence.
+
+- **A passage** is the quoted text and its source, stored once. Each place it was
+  cited from is an attachment on it.
+- **A claim** is one proposition drawn from a passage, with the exact words it rests
+  on (`span`, checked to be verbatim). A passage has as many claims as it makes.
+- **A test** bears on one claim. A claim is tested or untested; agreeing and
+  disagreeing belong to its tests. A passage's status is a roll-up, such as
+  "6 claims, 1 tested".
+- **Splitting is the worker's step** for every source, since it takes judgement.
+  Importers and the literature search write passages; a `passage` item in the queue
+  gets split before its claims can be tested.
+
+The copper library was migrated: 32 whole-quote claims became 25 passages and 53
+atomic claims. All 34 live tests were re-run against the claim each one tested. 16
+claims are tested and 37 are not. Three passages assert nothing testable (they
+describe a study's design) and have no claims. The old claims and their tests are
+kept as superseded history and left out of every current view.
+
+Still open:
+
+- Two claims from different sources that say the same thing are two claims, as the
+  design intends, but nothing groups them. Corroboration and false independence
+  across sources are not yet visible.
+- Where a passage lists results "respectively", each claim's span is the whole
+  sentence, because no shorter run of words carries one result.
+- A claim's wording is the splitter's. The span is checked; the paraphrase is not.
+
+## What counts as one test
+
+A test is one deterministic comparison. Its identity is what determines the result:
+the claim, the components, what was simulated, and how it was compared, with numbers
+compared as numbers. Prose and the assumptions named are not part of it.
+
+- The same comparison written twice is one test. Four pairs in the copper library
+  differed only in wording and in `3650` against `3650.0`; each pair is now one test.
+- A run against a named alternative is not a test of the model. It exists to find a
+  claim on which the alternatives differ, and the browser counts and shows it apart.
+
+With both applied, the copper library has 16 tests of the model (11 agree, 2
+disagree, 3 uninformative) and 14 runs against alternatives. The earlier headline of
+34 tests, 29 agreeing, counted each of those more than once.
+
+The saturable-loading alternative is the same model text as the base component at v2,
+so its runs repeat the base tests exactly. They are kept apart, not folded, because
+they are recorded against a different component.

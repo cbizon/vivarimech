@@ -6,8 +6,8 @@ categories:
 1. Open conflicts.
 2. Assumptions carrying much weight with little attention.
 3. Components with a live alternative and no data that separates them.
-4. Untested claims that bear on components shared across diseases.
-5. Other untested claims.
+4. Unsplit passages and untested claims that bear on components shared across diseases.
+5. Other unsplit passages and untested claims.
 
 Within a category, items are ordered by a count over the record graph. Nothing here
 scores belief.
@@ -84,6 +84,15 @@ def queue(root) -> list[dict]:
 
     tested = {test["compares"]["claim"].rpartition("@v")[0] for test in records.latest(root, "tests")}
     diseases = _diseases_by_component(root)
+    for passage in records.latest(root, "passages"):
+        if "split" in passage:
+            continue
+        matched = bears_on(passage, components)
+        shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
+        items.append({"category": 4 if shared else 5, "kind": "passage", "target": records.ref(passage),
+                      "score": len(matched) + 0.5,  # ahead of claims: a passage must be split before it is tested
+                      "why": f"A quoted passage whose claims have not been drawn out. Context matches "
+                             f"{matched or 'no component'}."})
     for claim in records.latest(root, "claims"):
         if claim["id"] in tested:
             continue

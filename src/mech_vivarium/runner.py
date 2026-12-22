@@ -172,19 +172,42 @@ def _expected(comparison: dict):
     return {"low": comparison["low"], "high": comparison["high"]}
 
 
-def test_id(claim: dict, spec: dict) -> str:
-    """One id per comparison: the same claim, model and conditions are the same test."""
-    identity = {
-        "claim": claim["id"],
-        "model": spec["model"],
-        "conditions": spec.get("conditions"),
-        "comparison": {key: (spec.get("comparison") or {}).get(key) for key in ("observable", "expected")},
-    }
-    comparison = spec.get("comparison") or {}
-    if comparison.get("kind", "direction") != "direction":
-        identity["comparison"] = {key: comparison.get(key) for key in ("kind", "observable", "arm", "low", "high")}
-    digest = hashlib.sha1(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:10]
-    return f"test-{digest}"
+def identity(claim_id: str, spec: dict) -> str:
+    """What makes two tests the same test: everything that determines the result.
+
+    The claim, the components, what was simulated and how it was compared. The prose
+    (mapping, reading) and the assumptions named do not change what the model gives, so
+    two specs that differ only there are one deterministic test, not two. Numbers are
+    compared as numbers, so 3650 and 3650.0 are the same duration.
+    """
+    def number(value):
+        return None if value is None else float(value)
+
+    conditions, comparison = spec.get("conditions") or {}, spec.get("comparison") or {}
+    return json.dumps({
+        "claim": claim_id,
+        "model": sorted(spec["model"]),
+        "perturbation": sorted([m["component"], m["parameter"], float(m["factor"])]
+                               for m in conditions.get("perturbation") or []),
+        "duration": number(conditions.get("duration_days")),
+        "interval": number(conditions.get("interval_days")),
+        "comparison": [comparison.get("kind", "direction") if comparison else None, comparison.get("observable"),
+                       comparison.get("expected"), number(comparison.get("low")), number(comparison.get("high")),
+                       comparison.get("arm"), number(comparison.get("tolerance"))],
+    }, sort_keys=True)
+
+
+def identity_of(test: dict) -> str:
+    return identity(test["compares"]["claim"].rpartition("@v")[0], test["run"]["inputs"]["spec"])
+
+
+def test_id(root, claim: dict, spec: dict) -> str:
+    """The id of the stored test with this identity, or a new id if there is none."""
+    key = identity(claim["id"], spec)
+    for test in records.latest(root, "tests"):
+        if identity_of(test) == key:
+            return test["id"]
+    return f"test-{hashlib.sha1(key.encode()).hexdigest()[:10]}"
 
 
 def run_test(root, spec: dict) -> dict:
@@ -203,7 +226,7 @@ def run_test(root, spec: dict) -> dict:
     result = execute(root, inputs)
 
     record = {
-        "id": test_id(claim, spec),
+        "id": test_id(root, claim, spec),
         "compares": {"claim": records.ref(claim), "model": inputs["components"]},
         "context": {
             "conditions": spec.get("conditions"),
@@ -213,7 +236,9 @@ def run_test(root, spec: dict) -> dict:
         "prediction": result["prediction"],
         "observed": {
             "statement": claim["statement"],
-            "supports": claim["supports"],
+            "supports": claim.get("supports"),
+            **({"passage": records.read_ref(root, "passages", claim["passage"])["text"], "span": claim.get("span")}
+               if claim.get("passage") else {}),
             "expected": _expected(comparison) if comparison else None,
             "reading": comparison["reading"] if comparison else None,
         },
@@ -239,3 +264,34 @@ def replay(root, test: dict) -> dict:
     """Re-run a stored test from its stored inputs; says whether it reproduces."""
     result = execute(root, test["run"]["inputs"])
     return {**result, "reproduces": result["outcome"] == test["outcome"]}
+
+
+def fold_duplicates(root) -> list[dict]:
+    """Fold stored tests that are the same deterministic test into one.
+
+    The first of each group is kept and re-run once naming the assumptions of all of
+    them, so no assumption loses the coverage it had. The others get a version marked
+    ``duplicate_of`` and drop out of every current view. A resolution that named a
+    folded test is extended to the one that was kept.
+    """
+    groups: dict[str, list[dict]] = {}
+    for test in records.latest(root, "tests"):
+        groups.setdefault(identity_of(test), []).append(test)
+    folded = []
+    for tests in groups.values():
+        if len(tests) < 2:
+            continue
+        keep, *others = sorted(tests, key=lambda test: test["id"])
+        claim = records.read_ref(root, "claims", keep["compares"]["claim"])
+        named = sorted({a for test in tests for a in test["assumptions"]} - set(claim["assumptions"]))
+        spec = {**keep["run"]["inputs"]["spec"], **({"assumptions": named} if keep["prediction"] else {})}
+        kept = run_test(root, spec)
+        for other in others:
+            records.append(root, "tests", {**other, "duplicate_of": records.ref(kept)})
+        gone = {other["id"] for other in others}
+        for resolution in records.latest(root, "resolutions"):
+            if any(reference.rpartition("@v")[0] in gone for reference in resolution["tests"]) \
+                    and records.ref(kept) not in resolution["tests"]:
+                records.append(root, "resolutions", {**resolution, "tests": [*resolution["tests"], records.ref(kept)]})
+        folded.append({"kept": records.ref(kept), "folded": [records.ref(other) for other in others]})
+    return folded

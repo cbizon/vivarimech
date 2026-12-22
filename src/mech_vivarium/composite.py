@@ -104,3 +104,18 @@ def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0
     composite = Composite({"state": build_document(root, components, perturbation, change, interval)}, core=make_core())
     composite.run(duration)
     return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
+
+
+def trajectory(root, components, perturbation=(), duration=1.0, points=60) -> dict:
+    """Observables of both arms over time: ``{"time": [...], "healthy": {name: [...]}, "perturbed": {...}}``."""
+    interval = duration / points
+    composite = Composite({"state": build_document(root, components, perturbation, (), interval)}, core=make_core())
+    series = {"time": [0.0], **{arm: {name: [value] for name, value in composite.state[arm]["observables"].items()}
+                                for arm in ARMS}}
+    for step in range(1, points + 1):
+        composite.run(interval)
+        series["time"].append(step * interval)
+        for arm in ARMS:
+            for name, value in composite.state[arm]["observables"].items():
+                series[arm][name].append(value)
+    return series

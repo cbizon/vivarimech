@@ -12,6 +12,8 @@ from test records (see ``assumption_view``), because storing them would mean
 rewriting the assumption every time a test ran.
 """
 
+import copy
+import functools
 from pathlib import Path
 
 import yaml
@@ -26,14 +28,20 @@ FIELDS = {
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},
         {"parameter", "alternative_component"},
     ),
+    # A passage is quoted text from a source. A claim is one proposition drawn from a passage.
+    # A sentence that says three things is one passage and three claims.
+    "passages": (
+        {"id", "version", "text", "source", "attachments", "context", "assumptions", "created"},
+        {"split"},
+    ),
     "claims": (
-        {"id", "version", "statement", "kind", "source", "supports", "about", "context", "data", "depth",
+        {"id", "version", "statement", "kind", "source", "about", "context", "data", "depth",
          "strength", "assumptions", "created"},
-        set(),
+        {"supports", "passage", "span", "superseded_by"},
     ),
     "tests": (
         {"id", "version", "compares", "context", "prediction", "observed", "method", "outcome", "assumptions", "run"},
-        {"could_have_disagreed", "uninformative_because"},
+        {"could_have_disagreed", "uninformative_because", "duplicate_of"},
     ),
     "resolutions": (
         {"id", "version", "tests", "decision", "status", "reason", "assumptions", "new_versions", "created"},
@@ -41,7 +49,7 @@ FIELDS = {
     ),
     "requests": (
         {"id", "version", "for", "need", "searches", "claims", "rejected", "found", "created"},
-        set(),
+        {"passages"},
     ),
     "work": (
         {"id", "version", "item", "fingerprint", "actions", "notes", "llm", "run"},
@@ -117,15 +125,36 @@ def read(root, kind: str, record_id: str, version: int | None = None) -> dict:
         if not known:
             raise KeyError(f"no {kind} record {record_id!r} in {root}")
         version = known[-1]
-    return yaml.safe_load(record_path(root, kind, record_id, version).read_text())
+    path = record_path(root, kind, record_id, version)
+    stat = path.stat()
+    return copy.deepcopy(_load(str(path), stat.st_mtime_ns, stat.st_size))
 
 
-def latest(root, kind: str) -> list[dict]:
-    """The latest version of every record of a kind."""
+@functools.lru_cache(maxsize=None)
+def _load(path: str, modified: int, size: int) -> dict:
+    # Records are never rewritten, so a parsed file stays valid; the key still carries the
+    # file's time and size in case one is edited by hand.
+    return yaml.safe_load(Path(path).read_text())
+
+
+def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
+    """The latest version of every record of a kind.
+
+    A claim that was superseded (replaced by claims drawn from its passage), the tests of
+    such a claim, and a test folded into an identical one are history. They are left out
+    unless asked for.
+    """
     directory = Path(root) / kind
     if not directory.is_dir():
         return []
-    return [read(root, kind, path.name) for path in sorted(directory.iterdir()) if path.is_dir()]
+    found = [read(root, kind, path.name) for path in sorted(directory.iterdir()) if path.is_dir()]
+    if include_superseded or kind not in ("claims", "tests"):
+        return found
+    if kind == "claims":
+        return [claim for claim in found if "superseded_by" not in claim]
+    superseded = {claim["id"] for claim in latest(root, "claims", include_superseded=True) if "superseded_by" in claim}
+    return [test for test in found
+            if "duplicate_of" not in test and test["compares"]["claim"].rpartition("@v")[0] not in superseded]
 
 
 def ref(record: dict) -> str:
