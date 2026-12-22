@@ -1,0 +1,86 @@
+id: test-a235130561
+version: 1
+compares:
+  claim: claim-5508ddb905@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: No mapping was made. If one were made, it would treat LEC rats (Atp7b-null) as ATP7B_activity
+    near 0, and a transplanted liver as ATP7B_activity equal to the fraction of the liver repopulated
+    by donor cells. The paper's full text was not read, so the repopulation fraction, the age at transplant
+    and the follow-up time are unknown. The model is also human-scale, not rat-scale.
+prediction: null
+observed:
+  statement: In hepatocyte-transplanted Long Evans Cinnamon rats (Wilson's disease model), ceruloplasmin
+    oxidase activity was increased, in association with restored biliary copper excretion and reduced
+    liver iron.
+  supports: null
+  passage: All transplanted rats showed restored biliary copper excretion and reduced liver iron concentration
+    associated with increased ceruloplasmin oxidase activity.
+  span: associated with increased ceruloplasmin oxidase activity
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-model-organism-struct-cp-loading-linear
+run:
+  timestamp: '2026-12-22T19:41:54+00:00'
+  code_version:
+    commit: 035e7750dbb30b418fa5d246b1396d16c47707a7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-5508ddb905
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. If one were made, it would treat LEC rats (Atp7b-null) as ATP7B_activity
+        near 0, and a transplanted liver as ATP7B_activity equal to the fraction of the liver repopulated
+        by donor cells. The paper's full text was not read, so the repopulation fraction, the age at transplant
+        and the follow-up time are unknown. The model is also human-scale, not rat-scale.
+      uninformative_because: |-
+        The claim compares two disease states: LEC rats that received hepatocyte transplants, against LEC rats that did not. A test here can only compare the unperturbed healthy model with one perturbed arm, so there is no way to make the untransplanted Wilson animal the reference arm.
+
+        The two framings that do fit the harness test something else:
+        - Healthy model against "transplanted Wilson", with ATP7B_activity raised only partly from a null value: Cu_plasma_Cp would come out decreased, not increased. That says transplanted rats are still below normal, which the claim does not state.
+        - Healthy model against Wilson (ATP7B_activity x0.05), expecting decreased Cu_plasma_Cp: this is the Wilson ceruloplasmin claim. Earlier tests already cover it through assume-bridge-worker-cp-copper-as-ceruloplasmin-oxidase-activity. Using it here would label a different proposition as a test of this one.
+
+        Testing this claim properly needs a reference arm that is itself perturbed, for example ATP7B_activity x0.05 against a larger value standing for the repopulated fraction of the liver. The current test design does not support that.
+
+        Even with such an arm, the test would show little. In copper-hepatic-systemic, ceruloplasmin loading is proportional to ATP7B_activity by construction (assume-struct-cp-loading-saturable). So any rise in ATP7B_activity raises Cu_plasma_Cp, and the model could not disagree.
+    claim: claim-5508ddb905@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim compares two disease states: LEC rats that received hepatocyte transplants, against LEC rats that did not. A test here can only compare the unperturbed healthy model with one perturbed arm, so there is no way to make the untransplanted Wilson animal the reference arm.
+
+  The two framings that do fit the harness test something else:
+  - Healthy model against "transplanted Wilson", with ATP7B_activity raised only partly from a null value: Cu_plasma_Cp would come out decreased, not increased. That says transplanted rats are still below normal, which the claim does not state.
+  - Healthy model against Wilson (ATP7B_activity x0.05), expecting decreased Cu_plasma_Cp: this is the Wilson ceruloplasmin claim. Earlier tests already cover it through assume-bridge-worker-cp-copper-as-ceruloplasmin-oxidase-activity. Using it here would label a different proposition as a test of this one.
+
+  Testing this claim properly needs a reference arm that is itself perturbed, for example ATP7B_activity x0.05 against a larger value standing for the repopulated fraction of the liver. The current test design does not support that.
+
+  Even with such an arm, the test would show little. In copper-hepatic-systemic, ceruloplasmin loading is proportional to ATP7B_activity by construction (assume-struct-cp-loading-saturable). So any rise in ATP7B_activity raises Cu_plasma_Cp, and the model could not disagree.
