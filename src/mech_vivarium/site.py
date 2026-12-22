@@ -1,0 +1,93 @@
+"""Build the library browser: one self-contained HTML file.
+
+The page holds every record version as data and renders it in the browser, so there
+is nothing to serve and nothing to keep in step. It is derived from the library and
+is not part of it; build it again whenever the library changes.
+"""
+
+import datetime
+import json
+import subprocess
+from pathlib import Path
+
+from mech_vivarium import composite, records, worker
+from mech_vivarium.changes import stale_tests
+from mech_vivarium.queue import queue, separating_tests
+from mech_vivarium.records import FIELDS
+from mech_vivarium.resolutions import conflicts
+
+TEMPLATE = Path(__file__).parent / "site_template.html"
+MAX_SCENARIOS = 8
+
+
+def _all_versions(root, kind: str) -> dict:
+    directory = Path(root) / kind
+    if not directory.is_dir():
+        return {}
+    return {path.name: [records.read(root, kind, path.name, version) for version in records.versions(root, kind, path.name)]
+            for path in sorted(directory.iterdir()) if path.is_dir()}
+
+
+def _base_model(root) -> list[dict]:
+    """Components that are neither a named alternative nor an unmodified import."""
+    return [c for c in records.latest(root, "components") if not c.get("alternative_to") and not c.get("source")]
+
+
+def _scenarios(root, model: list[dict]) -> list[dict]:
+    """A time course for each distinct perturbation the stored tests ran against the model."""
+    ids = [component["id"] for component in model]
+    found: dict[str, dict] = {}
+    for test in records.latest(root, "tests"):
+        conditions = test["context"]["conditions"]
+        if not conditions or sorted(test["run"]["inputs"]["spec"]["model"]) != sorted(ids):
+            continue
+        perturbation = conditions.get("perturbation") or []
+        key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
+        entry = found.setdefault(key, {"perturbation": perturbation, "duration": conditions["duration_days"], "tests": []})
+        entry["tests"].append(records.ref(test))
+    scenarios = sorted(found.values(), key=lambda entry: -len(entry["tests"]))[:MAX_SCENARIOS]
+    for entry in scenarios:
+        changes = ", ".join(f"{m['parameter']} x {m['factor']:g}" for m in entry["perturbation"]) or "no perturbation"
+        entry["label"] = f"{changes}, {entry['duration']:g} days"
+        entry["series"] = composite.trajectory(root, model, entry["perturbation"], float(entry["duration"]))
+    return scenarios
+
+
+def build_data(root) -> dict:
+    root = Path(root)
+    all_records = {kind: _all_versions(root, kind) for kind in FIELDS}
+    components = [version for versions in all_records["components"].values() for version in versions]
+    model = _base_model(root)
+    pending = {(item["kind"], item["target"]) for item in worker.pending(root)}
+    commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+    return {
+        "generated": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+        "commit": commit.stdout.strip() or None,
+        "records": all_records,
+        "model": [records.ref(component) for component in model],
+        "model_source": {records.ref(c): composite.model_path(root, c).read_text()
+                         for c in components if c["model"]["format"] == "antimony"},
+        "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
+                                              for p in c["parameters"]}
+                             for c in components if c["model"]["format"] == "antimony"},
+        "assumption_views": {assumption_id: records.assumption_view(root, assumption_id)
+                             for assumption_id in all_records["assumptions"]},
+        "separating": {records.ref(c): separating_tests(root, c)
+                       for c in records.latest(root, "components") if c.get("alternative_to")},
+        "conflicts": conflicts(root),
+        "stale": [records.ref(test) for test in stale_tests(root)],
+        "queue": [{**item, "worked": (item["kind"], item["target"]) not in pending} for item in queue(root)],
+        "scenarios": _scenarios(root, model),
+    }
+
+
+def render(root) -> str:
+    data = json.dumps(build_data(root), default=str).replace("</", "<\\/")
+    return TEMPLATE.read_text().replace("/*DATA*/null", data)
+
+
+def build(root, out: Path) -> Path:
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(root))
+    return out

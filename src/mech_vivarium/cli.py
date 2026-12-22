@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import biomodels_import, records, worker
+from mech_vivarium import biomodels_import, records, site, worker
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
@@ -74,6 +74,9 @@ def main(argv=None):
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
     cmd.add_argument("--kind", nargs="+", choices=["conflict", "assumption", "alternative", "claim"],
                      help="only take items of these kinds")
+
+    cmd = commands.add_parser("site", help="build the library browser as one HTML file")
+    cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
 
     commands.add_parser("queue", help="list open work, ranked")
     commands.add_parser("state", help="print the current-state view as markdown")
@@ -147,6 +150,8 @@ def main(argv=None):
                 print(f"  ERROR {record['error']}")
             for action in record["actions"]:
                 print(f"  {action}")
+    elif args.command == "site":
+        print(site.build(root, args.out))
     elif args.command == "queue":
         for item in queue(root):
             print(f"{item['category']}  {item['score']:5.1f}  {item['kind']:11s} {item['target']}\n      {item['why']}")

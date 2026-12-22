@@ -4,6 +4,7 @@ Each test works in a copy of the repository's ``library/`` so nothing here write
 the real record store.
 """
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -11,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from mech_vivarium import biomodels_import, composite, llm, pubmed, records, worker
+from mech_vivarium import biomodels_import, composite, llm, pubmed, records, site, worker
 from mech_vivarium.changes import accept, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
@@ -800,3 +801,35 @@ def test_worker_reads_a_claim_with_the_llm(root):
     decision, _ = worker.decide_claim(root, claim, MODEL)
     actions = worker.apply_claim_decision(root, claim, decision, MODEL)
     assert actions[-1]["wrote"] == "test"
+
+
+# --- library browser -------------------------------------------------------
+
+def test_trajectory_ends_where_a_plain_run_ends(root, components):
+    series = composite.trajectory(root, components, perturbation=WILSON, duration=360, points=12)
+    end = composite.run(root, components, perturbation=WILSON, duration=360, interval=30)
+    assert len(series["time"]) == 13 and series["time"][-1] == 360
+    assert {name: values[-1] for name, values in series["perturbed"].items()} == pytest.approx(end["perturbed"])
+    assert series["healthy"]["Cu_hepatocyte"][0] == pytest.approx(10)
+
+
+def test_site_holds_every_record_version_and_the_derived_views(tested):
+    accept(tested, swap(SATURABLE))
+    data = site.build_data(tested)
+    assert [version["version"] for version in data["records"]["components"][HEPATIC]] == [1, 2]
+    assert data["model"] == [f"{HEPATIC}@v2", f"{INTESTINE}@v1"]
+    assert "Vmax_Cp_load" in data["model_source"][f"{HEPATIC}@v2"] and "k_Cp_load = 0.034" in data["model_source"][f"{HEPATIC}@v1"]
+    assert data["parameter_values"][f"{HEPATIC}@v1"]["k_release"] == 0.005
+    assert set(data["assumption_views"]) == set(data["records"]["assumptions"])
+    assert len(data["queue"]) == len(queue(tested)) and not any(item["worked"] for item in data["queue"])
+    scenario = data["scenarios"][0]
+    assert scenario["label"] == "ATP7B_activity x 0.05, 3650 days" and len(scenario["tests"]) == 3
+    assert len(scenario["series"]["time"]) == 61
+
+
+def test_site_is_one_self_contained_page(tested, tmp_path_factory):
+    out = site.build(tested, tmp_path_factory.mktemp("site") / "index.html")
+    html = out.read_text()
+    assert "/*DATA*/null" not in html and "<script src" not in html and 'rel="stylesheet"' not in html
+    payload = html.split("const D = ", 1)[1].split(";\nconst R = D.records;", 1)[0]
+    assert json.loads(payload)["records"]["claims"]

@@ -175,6 +175,10 @@ uv run mech conflicts
 uv run mech queue
 uv run mech state
 
+# browse it: one HTML file with a page per record, the model's time courses,
+# sources, the trail and the next steps
+uv run mech site            # writes site/index.html; open it in a browser
+
 # the loop, by the worker (needs the `claude` CLI signed in)
 uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --items 5 --max-usd 5
 ```
@@ -200,6 +204,7 @@ uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --
 | `biomodels_import.py` | A BioModels entry to a component and claims |
 | `pubmed.py`, `llm.py` | PubMed E-utilities; one structured question to Claude through the `claude` CLI |
 | `worker.py` | Takes the top queue item and does it, leaving a `work` record |
+| `site.py`, `site_template.html` | The library browser: every record version as data in one page, rendered in the browser |
 
 Tests that call an outside service (BioModels, PubMed, the LLM) are marked `live` and
 are not run by default: `uv run pytest -m live`.

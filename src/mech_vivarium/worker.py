@@ -466,6 +466,11 @@ def next_item(root, kinds=None) -> dict | None:
     worked once per target: a conflict comes back when its test is re-run as a new
     version, not when the worker's own candidate resolutions are added to it.
     """
+    return next((item for item in pending(root) if not kinds or item["kind"] in kinds), None)
+
+
+def pending(root) -> list[dict]:
+    """The queue, in order, without the items already worked in their current state."""
     worked = records.latest(root, "work")
     fingerprints = {work["fingerprint"] for work in worked}
     targets = {(work["item"]["kind"], work["item"]["target"]) for work in worked}
@@ -475,7 +480,7 @@ def next_item(root, kinds=None) -> dict | None:
             return fingerprint(item) in fingerprints
         return (item["kind"], item["target"]) in targets
 
-    return next((item for item in queue(root) if not done(item) and (not kinds or item["kind"] in kinds)), None)
+    return [item for item in queue(root) if not done(item)]
 
 
 def do_item(root, item: dict, model: list[str], ask=llm.ask) -> dict:

@@ -123,3 +123,21 @@ exercised on BIOMD0000000613, the calcium model already in this repository.
 - Reading full text, tables or figures.
 - Running more than one worker.
 - Phenotypes downstream of copper handling.
+
+## The library browser
+
+`mech site` writes `site/index.html`, one self-contained page with every record
+version in it. It has a page per record with links between them, the model's time
+courses under each perturbation the tests used, sources and data requests, the
+trail, and the next steps.
+
+- It is derived and is not committed. Build it again after the library changes.
+- "The model" is every component that is not a named alternative and not an
+  unmodified import, since the library still has no record that says which
+  components make up the model.
+- The next-steps page shows what the worker would take next. An assumption comes
+  back whenever its weight changes, and weight grows with every new test on its
+  component, so the three assumptions already taken to the literature are pending
+  again. That rule needs tightening before the worker runs unattended for long.
+- Building takes about 30 seconds, mostly from recomputing each assumption's view
+  by re-reading the library.
