@@ -25,6 +25,13 @@ def _terms(context: dict) -> set[str]:
     return {term["id"] for group in TERM_GROUPS for term in context.get(group) or []}
 
 
+def _hardness(attachments: list[dict]) -> int:
+    """How close a passage is to data: a table row in a paper's full text, then other full text."""
+    if any(a.get("where") == "table" for a in attachments):
+        return 2
+    return 1 if any(a.get("resource") == "PMC full text" for a in attachments) else 0
+
+
 def bears_on(claim: dict, components: list[dict]) -> list[str]:
     """Components whose context shares a cell type, anatomy or gene term with the claim.
 
@@ -107,7 +114,8 @@ def queue(root) -> list[dict]:
         matched = bears_on(passage, components)
         shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
         items.append({"category": 4 if shared else 5, "kind": "passage", "target": records.ref(passage),
-                      "score": len(matched) + 0.5,  # ahead of claims: a passage must be split before it is tested
+                      # ahead of claims: a passage must be split before it is tested. Harder data first.
+                      "score": len(matched) + 0.5 + _hardness(passage["attachments"]),
                       "why": f"A quoted passage whose claims have not been drawn out. Context matches "
                              f"{matched or 'no component'}."})
     for claim in records.latest(root, "claims"):
@@ -116,7 +124,7 @@ def queue(root) -> list[dict]:
         matched = bears_on(claim, components)
         shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
         items.append({"category": 4 if shared else 5, "kind": "claim", "target": records.ref(claim),
-                      "score": len(matched),
+                      "score": len(matched) + {1: 2, 0: 1}.get(claim["depth"], 0),
                       "why": f"Untested. Context matches {matched or 'no component'}"
                              f"{'; shared across diseases: ' + str(shared) if shared else ''}."})
 

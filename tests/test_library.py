@@ -1588,3 +1588,17 @@ def test_a_malformed_review_leaves_the_test_alone(root):
 
     ((reviewed, decision, actions),) = list(worker.review_tests(root, ask=malformed))
     assert decision["verdict"] == "not applied" and actions == [] and records.read(root, "tests", test["id"]) == test
+
+
+def test_table_rows_are_split_and_tested_before_softer_material(root):
+    source = {"reference": "PMID:333", "title": "t"}
+    soft, _ = passages.add_passage(root, "Copper matters.", source, {"resource": "PubMed abstract"}, {}, [])
+    text, _ = passages.add_passage(root, "Serum copper was lower.", source, {"resource": "PMC full text", "where": "text"}, {}, [])
+    row, _ = passages.add_passage(root, ROW, source, {"resource": "PMC full text", "where": "table"}, {}, [])
+    order = [item["target"] for item in queue(root) if item["kind"] == "passage"]
+    assert order == [records.ref(row), records.ref(text), records.ref(soft)]
+    passages.apply_split(root, row, {"note": "", "claims": [{"statement": "Mean serum copper is 45 in WD.", "span": ROW, "attachments": [0], "tests": []}]})
+    passages.apply_split(root, soft, {"note": "", "claims": [{"statement": "Copper matters to people.", "span": "Copper matters.", "attachments": [0], "tests": []}]})
+    (hard,), (vague,) = passages.claims_of(root, row["id"]), passages.claims_of(root, soft["id"])
+    score = {item["target"]: item["score"] for item in queue(root) if item["kind"] == "claim"}
+    assert (score[records.ref(hard)], score[records.ref(vague)]) == (2, 0)  # neither matches a component; depth decides
