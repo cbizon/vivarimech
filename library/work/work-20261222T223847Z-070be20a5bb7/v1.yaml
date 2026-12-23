@@ -1,0 +1,44 @@
+id: work-20261222T223847Z-070be20a5bb7
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-a5ec3dcaad@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-body-wide-gene-function'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-apo-cp-limited-loading'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 070be20a5bb7
+actions:
+- wrote: test
+  ref: test-9020710ee0@v1
+  outcome: uninformative
+notes: |-
+  The claim says REC can tell homozygous ATP7B variant carriers from heterozygous ones. Three things stop it from being a test of this model:
+  1. The model has no REC observable. REC is exchangeable copper as a percentage of total serum copper, so it is a ratio of two quantities. The comparison has to use one observable that already exists. Cu_serum_NCC and Cu_serum are separate outputs, and nothing in the material writes their ratio. Treating non-ceruloplasmin copper as exchangeable copper would also need a bridge that is not in the list.
+  2. The claim compares two disease genotypes with each other. A test compares a perturbed arm with the unperturbed healthy arm. Neither homozygotes nor heterozygotes are the healthy arm, so the comparison the claim makes cannot be set up as one perturbed arm against health.
+  3. "Differentiate" is a statement about how well a test classifies people: the two groups' values overlap little around a cut-off. The model is deterministic and has no spread between people, so it cannot represent overlap, a cut-off, or accuracy. The passage gives no REC values, cut-off or group means that could be turned into a value_range.
+
+  What the model could say, worked out by hand and not run: with ATP7B_germline at 0.5 (a heterozygote, with no dosage compensation per assume-struct-hand-gene-function-2), steady-state hepatocyte copper would rise to about 25 mg. Saturable bile: 0.567 = 0.057*0.5*Cu*60/(50+Cu), so Cu ≈ 24.8 mg. Ceruloplasmin loading would fall to about 0.24 mg/day, against 0.34 mg/day in health. That means the model predicts raised non-ceruloplasmin copper in heterozygotes. Clinically, heterozygotes are usually described as near normal, so that prediction is worth checking. It would take a claim that gives REC or exchangeable-copper values for heterozygotes against controls, plus a REC observable, which the model does not have now.
+llm:
+  calls: 1
+  cost_usd: 0.31314339999999996
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T22:38:47+00:00'
+  code_version:
+    commit: 60be04aa15d1cdc9070ac602a0cd14b13dd1b53f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,136 @@
+id: copper-intestinal-absorption-hepatic-copper-feedback
+version: 2
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: Cu_hepatocyte
+  units: mg
+  description: Read from the model.
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export, body-wide
+  gene function, hepatic copper feedback
+description: |-
+  Alternative to copper-intestinal-absorption written by the worker: hepatic copper feedback. STRUCTURE. Same as copper-intestinal-absorption v5 except for one change. Enterocyte uptake (J_uptake) is multiplied by (Cu_hep_gut_ref / Cu_hepatocyte)^n_hep_gut, so uptake falls as hepatocyte copper rises. Cu_hepatocyte is read from copper-hepatic-systemic. I chose uptake rather than ATP7A export because the assumption's alternative says suppressing uptake gives the direction its own resolution test needs, and because uptake suppression lowers J_absorbed without trapping copper in the enterocyte. I chose Cu_hepatocyte as the signal because it is the first one the assumption names. The sign was picked to suit the misfit, which the assumption itself warns would agree by construction. Data would have to supply the sign and the step.
+
+  CALIBRATION (nothing perturbed). Cu_hepatocyte = Cu_hep_gut_ref = 10.29851256 mg, the model's healthy hepatocyte copper. The hepatic component's own reference, 10.00008063, is not this value. So the new factor is 1^9 = 1. J_uptake = 0.6 * 1 * 1 * 1.2 * (0.1+0.1)/(0.1+0.1) = 0.72 mg/day. Export = 6.0 * 0.1 * 1 = 0.6 mg/day. Shed = 1.2 * 0.1 = 0.12 mg/day. Balance: 0.72 = 0.6 + 0.12. J_absorbed = 0.6 and J_fecal_gut = 1.2 - 0.72 + 0.12 = 0.6. All pools and fluxes equal the base. Cu_enterocyte starts at 0.1.
+
+  WHAT THE MISFIT DEMANDS (hand steady-state algebra on copper-hepatic-systemic, not run). At steady state:
+  - Plasma NCC = (J_biliary + 0.005*H)/4.0
+  - J_absorbed = J_biliary + 0.1*NCC
+  - Cu_plasma_Cp = (0.68/0.126) * H/(10+H) = 5.3968 * H/(10+H)
+  Here H is Cu_hepatocyte. Total plasma copper below 1.1 x 2.897 = 3.187 mg needs H below about 12.5 mg. Then Cp = 2.998, NCC = 0.187, and J_absorbed can be at most about 0.70 mg/day. Meanwhile test-2ee2f454b9, which agrees now, needs J_biliary above 1.1 x healthy, which means H above about 11.6. So H must land in a narrow band, 11.6 to 12.5 mg, and absorption may rise only about 13 to 17% while intake rises 4.875-fold. At diet x4.875, H = 12 needs J_absorbed = 0.680, so C = 0.1133. Then 7.2*C*(0.1+C) = 0.17408 = 0.144*4.875*u, which gives an uptake factor u = 0.248. From u = (10.2985/12)^n: n = 1.3944/0.1529 = 9.1. I used n = 9. With n = 9, solving supply = requirement gives H about 12.02, J_absorbed about 0.681, J_biliary about 0.663 (ratio 1.135), NCC about 0.181 and Cp about 2.946. Cu_plasma_total is about 3.127, a ratio of about 1.08, so the misfit would pass. The exponent was fitted to this one test, so passing it shows almost nothing. The steepness means this is close to a set-point controller. I checked stability only roughly: the loop has one slow lag (hepatocyte, about 17 days) and fast enterocyte and NCC lags, so I expect a damped approach well within 365 days. This has not been simulated.
+
+  WHAT IT BREAKS (hand estimates at steady state, not run):
+  - Wilson disease (ATP7B_germline x0.05). Once H passes about 12, uptake collapses. H settles near 14.9 mg (ratio about 1.45, against 123 now). J_absorbed is about 0.04 mg/day, NCC about 0.029 mg (ratio about 0.18, a DECREASE) and J_urinary about 0.003 mg/day. That would break test-07d6f84a2e and test-1ba7c4348c (NCC increased), test-15552021b9 (urinary increased), and test-12db039d54 and test-1eaea64639 (J_urinary of at least 0.1). The Wilson tests on hepatic copper increased, Cp decreased, total serum decreased and bile decreased would still agree by direction.
+  - Iron deprivation (diet_Fe x0.2, which raises uptake 1.8x). H settles near 10.91 (ratio about 1.06), so test-0eabbc5fbd (hepatic copper increased) would break.
+  - Cholestasis (k_bile x0.2). H is about 12.7, ratio about 1.24, so test-314f7262f7 is fine. Cu_plasma_Cp ratio is about 1.10, right at the tolerance edge for test-083bb3c949.
+  - A weaker feedback cannot avoid the Wilson conflict. Any coupling that is monotone in H and strong enough for the misfit needs u of at most 0.24 once H passes 12. At normal intake that caps J_absorbed at about 0.21 mg/day, which caps Wilson NCC near 0.5 mg and urinary copper near 0.05 mg/day, below the 0.1 threshold. Reading Cu_plasma_NCC instead fails in the same way.
+
+  WHAT THIS SUGGESTS. The narrow band comes from copper-hepatic-systemic. Ceruloplasmin copper rises with hepatocyte copper (loading is half-saturated at the healthy H), and bile also rises only through H. So in this model, any extra copper the liver clears shows up in plasma. Patients with Wilson disease do accumulate copper, which argues that absorption is not strongly suppressed by liver copper. test-2ee2f454b9 reports endogenous fecal copper about 3x higher on the high-copper diet, which suggests absorbed copper does rise substantially. Both point away from this assumption and toward the hepatic side, for example the coupling of ceruloplasmin loading to hepatocyte copper, as the more likely cause of test-42e93689eb. I would not adopt this alternative. Its value is that it shows the gut-feedback route conflicts with seven agreeing tests.
+  Rejected at validation: with nothing perturbed the alternative does not sit at the base steady state: off {'Cu_enterocyte': (1.1973527157895068e-30, 0.10000000043360434), 'J_absorbed': (7.18411623866589e-30, 0.5999999979186992), 'J_fecal_gut': (1.2, 0.6000000020813008), 'Cu_plasma_NCC': (21.975256302191656, 0.15890062456281195), 'Cu_plasma_Cp': (5.393839223963255, 2.7380959054565155), 'Cu_plasma_total': (27.36909552615491, 2.8969965300193277), 'Cu_hepatocyte': (18018.343972340976, 10.298512557765973), 'J_biliary': (3.4105405171843977, 0.584109935462418), 'J_urinary': (2.197525630219166, 0.015890062456281197), 'Cu_brain_barrier': (6.9314173967406285, 0.049656445175878736), 'Cu_brain': (1192.6392234775822, 7.945031978582355), 'Cu_CSF': (2385.2784469551643, 15.89006395716471), 'J_brain_uptake': (4.436107133914002, 0.031780124912562394), 'DBH_activity': (1.4984337259468952, 1.0000000412452992), 'CCO_activity_brain': (1.2496340882881298, 1.0000000247699767), 'Cu_serum': (919.1467806557752, 96.56655100064425), 'Cu_serum_molar': (144.6427439423056, 15.196322506632086), 'Cu_serum_NCC': (7393.512204443538, 52.96687485427065), 'Cu_serum_NCC_molar': (116.34897876252697, 0.8335202035418539), 'Cu_serum_Cp_bound': (179.79556021142128, 91.26986351521718), 'Cp_serum': (57.07795562267342, 28.974559846100693)}, still moving {'Cu_plasma_NCC': (35.981531138036395, 21.975256302191656), 'Cu_plasma_total': (41.37653135058806, 27.36909552615491), 'Cu_hepatocyte': (29503.147231241008, 18018.343972340976), 'J_urinary': (3.59815311380364, 2.197525630219166), 'Cu_brain_barrier': (11.324437684371564, 6.9314173967406285), 'Cu_brain': (1913.7480558081706, 1192.6392234775822), 'Cu_CSF': (3827.4961116163418, 2385.2784469551643), 'J_brain_uptake': (7.2476401179978005, 4.436107133914002), 'Cu_serum': (1387.7739518076412, 919.1467806557752), 'Cu_serum_molar': (218.3888760594909, 144.6427439423056), 'Cu_serum_NCC': (12079.401809872494, 7393.512204443538), 'Cu_serum_NCC_molar': (190.08909781689633, 116.34897876252697)}
+alternative_to: copper-intestinal-absorption
+differs_by:
+- assume-hypothesis-0754f6d21b-1
+written_by: worker
+written_for:
+- claim-1d6c2b40ef@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 03930a3e19d6644d411aaaba4f81b9ae3e32c05edb196a3f4cfe6a2e9b70f7ee
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_block
+  units: mg
+  basis: Written by the worker. A guess. Set equal to the healthy enterocyte pool (0.1 mg, itself a guess
+    in the base component), so uptake is half-inhibited at healthy copper. The only constraint from the
+    material is K_block ≤ 1.6 mg. That comes from test-fdeece4598, which requires a J_absorbed ratio of
+    at least 0.33 when diet_Cu is multiplied by 0.317. test-893cf29d3d only requires a ratio below 4.875,
+    which any finite K_block meets. No source checked.
+- name: Cu_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_enterocyte (0.1
+    mg). It is used so the inhibition factor is exactly 1 at the healthy state and f_uptake keeps its
+    base meaning and value. The 0.1 mg pool size is a guess carried over from the base component.
+- name: K_Zn_MT
+  units: mg
+  basis: Written by the worker. Guess, no source. The misfit needs only K_Zn_MT below about 37 mg. I chose
+    5 mg rather than a value equal to the healthy pool (0.694 mg) so that zinc deprivation changes copper
+    uptake by under 10%. That matches what the assumption's note says an untested 65Cu luminal-disappearance
+    claim reports. So the value is partly fitted to that untested claim. Nothing constrains the size of
+    the zinc effect.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+- name: CTR1_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 1, meaning all enterocyte copper uptake depends on CTR1. No source.
+    Mice lacking intestinal Ctr1 take copper into enterocytes but cannot use it, so the true picture is
+    not a simple loss of uptake.'
+- name: Cu_hep_gut_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the model's healthy Cu_hepatocyte (10.298512557765973,
+    given as 10.29851256) from the healthy values supplied. It makes the feedback factor exactly 1 in
+    health, so f_uptake keeps its meaning and value. The pool size behind it comes from hand-set parameters
+    in copper-hepatic-systemic.
+- name: n_hep_gut
+  units: dimensionless
+  basis: Written by the worker. Fitted to the misfit test-42e93689eb, not measured. By hand steady-state
+    algebra, n = 9.1 puts hepatocyte copper near 12 mg at diet_Cu x4.875, which keeps Cu_plasma_total
+    within 10% of healthy and J_biliary more than 10% above healthy (test-2ee2f454b9). No source constrains
+    it. A value this large makes uptake a near set-point controller of liver copper. By hand calculation,
+    such a value breaks the Wilson NCC and urinary tests and the iron-deprivation hepatic test.
+evidence: []
+created: '2026-12-22'
+adopted_as: rejected

@@ -1,0 +1,92 @@
+id: test-845ad7771a
+version: 1
+compares:
+  claim: claim-c676c6376d@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The obvious mapping would treat heterozygous carriers as ATP7B_activity
+    at about 0.5 in copper-hepatic-systemic, as the subject of assume-bridge-human-clinical-bridge-worker-htz-carrier-as-half-atp7b-and-uce-as-j-urinary-range
+    suggests. It would read tracer incorporation through Cu_plasma_Cp. That mapping loses the two things
+    the claim is about: the spread across individuals, and the time course of tracer incorporation. The
+    paper''s full text was not read, so the dose, the sampling times and the control range are not available.'
+prediction: null
+observed:
+  statement: In humans, the impairment of isotope incorporation in Wilson's disease heterozygotes is not
+    always distinguishable from that of control subjects, so their values overlap with controls.
+  supports: null
+  passage: The Wilson's disease heterozygotes had variable degrees of impairment of isotope incorporation,
+    not always distinguished from those of control subjects.
+  span: not always distinguished from those of control subjects
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-param-copper-hepatic-systemic-vmax-cp-load
+- assume-bridge-human-clinical-bridge-model-organism-f32f96fd
+- assume-bridge-human-clinical-bridge-worker-htz-carrier-as-half-atp7b-and-uce-as-j-urinary-range
+run:
+  timestamp: '2026-12-22T20:02:48+00:00'
+  code_version:
+    commit: 38955f2b68062ba4c2353ce5bbeacf9c1af28477
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-c676c6376d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The obvious mapping would treat heterozygous carriers as ATP7B_activity
+        at about 0.5 in copper-hepatic-systemic, as the subject of assume-bridge-human-clinical-bridge-worker-htz-carrier-as-half-atp7b-and-uce-as-j-urinary-range
+        suggests. It would read tracer incorporation through Cu_plasma_Cp. That mapping loses the two
+        things the claim is about: the spread across individuals, and the time course of tracer incorporation.
+        The paper''s full text was not read, so the dose, the sampling times and the control range are
+        not available.'
+      uninformative_because: |-
+        The model can't test this claim, for two reasons.
+
+        1. The claim is about spread between people. "Variable degrees of impairment, not always distinguished from those of control subjects" means some heterozygotes fall inside the control range and some do not. The model is a single deterministic run per arm. It has no variation between individuals, so it has no distribution that could overlap another. Comparing one perturbed run with one healthy run cannot say whether two groups overlap.
+
+        2. The model has no observable for isotope incorporation. The 65Cu test measures how much of an oral tracer dose ends up in ceruloplasmin over time. The model has no tracer or labelled pool, no oral bolus and no plasma volume. The Cp loading flux is internal and is not one of the outputs. The closest output, Cu_plasma_Cp, is a steady-state copper mass, not tracer incorporation.
+
+        I considered testing the claim as "unchanged" Cu_plasma_Cp with ATP7B_activity at 0.5. I rejected it because it misreads the passage. The passage says heterozygotes are impaired to varying degrees. It does not say they are normal, so "unchanged" would turn "sometimes overlaps" into "no effect". A rough hand estimate, not run, also suggests the model's Cu_plasma_Cp ratio would be about 0.7 under that mapping. A failure would then come from the wrong reading, not from the model. A "decreased" test would mostly restate assume-struct-single-atp7b-activity. It would also be a different proposition from the one in this claim.
+
+        The model would need inter-individual variation, for example an ensemble over ATP7B_activity or other parameters, and a tracer-incorporation observable before this claim could be tested.
+    claim: claim-c676c6376d@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The model can't test this claim, for two reasons.
+
+  1. The claim is about spread between people. "Variable degrees of impairment, not always distinguished from those of control subjects" means some heterozygotes fall inside the control range and some do not. The model is a single deterministic run per arm. It has no variation between individuals, so it has no distribution that could overlap another. Comparing one perturbed run with one healthy run cannot say whether two groups overlap.
+
+  2. The model has no observable for isotope incorporation. The 65Cu test measures how much of an oral tracer dose ends up in ceruloplasmin over time. The model has no tracer or labelled pool, no oral bolus and no plasma volume. The Cp loading flux is internal and is not one of the outputs. The closest output, Cu_plasma_Cp, is a steady-state copper mass, not tracer incorporation.
+
+  I considered testing the claim as "unchanged" Cu_plasma_Cp with ATP7B_activity at 0.5. I rejected it because it misreads the passage. The passage says heterozygotes are impaired to varying degrees. It does not say they are normal, so "unchanged" would turn "sometimes overlaps" into "no effect". A rough hand estimate, not run, also suggests the model's Cu_plasma_Cp ratio would be about 0.7 under that mapping. A failure would then come from the wrong reading, not from the model. A "decreased" test would mostly restate assume-struct-single-atp7b-activity. It would also be a different proposition from the one in this claim.
+
+  The model would need inter-individual variation, for example an ensemble over ATP7B_activity or other parameters, and a tracer-incorporation observable before this claim could be tested.

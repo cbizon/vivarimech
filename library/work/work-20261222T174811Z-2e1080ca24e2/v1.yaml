@@ -1,0 +1,53 @@
+id: work-20261222T174811Z-2e1080ca24e2
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-4562e3dee6@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 2e1080ca24e2
+actions:
+- wrote: test
+  ref: test-77439c2a99@v1
+  outcome: uninformative
+notes: |-
+  The claim says that a subset of Wilson disease patients has ceruloplasmin below 5% of normal. That is a statement about how big the effect is and about the low tail of a patient population. The model cannot test it, for four reasons:
+
+  1. **No ceruloplasmin protein.** The model has no ceruloplasmin protein pool and no plasma volume. The nearest observable is Cu_plasma_Cp, which is copper bound to ceruloplasmin, measured as a mass in mg. The existing bridge (assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration) allows a comparison of direction only and says magnitudes should not be compared. A "below 5% of normal" threshold is a magnitude.
+
+  2. **No patient-to-patient variation.** The model is one deterministic individual. "Some patients" describes part of a distribution, and nothing in the model represents that spread.
+
+  3. **The answer is fixed by the chosen residual, not by any mechanism.**
+     - Ceruloplasmin loading saturates and is proportional to ATP7B_activity. Turnover is k_Cp_turnover = 0.126/day. So the steady-state ceiling is Cu_plasma_Cp ≤ Vmax_Cp_load × ATP7B_activity / k_Cp_turnover. Healthy Cu_plasma_Cp is 2.698 mg.
+     - With the 5% residual in the standard Wilson mapping: 0.68 × 0.05 / 0.126 = 0.27 mg, a ratio of at most about 0.10. The test would disagree with the claim.
+     - With a 1% residual: 0.054 mg, a ratio of at most about 0.02. The test would agree.
+     - Whether the model agrees therefore depends entirely on a guessed residual activity. The source gives no residual activity and does not say which patients these were. Picking a residual to pass or fail the test would be fitting a parameter, not testing anything.
+
+  4. **The direction is already covered.** Other claims already test that ceruloplasmin falls in Wilson disease (for example claim-9a87870486 and claim-42f542c4a8). Re-reading this claim as a direction test would repeat them and would drop the only new content, the 5% figure.
+
+  The passage also connects low ceruloplasmin to iron accumulation. That is a separate claim, and the model has no link between iron and ceruloplasmin.
+llm:
+  calls: 2
+  cost_usd: 0.3724447
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T17:48:11+00:00'
+  code_version:
+    commit: 267d7288a3e4fd398a7c3751a2747471977afa33
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

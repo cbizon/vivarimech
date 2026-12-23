@@ -1,0 +1,40 @@
+id: work-20261222T202115Z-c8fbb7e43dd8
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-a60b7f9a04@v1
+  score: 7
+  why: 'Untested. Context matches [''copper-intestinal-absorption'', ''copper-intestinal-absorption-iron-scaled-uptake'',
+    ''copper-intestinal-absorption-mucosal-copper-block'', ''copper-intestinal-absorption-saturable-luminal-uptake'',
+    ''copper-intestinal-absorption-zinc-trapped-export'']; shared across diseases: [''copper-intestinal-absorption'',
+    ''copper-intestinal-absorption-iron-scaled-uptake'', ''copper-intestinal-absorption-mucosal-copper-block'',
+    ''copper-intestinal-absorption-saturable-luminal-uptake'', ''copper-intestinal-absorption-zinc-trapped-export''].'
+fingerprint: c8fbb7e43dd8
+actions:
+- wrote: test
+  ref: test-37685859e7@v1
+  outcome: uninformative
+notes: |-
+  The claim is one serum ceruloplasmin concentration (19.3 mg/dL) for one patient. The model has no ceruloplasmin protein pool and no plasma volume. Its nearest output, Cu_plasma_Cp, is ceruloplasmin-bound copper as a mass in mg. So 19.3 mg/dL cannot be converted into the model's units, and a value_range test is not possible. The existing bridge, assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration, says magnitudes should not be compared.
+
+  The claim does not state a direction either. Reading one from the paper's normal range (15–40 mg/dL) would mean "unchanged", and that runs into a second problem: this patient does not fit the model's Menkes mapping. The paper says its only girl (patient 14) had normal initial serum copper and ceruloplasmin. The '14b' row has normal copper (66.0 µg/dL) and normal ceruloplasmin (19.3 mg/dL), and its onset is late (13 months). It is therefore very likely the girl, though the material does not confirm that the 'b' label marks her. A heterozygous female with X-inactivation mosaicism is not something the model represents. The only Menkes mapping available, assume-bridge-menkes-as-residual-atp7a (ATP7A_activity at 5% for 180 days), predicts lower Cu_plasma_Cp. Applying it to this patient would test the wrong mapping. Choosing a carrier-level residual such as 0.5 instead would be a number I made up, with no support in the material.
+
+  The 'decreased in Menkes' direction is covered by the cohort-level sentence (≤10 mg/dL in all patients except the girl). That is a separate claim and should get its own test.
+llm:
+  calls: 2
+  cost_usd: 0.36239069999999995
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T20:21:15+00:00'
+  code_version:
+    commit: 4dcacb54d24f7eb92f57955f612e31512999602b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

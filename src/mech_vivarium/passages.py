@@ -125,7 +125,10 @@ def bridging_assumption(root, evidence_source, about: str, disease_label: str, s
 
 
 def _depth(attachment: dict, span: str):
-    """Provenance depth of a claim: 1 for a table in the paper, 0 for a number in running text."""
+    """Provenance depth of a claim: 3 for a value computed from a retrieved dataset, 1 for a table
+    in the paper, 0 for a number in running text."""
+    if attachment.get("dataset"):
+        return 3
     if attachment.get("where") == "table":
         return 1
     if attachment.get("resource") in ("PubMed abstract", "PMC full text") and re.search(r"\d", span):

@@ -1,0 +1,52 @@
+id: work-20261222T180300Z-23fb2732988f
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-94f475b7c0@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 23fb2732988f
+actions:
+- wrote: test
+  ref: test-e72389eebf@v1
+  outcome: uninformative
+notes: |-
+  The claim is about how fast a labelled copper tracer reaches the liver in the minutes after an intravenous bolus. The model has three gaps that stop it from representing this:
+  - **No tracer.** copper-hepatic-systemic tracks total copper pools only. It cannot tell injected 64Cu apart from copper already in the body.
+  - **No bolus.** The only copper input is diet_Cu, entering through copper-intestinal-absorption. There is no intravenous route. A test can only multiply parameters, and that cannot create a one-time dose straight into plasma.
+  - **Wrong timescale.** The model's stated timescale is days to years. The source's 'rapid' refers to frames 5 s to 5 min long within a 90-min scan.
+
+  A parameter multiplier sets no healthy-versus-perturbed contrast that the claim describes. The claim also gives no number to bound the result.
+
+  The nearest quantity in the model is k_hepatic_uptake = 4.0 per day. That gives a residence time in the non-ceruloplasmin plasma pool of about 1/4 day, or about 6 h. Hepatocyte release and urine also drain that pool, so the residence time is somewhat shorter. This is a rate for total exchangeable copper, not first-pass tracer uptake. Comparing it with 'rapid' would need an assumption that the two are the same thing, and nothing in the material supports that assumption.
+
+  The paper's steady-state clearance (K = 0.10 mL blood/min/mL liver tissue) could later be used as evidence about k_hepatic_uptake. Two things are needed first:
+  - It is a separate statement, not this claim.
+  - Converting it to 1/day needs liver volume and plasma volume, and neither is in the model or the material.
+
+  Testing this claim properly would need a tracer-labelled copy of the plasma and hepatocyte pools, plus a way to deliver a bolus into plasma.
+llm:
+  calls: 2
+  cost_usd: 0.37803470000000006
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T18:03:00+00:00'
+  code_version:
+    commit: 99065f429e4b03d8ca58667e97614faac8bc232e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

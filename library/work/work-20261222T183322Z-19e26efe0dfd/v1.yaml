@@ -1,0 +1,46 @@
+id: work-20261222T183322Z-19e26efe0dfd
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-f36c712567@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 19e26efe0dfd
+actions:
+- wrote: test
+  ref: test-9a52ca3ee7@v1
+  outcome: uninformative
+notes: |-
+  The claim is a concentration threshold (hepatic Cu < 150 µg/g dry weight) that held in every patient with histological stage I or II primary biliary cirrhosis or primary sclerosing cholangitis. The model can't carry this claim, for three reasons.
+  - **No unit conversion.** Cu_hepatocyte is a mass in mg. The model has no liver mass, dry or wet, so a value_range in µg/g can't be converted to model units. A liver dry mass could be taken from general knowledge, but that would be a number not in the material.
+  - **No disease or stage.** The model has no cholestasis, no bile-duct injury and no histological staging. The obvious way to represent cholestasis would be a multiplier below 1 on k_bile in copper-hepatic-systemic. Nothing in the material says how large that reduction should be for stage I/II as opposed to stage III/IV. The factor would therefore decide the result:
+    - Any reduction raises Cu_hepatocyte.
+    - A factor near 1 leaves it "unchanged".
+    - The comparison would only restate the factor that was chosen.
+  - **A direction test would not stand in for the claim.** Reading the claim as "unchanged" against health would have to rest on the title ("normal in early disease"). The proposition under test is the threshold, not normality. Even so, the result would follow from the chosen k_bile factor, not from the model's mechanism.
+
+  The model holds the quantity the claim is about, hepatic copper. What it lacks is a way to express the claim's units and its disease stage.
+llm:
+  calls: 1
+  cost_usd: 0.30482739999999997
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T18:33:22+00:00'
+  code_version:
+    commit: e068260cc51b9c21341cf277f4b58f38b480e9a7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

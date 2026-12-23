@@ -1,0 +1,160 @@
+id: test-dfaa693745
+version: 2
+compares:
+  claim: claim-238dc35848@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-apo-cp-limited-loading@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-apo-cp-limited-loading
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: COMPUTATIONAL
+  mapping: |-
+    Untreated Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days, compared with the same model unperturbed. This is the same mapping as the earlier Wilson tests from this source (claim-9a87870486, claim-6e7daec405, claim-f5842e89c2). 'Untreated' fits, because the model has no chelator and no zinc therapy, and diet_Zn stays at its default. The paper's full text was not read, so the patients' ages, disease duration and genotypes are unknown. The 3650-day run is a choice carried over from those tests, not a value from the source.
+
+    Biopsy hepatic copper (μg per g dry liver) is read as Cu_hepatocyte (mg in hepatocytes) through assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper. That bridge allows direction only.
+
+    What is lost:
+    - The 250 μg/g figure itself. Converting it to mg needs a liver dry mass, and the material does not give one. I did not supply one, because it would be an invented number.
+    - The word 'often', meaning that only some patients cross the threshold. The single deterministic model stands for the typical patient (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+    - The passage's own point that the source's model underpredicts liver copper (~75 μg/g) against clinical values.
+
+    Hand estimate from the component's description (not run): Cu_hepatocyte goes from 10 mg to about 1000 mg at 3650 days, roughly 100-fold, and is not yet at steady state.
+
+    About the claim's attached assumption: it is assume-bridge-computational-param-copper-hepatic-systemic-vmax-cp-load, tagged COMPUTATIONAL. But the 250 μg/g figure in the span is cited to a reference [19] that appears to be clinical, and it is not about Vmax_Cp_load. So I did not use that bridge here. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.000080591771937
+  perturbed: 1030.9363597828344
+  ratio: 103.09280513509947
+  direction: increased
+observed:
+  statement: Liver copper in untreated Wilson disease patients often exceeds 250 μg/g dry tissue.
+  supports: null
+  passage: Values below ~50 μg/g dry tissue can be considered normal [18], while values in (untreated)
+    WD patients often exceed 250 μg/g [19], suggesting that our model tends to underpredict the amount
+    in the liver in this population (~75 μg/g).
+  span: values in (untreated) WD patients often exceed 250 μg/g [19]
+  expected: increased
+  reading: '''Liver copper in untreated Wilson disease patients often exceeds 250 μg/g dry tissue'' is
+    read only as hepatic copper being higher in untreated Wilson disease than in health: Cu_hepatocyte
+    is increased in the ATP7B x0.05 arm against the healthy arm. The 250 μg/g threshold and the word ''often''
+    are not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-computational-param-copper-hepatic-systemic-vmax-cp-load
+- assume-bridge-human-clinical-9708463d
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-22T21:45:42+00:00'
+  code_version:
+    commit: f7ebcdb55782fa04baa9658d60d1a1a9deae0109
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-238dc35848
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-apo-cp-limited-loading
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Untreated Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days, compared with the same model unperturbed. This is the same mapping as the earlier Wilson tests from this source (claim-9a87870486, claim-6e7daec405, claim-f5842e89c2). 'Untreated' fits, because the model has no chelator and no zinc therapy, and diet_Zn stays at its default. The paper's full text was not read, so the patients' ages, disease duration and genotypes are unknown. The 3650-day run is a choice carried over from those tests, not a value from the source.
+
+        Biopsy hepatic copper (μg per g dry liver) is read as Cu_hepatocyte (mg in hepatocytes) through assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper. That bridge allows direction only.
+
+        What is lost:
+        - The 250 μg/g figure itself. Converting it to mg needs a liver dry mass, and the material does not give one. I did not supply one, because it would be an invented number.
+        - The word 'often', meaning that only some patients cross the threshold. The single deterministic model stands for the typical patient (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+        - The passage's own point that the source's model underpredicts liver copper (~75 μg/g) against clinical values.
+
+        Hand estimate from the component's description (not run): Cu_hepatocyte goes from 10 mg to about 1000 mg at 3650 days, roughly 100-fold, and is not yet at steady state.
+
+        About the claim's attached assumption: it is assume-bridge-computational-param-copper-hepatic-systemic-vmax-cp-load, tagged COMPUTATIONAL. But the 250 μg/g figure in the span is cited to a reference [19] that appears to be clinical, and it is not about Vmax_Cp_load. So I did not use that bridge here. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-apo-cp-limited-loading
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '''Liver copper in untreated Wilson disease patients often exceeds 250 μg/g dry tissue''
+          is read only as hepatic copper being higher in untreated Wilson disease than in health: Cu_hepatocyte
+          is increased in the ATP7B x0.05 arm against the healthy arm. The 250 μg/g threshold and the
+          word ''often'' are not tested.'
+      could_have_disagreed: In practice, no. Lowering ATP7B_activity lowers both biliary excretion and
+        ceruloplasmin loading, and neither intake nor hepatic uptake depends on liver copper. So Cu_hepatocyte
+        must rise for any factor below 1, at any duration. The earlier Wilson tests have already shown
+        this direction. The only part of the claim that could have disagreed is its magnitude, and that
+        cannot be tested without a liver dry mass, which the material does not provide. Agreement here
+        is not evidence for the model's hepatic copper handling, and it says nothing about whether the
+        model reaches clinical liver copper levels. The source's own model underpredicted those levels.
+      assumptions:
+      - assume-bridge-human-clinical-9708463d
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-238dc35848@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-apo-cp-limited-loading@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: In practice, no. Lowering ATP7B_activity lowers both biliary excretion and ceruloplasmin
+  loading, and neither intake nor hepatic uptake depends on liver copper. So Cu_hepatocyte must rise for
+  any factor below 1, at any duration. The earlier Wilson tests have already shown this direction. The
+  only part of the claim that could have disagreed is its magnitude, and that cannot be tested without
+  a liver dry mass, which the material does not provide. Agreement here is not evidence for the model's
+  hepatic copper handling, and it says nothing about whether the model reaches clinical liver copper levels.
+  The source's own model underpredicted those levels.

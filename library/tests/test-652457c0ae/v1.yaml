@@ -1,0 +1,110 @@
+id: test-652457c0ae
+version: 1
+compares:
+  claim: claim-549a205890@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'Healthy humans would map to the unperturbed model. The clinical estimate of free copper (total
+    serum copper minus 3.15 × ceruloplasmin) corresponds to Cu_plasma_NCC, because in the model Cu_plasma_total
+    minus Cu_plasma_Cp equals Cu_plasma_NCC. What is lost: the concentration scale. The model holds copper
+    as a mass in mg with no plasma volume, so μg/dl cannot be converted. The assay limits the paper raises
+    (how well ceruloplasmin and total copper are measured) are also not represented.'
+  source_details:
+  - This non-ceruloplasmin-bound free copper can be estimated as the difference between the measured serum
+    total copper levels in micrograms per deciliter and the calculated ceruloplasmin-bound serum copper
+    by multiplying 3.15 by the serum ceruloplasmin concentration in milligrams per deciliter (Total serum
+    copper (μg/dl) – (3.15 × ceruloplasmin) mg/dl).
+  - This is because the amount of copper associated with ceruloplasmin is approximately 3.15μg per milligram
+    [2324].
+  - The normal range of this estimated free serum copper is 15–25 μg/dl.
+  - The major limitation of using the estimated non ceruloplasmin bound copper as a diagnostic test for
+    WD depends on the adequacy of the methods for measuring serum ceruloplasmin and total copper.
+prediction: null
+observed:
+  statement: In healthy humans, the normal range of estimated free (non-ceruloplasmin-bound) serum copper
+    is 15–25 μg/dl.
+  supports: null
+  passage: The normal range of this estimated free serum copper is 15–25 μg/dl.
+  span: The normal range of this estimated free serum copper is 15–25 μg/dl.
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-9708463d
+run:
+  timestamp: '2026-12-22T17:51:58+00:00'
+  code_version:
+    commit: f9d18000c4a5ec0d8a0f0a7efb6e2a39f0c8d683
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-549a205890
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'Healthy humans would map to the unperturbed model. The clinical estimate of free copper
+        (total serum copper minus 3.15 × ceruloplasmin) corresponds to Cu_plasma_NCC, because in the model
+        Cu_plasma_total minus Cu_plasma_Cp equals Cu_plasma_NCC. What is lost: the concentration scale.
+        The model holds copper as a mass in mg with no plasma volume, so μg/dl cannot be converted. The
+        assay limits the paper raises (how well ceruloplasmin and total copper are measured) are also
+        not represented.'
+      source_details:
+      - This non-ceruloplasmin-bound free copper can be estimated as the difference between the measured
+        serum total copper levels in micrograms per deciliter and the calculated ceruloplasmin-bound serum
+        copper by multiplying 3.15 by the serum ceruloplasmin concentration in milligrams per deciliter
+        (Total serum copper (μg/dl) – (3.15 × ceruloplasmin) mg/dl).
+      - This is because the amount of copper associated with ceruloplasmin is approximately 3.15μg per
+        milligram [2324].
+      - The normal range of this estimated free serum copper is 15–25 μg/dl.
+      - The major limitation of using the estimated non ceruloplasmin bound copper as a diagnostic test
+        for WD depends on the adequacy of the methods for measuring serum ceruloplasmin and total copper.
+      uninformative_because: |-
+        The claim is a reference range for a concentration in healthy people: estimated non-ceruloplasmin-bound serum copper of 15–25 μg/dl. The matching model quantity is Cu_plasma_NCC in copper-hepatic-systemic. But that output is a mass in mg. The model has no plasma volume, and no volume appears in the material, so the range cannot be converted to the model's units without making up a number. The existing bridge for this quantity (assume-bridge-worker-ncc-copper-as-clinical-free-copper) allows direction only and says magnitudes should not be compared. A direction test does not fit either, because the claim is a healthy baseline with no perturbation. So I cannot write a test that is both honest and runnable.
+
+        What would make it testable: a plasma-volume parameter (or a concentration output) with a sourced basis. A rough calculation (not run) suggests the test could then disagree:
+        - With k_hepatic_uptake = 4.0 and the hepatocyte pool near 10 mg, NCC balance gives 0.6 + 0.005*H ≈ 4.1*NCC and 4.0*NCC ≈ 0.062*H. That makes Cu_plasma_NCC about 0.16 mg.
+        - 15–25 μg/dl is 0.15–0.25 mg/L. So the model would fall in range only if plasma volume were about 0.64–1.06 L.
+        - Whether that holds depends on a volume that is not in the material.
+
+        The clinical estimate (total copper minus 3.15 × ceruloplasmin in mg/dl) maps cleanly onto the model, because Cu_plasma_total − Cu_plasma_Cp = Cu_plasma_NCC by construction. So units are the only blocker, not the definition.
+    claim: claim-549a205890@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is a reference range for a concentration in healthy people: estimated non-ceruloplasmin-bound serum copper of 15–25 μg/dl. The matching model quantity is Cu_plasma_NCC in copper-hepatic-systemic. But that output is a mass in mg. The model has no plasma volume, and no volume appears in the material, so the range cannot be converted to the model's units without making up a number. The existing bridge for this quantity (assume-bridge-worker-ncc-copper-as-clinical-free-copper) allows direction only and says magnitudes should not be compared. A direction test does not fit either, because the claim is a healthy baseline with no perturbation. So I cannot write a test that is both honest and runnable.
+
+  What would make it testable: a plasma-volume parameter (or a concentration output) with a sourced basis. A rough calculation (not run) suggests the test could then disagree:
+  - With k_hepatic_uptake = 4.0 and the hepatocyte pool near 10 mg, NCC balance gives 0.6 + 0.005*H ≈ 4.1*NCC and 4.0*NCC ≈ 0.062*H. That makes Cu_plasma_NCC about 0.16 mg.
+  - 15–25 μg/dl is 0.15–0.25 mg/L. So the model would fall in range only if plasma volume were about 0.64–1.06 L.
+  - Whether that holds depends on a volume that is not in the material.
+
+  The clinical estimate (total copper minus 3.15 × ceruloplasmin in mg/dl) maps cleanly onto the model, because Cu_plasma_total − Cu_plasma_Cp = Cu_plasma_NCC by construction. So units are the only blocker, not the definition.

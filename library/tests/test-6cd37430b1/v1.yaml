@@ -1,0 +1,104 @@
+id: test-6cd37430b1
+version: 1
+compares:
+  claim: claim-eabc711183@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Possible mapping: treat the transplant as restoring hepatic ATP7B_activity to 1, with the patient's history of Wilson disease erased. That makes the perturbed arm the same as the healthy arm.
+
+    What is lost:
+    - Which kind of Wilson disease the patient had, and the acute liver failure that led to the transplant.
+    - Copper loading before the transplant, and any extrahepatic copper.
+    - Regrowth of the partial graft.
+    - Immunosuppression.
+    - The single-patient setting.
+
+    The paper's full text was not read, so its own conditions could not be used.
+prediction: null
+observed:
+  statement: In a patient with Wilson's disease who received a living donor liver transplant, serum ceruloplasmin
+    was normal 36 months after transplant.
+  supports: null
+  passage: The patient gradually improved and continued to do well 36 months later with excellent allograft
+    function, normal ceruloplasmin, 24-hour urinary copper excretion, and no evidence of neurological
+    manifestations of Wilson's disease.
+  span: normal ceruloplasmin
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+run:
+  timestamp: '2026-12-22T20:09:01+00:00'
+  code_version:
+    commit: 90e3ad80bb103f3c3c5880735c4933fbd3fbb3b9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-eabc711183
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Possible mapping: treat the transplant as restoring hepatic ATP7B_activity to 1, with the patient's history of Wilson disease erased. That makes the perturbed arm the same as the healthy arm.
+
+        What is lost:
+        - Which kind of Wilson disease the patient had, and the acute liver failure that led to the transplant.
+        - Copper loading before the transplant, and any extrahepatic copper.
+        - Regrowth of the partial graft.
+        - Immunosuppression.
+        - The single-patient setting.
+
+        The paper's full text was not read, so its own conditions could not be used.
+      uninformative_because: |-
+        The claim is that a Wilson disease patient had normal serum ceruloplasmin 36 months after a living donor liver transplant. In this model a transplanted liver is a liver with normal ATP7B. The only setting the model can give that patient at 36 months is therefore ATP7B_activity = 1 with every other parameter at its default. That is exactly the healthy arm. A test would compare the healthy model with itself, Cu_plasma_Cp would be 'unchanged' by construction, and the test could not disagree.
+
+        The format cannot represent what would make the claim informative, for three reasons:
+        - Ten-plus years of disease followed by a sudden switch to a donor liver needs a time-varying perturbation (ATP7B at 5%, then 1). A test can only apply constant multipliers to the perturbed arm.
+        - The model has no extrahepatic copper stores. Copper built up before the transplant and moved out of other tissues afterwards would be what could keep ceruloplasmin or plasma copper abnormal. The model has nowhere to hold it.
+        - The model has no liver mass. The early weeks after a living donor graft, when a partial liver regrows, cannot be represented. By 36 months the graft would be treated as a full normal liver anyway.
+
+        Other limits:
+        - The claim is a single case. 'Normal' gives no number that can be converted to the model's mg units for Cu_plasma_Cp.
+        - The bridging assumption attached to the claim (assume-bridge-human-clinical-struct-cp-loading-linear) concerns whether ceruloplasmin loading is linear. A post-transplant normal value says nothing about the form of loading.
+    claim: claim-eabc711183@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is that a Wilson disease patient had normal serum ceruloplasmin 36 months after a living donor liver transplant. In this model a transplanted liver is a liver with normal ATP7B. The only setting the model can give that patient at 36 months is therefore ATP7B_activity = 1 with every other parameter at its default. That is exactly the healthy arm. A test would compare the healthy model with itself, Cu_plasma_Cp would be 'unchanged' by construction, and the test could not disagree.
+
+  The format cannot represent what would make the claim informative, for three reasons:
+  - Ten-plus years of disease followed by a sudden switch to a donor liver needs a time-varying perturbation (ATP7B at 5%, then 1). A test can only apply constant multipliers to the perturbed arm.
+  - The model has no extrahepatic copper stores. Copper built up before the transplant and moved out of other tissues afterwards would be what could keep ceruloplasmin or plasma copper abnormal. The model has nowhere to hold it.
+  - The model has no liver mass. The early weeks after a living donor graft, when a partial liver regrows, cannot be represented. By 36 months the graft would be treated as a full normal liver anyway.
+
+  Other limits:
+  - The claim is a single case. 'Normal' gives no number that can be converted to the model's mg units for Cu_plasma_Cp.
+  - The bridging assumption attached to the claim (assume-bridge-human-clinical-struct-cp-loading-linear) concerns whether ceruloplasmin loading is linear. A post-transplant normal value says nothing about the form of loading.

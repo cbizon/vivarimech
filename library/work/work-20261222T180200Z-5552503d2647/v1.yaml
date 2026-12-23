@@ -1,0 +1,43 @@
+id: work-20261222T180200Z-5552503d2647
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-906b8c2b92@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 5552503d2647
+actions:
+- wrote: test
+  ref: test-bc4381d5a2@v1
+  outcome: uninformative
+notes: |-
+  The claim says that after a liver transplant from a donor with normal ceruloplasmin on screening, a Wilson disease patient's 24-hour urinary copper was normal at 36 months. The model does have the observable: J_urinary in copper-hepatic-systemic. The setting is the problem. A transplanted normal liver means hepatic ATP7B_activity is back to 1, which is the healthy model with no perturbation. A test compares a healthy arm with a perturbed arm that differs only by constant multipliers on parameters, so the post-transplant state cannot be told apart from the healthy arm. The test would read "unchanged" because both arms are the same run.
+
+  The test also cannot represent what makes the case clinically interesting: a period of Wilson disease, then removal of the copper-loaded liver, then normal ATP7B for 36 months. It has no time-varying perturbation and no way to start from a Wilson-loaded state. Even if it did, the model would agree by construction. With ATP7B_activity = 1, the hepatocyte pool settles in about 1/(0.005 + 0.057) ≈ 16 days, far shorter than 36 months. The model also has no copper stores outside liver and plasma that could still be emptying.
+
+  The only non-trivial reading is that the brother's graft carries one faulty ATP7B gene, which could be mapped to something like ATP7B_activity × 0.5. The material gives no basis for this: it says only that his screening ceruloplasmin was normal. That reading would also predict raised urinary copper, against the claim. So no informative test can be written from this material.
+llm:
+  calls: 2
+  cost_usd: 0.3534247
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T18:02:00+00:00'
+  code_version:
+    commit: cb48778a1b5a82aa17409c719f8bad9344ad7f03
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,54 @@
+id: work-20261223T005909Z-fc5356e59b7c
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-1892125971@v1
+  score: 10
+  why: 'Untested. Context matches [''copper-intestinal-absorption'', ''copper-intestinal-absorption-biliary-copper-reabsorption'',
+    ''copper-intestinal-absorption-body-wide-gene-function'', ''copper-intestinal-absorption-hepatic-copper-feedback'',
+    ''copper-intestinal-absorption-iron-scaled-uptake'', ''copper-intestinal-absorption-mucosal-copper-block'',
+    ''copper-intestinal-absorption-saturable-luminal-uptake'', ''copper-intestinal-absorption-status-regulated-uptake'',
+    ''copper-intestinal-absorption-zinc-trapped-export'']; shared across diseases: [''copper-intestinal-absorption'',
+    ''copper-intestinal-absorption-iron-scaled-uptake'', ''copper-intestinal-absorption-mucosal-copper-block'',
+    ''copper-intestinal-absorption-saturable-luminal-uptake'', ''copper-intestinal-absorption-status-regulated-uptake'',
+    ''copper-intestinal-absorption-zinc-trapped-export''].'
+fingerprint: fc5356e59b7c
+actions:
+- wrote: test
+  ref: test-2086c4cac7@v1
+  outcome: uninformative
+notes: |-
+  The model cannot represent this claim's setting. A rescue claim compares knockout mice given intraperitoneal copper with untreated knockouts, healthy mice, or both. Three things are missing:
+
+  1. There is no copper input that bypasses the gut. The only copper entering the model is diet_Cu in copper-intestinal-absorption. No parameter adds copper directly to plasma (Cu_plasma_NCC) or to any systemic pool, so a peritoneal injection cannot be expressed as a multiplier on an existing parameter. Raising diet_Cu cannot stand in for it either. Intestine-specific Ctr1 loss would be set with CTR1_uptake_dependence = 1, so enterocyte uptake scales with CTR1 and dietary copper cannot get in. That is why the knockout needs parenteral copper in the first place.
+
+  2. The claim does not say what "the phenotype" is. The span names no observable: not liver, plasma or brain copper, not growth, not survival, not cuproenzyme activity. A direction or value cannot be read off any model output.
+
+  3. The passage's point is that copper from the circulation may supply enterocytes. The model has no basolateral copper uptake into enterocytes from blood. assume-hypothesis-0754f6d21b-1 states that enterocyte copper does not depend on liver or systemic copper. Even with an injection route added, the model could not represent that part.
+
+  There is also a structural mismatch with the knockout itself. The basis of CTR1_uptake_dependence notes that mice lacking intestinal Ctr1 still take copper into enterocytes but cannot use it. The model represents the knockout as a simple loss of uptake.
+
+  Making this testable would need:
+  - a new parenteral copper input to Cu_plasma_NCC in copper-hepatic-systemic, zero in health;
+  - a test format that can compare a knockout-plus-injection arm with a healthy arm;
+  - a named phenotype readout.
+
+  None of these is in the material.
+llm:
+  calls: 2
+  cost_usd: 0.38903269999999995
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-23T00:59:09+00:00'
+  code_version:
+    commit: 397ffdf822ec4418f76036409b0ba41e1cf6db84
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

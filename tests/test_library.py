@@ -22,7 +22,9 @@ from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import coarsely_coupled, fold_duplicates, identity, refine_coupling, replay, run_test
 
 REPO = Path(__file__).parent.parent
-SPECS = REPO / "examples" / "copper" / "tests"
+# Specs as they were when the snapshot was taken. The examples in the repository follow the model
+# as it changes; these stay with the snapshot they are run against.
+SPECS = REPO / "tests" / "specs"
 HUMAN = {"id": "NCBITaxon:9606", "label": "Homo sapiens"}
 INTESTINE, HEPATIC = "copper-intestinal-absorption", "copper-hepatic-systemic"
 WILSON = [{"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}]
@@ -1620,3 +1622,121 @@ def test_prompts_do_not_grow_with_the_library(tested):
     assert len(shown) == worker.MAX_ASSUMPTIONS
     assert {a["id"] for a in shown[:len(test["assumptions"])]} == set(test["assumptions"])  # the test's own come first
     assert seen["prompt"].count("assume-extra-") < 2 * worker.MAX_ASSUMPTIONS and len(seen["prompt"]) < 120_000
+
+
+def test_data_trail_reads_what_is_behind_a_papers_numbers():
+    from mech_vivarium import pubmed
+    xml = b"""<pmc-articleset><article xmlns:xlink="http://www.w3.org/1999/xlink"><front/><body>
+      <sec><title>Results</title><p>Trial NCT03539952 enrolled 12 patients; 2019 samples were run.</p>
+        <table-wrap><label>Table 1</label><table><tbody><tr><td>a</td><td>1</td></tr></tbody></table></table-wrap>
+        <fig><label>Figure 1</label></fig></sec>
+      <sec><title>Data availability</title><p>Proteomics data are in PRIDE under PXD059097; code is at
+        <ext-link xlink:href="https://github.com/example/analysis">GitHub</ext-link>.</p></sec>
+      <supplementary-material><label>Table S1</label><caption><p>Serum copper per patient</p></caption>
+        <media xlink:href="mmc1.xlsx"/></supplementary-material>
+    </body></article></pmc-articleset>"""
+    trail = pubmed.data_trail(xml)
+    assert trail["accessions"] == [{"repository": "ClinicalTrials.gov", "id": "NCT03539952"},
+                                   {"repository": "PRIDE/ProteomeXchange", "id": "PXD059097"}]
+    assert trail["links"] == ["https://github.com/example/analysis"]
+    assert trail["supplementary"] == [{"label": "Table S1", "caption": "Serum copper per patient", "file": "mmc1.xlsx"}]
+    assert len(trail["statements"]) == 1 and "PRIDE" in trail["statements"][0]
+    assert (trail["tables"], trail["figures"]) == (1, 1)
+    assert pubmed.data_trail(b"<pmc-articleset><article><front/></article></pmc-articleset>") is None
+
+
+def test_a_dataset_is_pinned_by_its_hash(tmp_path):
+    from mech_vivarium import datasets
+    root = tmp_path / "library"
+    described = dict(name="A file", resource="Test", url="http://example.invalid/a", file="a.txt", description="x", columns=[])
+    dataset, status = datasets.register(root, "dataset-a", b"one", **described)
+    assert status == "new" and datasets.content(root, dataset) == b"one"
+    assert datasets.register(root, "dataset-a", b"one", **described)[1] == "unchanged"
+    changed, status = datasets.register(root, "dataset-a", b"two", **described)
+    assert status == "changed" and changed["version"] == 2
+    datasets.cache_path(root, dataset).write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="no longer serves"):
+        datasets.content(root, dataset)
+
+
+TRIAL = {
+    "protocolSection": {"identificationModule": {"briefTitle": "A trial"}, "conditionsModule": {"conditions": ["Wilson Disease"]},
+                        "armsInterventionsModule": {"armGroups": [{"label": "Drug", "description": "the drug"}]}},
+    "resultsSection": {"outcomeMeasuresModule": {"outcomeMeasures": [
+        {"type": "PRIMARY", "title": "Urinary copper", "timeFrame": "Week 36", "unitOfMeasure": "ug/24 hours",
+         "paramType": "MEAN", "dispersionType": "Standard Error",
+         "groups": [{"id": "OG000", "title": "Drug Arm"}, {"id": "OG001", "title": "Comparator"}],
+         "denoms": [{"counts": [{"groupId": "OG000", "value": "26"}, {"groupId": "OG001", "value": "27"}]}],
+         "classes": [{"categories": [{"measurements": [{"groupId": "OG000", "value": "274.5", "spread": "45.59"},
+                                                        {"groupId": "OG001", "value": "510.8", "spread": "47.77"}]}]}]},
+        {"type": "SECONDARY", "title": "Not posted", "groups": [], "classes": []}]}},
+}
+
+
+def test_trial_results_become_one_passage_per_measure(tmp_path):
+    import json
+    from mech_vivarium import ctgov
+    root = tmp_path / "library"
+    actions = ctgov.import_trial(root, "NCT00000001", "copper", get=lambda url: json.dumps(TRIAL).encode())
+    assert [a["wrote"] for a in actions] == ["dataset", "passage"]
+    passage = records.read_ref(root, "passages", actions[1]["ref"])
+    assert passage["text"] == ("ClinicalTrials.gov NCT00000001, primary outcome: Urinary copper, measured at Week 36, in ug/24 hours. "
+                               "In the Drug arm (n=26): mean 274.5 (SE 45.59) ug/24 hours. "
+                               "In the Comparator arm (n=27): mean 510.8 (SE 47.77) ug/24 hours.")
+    attachment = passage["attachments"][0]
+    assert attachment["dataset"] == ["dataset-ctgov-nct00000001@v1"] and attachment["query"]["path"].endswith("outcomeMeasures/0")
+    assert passage["source"]["reference"] == "clinicaltrials:NCT00000001" and passage["context"]["model"] == "copper"
+    assert passage["assumptions"] == ["assume-data-ctgov-posted-results"]
+    again = ctgov.import_trial(root, "NCT00000001", "copper", get=lambda url: json.dumps(TRIAL).encode())
+    assert [a["status"] for a in again] == ["unchanged", "unchanged"]
+
+
+def test_an_nhanes_observation_is_a_function_of_the_people_and_the_query():
+    import pandas
+    from mech_vivarium import nhanes
+    people = pandas.DataFrame({
+        "RIAGENDR": [1, 1, 1, 1, 2, 2], "RIDAGEYR": [30, 40, 50, 19, 30, 30], "RIDEXPRG": [None, None, None, None, 1, 2],
+        "LBXSCU": [100.0, 110.0, 120.0, 500.0, 200.0, 130.0], "DR1DRSTZ": [1, 1, 1, 1, 1, 1],
+        "DR1TCOPP": [0.5, 1.0, 2.0, 1.0, 1.0, 1.0]})
+    men = nhanes.render(people, {"id": "x", "population": "men", "measure": "LBXSCU"})
+    assert men.startswith("NHANES 2011-2016, unweighted, men aged 20 and over (n=3): serum copper was mean 110.0 microgram/dL (SD 10.0), median 110.0")
+    thirds = nhanes.render(people, {"id": "x", "population": "men", "measure": "LBXSCU", "thirds_of": ("DR1TCOPP", "dietary copper intake", "mg/day")})
+    assert "In the lowest third of dietary copper intake (0.50 to 0.50 mg/day, median 0.50; n=1), serum copper was mean 100.0" in thirds
+    pregnancy = nhanes.render(people, {"id": "x", "population": "women 20-44", "measure": "LBXSCU", "split": ("RIDEXPRG == 1", "pregnant", "not pregnant")})
+    assert "In those who were pregnant (n=1), serum copper was mean 200.0" in pregnancy
+    assert "In those who were not pregnant (n=1), serum copper was mean 130.0" in pregnancy
+
+
+def test_a_claim_from_a_dataset_has_depth_three():
+    from mech_vivarium import passages
+    assert passages._depth({"dataset": ["dataset-a@v1"], "where": "dataset"}, "mean 110.0") == 3
+
+
+def _dialled(perturbation, assumptions=()):
+    return {"context": {"conditions": {"perturbation": perturbation}}, "assumptions": list(assumptions)}
+
+
+def test_an_inherited_defect_moves_to_the_body_wide_dial():
+    from mech_vivarium import germline
+    gut = {"component": "copper-intestinal-absorption", "parameter": "ATP7A_activity", "factor": 0.05}
+    brain = {"component": "copper-brain-copper", "parameter": "ATP7A_activity", "factor": 0.05}
+    diet = {"component": "copper-intestinal-absorption", "parameter": "diet_Cu", "factor": 2.0}
+    moved, _ = germline.germline_perturbation(_dialled([gut, brain, diet]))
+    assert moved == [diet, {"component": "copper-gene-function", "parameter": "ATP7A_germline", "factor": 0.05}]
+    # tissues given different factors are not one inherited defect
+    assert germline.germline_perturbation(_dialled([gut, {**brain, "factor": 0.5}]))[0] is None
+    # a claim about one tissue keeps its tissue dial
+    assert germline.germline_perturbation(_dialled([gut], ["assume-bridge-worker-atp7a-required-as-near-knockout"]))[0] is None
+    # the uptake fraction stands for CTR1 only where a bridging assumption says so
+    uptake = {"component": "copper-intestinal-absorption", "parameter": "f_uptake", "factor": 0.5}
+    assert germline.germline_perturbation(_dialled([uptake]))[0] is None
+    assert germline.germline_perturbation(_dialled([uptake], ["assume-bridge-worker-his120gln-as-partial-f-uptake"]))[0] == [
+        {"component": "copper-gene-function", "parameter": "CTR1_germline", "factor": 0.5}]
+
+
+def test_an_older_tissue_model_is_made_to_read_the_gene_dial():
+    from mech_vivarium import germline
+    text = "model m()\n  ATP7B_activity = 1.0;  // dial\n  bile: H -> ; k * ATP7B_activity * H;\nend\n"
+    changed = germline.reading_gene_function(text, germline.READS["copper-hepatic-systemic"][:1])
+    assert "  ATP7B_activity = 1.0;  // dial\n  ATP7B_function = 1.0;" in changed
+    assert "bile: H -> ; k * ATP7B_activity * ATP7B_function * H;" in changed

@@ -1,0 +1,54 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-brain-copper
+name: body-wide gene function
+differs_by:
+  id: assume-struct-gene-activity-set-per-tissue
+  claim: The activity of a copper transporter gene is set separately in each tissue component, with nothing tying the tissues together.
+  alternative: Gene function is one property of the person that every tissue reads, multiplied by a local factor. A germline defect is then set once and reaches every tissue, including ones added later.
+  standing: Never stated until now. It is how the components were first written, one tissue at a time. Recorded by hand so that the versions reading a body-wide value can be compared against it.
+  applies_to: [copper-intestinal-absorption, copper-hepatic-systemic, copper-brain-copper]
+reason: |-
+  Same as copper-brain-copper v1 except that barrier uptake is multiplied by body-wide CTR1_function, and barrier
+  export and dopamine-beta-hydroxylase loading by body-wide ATP7A_function, as well as the local dials. In health
+  both inputs are 1 and nothing changes.
+new_inputs: [ATP7A_function, CTR1_function]
+new_parameters: []
+assumption:
+  claim: Copper uptake into brain barrier cells scales with body-wide CTR1 function, and export from them and dopamine-beta-hydroxylase loading scale with body-wide ATP7A function.
+  alternative: The barrier keeps more transport than the body-wide loss of function implies, for example through another route. Then brain copper would fall by less than the model says.
+  standing: Untested.
+model: |
+  // Brain copper: barrier cells, brain pool, CSF concentration, two copper-enzyme activities, reading
+  // body-wide ATP7A and CTR1 function. Amounts in mg, time in days. Written by hand.
+  model copper_brain_copper_gene_function()
+    compartment barrier = 1;
+    compartment brain = 1;
+    species Cu_brain_barrier in barrier; Cu_brain_barrier = 0.049656445;  // healthy steady state
+    species Cu_brain in brain; Cu_brain = 7.945031;                       // healthy steady state
+
+    Cu_plasma_NCC = 0.15890062456281195;  // input: non-ceruloplasmin plasma copper, mg
+    ATP7A_function = 1.0;      // input from copper-gene-function: body-wide ATP7A function; 1 is normal
+    CTR1_function = 1.0;       // input from copper-gene-function: body-wide CTR1 function; 1 is normal
+    k_barrier_uptake = 0.25;   // plasma NCC -> barrier cells through CTR1, /day
+    CTR1_activity = 1.0;       // local CTR1 function at the barrier, relative; 1 is normal
+    k_barrier_export = 0.64;   // barrier cells -> brain through ATP7A, /day
+    ATP7A_activity = 1.0;      // local ATP7A function at the barrier and in brain cells, relative; 1 is normal
+    k_barrier_return = 0.16;   // barrier cells -> plasma, /day
+    k_brain_efflux = 0.004;    // loss of brain copper, /day
+    f_efflux_via_CSF = 0.3;    // share of brain copper efflux that leaves through CSF
+    k_CSF_turnover = 4.0;      // CSF volumes replaced per day
+    V_CSF = 0.15;              // CSF volume, L
+    Cu_brain_ref = 7.945031;   // healthy brain copper; makes enzyme activities 1 in health, mg
+    K_DBH = 4.0;               // brain copper at which DBH copper loading is half-saturated, mg
+    K_CCO = 2.0;               // brain copper at which cytochrome c oxidase copper loading is half-saturated, mg
+
+    barrier_uptake: -> Cu_brain_barrier; k_barrier_uptake * CTR1_activity * CTR1_function * Cu_plasma_NCC;
+    barrier_export: Cu_brain_barrier -> Cu_brain; k_barrier_export * ATP7A_activity * ATP7A_function * Cu_brain_barrier;
+    barrier_return: Cu_brain_barrier -> ; k_barrier_return * Cu_brain_barrier;
+    brain_efflux: Cu_brain -> ; k_brain_efflux * Cu_brain;
+
+    J_brain_uptake := k_barrier_export * ATP7A_activity * ATP7A_function * Cu_brain_barrier;
+    Cu_CSF := 1000 * f_efflux_via_CSF * k_brain_efflux * Cu_brain / (k_CSF_turnover * V_CSF);
+    DBH_activity := ATP7A_activity * ATP7A_function * (Cu_brain / Cu_brain_ref) * (K_DBH + Cu_brain_ref) / (K_DBH + Cu_brain);
+    CCO_activity_brain := (Cu_brain / Cu_brain_ref) * (K_CCO + Cu_brain_ref) / (K_CCO + Cu_brain);
+  end

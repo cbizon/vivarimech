@@ -31,13 +31,19 @@ FIELDS = {
     ),
     "assumptions": (
         {"id", "version", "claim", "kind", "context", "applies_to", "evidence", "alternative", "standing", "created"},
-        {"parameter", "alternative_component"},
+        {"parameter", "alternative_component", "raised_by"},
     ),
     # A passage is quoted text from a source. A claim is one proposition drawn from a passage.
     # A sentence that says three things is one passage and three claims.
     "passages": (
         {"id", "version", "text", "source", "attachments", "context", "assumptions", "created"},
         {"split"},
+    ),
+    # A dataset is a file retrieved from a source: where it is, when it was read, and its hash.
+    # The file itself is kept outside Git in a cache; the hash pins what was read.
+    "datasets": (
+        {"id", "version", "name", "resource", "url", "file", "sha256", "bytes", "retrieved", "description", "columns", "created"},
+        {"terms"},
     ),
     "claims": (
         {"id", "version", "statement", "kind", "source", "about", "context", "data", "depth",
@@ -139,7 +145,8 @@ def read(root, kind: str, record_id: str, version: int | None = None) -> dict:
 def _load(path: str, modified: int, size: int) -> dict:
     # Records are never rewritten, so a parsed file stays valid; the key still carries the
     # file's time and size in case one is edited by hand.
-    return yaml.safe_load(Path(path).read_text())
+    # The C parser reads the same YAML several times faster; the library is thousands of files.
+    return yaml.load(Path(path).read_text(), Loader=yaml.CSafeLoader)
 
 
 def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:

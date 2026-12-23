@@ -1,0 +1,126 @@
+id: copper-intestinal-absorption-status-regulated-uptake
+version: 1
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: Cu_plasma_NCC
+  units: mg
+  description: Read from the model.
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export, body-wide
+  gene function, status-regulated uptake
+description: |-
+  Alternative to copper-intestinal-absorption written by the worker: status-regulated uptake. STRUCTURE. This is the same as copper-intestinal-absorption v5, plus one multiplier on enterocyte uptake: (K_Cu_status + Cu_NCC_ref)/(K_Cu_status + Cu_plasma_NCC). Uptake now falls as systemic exchangeable copper rises, on top of the mucosal block, which stays. I used Cu_plasma_NCC (written by copper-hepatic-systemic) as the status signal rather than Cu_hepatocyte. Reading liver copper instead would make the Wilson run (ATP7B_germline x0.05) settle near Cu_hepatocyte of about 86 mg with Cu_plasma_NCC about 0.134 mg. That is a 16% fall, which breaks test-07d6f84a2e and test-1ba7c4348c, both of which expect a rise. The bounded hyperbolic form copies the existing mucosal-block term. It can at most double uptake as plasma copper goes to zero. Its elasticity at the healthy state is -Cu_NCC_ref/(K_Cu_status + Cu_NCC_ref) = -0.5.
+
+  CALIBRATION, nothing perturbed. Cu_plasma_NCC = Cu_NCC_ref = 0.15890062456281195 mg, so the new factor = (0.1589+0.1589)/(0.1589+0.1589) = 1. Uptake = 0.6*1*1*1.2*(0.1+0.1)/(0.1+0.1)*1 = 0.72 mg/day. Export = 6*0.1*1*1 = 0.6 mg/day. Shed = 1.2*0.1 = 0.12 mg/day. 0.72 = 0.6 + 0.12, so Cu_enterocyte = 0.1 is at steady state and starts there. J_absorbed = 0.6 and J_fecal_gut = 1.2 - 0.72 + 0.12 = 0.6. Both are unchanged, so every downstream pool and flux is unchanged.
+
+  PREDICTION FOR THE MISFIT (diet_Cu x4.875). These are hand-calculated steady-state estimates, not runs. Write c for the ratio of Cu_enterocyte (and J_absorbed) to healthy. Then c^2 + c = 2*4.875*S, where S = 2/(1 + Cu_plasma_NCC/0.1589). The hepatic component gives Cu_plasma_NCC = (J_absorbed + 0.005*Cu_hepatocyte)/4.1, and J_absorbed = 3.42*H/(50+H) + 0.1*Cu_plasma_NCC at steady state, where H is Cu_hepatocyte. Check on the base: c = 2.66, H = 41.6 and NCC = 0.44 give Cp = 0.68*41.6/51.6/0.126 = 4.35 and total = 4.79. That matches the reported 4.791. With the new factor, iterating gives c ≈ 2.06 (below the old 2.21 floor), H ≈ 27.1 mg, NCC ≈ 0.334 mg, Cp ≈ 0.68*27.1/37.1/0.126 = 3.94 mg, and Cu_plasma_total ≈ 4.28 mg. The ratio is about 1.48, against 1.65 now. The direction is still 'increased', so the misfit stays. In the limit K_Cu_status -> 0 (elasticity -1, the strongest this form allows), c ≈ 1.83, H ≈ 22.8, total ≈ 4.05 and the ratio is about 1.40. So no value of K_Cu_status fixes the misfit, and I did not tune it to try.
+
+  WHY ABSORPTION CONTROL CANNOT BE ENOUGH. To keep Cu_plasma_total within 10%, Cp must rise less than about 9%. That needs H at or below about 12.4 mg (1.20x), which needs J_absorbed at or below about 0.70 mg/day (1.16x). A power law in NCC or H would need an exponent of about 7 to 9. But diet_Cu and Cu_uptake_iron_factor multiply the same uptake term. Any feedback from downstream copper that holds H to 1.20x at 4.875x intake holds it to about 1.07x at the 1.8x uptake of test-0eabbc5fbd, which needs a rise of more than 10%. So test-0eabbc5fbd and this misfit cannot both pass by regulating absorption. A likelier structural source is that ceruloplasmin loading in copper-hepatic-systemic rises with hepatocyte copper. The material does not test that, and I have not changed it.
+
+  WHAT IT MIGHT BREAK, at K_Cu_status = Cu_NCC_ref. test-2ee2f454b9: J_biliary ratio about 2.06, still increased. test-0eabbc5fbd: H ratio about 1.42 (base 1.61), still increased. Cholestasis tests (k_bile x0.2): absorption is cut by about 17% at NCC of about 0.26, and H and Cp still rise well past 10%. test-2f8ff6db14: healthy, so unchanged. Wilson (ATP7B x0.05): as NCC rises with released liver copper, absorption falls. By rough integration, H is about 570 mg at 3650 days (base 1270 mg), heading for a steady state near 700 mg. NCC is about 0.76 mg, still increased. J_urinary is about 0.076 mg/day, below the 0.1 mg/day floor of test-12db039d54 and test-1eaea64639, so those two tests probably break. Cu_hepatocyte and Cu_plasma_NCC still rise, and Cu_plasma_total, Cu_plasma_Cp and J_biliary still fall, so the other Wilson tests should hold. A weaker gain would protect the urinary tests but do even less for the misfit.
+alternative_to: copper-intestinal-absorption
+differs_by:
+- assume-hypothesis-42e93689eb-2
+written_by: worker
+written_for:
+- claim-1d6c2b40ef@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: dd2e1ca1266fa8a72e472229ecc5520e79f40a97f31bf0169c66684b9758cd36
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_block
+  units: mg
+  basis: Written by the worker. A guess. Set equal to the healthy enterocyte pool (0.1 mg, itself a guess
+    in the base component), so uptake is half-inhibited at healthy copper. The only constraint from the
+    material is K_block ≤ 1.6 mg. That comes from test-fdeece4598, which requires a J_absorbed ratio of
+    at least 0.33 when diet_Cu is multiplied by 0.317. test-893cf29d3d only requires a ratio below 4.875,
+    which any finite K_block meets. No source checked.
+- name: Cu_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_enterocyte (0.1
+    mg). It is used so the inhibition factor is exactly 1 at the healthy state and f_uptake keeps its
+    base meaning and value. The 0.1 mg pool size is a guess carried over from the base component.
+- name: K_Zn_MT
+  units: mg
+  basis: Written by the worker. Guess, no source. The misfit needs only K_Zn_MT below about 37 mg. I chose
+    5 mg rather than a value equal to the healthy pool (0.694 mg) so that zinc deprivation changes copper
+    uptake by under 10%. That matches what the assumption's note says an untested 65Cu luminal-disappearance
+    claim reports. So the value is partly fitted to that untested claim. Nothing constrains the size of
+    the zinc effect.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+- name: CTR1_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 1, meaning all enterocyte copper uptake depends on CTR1. No source.
+    Mice lacking intestinal Ctr1 take copper into enterocytes but cannot use it, so the true picture is
+    not a simple loss of uptake.'
+- name: K_Cu_status
+  units: mg
+  basis: 'Written by the worker. Guess, no source. Set equal to the healthy Cu_plasma_NCC (0.15890062456281195
+    mg), by analogy with K_block, which equals the healthy enterocyte pool. Uptake is half-inhibited by
+    status at the healthy state, with elasticity -0.5. Not fitted to any claim. By hand arithmetic no
+    value fixes test-42e93689eb: the limit K -> 0 still gives a total plasma copper ratio of about 1.40.
+    Values near this one probably push Wilson-run urinary copper below the 0.1 mg/day floor of test-12db039d54
+    and test-1eaea64639.'
+- name: Cu_NCC_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the model's healthy Cu_plasma_NCC (0.15890062456281195
+    mg), used so the status factor is exactly 1 in health and f_uptake keeps its meaning and value. The
+    plasma copper masses behind it are hand-set in copper-hepatic-systemic.
+evidence: []
+created: '2026-12-22'

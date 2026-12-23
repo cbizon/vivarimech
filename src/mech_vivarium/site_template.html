@@ -60,7 +60,7 @@ svg text { fill: var(--ink2); font-size: 10px; }
 #tip { max-width: 320px; }
 .legend { flex-wrap: wrap; } .legend i.dot { width: 10px; height: 10px; border-radius: 50%; } .legend i.sw { width: 14px; height: 10px; border-radius: 2px; }
 .diagram .nname { fill: var(--ink); font-size: 13px; font-weight: 600; } .diagram .nsub { fill: var(--ink2); font-size: 11px; }
-.diagram .elabel { font-size: 10.5px; } .diagram .chip, svg .chip { fill: var(--ink); font-size: 11px; font-weight: 600; } .diagram .terminal { font-size: 12px; font-style: italic; }
+.diagram .elabel { font-size: 10.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; } .diagram .chip, svg .chip { fill: var(--ink); font-size: 11px; font-weight: 600; } .diagram .terminal { font-size: 12px; font-style: italic; }
 .diagram .lane { font-size: 11px; font-weight: 600; fill: var(--ink2); letter-spacing: .03em; } .diagram .elabel.reads { font-style: italic; }
 .diagram a:hover rect { stroke-width: 2.2; } .diagram g:hover path:first-child { stroke-width: 2.6; }
 svg .mlabel { font-size: 11px; } svg .mhead { font-size: 12px; font-weight: 600; fill: var(--ink); } svg .glyphin { fill: #fff; font-size: 8px; font-weight: 700; pointer-events: none; }
@@ -110,6 +110,7 @@ function label(rec) {
   if (!rec) return "";
   switch (KIND_OF[rec.id]) {
     case "components": return rec.name;
+    case "datasets": return rec.name;
     case "assumptions": return cut(rec.claim, 90);
     case "claims": return cut(rec.statement, 90);
     case "passages": return "“" + cut(rec.text, 88) + "”";
@@ -344,6 +345,7 @@ const PAGES = {
     return `<h1>Sources</h1><p class="sub">Where the evidence came from: the papers, the passages quoted from them, the claims drawn from each passage, and the searches that were made for data.</p>
     <h2>From source to model</h2>${evidenceMap()}
     <h2>Resources</h2>${table(["Reached through", "Claims", "Tested"], Object.entries(resources).map(([name, claims]) => [esc(name), claims.length, claims.filter(c => claimStatus(c) === "tested").length]))}
+    ${all("datasets").length ? `<h2>Datasets</h2><p class="muted">Files retrieved from a source and pinned by hash. Observations computed from them enter as passages and are tested like quoted text.</p>${table(["Dataset", "From", "Retrieved", "Size", "Observations"], all("datasets").map(d => [link(refOf(d)), esc(d.resource), esc(d.retrieved), `${Math.round(d.bytes / 1024)} kB`, PASSAGES.filter(q => q.attachments.some(a => (a.dataset || []).some(r => parseRef(r).id === d.id))).length]))}` : ""}
     <h2>Papers and entries</h2>${table(["Reference", "Title", "Passages", "Claims", "Tested", "Tests"], rows)}
     <h2>Passages</h2><p class="muted">Each quoted passage with the words its claims rest on marked. The numbers link to the claims.</p>
     ${PASSAGES.map(p => { const claims = claimsOfPassage(p.id); return `<div class="card">${marked(p.text, claims)}<p>${sourceLink(p.source.reference)} · <a href="#/passages/${p.id}">${rollup(claims)}</a> ${testGlyphs(claims.flatMap(c => testsOfClaim(c.id)))}</p></div>`; }).join("")}
@@ -423,7 +425,7 @@ const DETAIL = {
     const readCell = name => (readers(name).map(o => link(refOf(o))).join("<br>") || '<span class="muted">nothing in the model</span>') + (untried(name) ? `<br><span class="muted">and ${untried(name)} alternative${untried(name) > 1 ? "s" : ""} not yet decided</span>` : "");
     const readBy = c.outputs.flatMap(port => readers(port.name).map(o => [port.name, o]));
     return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
-    ${c.written_by ? `<div class="card">Written by the ${esc(c.written_by)}${c.written_for && c.written_for.length ? `, with these claims in view: ${c.written_for.map(r => link(r)).join("; ")}. Tests of those claims against it are not independent.` : "."}${c.adopted_as ? (c.adopted_as === "rejected" ? " It failed its checks and was never used." : ` It was adopted and is now ${link(c.adopted_as)}.`) : ""}</div>` : ""}
+    ${c.written_by ? `<div class="card">Written by ${c.written_by === "worker" ? "the worker" : esc(c.written_by)}${c.written_for && c.written_for.length ? `, with these claims in view: ${c.written_for.map(r => link(r)).join("; ")}. Tests of those claims against it are not independent.` : "."}${c.adopted_as ? (c.adopted_as === "rejected" ? " It failed its checks and was never used." : ` It was adopted and is now ${link(c.adopted_as)}.`) : ""}</div>` : ""}
     ${c.written_by ? `<p class="muted">The text below was written with the component and has not changed since. In the model as it stands now: ${readBy.length ? readBy.map(([name, o]) => `${link(refOf(o))} reads <b>${esc(name)}</b>`).join("; ") + "." : "no component in the model reads anything this one writes, so it does not affect the rest of the model."}</p>` : ""}
     <p class="prose">${linkify(c.description)}</p>
     ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>` : ""}
@@ -469,12 +471,21 @@ const DETAIL = {
     <h2>Context</h2>${terms(c.context)}
     <h2>Assumptions it carries</h2>${c.assumptions.length ? c.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}${raw(c)}`;
   },
+  datasets: d => {
+    const drawn = PASSAGES.filter(q => q.attachments.some(a => (a.dataset || []).some(r => parseRef(r).id === d.id)));
+    return `<h1>${esc(d.name)}</h1><p class="sub"><span class="id">${refOf(d)}</span> · dataset from ${esc(d.resource)}</p>${versionsBar(d)}
+    <div class="card">A file retrieved on ${esc(d.retrieved)} from <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a>.<br>${Math.round(d.bytes / 1024)} kB, sha256 <code>${esc(d.sha256.slice(0, 16))}…</code>. The file is kept outside the library; this hash pins what was read.${d.terms ? `<br>${esc(d.terms)}` : ""}</div>
+    <p class="prose">${esc(d.description)}</p>
+    <h2>What is in it</h2>${table(["Column", "Units", "Meaning"], d.columns.map(c => [esc(c.name), esc(c.units || ""), esc(c.meaning)]))}
+    <h2>Observations computed from it: ${drawn.length}</h2>${drawn.map(q => { const claims = claimsOfPassage(q.id); return `<div class="card">${marked(q.text, claims)}<p><a href="#/passages/${q.id}">${rollup(claims)}</a> ${testGlyphs(claims.flatMap(c => testsOfClaim(c.id)))}</p></div>`; }).join("") || '<p class="muted">None yet.</p>'}${raw(d)}`;
+  },
   passages: p => {
     const claims = claimsOfPassage(p.id), was = p.attachments.map(a => a.was_claim).filter(Boolean);
     return `<h1>Passage</h1><p class="sub"><span class="id">${refOf(p)}</span> · ${sourceLink(p.source.reference)} · ${esc(p.source.title || "")}</p>${versionsBar(p)}
     ${marked(p.text, claims)}
     <h2>Its claims: ${rollup(claims)}</h2>${p.split ? table(["", "Claim", "Words it rests on", "Tests"], claims.map((c, i) => [String(i + 1), link(refOf(c)), `“${esc(c.span)}”`, claimTests(c)])) : '<p class="muted">Its claims have not been drawn out yet.</p>'}
     ${p.split && p.split.note ? `<p class="muted prose">${esc(p.split.note)}</p>` : ""}${p.split && p.split.rejected.length ? `<h3>Claims dropped at splitting</h3>${gen(p.split.rejected)}` : ""}
+    ${p.attachments.filter(a => a.dataset).map(a => `<div class="card"><b>Computed from data, not quoted from a paper.</b><br>Datasets: ${a.dataset.map(d => link(d)).join("; ")}<br>Query: <code>${esc(JSON.stringify(a.query))}</code></div>`).join("")}
     <h2>Where it was cited</h2>${table(["Through", "Cited for", "As", "Evidence source", "Why"], p.attachments.map(a => [esc(a.resource || ""), a.about ? gen(a.about.labels || a.about) : esc(a.requested_for || ""), esc(a.supports || ""), esc(a.evidence_source || "not given"), esc(cut(a.relevance || a.explanation || "", 260))]))}
     <h2>Context</h2>${terms(p.context)}
     <h2>Assumptions it carries</h2>${p.assumptions.length ? p.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}
@@ -600,6 +611,9 @@ const legendOutcomes = keys => `<div class="legend">${keys.map(k => `<span><b st
 function modelGraph(refs) {
   const nodes = {}, edges = [], parts = refs.map(ref => ({ref, comp: get(ref), st: D.structure[ref]})).filter(p => p.st);
   for (const p of parts) for (const sp of p.st.species) nodes[sp.id] = {id: sp.id, kind: "species", sub: sp.compartment, ref: p.ref, comp: p.comp};
+  // A component with no pools holds values: a setting for the whole body, or a readout computed from
+  // pools elsewhere. Each of its outputs is drawn as a value, in a lane of its own.
+  for (const p of parts) if (!p.st.species.length) for (const port of p.comp.outputs) nodes[port.name] = {id: port.name, kind: "value", sub: port.units, ref: p.ref, comp: p.comp};
   const joined = new Set();
   for (const b of parts) for (const rx of b.st.reactions) {
     if (rx.reactants.length || !b.st.inputs.includes(rx.rate)) continue;
@@ -654,7 +668,7 @@ function layoutGraph(g) {
   const lanes = {}; species.forEach(id => (lanes[find(id)] ||= []).push(id));
   const ordered = Object.values(lanes).sort((a, b) => b.length - a.length);
   const out = {}; flux.forEach(e => (out[e.from] ||= []).push(e.to));
-  const colW = 240, left = 200, laneGap = 34;
+  const colW = 240, left = 250, laneGap = 34;
   let y = 58, width = 0;
   g.lanes = [];
   for (const lane of ordered) {
@@ -673,13 +687,23 @@ function layoutGraph(g) {
     columns.forEach((column, d) => (column || []).forEach((id, r) => Object.assign(g.nodes[id], {x: left + d * colW, y: top + r * rowH, lane: g.lanes.length})));
     const drops = {};
     for (const e of flux) {
-      if (e.from.startsWith("src:") && inLane.has(e.to)) Object.assign(g.nodes[e.from], {x: g.nodes[e.to].x - 150, y: g.nodes[e.to].y});
+      // An input whose flux carries a transporter pill sits further out, to leave room for the pill.
+      if (e.from.startsWith("src:") && inLane.has(e.to)) Object.assign(g.nodes[e.from], {x: g.nodes[e.to].x - (e.params.some(p => /_activity$/.test(p)) ? 196 : 150), y: g.nodes[e.to].y});
       if (e.to.startsWith("sink:") && inLane.has(e.from)) { const n = drops[e.from] = (drops[e.from] || 0) + 1; Object.assign(g.nodes[e.to], {x: g.nodes[e.from].x + 40 + (n - 1) * 96, y: g.nodes[e.from].y + 66}); }
     }
     const comps = [...new Set(lane.map(id => g.nodes[id].comp.name.split(",")[0]))];
     g.lanes.push({y: top - 40, label: comps.join("  ·  ")});
     y = top + (rows - 1) * rowH + 66 + 46 + laneGap;
     width = Math.max(width, left + (columns.length - 1) * colW + 190);
+  }
+  const values = {};
+  for (const n of Object.values(g.nodes)) if (n.kind === "value") (values[n.ref] ||= []).push(n);
+  for (const group of Object.values(values)) {
+    const perRow = 5, stepX = 168, top = y;
+    group.forEach((n, i) => Object.assign(n, {x: left - 76 + (i % perRow) * stepX, y: top + Math.floor(i / perRow) * 62, lane: g.lanes.length}));
+    g.lanes.push({y: top - 40, label: group[0].comp.name.split(",")[0]});
+    y = top + Math.floor((group.length - 1) / perRow) * 62 + 40 + laneGap;
+    width = Math.max(width, left - 76 + (Math.min(group.length, perRow) - 1) * stepX + 100);
   }
   return {width, height: y - laneGap + 6};
 }
@@ -695,12 +719,15 @@ function modelDiagram(refs, scenario) {
   const size = layoutGraph(g), half = n => n.kind === "species" ? [70, 24] : [34, 12];
   const perturbed = {};
   for (const m of scenario?.perturbation || []) perturbed[m.parameter] = m.factor;
+  // A body-wide dial acts through the quantity it is passed on as: follow "X := dial" to the fluxes that read X.
+  for (const ref of refs) for (const [name, expression] of Object.entries(D.structure[ref].rules)) if (expression in perturbed) perturbed[name] = perturbed[expression];
   const end = (arm, name) => scenario?.series[arm][name]?.at(-1);
   const pairs = new Set(g.edges.map(e => e.from + ">" + e.to));
   const clip = (from, to, [hw, hh]) => { const dx = to.x - from.x, dy = to.y - from.y, k = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return {x: from.x + dx * k, y: from.y + dy * k}; };
   let svg = "";
   const arriving = {};
-  for (const e of g.edges) {
+  // Links between lanes are drawn first, so flux names and pills sit on top of them.
+  for (const e of [...g.edges].sort((x, y) => (y.reads ? 1 : 0) - (x.reads ? 1 : 0))) {
     const a = g.nodes[e.from], b = g.nodes[e.to], bend = pairs.has(e.to + ">" + e.from) ? 30 : 0;
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
     let c = {x: (a.x + b.x) / 2 - dy / len * bend * 2, y: (a.y + b.y) / 2 + dx / len * bend * 2}, side = 0;
@@ -714,10 +741,10 @@ function modelDiagram(refs, scenario) {
       c = {x: side < 0 ? Math.min(a.x, b.x) - 70 - reach : Math.max(a.x, b.x) + 70 + reach, y: (a.y + b.y) / 2};
     }
     const p0 = clip(a, c, half(a)), p1 = clip(b, c, half(b).map(v => v + 4)),
-      terminal = a.kind === "terminal" || b.kind === "terminal", u = 0.5,
-      mid = b.kind === "terminal" ? {x: b.x, y: b.y + 22} : {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
-    const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed);
-    const chip = hit ? `${hit.replace("_activity", "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
+      terminal = a.kind === "terminal" || b.kind === "terminal", u = side > 0 ? 0.2 : 0.5,  // a far link is named near where it starts, clear of the lanes it crosses
+      mid = b.kind === "terminal" ? {x: b.x, y: b.y + 22} : a.kind === "terminal" ? {x: b.x - 70 - 34, y: b.y} : {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
+    const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed) || (e.reads ? null : Object.keys(perturbed).find(p => new RegExp(`\\b${p}\\b`).test(e.rate)));
+    const chip = hit ? `${hit.replace(/_(activity|function)$/, "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
     svg += `<g ${tipAttr(`${e.label}: rate = ${e.rate}${e.joins ? ` (passed between components as ${e.joins})` : ""}`)}>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : e.reads ? 1 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : e.reads ? 'stroke-dasharray="2 3"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
@@ -727,6 +754,15 @@ function modelDiagram(refs, scenario) {
   for (const lane of g.lanes || []) svg += `<text x="14" y="${lane.y + 4}" class="lane">${esc(lane.label)}</text>`;
   for (const n of Object.values(g.nodes)) {
     if (n.kind === "terminal") { svg += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" class="terminal">${esc(n.id.startsWith("src:") ? "in: " : "out: ")}${esc(n.label.replace(/_/g, " "))}</text>`; continue; }
+    if (n.kind === "value") {
+      const h = end("healthy", n.id), p = end("perturbed", n.id), ratio = h ? p / h : null, [fill, opacity] = ratioFill(ratio);
+      svg += `<a href="#/components/${encodeURIComponent(n.comp.id)}" ${tipAttr(`${n.id}, ${n.sub}. A value, not a pool. Part of ${n.comp.name}.${ratio != null ? ` Healthy ${fmt(h)}, perturbed ${fmt(p)} at the end of the run.` : ""}`)}>
+        <rect x="${n.x - 76}" y="${n.y - 20}" width="152" height="40" rx="20" fill="var(--surface)"/>
+        <rect x="${n.x - 76}" y="${n.y - 20}" width="152" height="40" rx="20" fill="${fill}" fill-opacity="${opacity}" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="${n.x}" y="${n.y - 2}" text-anchor="middle" class="nname" style="font-size:11.5px">${esc(n.id.replace(/_/g, " "))}</text>
+        <text x="${n.x}" y="${n.y + 12}" text-anchor="middle" class="nsub">${esc(ratio != null ? `${+ratio.toPrecision(3)}× healthy` : n.sub)}</text></a>`;
+      continue;
+    }
     const h = end("healthy", n.id), p = end("perturbed", n.id), ratio = h ? p / h : null, [fill, opacity] = ratioFill(ratio);
     const second = ratio != null ? `${+ratio.toPrecision(3)}× healthy` : n.sub;
     svg += `<a href="#/components/${encodeURIComponent(n.comp.id)}" ${tipAttr(`${n.id} in ${n.sub}. Part of ${n.comp.name}.${ratio != null ? ` Healthy ${fmt(h)}, perturbed ${fmt(p)} at the end of the run.` : ""}`)}>
@@ -735,7 +771,7 @@ function modelDiagram(refs, scenario) {
       <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="nname">${esc(n.id.replace(/_/g, " "))}</text>
       <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" class="nsub">${esc(second)}</text></a>`;
   }
-  const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span><span><i style="background:none;height:0;border-top:1px dotted var(--ink2)"></i>one pool drives a flux elsewhere</span></div>` : "";
+  const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span><span><i style="background:none;height:0;border-top:1px dotted var(--ink2)"></i>one pool drives a flux elsewhere</span><span><i class="sw" style="background:none;border:1px dashed var(--ink2);border-radius:6px"></i>a value, not a pool</span></div>` : "";
   return `${key}<div class="scroll"><svg viewBox="0 0 ${size.width} ${size.height}" style="min-width:${Math.min(size.width, 760)}px;max-width:${size.width}px" class="diagram" role="img" aria-label="Diagram of the model: copper pools as boxes and fluxes as arrows">
     <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink2)"/></marker>
     <marker id="arrowHit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--critical)"/></marker></defs>${svg}</svg></div>`;
@@ -946,7 +982,7 @@ function route() {
     const versions = R[first][second] || [];
     const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
     html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
-    section = {components: "model", models: "model", requests: "sources", passages: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
   } else html = (PAGES[first] || PAGES[""])();
   document.getElementById("main").innerHTML = html;
   document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");

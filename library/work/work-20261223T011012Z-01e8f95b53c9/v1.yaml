@@ -1,0 +1,45 @@
+id: work-20261223T011012Z-01e8f95b53c9
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-5b81870a11@v1
+  score: 10
+  why: 'Untested. Context matches [''copper-intestinal-absorption'', ''copper-intestinal-absorption-biliary-copper-reabsorption'',
+    ''copper-intestinal-absorption-body-wide-gene-function'', ''copper-intestinal-absorption-hepatic-copper-feedback'',
+    ''copper-intestinal-absorption-iron-scaled-uptake'', ''copper-intestinal-absorption-mucosal-copper-block'',
+    ''copper-intestinal-absorption-saturable-luminal-uptake'', ''copper-intestinal-absorption-status-regulated-uptake'',
+    ''copper-intestinal-absorption-zinc-trapped-export'']; shared across diseases: [''copper-intestinal-absorption'',
+    ''copper-intestinal-absorption-iron-scaled-uptake'', ''copper-intestinal-absorption-mucosal-copper-block'',
+    ''copper-intestinal-absorption-saturable-luminal-uptake'', ''copper-intestinal-absorption-status-regulated-uptake'',
+    ''copper-intestinal-absorption-zinc-trapped-export''].'
+fingerprint: 01e8f95b53c9
+actions:
+- wrote: test
+  ref: test-12a5edba4f@v1
+  outcome: uninformative
+notes: |-
+  The claim is a correlation across 21 Asian women: higher serum ferritin went with lower percent absorption of a 57Fe tracer. The model has no observable this bears on.
+  - The only iron in the model is copper-iron-status-signal. Its outputs are Fe_store, Fe_status and Cu_uptake_iron_factor. None of them is fractional or absolute iron absorption. There is no ferritin either, though Fe_store could loosely stand in for it.
+  - Iron absorption in that component is f_Fe_abs*diet_Fe, a fixed fraction of intake with no feedback from iron stores (assume-struct-worker-iron-status-signal-4). The component's description says it does not model iron regulation of iron absorption and has no hepcidin feedback.
+  - So the relation the claim reports, that absorption falls as stores rise, is outside what the model represents. Iron regulation of iron absorption is not in the model.
+  - Running a test anyway would give nothing useful. If diet_Fe were changed so that Fe_store moved, fractional iron absorption would stay at exactly f_Fe_abs = 0.1 by construction. Even that quantity is not an output, so it cannot be compared.
+
+  This should be recorded as a gap, not as agreement or as a conflict that a parameter could settle. The claim is direct evidence against the open-loop simplification in assume-struct-worker-iron-status-signal-4. That assumption was accepted because the earlier copper claims did not depend on iron regulation. Testing this claim properly would need structural changes: iron absorption that falls as Fe_store rises (a hepcidin-like signal), an output for fractional iron absorption, and a bridge from Fe_store to serum ferritin. Changing f_Fe_abs would not do it.
+llm:
+  calls: 2
+  cost_usd: 0.3964187
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-23T01:10:12+00:00'
+  code_version:
+    commit: 3026491dcad032492edaa56e6a7debecc600d323
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

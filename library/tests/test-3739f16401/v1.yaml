@@ -1,0 +1,224 @@
+id: test-3739f16401
+version: 1
+compares:
+  claim: claim-feae710b00@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v5
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.5
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a retrospective clinical series (13 new cases from 10 families). Serum copper and ceruloplasmin were measured in 4 of the 5 people carrying c.360C>G (p.His120Gln), as part of routine diagnostic work-up, and all 4 were normal. Ages, sampling times, reference ranges and treatment are not given in the material.
+
+    Model setting:
+    - Healthy adult model with f_uptake in copper-intestinal-absorption multiplied by 0.5, held for 365 days, compared with the unperturbed model.
+    - p.His120Gln is treated as a partial loss of CTR1 function. Neither the material nor the source sentence gives its residual activity. The 0.5 factor is a worker choice that stands for "partial, not severe." It is deliberately not the 0.05 used for severe pore-disrupting variants (assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake).
+    - 365 days is about two hepatic-pool time constants. The hepatocyte pool's time constant is roughly 10 mg / (0.005 + 0.057)/day ≈ 160 days, so the plasma pools are close to their new steady state.
+    - No unit conversion is needed because the comparison is a direction.
+
+    Hand estimate, not run:
+    - With the mucosal block (K_block = Cu_ent_ref = 0.1 mg), halving f_uptake gives r² + r − 1 = 0, so r ≈ 0.62.
+    - Cu_enterocyte and J_absorbed therefore fall to about 0.62 of healthy (J_absorbed about 0.37 mg/day against 0.6).
+    - Hepatic and plasma copper fall with absorption. Cu_plasma_total should fall by roughly a quarter to a third. Saturable ceruloplasmin loading cushions Cu_plasma_Cp somewhat. That reads as "decreased," which would disagree with the claim.
+    - For the model to agree (ratio above about 0.9), r² + r = 2D needs D above about 0.86, meaning less than about 15% loss of intestinal uptake.
+
+    What is lost:
+    - The model has CTR1 only in the gut. It has no brain or other peripheral CTR1, and the disease is mainly neurological.
+    - It has no alternative copper uptake route (for example DMT1 or low-affinity routes) and no regulation of absorption by body copper status (assume-struct-worker-mucosal-copper-block-intestinal-absorption).
+    - Normal serum values in these patients could mean either of two things: the variant spares intestinal uptake, or other routes compensate. The model cannot tell these apart.
+    - The ceruloplasmin half of the claim is not compared separately. In this model it moves the same way as total copper, through assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration.
+    - The one patient with low ceruloplasmin mentioned elsewhere in the paper is not represented.
+    - "Normal" is a clinical reference-range judgement on 4 people. "Unchanged" at the test tolerance is a cruder reading of it.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.5. Now: CTR1_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - However, these levels were measured in four out of five individuals harbouring the c.360C > G (p.His120Gln)
+    variant, and all showed normal values.
+  - Copper measurements in serum, CSF, and fibroblasts were performed by ICP-MS, as previously reported.13
+  - Biochemical analyses in blood, urine, and cerebrospinal fluid (CSF) were performed as part of routine
+    diagnostic assessment at each centre.
+  - Serum copper and ceruloplasmin were normal in the four tested individuals, although one showed decreased
+    circulating ceruloplasmin concentration.
+  - Due to the retrospective nature of this report and the recent identification of this disorder, copper
+    and ceruloplasmin levels were not assessed in most cases.
+  - Demographic and clinical data (biochemical analysis, neuroimaging acquisition and neurophysiological
+    studies) were collected by each attending physician by retrospective review of clinical charts and
+    registered on a standardized form.
+  - Here we present thirteen new cases from ten different families.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.8969964701942894
+  perturbed: 2.1005877408736886
+  ratio: 0.7250915775996134
+  direction: decreased
+observed:
+  statement: In SLC31A1-related disease (neurodegeneration and seizures due to copper transport defect),
+    serum copper and ceruloplasmin levels were measured in four of five individuals carrying the c.360C>G
+    (p.His120Gln) variant, and all four had normal values.
+  supports: null
+  passage: However, these levels were measured in four out of five individuals harbouring the c.360C >
+    G (p.His120Gln) variant, and all showed normal values.
+  span: these levels were measured in four out of five individuals harbouring the c.360C > G (p.His120Gln)
+    variant, and all showed normal values
+  expected: unchanged
+  reading: '"serum copper and ceruloplasmin levels were measured in four of five individuals carrying
+    the c.360C>G (p.His120Gln) variant, and all four had normal values". Here "normal serum copper" is
+    read as Cu_plasma_total unchanged, perturbed against healthy. "Ceruloplasmin normal" is not compared
+    separately (Cu_plasma_Cp would be its counterpart). The count "four of five" is not used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-a330486a
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-his120gln-as-partial-f-uptake
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-22T22:08:18+00:00'
+  code_version:
+    commit: 2f333e0cfa8b03d32e3d8d3211c464489a758702
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v5
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-feae710b00
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Source: a retrospective clinical series (13 new cases from 10 families). Serum copper and ceruloplasmin were measured in 4 of the 5 people carrying c.360C>G (p.His120Gln), as part of routine diagnostic work-up, and all 4 were normal. Ages, sampling times, reference ranges and treatment are not given in the material.
+
+        Model setting:
+        - Healthy adult model with f_uptake in copper-intestinal-absorption multiplied by 0.5, held for 365 days, compared with the unperturbed model.
+        - p.His120Gln is treated as a partial loss of CTR1 function. Neither the material nor the source sentence gives its residual activity. The 0.5 factor is a worker choice that stands for "partial, not severe." It is deliberately not the 0.05 used for severe pore-disrupting variants (assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake).
+        - 365 days is about two hepatic-pool time constants. The hepatocyte pool's time constant is roughly 10 mg / (0.005 + 0.057)/day ≈ 160 days, so the plasma pools are close to their new steady state.
+        - No unit conversion is needed because the comparison is a direction.
+
+        Hand estimate, not run:
+        - With the mucosal block (K_block = Cu_ent_ref = 0.1 mg), halving f_uptake gives r² + r − 1 = 0, so r ≈ 0.62.
+        - Cu_enterocyte and J_absorbed therefore fall to about 0.62 of healthy (J_absorbed about 0.37 mg/day against 0.6).
+        - Hepatic and plasma copper fall with absorption. Cu_plasma_total should fall by roughly a quarter to a third. Saturable ceruloplasmin loading cushions Cu_plasma_Cp somewhat. That reads as "decreased," which would disagree with the claim.
+        - For the model to agree (ratio above about 0.9), r² + r = 2D needs D above about 0.86, meaning less than about 15% loss of intestinal uptake.
+
+        What is lost:
+        - The model has CTR1 only in the gut. It has no brain or other peripheral CTR1, and the disease is mainly neurological.
+        - It has no alternative copper uptake route (for example DMT1 or low-affinity routes) and no regulation of absorption by body copper status (assume-struct-worker-mucosal-copper-block-intestinal-absorption).
+        - Normal serum values in these patients could mean either of two things: the variant spares intestinal uptake, or other routes compensate. The model cannot tell these apart.
+        - The ceruloplasmin half of the claim is not compared separately. In this model it moves the same way as total copper, through assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration.
+        - The one patient with low ceruloplasmin mentioned elsewhere in the paper is not represented.
+        - "Normal" is a clinical reference-range judgement on 4 people. "Unchanged" at the test tolerance is a cruder reading of it.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.5. Now: CTR1_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - However, these levels were measured in four out of five individuals harbouring the c.360C > G
+        (p.His120Gln) variant, and all showed normal values.
+      - Copper measurements in serum, CSF, and fibroblasts were performed by ICP-MS, as previously reported.13
+      - Biochemical analyses in blood, urine, and cerebrospinal fluid (CSF) were performed as part of
+        routine diagnostic assessment at each centre.
+      - Serum copper and ceruloplasmin were normal in the four tested individuals, although one showed
+        decreased circulating ceruloplasmin concentration.
+      - Due to the retrospective nature of this report and the recent identification of this disorder,
+        copper and ceruloplasmin levels were not assessed in most cases.
+      - Demographic and clinical data (biochemical analysis, neuroimaging acquisition and neurophysiological
+        studies) were collected by each attending physician by retrospective review of clinical charts
+        and registered on a standardized form.
+      - Here we present thirteen new cases from ten different families.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: CTR1_germline
+          factor: 0.5
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"serum copper and ceruloplasmin levels were measured in four of five individuals carrying
+          the c.360C>G (p.His120Gln) variant, and all four had normal values". Here "normal serum copper"
+          is read as Cu_plasma_total unchanged, perturbed against healthy. "Ceruloplasmin normal" is not
+          compared separately (Cu_plasma_Cp would be its counterpart). The count "four of five" is not
+          used.'
+      could_have_disagreed: |-
+        Yes, and by hand estimate it probably will at the chosen factor.
+
+        - Copper enters the model only through f_uptake. Nothing outside the gut restores plasma copper.
+        - So any loss of intestinal CTR1 larger than about 15% lowers Cu_plasma_total past the "unchanged" tolerance.
+
+        The outcome is set mainly by the unconstrained 0.5 residual:
+        - Choosing a factor near 1 would make the test agree by construction and teach nothing.
+        - Choosing a severe factor would make disagreement certain.
+
+        A disagreement at 0.5 should not be fixed by raising the factor. It points to two open questions:
+        - whether this variant spares intestinal uptake, which is a mapping question;
+        - whether the model lacks a second uptake route or regulation by body copper status, which is a structural question.
+
+        The test cannot separate the two.
+      assumptions:
+      - assume-bridge-human-clinical-a330486a
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-his120gln-as-partial-f-uptake
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-feae710b00@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v5
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: |-
+  Yes, and by hand estimate it probably will at the chosen factor.
+
+  - Copper enters the model only through f_uptake. Nothing outside the gut restores plasma copper.
+  - So any loss of intestinal CTR1 larger than about 15% lowers Cu_plasma_total past the "unchanged" tolerance.
+
+  The outcome is set mainly by the unconstrained 0.5 residual:
+  - Choosing a factor near 1 would make the test agree by construction and teach nothing.
+  - Choosing a severe factor would make disagreement certain.
+
+  A disagreement at 0.5 should not be fixed by raising the factor. It points to two open questions:
+  - whether this variant spares intestinal uptake, which is a mapping question;
+  - whether the model lacks a second uptake route or regulation by body copper status, which is a structural question.
+
+  The test cannot separate the two.

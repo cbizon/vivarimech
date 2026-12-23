@@ -1,0 +1,91 @@
+id: test-be02727bdb
+version: 1
+compares:
+  claim: claim-9adbae2854@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The clinical setting is Wilson disease patients whose NCC copper is calculated
+    from total serum copper and an immunoassay of ceruloplasmin. The obvious model setting would be ATP7B_activity
+    x0.05 for 3650 days (assume-bridge-wilson-as-residual-atp7b). That would only reproduce the true NCC
+    copper, which already rises about 8.8x in this model. It would not reproduce the assay-derived number
+    the claim is about. To test this claim, the model would need an apo-ceruloplasmin pool, both apo-
+    and holo-ceruloplasmin secreted into plasma, and a derived ''calculated NCC'' output: total copper
+    minus a fixed copper-per-protein factor times (apo + holo) protein. None of these exist, and the material
+    gives no basis for writing them.'
+prediction: null
+observed:
+  statement: In Wilson disease, a negative (falsely low) non-ceruloplasmin-bound copper value may be obtained
+    if ceruloplasmin is measured immunologically.
+  supports: null
+  passage: 'Table 1. (Routine tests for the diagnosis of Wilson disease [Ref EASL 2012]) :: Non-ceruloplasmin-bound
+    copper :: Typical finding = >100 μg/l (1.6 μmol/l); False ‘negative’ = May appear normal if ceruloplasmin
+    is overestimated by immunological assayA negative value may be obtained if ceruloplasmin is measured
+    immunologically'
+  span: A negative value may be obtained if ceruloplasmin is measured immunologically
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+run:
+  timestamp: '2026-12-22T17:21:31+00:00'
+  code_version:
+    commit: 3f40d97754bed46cc72137e1930b569d44a01d60
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-9adbae2854
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The clinical setting is Wilson disease patients whose NCC copper
+        is calculated from total serum copper and an immunoassay of ceruloplasmin. The obvious model setting
+        would be ATP7B_activity x0.05 for 3650 days (assume-bridge-wilson-as-residual-atp7b). That would
+        only reproduce the true NCC copper, which already rises about 8.8x in this model. It would not
+        reproduce the assay-derived number the claim is about. To test this claim, the model would need
+        an apo-ceruloplasmin pool, both apo- and holo-ceruloplasmin secreted into plasma, and a derived
+        ''calculated NCC'' output: total copper minus a fixed copper-per-protein factor times (apo + holo)
+        protein. None of these exist, and the material gives no basis for writing them.'
+      uninformative_because: |-
+        The claim is about a measurement artifact, not about copper handling. Clinically, non-ceruloplasmin-bound copper is calculated as total serum copper minus the copper assumed to be carried by ceruloplasmin. Immunological assays also detect copper-free apo-ceruloplasmin, so they overestimate holo-ceruloplasmin. Subtracting that overestimate can give a falsely low or negative value. The model represents none of the parts this needs:
+        - It has no ceruloplasmin protein pool and no apo-ceruloplasmin. Cu_plasma_Cp is copper mass, not protein.
+        - It has no assay step and no conversion from protein to copper.
+        - It does not calculate NCC copper by subtraction. Cu_plasma_NCC is a state variable fed by mass balance, so it cannot go negative and does not depend on how ceruloplasmin is measured.
+
+        No perturbation of the listed parameters stands for "measured immunologically". The claim's subject, the gap between the calculated and the true NCC value, has no observable here.
+    claim: claim-9adbae2854@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about a measurement artifact, not about copper handling. Clinically, non-ceruloplasmin-bound copper is calculated as total serum copper minus the copper assumed to be carried by ceruloplasmin. Immunological assays also detect copper-free apo-ceruloplasmin, so they overestimate holo-ceruloplasmin. Subtracting that overestimate can give a falsely low or negative value. The model represents none of the parts this needs:
+  - It has no ceruloplasmin protein pool and no apo-ceruloplasmin. Cu_plasma_Cp is copper mass, not protein.
+  - It has no assay step and no conversion from protein to copper.
+  - It does not calculate NCC copper by subtraction. Cu_plasma_NCC is a state variable fed by mass balance, so it cannot go negative and does not depend on how ceruloplasmin is measured.
+
+  No perturbation of the listed parameters stands for "measured immunologically". The claim's subject, the gap between the calculated and the true NCC value, has no observable here.

@@ -1,0 +1,49 @@
+id: work-20261223T002208Z-af86b60755b6
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-f9a3df981e@v1
+  score: 12
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-biliary-copper-recirculation'', ''copper-hepatic-systemic-body-wide-gene-function'',
+    ''copper-hepatic-systemic-ctr1-dependent-hepatic-uptake'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-apo-cp-limited-loading'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: af86b60755b6
+actions:
+- wrote: test
+  ref: test-3372003961@v1
+  outcome: uninformative
+notes: |-
+  The claim is about how iron builds up in the liver when rats eat too much iron. The model has no liver iron. Its only iron quantity is Fe_store in copper-iron-status-signal. Fe_store is a single body-wide store, written only to supply a copper-uptake signal during iron deficiency. That component says it "does not apply to iron overload", and the claim is about iron overload. A test here would teach nothing, for two reasons:
+  - **A direction test could not fail.** Iron absorption is a fixed fraction of intake (assume-struct-worker-iron-status-signal-4). Any multiplier above 1 on diet_Fe therefore raises Fe_store.
+  - **A ratio test would fail for a reason we already know.** With no hepcidin feedback, the steady-state Fe_store scales with intake: 10-fold and 20-fold for the 10× and 20× diets. Over the study's length (about 24 days on the diets), the 1000-day time constant gives only about 1.2-fold. Neither matches the reported plateau of about 2.3-fold. Both mismatches come from simplifications the component already declares: open-loop absorption, and human-scale size and turnover (assume-struct-worker-iron-status-signal-6). A mismatch would not reveal a new structural problem.
+
+  The claim's context tags (hepatocyte, ATP7B) came from the literature search, not from the paper. Hepatic nonheme iron is not a copper quantity. The model would need two things before this claim could be tested:
+  - regulated iron absorption, such as hepcidin feedback
+  - a component that holds liver iron and is meant to apply to iron overload
+
+  Then the plateau between the 10× and 20× groups would test something real.
+llm:
+  calls: 2
+  cost_usd: 0.40633470000000005
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-23T00:22:08+00:00'
+  code_version:
+    commit: b5d4031216c76a98fad20348bf13af14f071ae3f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -14,6 +14,10 @@ import tempfile
 TIMEOUT_SECONDS = 300
 
 
+class Unanswered(RuntimeError):
+    """The model did not answer in time. Nothing was decided, so the caller may ask again later."""
+
+
 class Declined(RuntimeError):
     """The model's own safeguards declined the request. Not an error in the request's form, and
     not something to work around: the caller records it and moves on."""
@@ -32,7 +36,7 @@ def ask(system: str, prompt: str, schema: dict, model: str = "opus", effort: str
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)  # the CLI starts children; kill the whole group
             process.wait()
-            raise RuntimeError(f"claude did not answer within {TIMEOUT_SECONDS} s") from None
+            raise Unanswered(f"claude did not answer within {TIMEOUT_SECONDS} s") from None
     if not stdout.strip():
         raise RuntimeError(f"claude returned nothing (exit {process.returncode}): {stderr.strip()[:500]}")
     result = json.loads(stdout)

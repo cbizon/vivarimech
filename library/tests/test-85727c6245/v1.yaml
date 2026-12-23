@@ -1,0 +1,173 @@
+id: test-85727c6245
+version: 1
+compares:
+  claim: claim-cc7e3a511d@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 15
+    duration_days: 5.0
+    interval_days: 0.125
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: Wilson disease patients starting oral zinc. Only the abstract was read, so the zinc dose, the 64Cu protocol and the exact sampling days are not known.
+
+    How it maps onto the model:
+    - Zinc therapy is diet_Zn in copper-intestinal-zinc-absorption multiplied by 15, giving 150 mg/day from the 10 mg/day default. This reuses the factor in assume-bridge-worker-zinc-therapy-as-scaled-diet-zn, so this test lines up with the earlier zinc-therapy tests. The factor is a worker choice, not the study's dose.
+    - The run is 5 days, the upper end of the claim's "4 to 5 days", instead of that bridge's 180 days. The new assumption below covers this change.
+    - The healthy arm is the unperturbed model. It stands for the same patients before zinc.
+    - The Wilson ATP7B defect is left out. In this model J_absorbed reads only Cu_enterocyte, the iron factor and Zn_enterocyte. It reads no hepatic copper, so ATP7B_activity cannot change it.
+    - 64Cu absorption is a single-dose tracer measurement. It is read as the copper flux to portal blood, J_absorbed. diet_Cu is the same in both arms, so a fall in fractional absorption and a fall in J_absorbed have the same direction.
+
+    Expected result (hand calculation, not run):
+    - The zinc pool's time constant is 1/7.2 day. At day 5, Zn_enterocyte = 10.417*(1 - e^-36), which is about 10.42 mg, i.e. at steady state.
+    - The copper enterocyte pool settles in under a day.
+    - So at day 5, J_absorbed is about 0.358 mg/day against 0.6 healthy, a ratio of about 0.60. This is the same as the component's 180-day prediction.
+
+    What is lost:
+    - Any induction lag. In the model the drop is essentially complete within the first day.
+    - Metallothionein itself. The model has no metallothionein pool; the rise in intestinal metallothionein in the same sentence is a separate claim.
+    - The size of "sharp". The claim gives no number.
+    - Differences between patients, and their treatment history.
+    - High zinc intake is outside the stated context of copper-intestinal-zinc-absorption. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_absorbed
+  healthy: 0.600189682239844
+  perturbed: 0.3975215440709608
+  ratio: 0.6623265208216388
+  direction: decreased
+observed:
+  statement: In patients with Wilson's disease treated with zinc, absorption of 64Cu falls sharply 4 to
+    5 days after zinc treatment is started.
+  supports: null
+  passage: A pronounced increase in intestinal metallothionein levels and a sharp drop in 64Cu absorption
+    were found 4 to 5 days after the initiation of zinc treatment.
+  span: a sharp drop in 64Cu absorption were found 4 to 5 days after the initiation of zinc treatment
+  expected: decreased
+  reading: '"a sharp drop in 64Cu absorption" is read as J_absorbed decreased in the zinc arm against
+    the healthy arm. "4 to 5 days after the initiation of zinc treatment" is read as the run length (5
+    days). "Sharp" gives no number, so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-zn-mt
+- assume-bridge-worker-zinc-therapy-as-scaled-diet-zn
+- assume-bridge-worker-zinc-therapy-onset-as-5-day-diet-zn-run
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-22T23:29:51+00:00'
+  code_version:
+    commit: 37e88f69a52e1ab5ce4fb048e8f987bf5175fac7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v6
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-cc7e3a511d
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Setting: Wilson disease patients starting oral zinc. Only the abstract was read, so the zinc dose, the 64Cu protocol and the exact sampling days are not known.
+
+        How it maps onto the model:
+        - Zinc therapy is diet_Zn in copper-intestinal-zinc-absorption multiplied by 15, giving 150 mg/day from the 10 mg/day default. This reuses the factor in assume-bridge-worker-zinc-therapy-as-scaled-diet-zn, so this test lines up with the earlier zinc-therapy tests. The factor is a worker choice, not the study's dose.
+        - The run is 5 days, the upper end of the claim's "4 to 5 days", instead of that bridge's 180 days. The new assumption below covers this change.
+        - The healthy arm is the unperturbed model. It stands for the same patients before zinc.
+        - The Wilson ATP7B defect is left out. In this model J_absorbed reads only Cu_enterocyte, the iron factor and Zn_enterocyte. It reads no hepatic copper, so ATP7B_activity cannot change it.
+        - 64Cu absorption is a single-dose tracer measurement. It is read as the copper flux to portal blood, J_absorbed. diet_Cu is the same in both arms, so a fall in fractional absorption and a fall in J_absorbed have the same direction.
+
+        Expected result (hand calculation, not run):
+        - The zinc pool's time constant is 1/7.2 day. At day 5, Zn_enterocyte = 10.417*(1 - e^-36), which is about 10.42 mg, i.e. at steady state.
+        - The copper enterocyte pool settles in under a day.
+        - So at day 5, J_absorbed is about 0.358 mg/day against 0.6 healthy, a ratio of about 0.60. This is the same as the component's 180-day prediction.
+
+        What is lost:
+        - Any induction lag. In the model the drop is essentially complete within the first day.
+        - Metallothionein itself. The model has no metallothionein pool; the rise in intestinal metallothionein in the same sentence is a separate claim.
+        - The size of "sharp". The claim gives no number.
+        - Differences between patients, and their treatment history.
+        - High zinc intake is outside the stated context of copper-intestinal-zinc-absorption. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          factor: 15
+        duration_days: 5.0
+        interval_days: 0.125
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: decreased
+        tolerance: 0.1
+        reading: '"a sharp drop in 64Cu absorption" is read as J_absorbed decreased in the zinc arm against
+          the healthy arm. "4 to 5 days after the initiation of zinc treatment" is read as the run length
+          (5 days). "Sharp" gives no number, so only the direction is compared.'
+      could_have_disagreed: Barely. The zinc-trapped-export term in copper-intestinal-absorption v4 was
+        added with the sign this claim asks for. For any K_Zn_MT below about 37 mg, raising diet_Zn lowers
+        J_absorbed, so the direction could not have come out otherwise. The timing could not disagree
+        either. The model has no metallothionein induction delay, so by day 5 the zinc and copper pools
+        are already at steady state, and the result would be the same at day 1 or day 180. The model would
+        in fact predict a drop within hours, which the clinical account of a 4–5 day onset suggests is
+        too early; this test cannot see that. An agreement here repeats test-b8ba4d69fe and is not independent
+        evidence for the trapping mechanism or for the 4–5 day timing. A test that read J_absorbed at
+        about day 1 and expected it unchanged would be able to fail, but that is not what this claim says.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-k-zn-mt
+      - assume-bridge-worker-zinc-therapy-as-scaled-diet-zn
+      - assume-bridge-worker-zinc-therapy-onset-as-5-day-diet-zn-run
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-cc7e3a511d@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: Barely. The zinc-trapped-export term in copper-intestinal-absorption v4 was added
+  with the sign this claim asks for. For any K_Zn_MT below about 37 mg, raising diet_Zn lowers J_absorbed,
+  so the direction could not have come out otherwise. The timing could not disagree either. The model
+  has no metallothionein induction delay, so by day 5 the zinc and copper pools are already at steady
+  state, and the result would be the same at day 1 or day 180. The model would in fact predict a drop
+  within hours, which the clinical account of a 4–5 day onset suggests is too early; this test cannot
+  see that. An agreement here repeats test-b8ba4d69fe and is not independent evidence for the trapping
+  mechanism or for the 4–5 day timing. A test that read J_absorbed at about day 1 and expected it unchanged
+  would be able to fail, but that is not what this claim says.

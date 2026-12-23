@@ -338,3 +338,89 @@ conflicts together; none has been acted on.
   open, several with their cause identified.
 - Iron model: 45 tests. 4 agree, 1 disagrees, 40 could not be run.
 - 504 passages (240 not yet split), 559 claims, 6 changes to the model.
+
+## Second run, 2026-12-22 (daytime, attended)
+
+Numbers at the end of this section are from the library at commit 7a0f5a1c.
+
+### The model got wider
+
+- **Brain copper**, written by hand. Barrier cells take copper through CTR1 and pass it on through
+  ATP7A; a brain pool, a CSF concentration, and two copper-enzyme activities. The worker's own
+  widening step was declined by its model's safeguards, so this was not something it could do.
+  Of the 15 claims it was written for, 11 agree (most by construction) and the rest are still not
+  testable.
+- **Plasma concentrations**, written by hand. One plasma volume (3 L) turns plasma copper masses into
+  serum concentrations. Healthy serum copper comes out at 96.6 microgram/dL; nothing had checked
+  that number before.
+- **Gene function**, written by hand. One body-wide value per gene (ATP7A, ATP7B, CTR1). Gut, liver
+  and brain read it and multiply by a local dial. Before, each tissue had its own dial and a test of
+  an inherited disease chose which tissues to include.
+  - 130 tests and 82 runs against alternatives were moved onto the body-wide dial. No outcome
+    changed. 16 tests that describe one tissue stayed on their tissue dial.
+  - The gut's dependence on CTR1 became a parameter (1, a guess). Liver uptake then also read CTR1
+    (dependence 0.5, a guess).
+  - The heterozygous Ctr1 mouse brain copper test went 0.50 (barrier only, by construction) to
+    0.31 (gut too, disagrees) to 0.41 (liver too, agrees, just inside 0.4 to 0.6). The agreement
+    rests on two guessed dependences and should not be read as support for them.
+- Model changes accepted: 8 in all, 2 of them today.
+
+### Data that does not come through a paper
+
+- Survey of the 186 papers cited: 54 readable in full, 16 with supplementary files, 5 naming
+  deposited data. See `data-trail-survey.md`.
+- New record kind, `datasets`, and two sources: ClinicalTrials.gov posted results (6 trials, 96
+  observations) and NHANES 2011-2016 (9 files, 8 observations). An observation is stored as a
+  passage with its datasets and query, and tested like quoted text.
+- First results: in men, serum copper is flat across a 2.6-fold range of dietary copper
+  (108.8, 107.4, 104.8 microgram/dL by third). The model's healthy serum copper, 96.6, falls inside
+  the NHANES interquartile range for men (92.5 to 118.0). That is the one data claim tested so
+  far that could be compared; 213 claims have been drawn from the data and 8 worked.
+
+### The worker
+
+- About 820 items this run. It reads far faster than it tests: one unrestricted round of 150 items
+  was 149 literature searches. Rounds were then restricted by kind. 1,128 passages are waiting to
+  be split.
+- New step: for a conflict whose cause is identified but not fixed, draw the hypotheses out of the
+  resolution's reasoning, record each as an assumption blamed for the misfit, and search for the
+  data that would decide it. Run on 6 resolutions so far: 5 new hypotheses from two of them, among them that ATP7B acts
+  in enterocytes, and that urinary copper in Wilson disease follows hepatocyte injury.
+- 63 items in all have been declined by the worker model's safeguards and left undone.
+
+### Things that went wrong
+
+- The worker was run in the background while the library was being changed by hand. It read
+  half-written records and three rounds stopped. One writer at a time from now on.
+- A model call that timed out stopped a round. It is now recorded as unavailable and retried.
+- The example specs were pointed at the body-wide dial without running the full test suite, which
+  uses them against an older snapshot. Three commits went in with the suite failing. The tests now
+  have their own specs.
+- Recording a test read every stored test to find its id. Fixed; 0.83 s to 0.38 s per test. The
+  simulation itself was never the cost (0.15 s a run).
+
+### State
+
+- Copper model: 7 components. 687 tests: 181 agree, 26 disagree, 480 could not be run.
+- Iron model: 45 tests: 4 agree, 1 disagrees, 40 could not be run.
+- 25 open conflicts. 1,668 passages, 1,125 claims, 748 assumptions, 15 datasets.
+- Reported LLM cost to date about $465 (notional; the worker runs on a subscription).
+
+### Last worker round of the day (run alone, no crashes)
+
+- Hypotheses: the remaining 7 resolutions were worked. 12 hypotheses are now recorded in all, with
+  81 passages found for them.
+- Structures: 6 tried. One was written, `copper-intestinal-absorption-status-regulated-uptake`
+  (enterocyte uptake regulated by copper status), from a hypothesis about why plasma copper does
+  not rise with intake. It was run against the stored tests (547 runs) and is undecided. Three
+  proposals failed validation because they did not sit at the healthy state, one did not keep the
+  base component's inputs and outputs, and one was declined by the worker model's safeguards.
+- Conflicts: 12 worked, 24 resolutions written.
+- Passages and claims: 220 items, 158 new claims, 127 new tests.
+- The data claims were not reached. 205 of the 213 claims drawn from the trial and NHANES
+  observations are still untested: quoted passages whose context matched many components
+  outranked them. The queue now puts anything computed from a dataset first.
+- All 2,466 stored tests reproduce on replay.
+
+State after it: copper model 814 tests (197 agree, 36 disagree, 581 could not be run); 34 open
+conflicts; 1,283 claims; 806 assumptions; 8 undecided alternatives.

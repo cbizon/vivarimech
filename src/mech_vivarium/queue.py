@@ -26,7 +26,10 @@ def _terms(context: dict) -> set[str]:
 
 
 def _hardness(attachments: list[dict]) -> int:
-    """How close a passage is to data: a table row in a paper's full text, then other full text."""
+    """How close a passage is to data: a value computed from a dataset, then a table row in a
+    paper's full text, then other full text."""
+    if any(a.get("dataset") for a in attachments):
+        return 100  # ahead of any quoted passage, however many components its context matches
     if any(a.get("where") == "table" for a in attachments):
         return 2
     return 1 if any(a.get("resource") == "PMC full text" for a in attachments) else 0
@@ -76,6 +79,19 @@ def queue(root) -> list[dict]:
                                  + (f" Cause identified: {', '.join(conflict['cause'])}; no fix available yet."
                                     if conflict["cause"] else "")})
 
+    # A conflict whose cause is identified but not fixed: its resolution's reasoning holds hypotheses
+    # about what the model is missing. Draw them out once, so data and structures can be sought.
+    mined = {assumption["raised_by"].rpartition("@v")[0] for assumption in records.latest(root, "assumptions")
+             if assumption.get("raised_by")}
+    open_tests = {conflict["test"].rpartition("@v")[0] for conflict in conflicts(root) if conflict["open"]}
+    for resolution in records.latest(root, "resolutions"):
+        if (resolution["decision"] == "cause_identified" and resolution["status"] == "accepted"
+                and resolution["id"] not in mined
+                and open_tests & {reference.rpartition("@v")[0] for reference in resolution["tests"]}):
+            items.append({"category": 1, "kind": "hypothesis", "target": records.ref(resolution), "score": 0.5,
+                          "why": "A cause was identified for an open conflict and nothing fixes it yet. Its reasoning "
+                                 "holds hypotheses about what the model is missing; none has been drawn out."})
+
     views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
         view = views[assumption["id"]]
@@ -113,7 +129,8 @@ def queue(root) -> list[dict]:
             continue
         matched = bears_on(passage, components)
         shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
-        items.append({"category": 4 if shared else 5, "kind": "passage", "target": records.ref(passage),
+        from_data = any(a.get("dataset") for a in passage["attachments"])
+        items.append({"category": 4 if shared or from_data else 5, "kind": "passage", "target": records.ref(passage),
                       # ahead of claims: a passage must be split before it is tested. Harder data first.
                       "score": len(matched) + 0.5 + _hardness(passage["attachments"]),
                       "why": f"A quoted passage whose claims have not been drawn out. Context matches "
@@ -123,8 +140,8 @@ def queue(root) -> list[dict]:
             continue
         matched = bears_on(claim, components)
         shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
-        items.append({"category": 4 if shared else 5, "kind": "claim", "target": records.ref(claim),
-                      "score": len(matched) + {1: 2, 0: 1}.get(claim["depth"], 0),
+        items.append({"category": 4 if shared or claim["depth"] == 3 else 5, "kind": "claim", "target": records.ref(claim),
+                      "score": len(matched) + {3: 100, 1: 2, 0: 1}.get(claim["depth"], 0),
                       "why": f"Untested. Context matches {matched or 'no component'}"
                              f"{'; shared across diseases: ' + str(shared) if shared else ''}."})
 
@@ -139,12 +156,18 @@ def queue(root) -> list[dict]:
                           "why": f"{len(untestable)} claims in the library could not be tested. What one addition to "
                                  f"{model['id']} would make the most of its share testable?"})
     latest_components = {m["id"]: set(m["components"]) for m in models}
+    # A component added since is written with particular claims in view; those are asked again first.
+    written_for = {reference: component["id"] for component in records.latest(root, "components")
+                   for reference in component.get("written_for", [])}
     for test in untestable:
         tested_against = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
         grown = [m for m, components in latest_components.items() if tested_against & components and components - tested_against]
+        added_for = written_for.get(test["compares"]["claim"])
+        aimed = added_for is not None and added_for not in tested_against
         if grown or not models:
-            items.append({"category": 5, "kind": "gap", "target": records.ref(test), "score": -2,
-                          "why": "A claim found untestable against a model that has grown since."
+            items.append({"category": 5, "kind": "gap", "target": records.ref(test), "score": -1.5 if aimed else -2,
+                          "why": f"A claim found untestable before {added_for} was added, which was written with it in view."
+                                 if aimed else "A claim found untestable against a model that has grown since."
                                  if grown else "A claim the model could not be tested against."})
 
     return sorted(items, key=lambda item: (item["category"], -item["score"], item["target"]))

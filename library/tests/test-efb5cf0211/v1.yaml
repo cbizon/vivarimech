@@ -1,0 +1,119 @@
+id: test-efb5cf0211
+version: 1
+compares:
+  claim: claim-f2616a1afd@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: 'Not mapped. For reference: the source compares Sprague Dawley rat dams fed 5×, 10× and 20×
+    the iron requirement with controls. Copper transport is read from 64Cu in blood (about 63%, 90% and
+    86% lower) and in liver (about 81% lower at 10× and 20×). The natural mapping is diet_Fe in copper-iron-status-signal
+    multiplied by 5, 10 or 20, with J_absorbed read against the healthy arm. At steady state that gives
+    Fe_status = 5, 10 or 20 and a negative Cu_uptake_iron_factor (see reason). The paper''s full text,
+    including diet iron content and feeding duration, was not read, so no study duration could be set
+    either. The iron store is human-scale (assume-struct-worker-iron-status-signal-6), while the claim
+    is about rats.'
+prediction: null
+observed:
+  statement: In Sprague Dawley rat dams, high dietary iron diminishes intestinal copper transport.
+  supports: null
+  passage: Reflecting diminished intestinal copper transport, 64Cu in blood was lower in the 5× (~63%
+    reduction), 10× (~90%) and 20× (~86%) groups (Figure 5B), while hepatic 64Cu accumulation was ~81%
+    lower in the 10× and 20× groups (Figure 5C).
+  span: Reflecting diminished intestinal copper transport
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-model-organism-hypothesis-63c9a73f5a-2
+run:
+  timestamp: '2026-12-23T00:40:29+00:00'
+  code_version:
+    commit: 55dc91790dff556e1405295948368ada53560163
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-f2616a1afd
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: 'Not mapped. For reference: the source compares Sprague Dawley rat dams fed 5×, 10× and
+        20× the iron requirement with controls. Copper transport is read from 64Cu in blood (about 63%,
+        90% and 86% lower) and in liver (about 81% lower at 10× and 20×). The natural mapping is diet_Fe
+        in copper-iron-status-signal multiplied by 5, 10 or 20, with J_absorbed read against the healthy
+        arm. At steady state that gives Fe_status = 5, 10 or 20 and a negative Cu_uptake_iron_factor (see
+        reason). The paper''s full text, including diet iron content and feeding duration, was not read,
+        so no study duration could be set either. The iron store is human-scale (assume-struct-worker-iron-status-signal-6),
+        while the claim is about rats.'
+      uninformative_because: |-
+        The model has the right observable (J_absorbed in copper-intestinal-absorption) and a route from iron to copper uptake (Cu_uptake_iron_factor multiplying f_uptake). That route is written only for iron deficiency. copper-iron-status-signal says it applies "from healthy iron status down to iron deficiency (Fe_status between 0 and about 1)" and "does not apply to iron overload." The claim is about iron excess, so it falls outside what the model represents.
+
+        The model also cannot be pushed into this setting safely:
+        - The factor is 1 + g_Cu_uptake*(1 - Fe_status), with g_Cu_uptake = 1. Iron intake is open-loop (assume-struct-worker-iron-status-signal-4), so at steady state Fe_status equals the diet_Fe multiplier.
+        - At the paper's 5×, 10× and 20× intakes the factor would be 1 - 4 = -3, 1 - 9 = -8 and 1 - 19 = -18. Copper uptake would be negative.
+        - Any intake above 2× gives a factor of zero or below.
+        - A run would show J_absorbed "decreased" only because uptake turned non-physical. That agreement would be an artefact and teaches nothing.
+
+        Avoiding the problem with a small multiplier (for example diet_Fe ×1.5), or with a run short enough that Fe_store hardly moves, would hide a structural gap behind parameter choices. Fe_store has a 1000-day time constant, and the study's duration was not read.
+
+        Even with a valid form, any Fe_status > 1 lowers the factor, so the direction is set by construction. Two things are needed before this claim can test anything:
+        - a bounded, non-negative iron-excess term with a reason behind its shape;
+        - iron-store kinetics on a rat timescale.
+    claim: claim-f2616a1afd@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The model has the right observable (J_absorbed in copper-intestinal-absorption) and a route from iron to copper uptake (Cu_uptake_iron_factor multiplying f_uptake). That route is written only for iron deficiency. copper-iron-status-signal says it applies "from healthy iron status down to iron deficiency (Fe_status between 0 and about 1)" and "does not apply to iron overload." The claim is about iron excess, so it falls outside what the model represents.
+
+  The model also cannot be pushed into this setting safely:
+  - The factor is 1 + g_Cu_uptake*(1 - Fe_status), with g_Cu_uptake = 1. Iron intake is open-loop (assume-struct-worker-iron-status-signal-4), so at steady state Fe_status equals the diet_Fe multiplier.
+  - At the paper's 5×, 10× and 20× intakes the factor would be 1 - 4 = -3, 1 - 9 = -8 and 1 - 19 = -18. Copper uptake would be negative.
+  - Any intake above 2× gives a factor of zero or below.
+  - A run would show J_absorbed "decreased" only because uptake turned non-physical. That agreement would be an artefact and teaches nothing.
+
+  Avoiding the problem with a small multiplier (for example diet_Fe ×1.5), or with a run short enough that Fe_store hardly moves, would hide a structural gap behind parameter choices. Fe_store has a 1000-day time constant, and the study's duration was not read.
+
+  Even with a valid form, any Fe_status > 1 lowers the factor, so the direction is set by construction. Two things are needed before this claim can test anything:
+  - a bounded, non-negative iron-excess term with a reason behind its shape;
+  - iron-store kinetics on a rat timescale.

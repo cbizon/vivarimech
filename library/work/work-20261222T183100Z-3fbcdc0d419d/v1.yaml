@@ -1,0 +1,47 @@
+id: work-20261222T183100Z-3fbcdc0d419d
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-ecc3fb36b9@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 3fbcdc0d419d
+actions:
+- wrote: test
+  ref: test-c69500e167@v1
+  outcome: uninformative
+notes: |-
+  The claim is a healthy reference interval for relative exchangeable copper (REC): EDTA-exchangeable serum copper divided by total serum copper, as a percentage. No component writes a REC observable, and a test compares exactly one observable. The closest outputs are Cu_plasma_NCC and Cu_plasma_total, both masses in mg, in copper-hepatic-systemic. Neither one alone can be compared with a percentage. Turning 2.6–9.5% into mg of either pool would need the other pool's value, which means taking the ratio, and the test format cannot do that. So the claim cannot be tested as the model stands.
+
+  The subject is in scope. The model does represent both parts of the ratio. If someone deliberately added a derived output, REC_model = Cu_plasma_NCC / Cu_plasma_total, the claim would become a value_range test on the healthy arm (low 0.026, high 0.095). My hand estimate below has not been run. With k_hepatic_uptake = 4.0, the healthy steady state is about Cu_plasma_NCC ≈ (0.6 + 0.005·~10.3)/4.1 ≈ 0.159 mg and Cu_plasma_Cp ≈ 0.68·10.3/20.3/0.126 ≈ 2.74 mg. That gives a ratio of about 5.5%, inside the interval.
+
+  Two cautions would apply to such a test:
+  - k_hepatic_uptake was changed by proposal-constrain-hepatic-uptake-from-exchangeable-copper. That proposal looks like it set this parameter, and so the NCC pool size, from exchangeable-copper data, possibly from this same source. Agreement could then be partly circular.
+  - EDTA-exchangeable copper is an operationally defined assay fraction. It is not the same thing as the model's non-ceruloplasmin-bound pool, so mapping one onto the other would need its own bridging assumption.
+
+  The CuEXC interval in the same sentence (0.50–1.38 µmol/L) is a separate claim and is not handled here.
+llm:
+  calls: 2
+  cost_usd: 0.4244247
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T18:31:00+00:00'
+  code_version:
+    commit: 49197333a54307d492a5f8b80fb4be5dc410defc
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

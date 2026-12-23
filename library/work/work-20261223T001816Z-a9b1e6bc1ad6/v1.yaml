@@ -1,0 +1,46 @@
+id: work-20261223T001816Z-a9b1e6bc1ad6
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-8a0764ee64@v1
+  score: 12
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-biliary-copper-recirculation'', ''copper-hepatic-systemic-body-wide-gene-function'',
+    ''copper-hepatic-systemic-ctr1-dependent-hepatic-uptake'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-apo-cp-limited-loading'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: a9b1e6bc1ad6
+actions:
+- wrote: test
+  ref: test-86571f9c4b@v1
+  outcome: uninformative
+notes: |-
+  The model has the observable (Cu_hepatocyte), but it has no valid way to represent the claim's setting, which is dietary iron at 20 times requirement. The only link from iron to copper is copper-iron-status-signal. That component says it does not apply to iron overload: its stated condition is Fe_status between 0 and about 1. If it were pushed into overload anyway, three problems follow:
+  - Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status) is linear, with no floor. With diet_Fe x20 the steady-state Fe_status is 20, so the factor is 1 - 19 = -18. That means negative copper uptake, which makes no physical sense.
+  - Under a time-limited run, the factor passes zero at about day 54. Fe_store(t) = 20000 - 19000*exp(-0.001 t), and Fe_status = 2 when exp(-0.001 t) = 18/19, so t ≈ 54 days. This is my arithmetic; I have not run it. Any result would be set mainly by the guessed 1000-day human iron timescale (k_Fe_loss), the guessed g_Cu_uptake = 1 and the chosen duration. The iron-copper mechanism would hardly enter.
+  - The paper does not give the dams' total time on the experimental diet. The stated conditions give only the 10-day iron-deficient lead-in from early pregnancy and the kill at about pup day 14. So the duration that decides the answer cannot be taken from the source.
+
+  Choosing a duration that happens to give a 3-fold fall would hide a structural gap behind a tuned setting. The honest record is that the model cannot yet express how excess iron affects copper. To make the claim testable, someone would need to add, and review, a bounded inhibition of enterocyte copper uptake by excess iron. That would be a new structural assumption, separate from the deficiency-side factor. Its form is not given in this material.
+llm:
+  calls: 2
+  cost_usd: 0.7528301000000001
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-23T00:18:16+00:00'
+  code_version:
+    commit: 8d01627596f6eee39f66df73736b0397eeb72809
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

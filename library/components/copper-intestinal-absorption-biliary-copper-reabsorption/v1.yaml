@@ -1,0 +1,151 @@
+id: copper-intestinal-absorption-biliary-copper-reabsorption
+version: 1
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: J_biliary
+  units: mg/day
+  description: Read from the model.
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export, body-wide
+  gene function, biliary copper reabsorption
+description: |-
+  Alternative to copper-intestinal-absorption written by the worker: biliary copper reabsorption. WHY THIS COMPONENT. In the base model, copper-hepatic-systemic writes J_biliary, but copper-intestinal-absorption ignores it: the enterocyte takes up only diet_Cu. So the fix goes in the intestinal component. It now reads J_biliary, and a fraction f_bile_reabs of it enters the enterocyte by the same uptake route as dietary copper. That route is subject to the same mucosal block, CTR1 dependence and iron factor. Biliary copper that is taken up is exported by ATP7A, which adds to J_absorbed, or lost when enterocytes are shed. No other line is changed. With f_bile_reabs = 0 the component is identical to v5.
+
+  THE CALIBRATION RULE CANNOT BE MET, AND WHY. In the hepatic component at steady state, J_biliary = J_absorbed - J_urinary. The misfit needs J_biliary >= 0.61 mg/day, so J_absorbed must rise. That means the healthy state cannot stay the same while fixing this misfit. What I kept: every base parameter has its base value, and the change from the base healthy state is as small as the two tests allow.
+
+  THE WINDOW. Healthy J_absorbed must stay <= 0.67 for test-2f8ff6db14, and J_biliary must be >= 0.61. Here is the steady-state algebra.
+  - Hepatic component: N = (JA + 0.005H)/4.1. Ceruloplasmin loading and turnover cancel. So JB = (4/4.1)JA + (0.02/4.1 - 0.005)H = 0.975610*JA - 0.000122*H, and JB = 0.057*60.00008*H/(50+H) = 3.420005*H/(50+H).
+  - Gut: E = JA/6. Uptake = 7.2E = 1.2*JA. Block factor = 0.2/(0.1+E). So 0.12*JA + 0.2*JA^2 = 0.144 + 0.2*f*JB.
+  - f = 0.08 puts JB at 0.61. f = 0.20 puts JA at 0.67. I chose f_bile_reabs = 0.18.
+
+  HEALTHY STEADY STATE AT f = 0.18 (solved by hand iteration, not simulated):
+  - Solve 0.2x^2 + 0.084878x - 0.143949 = 0. This gives J_absorbed = 0.66232 mg/day (was 0.600).
+  - Cu_enterocyte = 0.66232/6 = 0.110386 mg (was 0.100). The pool starts at this value.
+  - Block factor = 0.2/0.210386 = 0.95064.
+  - Dietary uptake = 0.72*0.95064 = 0.68446 mg/day.
+  - Biliary uptake = 0.18*0.64475*0.95064 = 0.11033 mg/day.
+  - Total uptake = 0.79479 mg/day. Check: 7.2*0.110386 = 0.79478.
+  - J_biliary = 0.64475 mg/day (was 0.584). Cu_hepatocyte = 50*0.64475/(3.42000-0.64475) = 11.616 mg (was 10.30).
+  - Cu_plasma_NCC = (0.66232 + 0.05808)/4.1 = 0.17571 mg (was 0.1589). J_urinary = 0.017571 mg/day.
+  - Mass balance: 0.64475 + 0.01757 = 0.66232. It closes.
+  - Shedding = 1.2*0.110386 = 0.13246 mg/day.
+  - J_fecal_gut = 1.2 - 0.79478 + 0.13246 = 0.53768 mg/day (was 0.600).
+  - Total fecal = J_fecal_gut + J_biliary = 1.18243 = diet - urine. It closes.
+  - Share of biliary copper reabsorbed = 0.1103/0.6447 = 17%. Gross bile is about 1.07x net absorption, not the roughly 3x the assumption's alternative describes.
+  - Knock-on changes: Cu_plasma_Cp is about 2.900 mg (+6%). NCC and brain copper are about +11%. Serum concentrations rise by similar amounts.
+  - The J_biliary input defaults to the base healthy value, 0.5841. Run alone at that value, the gut pool would settle at 0.1094, not 0.1104. Coupled, it sits at the values above.
+
+  WHAT IT PREDICTS FOR THE MISFIT, AND HOW LITTLE THAT MEANS. At steady state J_biliary is 0.645, inside 0.61-3.6, but near the bottom and far from the study mean of 1.7. The test runs 30 days from the hepatic component's fixed starting pools (Cu_hepatocyte 10.00008), and the hepatic pool relaxes with a time constant of very roughly 25 days. I estimate day-30 J_biliary at about 0.62, but I have not run it. The margin is about 0.01 mg/day on both tests. f_bile_reabs was picked to sit between test-6f9c8eed30 and test-2f8ff6db14, so agreement with either teaches almost nothing.
+
+  STRUCTURAL LIMITS THIS EXPOSES (not fixed here):
+  1. The mucosal block caps recirculation. Even at f_bile_reabs = 1, 0.2x^2 - 0.0751x - 0.144 = 0 gives J_absorbed of about 1.06 and J_biliary of about 1.03. Reaching the mean of 1.7 would need f of about 2, which is not a fraction. Reaching 1.7 needs a weaker block (larger K_block) or a reabsorption route that bypasses it.
+  2. k_bile in copper-hepatic-systemic was hand-set to clear 0.58 mg/day from a 10 mg pool. Gross bile of 1.7 mg/day with the current k_bile needs Cu_hepatocyte of about 49 mg. So matching the mean also needs k_bile recalibrated.
+  3. test-2f8ff6db14 compares 'apparent absorption' with J_absorbed. With recirculation, J_absorbed is gross portal export, and that is a different quantity. That test passes here only because recirculation was kept small. Its observable needs review rather than being protected by this parameter.
+
+  WHAT IT MIGHT BREAK. The listed direction tests should hold, though I have not run them:
+  - ATP7B loss cuts bile, and so cuts reabsorption.
+  - Low k_bile does the same.
+  - With iron deprivation, the iron factor also raises reabsorption, which adds to the rise in Cu_hepatocyte.
+  - With high diet_Cu, J_biliary still rises.
+  The meaning of J_fecal_gut changes: it is now dietary loss plus shedding, minus reabsorbed biliary copper. J_fecal_gut + J_biliary is still total fecal copper.
+alternative_to: copper-intestinal-absorption
+differs_by:
+- assume-hypothesis-6f9c8eed30-1
+written_by: worker
+written_for:
+- claim-0384608801@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 9e32c2fc6cff4ae7ab3f74d17484117ee9578eabdd72fb22a178199b658a4d62
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_block
+  units: mg
+  basis: Written by the worker. A guess. Set equal to the healthy enterocyte pool (0.1 mg, itself a guess
+    in the base component), so uptake is half-inhibited at healthy copper. The only constraint from the
+    material is K_block ≤ 1.6 mg. That comes from test-fdeece4598, which requires a J_absorbed ratio of
+    at least 0.33 when diet_Cu is multiplied by 0.317. test-893cf29d3d only requires a ratio below 4.875,
+    which any finite K_block meets. No source checked.
+- name: Cu_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_enterocyte (0.1
+    mg). It is used so the inhibition factor is exactly 1 at the healthy state and f_uptake keeps its
+    base meaning and value. The 0.1 mg pool size is a guess carried over from the base component.
+- name: K_Zn_MT
+  units: mg
+  basis: Written by the worker. Guess, no source. The misfit needs only K_Zn_MT below about 37 mg. I chose
+    5 mg rather than a value equal to the healthy pool (0.694 mg) so that zinc deprivation changes copper
+    uptake by under 10%. That matches what the assumption's note says an untested 65Cu luminal-disappearance
+    claim reports. So the value is partly fitted to that untested claim. Nothing constrains the size of
+    the zinc effect.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+- name: CTR1_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 1, meaning all enterocyte copper uptake depends on CTR1. No source.
+    Mice lacking intestinal Ctr1 take copper into enterocytes but cannot use it, so the true picture is
+    not a simple loss of uptake.'
+- name: f_bile_reabs
+  units: fraction
+  basis: 'Written by the worker. Written by the worker. Not from data. Chosen at 0.18 so the coupled healthy
+    state sits between two tests. J_biliary is about 0.645, above the 0.61 lower bound of test-6f9c8eed30,
+    a claim reporting individual biliary output of 9.0-53.0 microgram/kg/day. J_absorbed is about 0.662,
+    below the 0.67 upper bound of test-2f8ff6db14. The window is about 0.08 to 0.20. The raised assumption''s
+    figure of about two thirds reabsorbed, to match a study mean of 1.7 mg/day, cannot be reached in this
+    structure: even f = 1 gives J_biliary of about 1.03 because of the mucosal block.'
+evidence: []
+created: '2026-12-22'

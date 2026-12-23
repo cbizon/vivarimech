@@ -1,0 +1,49 @@
+id: work-20261223T001900Z-957226003378
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-b921e532ed@v1
+  score: 12
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-biliary-copper-recirculation'', ''copper-hepatic-systemic-body-wide-gene-function'',
+    ''copper-hepatic-systemic-ctr1-dependent-hepatic-uptake'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-apo-cp-limited-loading'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: '957226003378'
+actions:
+- wrote: test
+  ref: test-8ad31def3b@v1
+  outcome: uninformative
+notes: |-
+  The model has an observable for the outcome but no valid way to apply the exposure. Ceruloplasmin oxidase activity could reasonably be read as Cu_plasma_Cp or Cp_serum. The problem is the exposure, excess dietary iron.
+
+  The only component that represents iron is copper-iron-status-signal. Its stated condition says it holds only from healthy iron status down to deficiency and "does not apply to iron overload."
+
+  Its output is Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status). With diet_Fe multiplied by 5, 10 or 20, steady-state Fe_status is 5, 10 or 20. The factor would then be -3, -8 or -18, which means negative copper uptake.
+
+  The only way to get a sign that looks sensible is a short run. Then Fe_store, with its 1000-day human-scale time constant, has barely moved, and the factor is just below 1. That would be a linear extrapolation outside the component's range, and how far the factor fell would depend on the run length chosen. A decrease found that way would hide the gap rather than test anything.
+
+  The gap itself: the model has no bounded representation of iron excess acting on copper absorption. The paper's title says this is the route: impaired intestinal copper absorption. If the iron component were extended to cover overload with a bounded inhibitory form, the claim could be tested as a decrease in Cu_plasma_Cp, and its dose-response numbers could be checked as ratios.
+llm:
+  calls: 2
+  cost_usd: 0.40954070000000004
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-23T00:19:00+00:00'
+  code_version:
+    commit: c5bf4041fe2dd72a6bf2117637cf887158efbb01
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

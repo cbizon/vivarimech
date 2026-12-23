@@ -1,0 +1,188 @@
+id: test-0775f4890b
+version: 2
+compares:
+  claim: claim-e2baf85b4c@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v5
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Asymptomatic Chinese Wilson disease patients are represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed. This matches the Wilson mapping used in earlier tests from this source. Both the 5% residual and the ten-year duration are conventions; the paper gives neither.
+
+    The paper's conditions:
+    - Consecutive patients were recruited at one hospital in China, 2016–2019.
+    - Clinical diagnosis required a Leipzig score of 4 or more.
+    - Patients in the 'asymptomatic' subtype were found incidentally, with raised transaminases or K–F rings.
+    None of these can be set in the model. It has no intake, dose or age to match, so no unit conversion applies.
+
+    What is lost:
+    (1) The 91.6% (208/227) figure, and the 19 patients above the cutoff. The single deterministic model stands for the typical patient (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+    (2) The 0.1 g/l threshold. Clinical ceruloplasmin is a protein concentration. The model has only ceruloplasmin-bound copper, as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. The material gives no healthy serum ceruloplasmin value to scale against, so g/l cannot be converted to mg of Cu_plasma_Cp. Only the direction carries over.
+    (3) The asymptomatic subtype. The model has no symptoms, hepatocyte injury, disease stage, age, genotype or treatment. Asymptomatic patients are run exactly like any other Wilson patient.
+    (4) The other subtypes in the table (hepatic, neurologic, others, siblings) are separate claims and are not tested here.
+  source_details:
+  - Consecutive patients who sought diagnosis and treatment for WD between August 31, 2016 and September
+    2, 2019 at the Department of Neurology of the First Affiliated Hospital of Anhui University of Chinese
+    Medicine were recruited.
+  - Clinical diagnosis of WD was based on the Leipzig score [8, 20], and only patients who had a Leipzig
+    score ≥ 4 were included for ATP7B variant analysis (Fig. 1).
+  - The patients identified incidentally during physical examinations were classified as having an asymptomatic
+    subtype, as they could develop either symptomatic hepatic or neurologic disease [26].
+  - The remaining 238 (18.28%) patients were diagnosed with elevated transaminases or K–F rings, and were
+    categorized as asymptomatic subtype.
+  - Based on the inclusion and exclusion criteria, 1366 patients (1302 index patients and 64 siblings)
+    were enrolled for ATP7B sequencing (Fig. 1).
+  - Quantitative data (age at onset and diagnosis) are expressed as mean ± SD, and categorical variables
+    are given as absolute (number) and relative frequencies (%).
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959054565155
+  perturbed: 0.2677300232726381
+  ratio: 0.09777963684146418
+  direction: decreased
+observed:
+  statement: In a Chinese cohort of Wilson's disease patients (ATP7B), 208 of 227 asymptomatic patients
+    (91.6%) had serum ceruloplasmin below 0.1 g/l.
+  supports: null
+  passage: 'Table 1 (Diagnostic findings in patients with WD (n = 1366)) :: CPL < 0.1 g/l (%) :: Hepatic
+    (n = 307) = 275/303 (90.8); Neurologic (n = 737) = 698/728 (95.9); Asymptomatic (n = 238) = 208/227
+    (91.6); Others (n = 20) = 19/20 (95.0); Siblings (n = 64) = 58/60 (96.7)'
+  span: Asymptomatic (n = 238) = 208/227 (91.6)
+  expected: decreased
+  reading: '''Asymptomatic ... 208/227 (91.6)'' under ''CPL < 0.1 g/l'' is read as: serum ceruloplasmin
+    is low in the typical asymptomatic Wilson patient. In the model, that is Cu_plasma_Cp lower in the
+    perturbed arm than in the healthy arm. The 0.1 g/l threshold and the 91.6% fraction are not used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-22T21:39:01+00:00'
+  code_version:
+    commit: f7ebcdb55782fa04baa9658d60d1a1a9deae0109
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v5
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-e2baf85b4c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Asymptomatic Chinese Wilson disease patients are represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed. This matches the Wilson mapping used in earlier tests from this source. Both the 5% residual and the ten-year duration are conventions; the paper gives neither.
+
+        The paper's conditions:
+        - Consecutive patients were recruited at one hospital in China, 2016–2019.
+        - Clinical diagnosis required a Leipzig score of 4 or more.
+        - Patients in the 'asymptomatic' subtype were found incidentally, with raised transaminases or K–F rings.
+        None of these can be set in the model. It has no intake, dose or age to match, so no unit conversion applies.
+
+        What is lost:
+        (1) The 91.6% (208/227) figure, and the 19 patients above the cutoff. The single deterministic model stands for the typical patient (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+        (2) The 0.1 g/l threshold. Clinical ceruloplasmin is a protein concentration. The model has only ceruloplasmin-bound copper, as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. The material gives no healthy serum ceruloplasmin value to scale against, so g/l cannot be converted to mg of Cu_plasma_Cp. Only the direction carries over.
+        (3) The asymptomatic subtype. The model has no symptoms, hepatocyte injury, disease stage, age, genotype or treatment. Asymptomatic patients are run exactly like any other Wilson patient.
+        (4) The other subtypes in the table (hepatic, neurologic, others, siblings) are separate claims and are not tested here.
+      source_details:
+      - Consecutive patients who sought diagnosis and treatment for WD between August 31, 2016 and September
+        2, 2019 at the Department of Neurology of the First Affiliated Hospital of Anhui University of
+        Chinese Medicine were recruited.
+      - Clinical diagnosis of WD was based on the Leipzig score [8, 20], and only patients who had a Leipzig
+        score ≥ 4 were included for ATP7B variant analysis (Fig. 1).
+      - The patients identified incidentally during physical examinations were classified as having an
+        asymptomatic subtype, as they could develop either symptomatic hepatic or neurologic disease [26].
+      - The remaining 238 (18.28%) patients were diagnosed with elevated transaminases or K–F rings, and
+        were categorized as asymptomatic subtype.
+      - Based on the inclusion and exclusion criteria, 1366 patients (1302 index patients and 64 siblings)
+        were enrolled for ATP7B sequencing (Fig. 1).
+      - Quantitative data (age at onset and diagnosis) are expressed as mean ± SD, and categorical variables
+        are given as absolute (number) and relative frequencies (%).
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '''Asymptomatic ... 208/227 (91.6)'' under ''CPL < 0.1 g/l'' is read as: serum ceruloplasmin
+          is low in the typical asymptomatic Wilson patient. In the model, that is Cu_plasma_Cp lower
+          in the perturbed arm than in the healthy arm. The 0.1 g/l threshold and the 91.6% fraction are
+          not used.'
+      could_have_disagreed: Practically no. In copper-hepatic-systemic, ceruloplasmin loading is ATP7B_activity*Vmax_Cp_load*H/(K_Cp_load+H).
+        It is proportional to ATP7B_activity and can never exceed 0.05*0.68 = 0.034 mg/day, against 0.34
+        mg/day in health. However much copper builds up in the hepatocyte, it cannot restore loading.
+        Cu_plasma_Cp must therefore fall for any ATP7B factor well below 1 and any duration beyond a few
+        ceruloplasmin turnover times (about 5.5-day half-life). The component's hand estimate is a ratio
+        of about 0.10, but that was not run. Agreement restates the structural choices assume-struct-cp-loading-saturable
+        and assume-struct-single-atp7b-activity. It is not independent evidence for them. A test that
+        used the 0.1 g/l threshold could have disagreed, but the model has no way to express that unit.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-e2baf85b4c@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v5
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: Practically no. In copper-hepatic-systemic, ceruloplasmin loading is ATP7B_activity*Vmax_Cp_load*H/(K_Cp_load+H).
+  It is proportional to ATP7B_activity and can never exceed 0.05*0.68 = 0.034 mg/day, against 0.34 mg/day
+  in health. However much copper builds up in the hepatocyte, it cannot restore loading. Cu_plasma_Cp
+  must therefore fall for any ATP7B factor well below 1 and any duration beyond a few ceruloplasmin turnover
+  times (about 5.5-day half-life). The component's hand estimate is a ratio of about 0.10, but that was
+  not run. Agreement restates the structural choices assume-struct-cp-loading-saturable and assume-struct-single-atp7b-activity.
+  It is not independent evidence for them. A test that used the 0.1 g/l threshold could have disagreed,
+  but the model has no way to express that unit.

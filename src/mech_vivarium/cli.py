@@ -77,6 +77,18 @@ def main(argv=None):
     cmd = commands.add_parser("accept", help="regress a proposal, write the new versions, re-run stale tests")
     cmd.add_argument("proposal", type=Path)
 
+    for name, text in (("add-component", "check a component written by hand and add it to a model"),
+                       ("add-alternative", "check an alternative to a component, written by hand, and record it")):
+        cmd = commands.add_parser(name, help=text)
+        cmd.add_argument("proposal", type=Path)
+        cmd.add_argument("--model", required=True)
+    cmd = commands.add_parser("import-trial", help="record ClinicalTrials.gov posted results as a dataset and passages")
+    cmd.add_argument("nct", nargs="+")
+    cmd.add_argument("--model")
+    cmd = commands.add_parser("import-nhanes", help="record NHANES files as datasets and summary observations as passages")
+    cmd.add_argument("--model")
+    cmd = commands.add_parser("remap-germline", help="re-run tests of inherited defects with the body-wide gene dial")
+    cmd.add_argument("--model", required=True)
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
     cmd.add_argument("--model", nargs="+", required=True,
@@ -84,7 +96,7 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
@@ -167,6 +179,31 @@ def main(argv=None):
         for entry in change["reconciled"]:
             flag = "" if entry["as_regression_predicted"] else "  NOT AS THE REGRESSION PREDICTED"
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}{flag}")
+    elif args.command in ("add-component", "add-alternative"):
+        add = worker.add_component if args.command == "add-component" else worker.add_alternative
+        component, actions = add(root, args.model, yaml.safe_load(args.proposal.read_text()))
+        print(records.ref(component))
+        for action in actions:
+            print(f"  {action}")
+    elif args.command in ("import-trial", "import-nhanes"):
+        from mech_vivarium import ctgov, nhanes
+        found = ([action for nct in args.nct for action in ctgov.import_trial(root, nct, args.model)]
+                 if args.command == "import-trial" else nhanes.import_nhanes(root, args.model))
+        for action in found:
+            print(f"  {action}")
+    elif args.command == "remap-germline":
+        from mech_vivarium import germline
+        model = worker.current_model(root, args.model)
+        for entry in germline.update_alternatives(root, model):
+            print(f"alternative {entry['from']} -> {entry['to']}, now reads the gene dial")
+        print(f"{len(germline.note_bridges(root))} bridging assumptions noted")
+        for entry in germline.remap(root, model):
+            if "left" in entry:
+                print(f"left {entry['left']}: {entry['why']}")
+            else:
+                moved = "" if entry["outcome_before"] == entry["outcome_after"] else "  OUTCOME CHANGED"
+                print(f"{entry['from']} {entry['outcome_before']} {entry['ratio_before']} -> "
+                      f"{entry['to']} {entry['outcome_after']} {entry['ratio_after']}{moved}")
     elif args.command == "reconcile":
         print(f"{len(stale_tests(root))} stale tests")
         for entry in reconcile(root):

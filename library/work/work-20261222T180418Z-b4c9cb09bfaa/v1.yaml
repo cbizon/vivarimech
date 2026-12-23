@@ -1,0 +1,50 @@
+id: work-20261222T180418Z-b4c9cb09bfaa
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-95bbfd5a41@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: b4c9cb09bfaa
+actions:
+- wrote: test
+  ref: test-0a297c09c4@v1
+  outcome: uninformative
+notes: |-
+  The claim is about where a single tracer dose goes in the hours after it is given. 64Cu given IV or orally reached its highest liver level at 6 h (47% and 34% of the administered dose). The model cannot represent this in a two-arm parameter-multiplier test, for four reasons:
+  - The model has no tracer or labelled pool. Every pool holds total copper, and the tracer is a negligible fraction of it.
+  - There is no bolus or dose input. diet_Cu is a constant daily rate, so a one-off IV injection or oral dose cannot be imposed by multiplying a parameter.
+  - There is no output for the share of a given dose that sits in the liver. Cu_hepatocyte is total hepatocyte copper in mg. In the healthy state it does not change in response to a tracer.
+  - The claim describes healthy people only, so there is no perturbed setting to map. Lowering k_hepatic_uptake and checking that Cu_hepatocyte falls would test a different and trivial statement, not "avid uptake".
+
+  A rough hand estimate (not run) shows the model is close to having something to say:
+  - With k_hepatic_uptake = 4.0/day and k_urine = 0.1/day, copper in the NCC pool leaves with a half-time of about 4 h. About 98% of it goes to the liver.
+  - So by 6 h roughly 1 − e^(−1) ≈ 63% of an IV tracer in the NCC pool would have reached hepatocytes. This ignores release, bile, any other tissue, and exchange with ceruloplasmin.
+  - The paper's 47% is of the same order. But a true test needs a tracer sub-model with a bolus input and a %-of-dose observable. The model does not have these.
+
+  A separate point for whoever reviews k_hepatic_uptake: copper-hepatic-systemic v4 raised k_hepatic_uptake from 2.067 to 4.0. The component's written calibration still balances the steady state with 2.067, so the healthy steady state described there may no longer hold. I have not checked this by running the model.
+llm:
+  calls: 2
+  cost_usd: 0.38889070000000003
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-22T18:04:18+00:00'
+  code_version:
+    commit: dded9be66797ee1d1e9a654b71655415d8b1773c
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

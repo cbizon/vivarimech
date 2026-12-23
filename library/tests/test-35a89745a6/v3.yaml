@@ -1,0 +1,193 @@
+id: test-35a89745a6
+version: 3
+compares:
+  claim: claim-d0e718441c@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v5
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Untreated Wilson disease patients at diagnosis (French cohort, n = 204, 2009–2025, Leipzig score ≥4, sampled before any treatment) are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed, which stands for the cohort's non-carrier controls. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+    Conversion: both the patient values and the control median are in µmol/L of serum, so units cancel in the ratio and no plasma volume is needed.
+    - Lower bound: 2.5th percentile / control median = 1.1/16 = 0.069.
+    - Upper bound: 97.5th percentile / control median = 30.6/16 = 1.91.
+    - For reference, the minimum and maximum give 0.6/16 = 0.0375 and 42.2/16 = 2.64. These were not used, because extremes depend on sample size.
+    - The 16 µmol/L control median is not in this claim's span. It comes from the paper's own sentence, as recorded in the standing of assume-bridge-worker-total-plasma-copper-ratio-as-clinical-total-serum-copper-ratio.
+
+    What is lost:
+    - The spread among controls is ignored. Each patient is divided by the typical control.
+    - Patients differ in genotype, residual ATP7B activity, age, disease duration and presentation. The model is one deterministic subject at one residual activity (5%) and one run length.
+    - The cohort switched assay over the study (electrothermal AAS, then ICP-MS). Serum is measured, while the model has plasma.
+    - The model's absolute plasma copper (a mass in mg) is never compared with µmol/L.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the French
+    National Reference Centre for Wilson Disease.
+  - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+    using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000® and
+    Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+  - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+    mean, median, maximum, minimum, and percentile.
+  - 'Serum Cu and CuEXC conversion: μmol/Lx6.3546 = μg/dl.'
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.8969965300193277
+  perturbed: 1.9630508601447394
+  ratio: 0.6776158824503814
+observed:
+  statement: 'In patients with Wilson disease, copper values spanned a wide range: minimum 0.6, maximum
+    42.2, with 2.5th and 97.5th percentiles of 1.1 and 30.6. The cited-from note gives these as serum
+    copper values, not biliary excretion or hepatic copper.'
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Patients with WD :: No. = 204; Mean = 7.1; Median = 5.3; Minimum = 0.6; Maximum = 42.2; 2.5% percentile
+    = 1.1; 97.5% percentile = 30.6; p value (vs. controls) = <0.0001'
+  span: Minimum = 0.6; Maximum = 42.2; 2.5% percentile = 1.1; 97.5% percentile = 30.6
+  expected:
+    low: 0.069
+    high: 1.91
+  reading: '"2.5% percentile = 1.1; 97.5% percentile = 30.6" in the Patients with WD row, read as serum
+    total copper in µmol/L (as the claim''s note states). Each bound is divided by the control median
+    of 16 µmol/L to give the interval for the perturbed/healthy ratio of Cu_plasma_total: 1.1/16 = 0.069
+    and 30.6/16 = 1.91. "Minimum = 0.6; Maximum = 42.2" are not used as bounds.'
+method:
+  kind: ratio_range
+  low: 0.069
+  high: 1.91
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-total-plasma-copper-ratio-as-clinical-total-serum-copper-ratio
+- assume-bridge-worker-worker-wilson-serum-copper-percentile-interval-as-ratio-range
+run:
+  timestamp: '2026-12-22T21:40:44+00:00'
+  code_version:
+    commit: f7ebcdb55782fa04baa9658d60d1a1a9deae0109
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v5
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-d0e718441c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Untreated Wilson disease patients at diagnosis (French cohort, n = 204, 2009–2025, Leipzig score ≥4, sampled before any treatment) are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed, which stands for the cohort's non-carrier controls. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+        Conversion: both the patient values and the control median are in µmol/L of serum, so units cancel in the ratio and no plasma volume is needed.
+        - Lower bound: 2.5th percentile / control median = 1.1/16 = 0.069.
+        - Upper bound: 97.5th percentile / control median = 30.6/16 = 1.91.
+        - For reference, the minimum and maximum give 0.6/16 = 0.0375 and 42.2/16 = 2.64. These were not used, because extremes depend on sample size.
+        - The 16 µmol/L control median is not in this claim's span. It comes from the paper's own sentence, as recorded in the standing of assume-bridge-worker-total-plasma-copper-ratio-as-clinical-total-serum-copper-ratio.
+
+        What is lost:
+        - The spread among controls is ignored. Each patient is divided by the typical control.
+        - Patients differ in genotype, residual ATP7B activity, age, disease duration and presentation. The model is one deterministic subject at one residual activity (5%) and one run length.
+        - The cohort switched assay over the study (electrothermal AAS, then ICP-MS). Serum is measured, while the model has plasma.
+        - The model's absolute plasma copper (a mass in mg) is never compared with µmol/L.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the
+        French National Reference Centre for Wilson Disease.
+      - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+        using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000®
+        and Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+      - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+        mean, median, maximum, minimum, and percentile.
+      - 'Serum Cu and CuEXC conversion: μmol/Lx6.3546 = μg/dl.'
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_plasma_total
+        low: 0.069
+        high: 1.91
+        reading: '"2.5% percentile = 1.1; 97.5% percentile = 30.6" in the Patients with WD row, read as
+          serum total copper in µmol/L (as the claim''s note states). Each bound is divided by the control
+          median of 16 µmol/L to give the interval for the perturbed/healthy ratio of Cu_plasma_total:
+          1.1/16 = 0.069 and 30.6/16 = 1.91. "Minimum = 0.6; Maximum = 42.2" are not used as bounds.'
+      could_have_disagreed: |-
+        Only weakly. The interval runs from about 7% to about 190% of the control median, which takes in both a large fall and a near-doubling.
+        - Low side: to fall below 0.069, Cu_plasma_Cp would have to go to nearly zero while Cu_plasma_NCC does not rise. Under saturable biliary excretion, release from a growing hepatocyte pool raises NCC, so that is not expected.
+        - High side: the model would fail if NCC rose enough to push total plasma copper above 1.91x healthy. In earlier hand estimates (made with k_hepatic_uptake = 2.067 under the saturable-bile structure), NCC rose about 8.8x and the total ratio came out near 1. Those estimates have not been rerun with the current k_hepatic_uptake = 4.0, so where the model lands now is not known.
+        - Under the saturable-hepatic-release alternative, total plasma copper falls only slightly, which also sits well inside the interval.
+
+        Agreement would therefore show little. The existing median-ratio test from this source (0.331–0.444) is the one that can actually discriminate. This test adds only a check that the model is not grossly outside the patients' spread.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-total-plasma-copper-ratio-as-clinical-total-serum-copper-ratio
+      - assume-bridge-worker-worker-wilson-serum-copper-percentile-interval-as-ratio-range
+    claim: claim-d0e718441c@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v5
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: |-
+  Only weakly. The interval runs from about 7% to about 190% of the control median, which takes in both a large fall and a near-doubling.
+  - Low side: to fall below 0.069, Cu_plasma_Cp would have to go to nearly zero while Cu_plasma_NCC does not rise. Under saturable biliary excretion, release from a growing hepatocyte pool raises NCC, so that is not expected.
+  - High side: the model would fail if NCC rose enough to push total plasma copper above 1.91x healthy. In earlier hand estimates (made with k_hepatic_uptake = 2.067 under the saturable-bile structure), NCC rose about 8.8x and the total ratio came out near 1. Those estimates have not been rerun with the current k_hepatic_uptake = 4.0, so where the model lands now is not known.
+  - Under the saturable-hepatic-release alternative, total plasma copper falls only slightly, which also sits well inside the interval.
+
+  Agreement would therefore show little. The existing median-ratio test from this source (0.331–0.444) is the one that can actually discriminate. This test adds only a check that the model is not grossly outside the patients' spread.
+replaced_by:
+- test-61feff03e6@v1

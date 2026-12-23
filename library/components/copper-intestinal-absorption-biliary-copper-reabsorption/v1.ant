@@ -1,0 +1,35 @@
+// Intestinal copper absorption with mucosal block, uptake scaled by iron status, export reduced by
+// enterocyte zinc, reading body-wide ATP7A and CTR1 function, and taking back up part of the copper
+// secreted in bile. Amounts in mg, time in days.
+model copper_intestinal_absorption_biliary_reabsorption()
+  compartment enterocyte = 1;
+  species Cu_enterocyte in enterocyte; Cu_enterocyte = 0.110386;  // coupled healthy steady state with bile reabsorption, mg
+
+  diet_Cu = 1.2;           // dietary copper intake, mg/day
+  f_uptake = 0.6;          // fraction of dietary copper taken up by enterocytes when Cu_enterocyte = Cu_ent_ref, iron status is healthy and CTR1 is normal
+  k_ATP7A_export = 6.0;    // basolateral export into portal blood at healthy zinc, /day
+  ATP7A_activity = 1.0;    // local ATP7A function in enterocytes, relative; 1 is normal
+  ATP7A_function = 1.0;    // input from copper-gene-function: body-wide ATP7A function; 1 is normal
+  CTR1_function = 1.0;     // input from copper-gene-function: body-wide CTR1 function; 1 is normal
+  CTR1_uptake_dependence = 1.0;  // share of enterocyte copper uptake that depends on CTR1 (guess)
+  k_shed = 1.2;            // loss of enterocyte copper by cell shedding, /day
+  K_block = 0.1;           // enterocyte copper giving half-maximal inhibition of uptake, mg (guess)
+  Cu_ent_ref = 0.1;        // healthy enterocyte copper in the base component; normalizes inhibition, mg
+  Cu_uptake_iron_factor = 1.0; // input from copper-iron-status-signal: multiplier on uptake, relative; 1 in health
+  Zn_enterocyte = 0.6944444;   // input from copper-intestinal-zinc-absorption: enterocyte zinc, mg; healthy value 5/7.2
+  K_Zn_MT = 5.0;           // enterocyte zinc at which copper export is reduced to half its zinc-free value, mg (guess)
+  Zn_ent_ref = 0.6944444;  // healthy enterocyte zinc; makes the zinc factor 1 in health, mg
+  J_biliary = 0.584109935462418; // input from copper-hepatic-systemic: biliary copper secreted into the gut lumen, mg/day; base healthy value
+  f_bile_reabs = 0.18;     // fraction of biliary copper taken up by enterocytes when Cu_enterocyte = Cu_ent_ref, dimensionless (fitted to a window between two tests; not from data)
+
+  J_uptake := (f_uptake * diet_Cu + f_bile_reabs * J_biliary) * (1 - CTR1_uptake_dependence * (1 - CTR1_function)) * Cu_uptake_iron_factor * (K_block + Cu_ent_ref) / (K_block + Cu_enterocyte);
+  J_bile_reabsorbed := f_bile_reabs * J_biliary * (1 - CTR1_uptake_dependence * (1 - CTR1_function)) * Cu_uptake_iron_factor * (K_block + Cu_ent_ref) / (K_block + Cu_enterocyte); // biliary copper taken back into enterocytes, mg/day
+
+  uptake: -> Cu_enterocyte; J_uptake;
+  export: Cu_enterocyte -> ; k_ATP7A_export * ATP7A_activity * ATP7A_function * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+  shed: Cu_enterocyte -> ; k_shed * Cu_enterocyte;
+
+  J_absorbed := k_ATP7A_export * ATP7A_activity * ATP7A_function * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+  // Unabsorbed dietary copper plus shed copper, minus reabsorbed biliary copper. J_fecal_gut + J_biliary is total fecal copper, as in the base.
+  J_fecal_gut := diet_Cu - J_uptake + k_shed * Cu_enterocyte;
+end

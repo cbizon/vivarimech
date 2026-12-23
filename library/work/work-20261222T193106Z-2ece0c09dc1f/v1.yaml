@@ -1,0 +1,51 @@
+id: work-20261222T193106Z-2ece0c09dc1f
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-5aabc1c989@v1
+  score: 9
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''];
+    shared across diseases: [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'', ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-limited-storage'', ''copper-hepatic-systemic-saturable-biliary-excretion'',
+    ''copper-hepatic-systemic-saturable-cp'', ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 2ece0c09dc1f
+actions:
+- wrote: test
+  ref: test-25dfae683b@v1
+  outcome: uninformative
+notes: |-
+  The claim is about serum 65Cu percent enrichment: the share of plasma copper that carries the label, measured over 72 hours after one oral dose of the isotope. The model has no way to represent this:
+  - It tracks only total copper mass in each pool. There is no labeled versus unlabeled copper, so it has nothing that stands for percent enrichment.
+  - A test can only multiply parameters and hold them for the whole run. There is no way to give a single dose at time zero, so the pulse-and-washout timecourse the claim describes cannot be set up.
+
+  Nearby observables would test a different proposition:
+  - Cu_plasma_Cp is ceruloplasmin-bound copper mass.
+  - Cu_plasma_total is total plasma copper mass.
+  Both are steady-state masses, not the fraction of plasma copper that came from a recent dose. The fall in enrichment in Wilson disease is usually explained by labeled copper failing to be loaded onto ceruloplasmin and secreted. The model's Cp loading flux is not an output. Reading Cu_plasma_Cp in its place would repeat the ceruloplasmin tests already run from other claims, under a different label.
+
+  Testing this claim would need two additions:
+  - A tracer copy of the copper pools (intestinal, NCC, hepatocyte, Cp) that follows the same rate laws.
+  - Either a way to give a dose at time zero or an initial-condition pulse in the tracer pools.
+
+  With those, enrichment could be read as the ratio of tracer to total plasma copper at 72 hours. Neither exists in the components given.
+llm:
+  calls: 1
+  cost_usd: 0.2991994
+  models:
+  - opus
+run:
+  timestamp: '2026-12-22T19:31:06+00:00'
+  code_version:
+    commit: 2860acadd6e519db145a40e8098b4fbf702dd064
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

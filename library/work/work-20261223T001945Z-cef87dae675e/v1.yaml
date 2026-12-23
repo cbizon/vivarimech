@@ -1,0 +1,54 @@
+id: work-20261223T001945Z-cef87dae675e
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-c447955d2c@v1
+  score: 12
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-biliary-copper-recirculation'', ''copper-hepatic-systemic-body-wide-gene-function'',
+    ''copper-hepatic-systemic-ctr1-dependent-hepatic-uptake'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-apo-cp-limited-loading'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: cef87dae675e
+actions:
+- wrote: test
+  ref: test-ad737e08a1@v1
+  outcome: uninformative
+notes: |-
+  The claim is about iron excess (5×, 10× and 20× dietary iron) lowering intestinal copper transport. The only link from iron to copper in the model is Cu_uptake_iron_factor in copper-iron-status-signal, and that component says it "does not apply to iron overload". It was built so that iron deficiency raises copper uptake. Its form is 1 + g_Cu_uptake*(1 - Fe_status), so above normal iron it is a straight-line extrapolation with no lower bound:
+  - At steady state with diet_Fe ×5 the factor is 1 + 1*(1 - 5) = -3, which means negative copper uptake.
+  - At ×10 and ×20 it is more negative still.
+  - Over a study-length run of about 35 days at ×10, Fe_store would rise by roughly (10 - 1) mg/day × 35 ≈ 315 mg. That gives Fe_status ≈ 1.3 and a factor of about 0.68, so absorbed copper (J_absorbed) would fall.
+
+  That fall would be an artefact. It comes from running the component outside its stated range, before the 1000-day human-scale iron store has had time to fill. It does not come from any modelled way that excess iron blocks copper transport. Recording an agreement this way would hide a structural gap, which is worse than an open conflict.
+
+  The model also has nothing that matches the measured quantity:
+  - The paper measured a single oral 64Cu tracer dose in blood 48 h after gavage, in fasted, lactating rat dams.
+  - The model has no tracer or isotope pool, no single-dose kinetics, and no pregnancy or lactation.
+
+  To make this claim testable, two things are needed first:
+  - A reviewed, bounded term for iron excess acting on copper uptake. The material does not name a mechanism, so this would be a hypothesis.
+  - Either a tracer readout, or an agreed bridge from J_absorbed to blood tracer at 48 h.
+llm:
+  calls: 2
+  cost_usd: 0.4194807
+  models:
+  - opus
+  - sonnet
+run:
+  timestamp: '2026-12-23T00:19:45+00:00'
+  code_version:
+    commit: fe6a3c9d03676c970abc7c232d2f761352a2cd0c
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

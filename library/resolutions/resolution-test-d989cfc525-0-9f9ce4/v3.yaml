@@ -1,0 +1,19 @@
+id: resolution-test-d989cfc525-0-9f9ce4
+version: 3
+tests:
+- test-d989cfc525@v1
+- test-e8ccd343eb@v1
+decision: cause_identified
+status: accepted
+reason: |-
+  At steady state the enterocyte pool is f_uptake × diet_Cu / (k_ATP7A_export × ATP7A_activity + k_shed) = 0.72 / 7.2 = 0.1 mg. J_absorbed is therefore 0.6 mg/day, a net fraction of 0.5. That is above the window's upper bound of 0.54 mg/day. Because the component is linear, that fraction is the same at every intake. The comparison depends on that being true: the source's 37% (at an intake the citation note puts near 2.4 mg/day, not read from the paper) is moved onto the model's 1.2 mg/day default. Three other stored tests point the same way. Test-893cf29d3d (intake raised 4.875-fold, where the fraction should fall) and test-fdeece4598 (intake cut to 0.317, where the fraction should rise) both disagree. A model with intake-dependent fractional absorption would give a lower fraction at about 2.4 mg/day than at 1.2, which is the direction this test needs. The component's own range note already says it is not expected to hold at high intake, where uptake should saturate. No recorded alternative to copper-intestinal-absorption exists, so no available swap fixes this.
+
+  No parameter change is proposed, because a single fixed fraction cannot satisfy the stored windows together. This test needs J_absorbed below 0.54 mg/day. Test-e813583fc3, which currently agrees, needs it above 0.54. Test-7a07008f5c and test-ea66cc083f need it above 0.66 and 0.684. Lowering f_uptake to about 0.5, for example, would give 0.5 mg/day and pass this test. It would also break test-e813583fc3, push the two higher-window tests further out, and hide the missing intake dependence behind a parameter value.
+  Decision: This is the cause: the model's fixed (linear) absorption fraction gives a net fraction of 0.5, so J_absorbed = 0.6 mg/day, above the 0.54 bound. The comparison only works through a bridge that assumes the fraction doesn't depend on intake. The source intake is about 2.4 mg/day per the citation note (not read from the paper), and the bridge moves it onto the 1.2 mg/day default. Other stored tests back this up: test-893cf29d3d (high intake) and test-fdeece4598 (low intake) disagree in opposite directions, which is the pattern expected if absorption should respond to intake. The component's own range note expects saturation at high intake. Changing f_uptake would pass this test but break test-e813583fc3, push test-7a07008f5c and test-ea66cc083f further out, and hide the missing intake dependence behind a parameter value. Candidate 1 offers an explanation built mainly on the same intake-independence bridge, which is the model's flaw (a cause, not an explanation). Its tolerance argument is weak given the disagreements at other intakes. Still unresolved: whether 'luminal disappearance' measures gross enterocyte uptake (0.6) or net transfer (0.5). The protocol was not read, and this should be checked. The conflict stays open.
+assumptions:
+- assume-struct-absorption-unregulated
+- assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-luminal-uptake-intestinal-absorption
+new_versions: []
+created: '2026-12-22'
