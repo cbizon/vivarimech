@@ -1,0 +1,165 @@
+id: test-edf2341607
+version: 1
+compares:
+  claim: claim-c0ca18ed4c@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The source (PMID:9881519) is about Indian children with Wilson disease. Only one abstract sentence was read. Age, genotype, disease stage, treatment status, the number of patients and the normal reference values were not available.
+    - Wilson disease is an inherited ATP7B defect, so it is set once, body-wide: ATP7B_germline in copper-gene-function multiplied by 0.05. This follows assume-bridge-wilson-as-residual-atp7b and earlier tests from Wilson sources. The 5% residual is a convention, not a value from this source.
+    - Duration is 3650 days (10 years). This is the convention from earlier Wilson tests. It also roughly matches the age of a child who has been accumulating copper since birth. The children's actual ages were not read.
+    - The model is adult-sized, with a healthy Cu_hepatocyte of about 10 mg. Nothing about it is scaled for children, so differences in liver size, growth and intake by age are lost.
+    - Biopsy copper is a concentration (per gram of dry liver). The model holds a mass in mg and has no liver mass. The ratio of the two arms carries over only if liver mass is about the same in both. That is a new assumption, stated below, and it is stronger than the existing direction-only bridge.
+    - Normal hepatic copper in the source is presumably a reference range or control group. It is read as the healthy arm.
+    - The claim is presented as the diagnostic confirmation for this cohort. The single deterministic model stands for the typical patient. Spread between patients is lost.
+    Hand reasoning, not run: under the current saturable biliary term with ATP7B at 5%, bile is capped near 0.171 mg/day and ceruloplasmin loading near 0.034 mg/day. Absorption is about 0.6 mg/day. Copper released from the hepatocyte mostly returns to the liver, because k_hepatic_uptake = 4/day is much larger than k_urine = 0.1/day. So most of the excess may stay in the liver, and over 10 years the model could exceed ninefold by a wide margin. I have not checked this by running the model. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512584680259
+  perturbed: 1270.3250488048106
+  ratio: 123.35034194107855
+observed:
+  statement: In Indian children with Wilson's disease, liver biopsy copper content was about nine times
+    higher than normal hepatic copper content.
+  supports: null
+  passage: These patients of Wilson's disease were confirmed by measuring liver biopsy copper, which was
+    about nine times higher than normal hepatic copper content.
+  span: liver biopsy copper, which was about nine times higher than normal hepatic copper content
+  expected:
+    low: 4.5
+    high: 18
+  reading: '"liver biopsy copper, which was about nine times higher than normal hepatic copper content"
+    is read as a perturbed/healthy ratio of Cu_hepatocyte near 9. Because the source says "about" and
+    the paper''s spread was not read, the bounds allow a factor of two either side (4.5 to 18). The tolerance
+    is my choice; the source does not give it.'
+method:
+  kind: ratio_range
+  low: 4.5
+  high: 18
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-struct-hepatocyte-storage-limited
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-bridge-hepatocyte-copper-ratio-as-biopsy-concentration-ratio
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-hypothesis-2aa8b65012-3
+- assume-struct-hand-body-wide-gene-function-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T14:44:39+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-c0ca18ed4c
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The source (PMID:9881519) is about Indian children with Wilson disease. Only one abstract sentence was read. Age, genotype, disease stage, treatment status, the number of patients and the normal reference values were not available.
+        - Wilson disease is an inherited ATP7B defect, so it is set once, body-wide: ATP7B_germline in copper-gene-function multiplied by 0.05. This follows assume-bridge-wilson-as-residual-atp7b and earlier tests from Wilson sources. The 5% residual is a convention, not a value from this source.
+        - Duration is 3650 days (10 years). This is the convention from earlier Wilson tests. It also roughly matches the age of a child who has been accumulating copper since birth. The children's actual ages were not read.
+        - The model is adult-sized, with a healthy Cu_hepatocyte of about 10 mg. Nothing about it is scaled for children, so differences in liver size, growth and intake by age are lost.
+        - Biopsy copper is a concentration (per gram of dry liver). The model holds a mass in mg and has no liver mass. The ratio of the two arms carries over only if liver mass is about the same in both. That is a new assumption, stated below, and it is stronger than the existing direction-only bridge.
+        - Normal hepatic copper in the source is presumably a reference range or control group. It is read as the healthy arm.
+        - The claim is presented as the diagnostic confirmation for this cohort. The single deterministic model stands for the typical patient. Spread between patients is lost.
+        Hand reasoning, not run: under the current saturable biliary term with ATP7B at 5%, bile is capped near 0.171 mg/day and ceruloplasmin loading near 0.034 mg/day. Absorption is about 0.6 mg/day. Copper released from the hepatocyte mostly returns to the liver, because k_hepatic_uptake = 4/day is much larger than k_urine = 0.1/day. So most of the excess may stay in the liver, and over 10 years the model could exceed ninefold by a wide margin. I have not checked this by running the model. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_hepatocyte
+        low: 4.5
+        high: 18
+        reading: '"liver biopsy copper, which was about nine times higher than normal hepatic copper content"
+          is read as a perturbed/healthy ratio of Cu_hepatocyte near 9. Because the source says "about"
+          and the paper''s spread was not read, the bounds allow a factor of two either side (4.5 to 18).
+          The tolerance is my choice; the source does not give it.'
+      could_have_disagreed: Yes, at least in one direction. The direction of the change is fixed by construction,
+        but its size is not. Two things in the model work against a ratio near 9. First, biliary output
+        has a hard cap (assume-hypothesis-2aa8b65012-3). Second, released copper is mostly taken back
+        up by the liver, while hepatocytes store any amount of copper without injury (assume-struct-no-hepatocyte-injury).
+        Together these could push the ratio well above 18 at 10 years. The ratio could also fall below
+        4.5 if the run is short or the residual activity is high. Both of those are conventions, not data,
+        so if the model agrees, that says little about its mechanism. If it overshoots, that points to
+        the missing injury and release processes, or to the biliary cap, and should not be fixed by tuning
+        K_bile, k_release or the residual activity.
+      assumptions:
+      - assume-bridge-human-clinical-struct-hepatocyte-storage-limited
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-bridge-hepatocyte-copper-ratio-as-biopsy-concentration-ratio
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-hypothesis-2aa8b65012-3
+      - assume-struct-hand-body-wide-gene-function-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-c0ca18ed4c@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-split-atp7b-dials@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: Yes, at least in one direction. The direction of the change is fixed by construction,
+  but its size is not. Two things in the model work against a ratio near 9. First, biliary output has
+  a hard cap (assume-hypothesis-2aa8b65012-3). Second, released copper is mostly taken back up by the
+  liver, while hepatocytes store any amount of copper without injury (assume-struct-no-hepatocyte-injury).
+  Together these could push the ratio well above 18 at 10 years. The ratio could also fall below 4.5 if
+  the run is short or the residual activity is high. Both of those are conventions, not data, so if the
+  model agrees, that says little about its mechanism. If it overshoots, that points to the missing injury
+  and release processes, or to the biliary cap, and should not be fixed by tuning K_bile, k_release or
+  the residual activity.

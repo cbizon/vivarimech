@@ -1,0 +1,161 @@
+id: test-8d6c265634
+version: 1
+compares:
+  claim: claim-d83519dafb@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    NHANES 2011-2016 non-pregnant women aged 20 to 44 (n=1088, unweighted) are represented by the unperturbed healthy adult copper model. Both arms are left unperturbed, and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run confirms the value is steady and does not change it.
+
+    No unit conversion is needed. The claim is in microgram/dL, the same units as Cu_serum.
+
+    Expected value, worked out by hand and not run: 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL. This comes from the calibration notes of copper-plasma-concentrations.
+
+    What is lost:
+    - The model has no sex. V_plasma = 3 L is a 70 kg adult value. Women in this age range usually have a smaller plasma volume, which would raise the model's concentration for the same plasma copper mass. V_plasma was not changed because the test arms may differ only by multipliers, and the healthy arm is what is read.
+    - Oral contraceptive and estrogen use, which raise ceruloplasmin and serum copper, are not represented. The share of users in this sample is not in the material.
+    - Dietary intake stays at the default diet_Cu of 1.2 mg/day. The cohort's intake is not given.
+    - The model is one deterministic individual. The cohort is a distribution, so the model is compared with the 2.5th to 97.5th percentile range, read as a reference interval for a healthy individual.
+    - The model's 96.6 is below the cohort's 25th percentile (107.4). A test against the interquartile range or the median (125.2) would disagree. This gap should be recorded even though the chosen test passes. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_serum
+  healthy: 96.56655106309337
+  perturbed: 96.56655106309337
+  ratio: 1.0
+observed:
+  statement: In NHANES 2011-2016, among non-pregnant women aged 20 to 44 (n=1088, unweighted), serum copper
+    had mean 132.0 microgram/dL (SD 36.0), median 125.2, 25th to 75th percentile 107.4 to 149.2, and 2.5th
+    to 97.5th percentile 81.2 to 226.8 microgram/dL.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, women aged 20 to 44 (n=1143). In those who were pregnant (n=55),
+    serum copper was mean 211.2 microgram/dL (SD 51.1), median 215.7, 25th to 75th percentile 177.9 to
+    249.4, 2.5th to 97.5th percentile 115.8 to 297.0 microgram/dL. In those who were not pregnant (n=1088),
+    serum copper was mean 132.0 microgram/dL (SD 36.0), median 125.2, 25th to 75th percentile 107.4 to
+    149.2, 2.5th to 97.5th percentile 81.2 to 226.8 microgram/dL.
+  span: In those who were not pregnant (n=1088), serum copper was mean 132.0 microgram/dL (SD 36.0), median
+    125.2, 25th to 75th percentile 107.4 to 149.2, 2.5th to 97.5th percentile 81.2 to 226.8 microgram/dL.
+  expected:
+    low: 81.2
+    high: 226.8
+  reading: '"2.5th to 97.5th percentile 81.2 to 226.8 microgram/dL" is read as the range a healthy non-pregnant
+    woman''s serum copper should fall in. Units are already microgram/dL, the units of Cu_serum, so no
+    conversion is needed. The mean (132.0, SD 36.0), the median (125.2) and the 25th to 75th percentile
+    (107.4 to 149.2) are not used as bounds. The model is not sex-specific and does not represent estrogen
+    use, so it is not expected to sit at this cohort''s centre.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 81.2
+  high: 226.8
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-healthy-adult-as-nonpregnant-women-20-44
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-23T14:39:32+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-d83519dafb
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        NHANES 2011-2016 non-pregnant women aged 20 to 44 (n=1088, unweighted) are represented by the unperturbed healthy adult copper model. Both arms are left unperturbed, and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run confirms the value is steady and does not change it.
+
+        No unit conversion is needed. The claim is in microgram/dL, the same units as Cu_serum.
+
+        Expected value, worked out by hand and not run: 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL. This comes from the calibration notes of copper-plasma-concentrations.
+
+        What is lost:
+        - The model has no sex. V_plasma = 3 L is a 70 kg adult value. Women in this age range usually have a smaller plasma volume, which would raise the model's concentration for the same plasma copper mass. V_plasma was not changed because the test arms may differ only by multipliers, and the healthy arm is what is read.
+        - Oral contraceptive and estrogen use, which raise ceruloplasmin and serum copper, are not represented. The share of users in this sample is not in the material.
+        - Dietary intake stays at the default diet_Cu of 1.2 mg/day. The cohort's intake is not given.
+        - The model is one deterministic individual. The cohort is a distribution, so the model is compared with the 2.5th to 97.5th percentile range, read as a reference interval for a healthy individual.
+        - The model's 96.6 is below the cohort's 25th percentile (107.4). A test against the interquartile range or the median (125.2) would disagree. This gap should be recorded even though the chosen test passes. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: healthy
+        low: 81.2
+        high: 226.8
+        reading: '"2.5th to 97.5th percentile 81.2 to 226.8 microgram/dL" is read as the range a healthy
+          non-pregnant woman''s serum copper should fall in. Units are already microgram/dL, the units
+          of Cu_serum, so no conversion is needed. The mean (132.0, SD 36.0), the median (125.2) and the
+          25th to 75th percentile (107.4 to 149.2) are not used as bounds. The model is not sex-specific
+          and does not represent estrogen use, so it is not expected to sit at this cohort''s centre.'
+      could_have_disagreed: Yes. The plasma copper masses in copper-hepatic-systemic were set by hand
+        before any concentration was considered, and V_plasma is a separate guess. The resulting 96.6
+        microgram/dL is therefore a prediction, not a fitted value. It could have landed outside 81.2
+        to 226.8. Even so, the range is wide, and 96.6 sits in the lower quarter of the distribution,
+        below the 25th percentile. Agreeing shows only that the hand-set masses and the 3 L volume give
+        a plausible order of magnitude. It does not show that they match healthy women in particular.
+        A narrower comparison, using the interquartile range or the mean ± SD (96.0 to 168.0), would sit
+        at or past the edge of agreement.
+      assumptions:
+      - assume-bridge-worker-bridge-healthy-adult-as-nonpregnant-women-20-44
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-d83519dafb@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-regulated-ncc-clearance@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: Yes. The plasma copper masses in copper-hepatic-systemic were set by hand before
+  any concentration was considered, and V_plasma is a separate guess. The resulting 96.6 microgram/dL
+  is therefore a prediction, not a fitted value. It could have landed outside 81.2 to 226.8. Even so,
+  the range is wide, and 96.6 sits in the lower quarter of the distribution, below the 25th percentile.
+  Agreeing shows only that the hand-set masses and the 3 L volume give a plausible order of magnitude.
+  It does not show that they match healthy women in particular. A narrower comparison, using the interquartile
+  range or the mean ± SD (96.0 to 168.0), would sit at or past the edge of agreement.
