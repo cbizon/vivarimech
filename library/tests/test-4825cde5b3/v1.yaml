@@ -1,0 +1,162 @@
+id: test-4825cde5b3
+version: 1
+compares:
+  claim: claim-608d3f5034@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic (v3, saturable biliary excretion) held at 5% of normal for 3650 days. The result is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read, so no patient numbers, ages, genotypes, treatment status, tracer dose or imaging times are available, and none is represented.
+
+    What is lost:
+    - The source finding comes from PET imaging of a radiocopper tracer, judged by eye. It reflects where a tracer dose goes over a short imaging window. The model has no tracer, no imaging timescale and no bile-duct or gut compartment. It gives a steady-state total biliary flux in mg/day. A tracer measurement is closer to the fraction of hepatic copper sent to bile per unit time than to the absolute flux. The two are taken to move in the same direction (new assumption below).
+    - "Severely" has no number, so it is not tested beyond direction.
+    - The passage's second observation, radioactivity retained in the liver over time, is a separate claim and is not tested here.
+
+    Hand estimate, not run, taken from the component description: Cu_hepatocyte reaches about 1000 mg at 3650 days. J_biliary is about 0.16 mg/day against 0.570 healthy, a ratio of about 0.29. The biliary maximum under the perturbation is 0.057*0.05*(50+10) = 0.171 mg/day, so the ratio cannot exceed 0.30 at any time.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099385134874
+  perturbed: 0.16008478740179308
+  ratio: 0.2740661934450147
+  direction: decreased
+observed:
+  statement: In Wilson disease patients, hepatobiliary excretion of copper is severely impaired, as seen
+    on visual examination of PET images.
+  supports: null
+  passage: By visual examination of PET images, the severely impaired hepatobiliary excretion of copper
+    was shown in WD patients, together with the relative retention of radioactivity in the liver that
+    persisted over time.
+  span: the severely impaired hepatobiliary excretion of copper was shown in WD patients
+  expected: decreased
+  reading: '"the severely impaired hepatobiliary excretion of copper was shown in WD patients" is read
+    as J_biliary lower in the ATP7B-reduced arm than in the healthy arm. "Severely" is not turned into
+    a bound, because the claim gives no number.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-pet-tracer-hepatobiliary-excretion-as-biliary-flux
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T13:32:50+00:00'
+  code_version:
+    commit: f41899174204e091ca1840ca9aabbffc3844d7d6
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-608d3f5034
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic (v3, saturable biliary excretion) held at 5% of normal for 3650 days. The result is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read, so no patient numbers, ages, genotypes, treatment status, tracer dose or imaging times are available, and none is represented.
+
+        What is lost:
+        - The source finding comes from PET imaging of a radiocopper tracer, judged by eye. It reflects where a tracer dose goes over a short imaging window. The model has no tracer, no imaging timescale and no bile-duct or gut compartment. It gives a steady-state total biliary flux in mg/day. A tracer measurement is closer to the fraction of hepatic copper sent to bile per unit time than to the absolute flux. The two are taken to move in the same direction (new assumption below).
+        - "Severely" has no number, so it is not tested beyond direction.
+        - The passage's second observation, radioactivity retained in the liver over time, is a separate claim and is not tested here.
+
+        Hand estimate, not run, taken from the component description: Cu_hepatocyte reaches about 1000 mg at 3650 days. J_biliary is about 0.16 mg/day against 0.570 healthy, a ratio of about 0.29. The biliary maximum under the perturbation is 0.057*0.05*(50+10) = 0.171 mg/day, so the ratio cannot exceed 0.30 at any time.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: '"the severely impaired hepatobiliary excretion of copper was shown in WD patients" is
+          read as J_biliary lower in the ATP7B-reduced arm than in the healthy arm. "Severely" is not
+          turned into a bound, because the claim gives no number.'
+      could_have_disagreed: Under this component version the model could not have disagreed. copper-hepatic-systemic
+        v3 was rewritten so that the maximum biliary flux is proportional to ATP7B_activity. At ATP7B
+        x0.05 that maximum is 0.171 mg/day against a healthy flux of 0.570, so the ratio is at most 0.30
+        for any duration and for any K_bile below 170 mg. K_bile = 50 mg is a guess. The saturating structure
+        was written to fit an earlier misfit of the same kind (test-56c16bb06b). Under the earlier linear
+        bile structure (assume-struct-biliary-excretion-linear), this same test gave a ratio of 0.929,
+        which counts as "unchanged". Agreement here therefore restates the structural choice and is not
+        independent evidence for saturable biliary excretion. A tracer-based reading, the fraction of
+        hepatic copper excreted per unit time, would also fall under either structure, so the PET observation
+        by itself does not tell the two apart.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-pet-tracer-hepatobiliary-excretion-as-biliary-flux
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-608d3f5034@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-regulated-ncc-clearance@v1
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: Under this component version the model could not have disagreed. copper-hepatic-systemic
+  v3 was rewritten so that the maximum biliary flux is proportional to ATP7B_activity. At ATP7B x0.05
+  that maximum is 0.171 mg/day against a healthy flux of 0.570, so the ratio is at most 0.30 for any duration
+  and for any K_bile below 170 mg. K_bile = 50 mg is a guess. The saturating structure was written to
+  fit an earlier misfit of the same kind (test-56c16bb06b). Under the earlier linear bile structure (assume-struct-biliary-excretion-linear),
+  this same test gave a ratio of 0.929, which counts as "unchanged". Agreement here therefore restates
+  the structural choice and is not independent evidence for saturable biliary excretion. A tracer-based
+  reading, the fraction of hepatic copper excreted per unit time, would also fall under either structure,
+  so the PET observation by itself does not tell the two apart.
