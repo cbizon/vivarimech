@@ -29,7 +29,7 @@ def _hardness(attachments: list[dict]) -> int:
     """How close a passage is to data: a value computed from a dataset, then a table row in a
     paper's full text, then other full text."""
     if any(a.get("dataset") for a in attachments):
-        return 8  # ahead of any quoted passage, however well its context matches the model
+        return 100  # ahead of any quoted passage, however many components its context matches
     if any(a.get("where") == "table" for a in attachments):
         return 2
     return 1 if any(a.get("resource") == "PMC full text" for a in attachments) else 0
@@ -141,7 +141,7 @@ def queue(root) -> list[dict]:
         matched = bears_on(claim, components)
         shared = [component_id for component_id in matched if len(diseases.get(component_id, ())) > 1]
         items.append({"category": 4 if shared or claim["depth"] == 3 else 5, "kind": "claim", "target": records.ref(claim),
-                      "score": len(matched) + {3: 8, 1: 2, 0: 1}.get(claim["depth"], 0),
+                      "score": len(matched) + {3: 100, 1: 2, 0: 1}.get(claim["depth"], 0),
                       "why": f"Untested. Context matches {matched or 'no component'}"
                              f"{'; shared across diseases: ' + str(shared) if shared else ''}."})
 

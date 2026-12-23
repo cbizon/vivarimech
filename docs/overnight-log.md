@@ -405,3 +405,22 @@ Numbers at the end of this section are from the library at commit 7a0f5a1c.
 - Iron model: 45 tests: 4 agree, 1 disagrees, 40 could not be run.
 - 25 open conflicts. 1,668 passages, 1,125 claims, 748 assumptions, 15 datasets.
 - Reported LLM cost to date about $465 (notional; the worker runs on a subscription).
+
+### Last worker round of the day (run alone, no crashes)
+
+- Hypotheses: the remaining 7 resolutions were worked. 12 hypotheses are now recorded in all, with
+  81 passages found for them.
+- Structures: 6 tried. One was written, `copper-intestinal-absorption-status-regulated-uptake`
+  (enterocyte uptake regulated by copper status), from a hypothesis about why plasma copper does
+  not rise with intake. It was run against the stored tests (547 runs) and is undecided. Three
+  proposals failed validation because they did not sit at the healthy state, one did not keep the
+  base component's inputs and outputs, and one was declined by the worker model's safeguards.
+- Conflicts: 12 worked, 24 resolutions written.
+- Passages and claims: 220 items, 158 new claims, 127 new tests.
+- The data claims were not reached. 205 of the 213 claims drawn from the trial and NHANES
+  observations are still untested: quoted passages whose context matched many components
+  outranked them. The queue now puts anything computed from a dataset first.
+- All 2,466 stored tests reproduce on replay.
+
+State after it: copper model 814 tests (197 agree, 36 disagree, 581 could not be run); 34 open
+conflicts; 1,283 claims; 806 assumptions; 8 undecided alternatives.
