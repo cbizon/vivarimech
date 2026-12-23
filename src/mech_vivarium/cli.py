@@ -93,6 +93,8 @@ def main(argv=None):
     cmd.add_argument("rules", type=Path)
     cmd.add_argument("--model", required=True)
     cmd.add_argument("--dry-run", action="store_true", help="show what would be sorted and write nothing")
+    cmd = commands.add_parser("decide-by-hand", help="apply a person's decisions about claims: test specs, or why a claim cannot be tested")
+    cmd.add_argument("decisions", type=Path)
     commands.add_parser("compare", help="compare each undecided alternative with the model, where that is out of date")
     commands.add_parser("retire-alternative-runs", help="one-off: retire stored test runs against alternatives; comparisons replace them")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
@@ -220,6 +222,10 @@ def main(argv=None):
         print(f"{len(result['unsorted']):4d}  not sorted")
         for item in result["unsorted"]:
             print(f"      {item['id']}  {item['statement'][:150]}")
+    elif args.command == "decide-by-hand":
+        for record in worker.decide_by_hand(root, yaml.safe_load(args.decisions.read_text())):
+            outcome = record["actions"][0]["outcome"] if record["actions"] else "not testable"
+            print(f"{record['item']['target']}  {outcome}")
     elif args.command == "compare":
         done = compare.refresh(root)
         for alternative in compare.undecided(root):

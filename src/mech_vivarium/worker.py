@@ -929,6 +929,44 @@ def sort_needs(root, model_id: str, ask=llm.ask) -> tuple[list[dict], str, list[
     return actions, decision["note"], [used]
 
 
+def decide_by_hand(root, decisions: dict) -> list[dict]:
+    """Apply decisions a person made about claims, in place of the worker's deciding step.
+
+    ``decisions`` has ``assumptions`` (bridging assumptions to record first, each with id, claim,
+    alternative, standing) and ``claims``: for each, the claim id and either a test ``spec`` or
+    ``untestable`` with the reason. A claim's earlier untestable test is retired in favour of a new
+    test, as when the worker re-asks a claim. ``replaces`` names an earlier test of the claim whose
+    mapping the new spec corrects; it is retired in favour of the new one too. Each decision is recorded as an item of work done by
+    hand, so the record shows who decided.
+    """
+    for assumption in decisions.get("assumptions") or []:
+        if not records.versions(root, "assumptions", assumption["id"]):
+            records.append(root, "assumptions", {
+                "id": assumption["id"], "claim": assumption["claim"], "kind": "bridging", "context": {}, "applies_to": [],
+                "evidence": {"for": [], "against": []}, "alternative": assumption["alternative"],
+                "standing": f"Written by hand. {assumption['standing']}", "created": datetime.date.today().isoformat()})
+    done = []
+    for decision in decisions["claims"]:
+        claim = records.read(root, "claims", decision["claim"])
+        earlier = [t for t in records.latest(root, "tests") if t["compares"]["claim"].rpartition("@v")[0] == claim["id"]
+                   and (t["outcome"] == "uninformative" or t["id"] == decision.get("replaces"))]
+        target = records.ref(earlier[0]) if earlier else records.ref(claim)
+        actions = []
+        if "spec" in decision:
+            test = run_test(root, {**decision["spec"], "claim": claim["id"]})
+            actions.append({"wrote": "test", "ref": records.ref(test), "outcome": test["outcome"]})
+            for old in earlier:
+                if old["id"] != test["id"]:
+                    records.append(root, "tests", {**records.read(root, "tests", old["id"]), "replaced_by": [records.ref(test)]})
+        item = {"category": 5, "kind": "gap" if earlier else "claim", "target": target, "score": 0, "why": "Decided by hand."}
+        stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
+        done.append(records.append(root, "work", {
+            "id": f"work-{stamp}-{fingerprint(item)}", "item": item, "fingerprint": fingerprint(item), "actions": actions,
+            "notes": "Decided by hand. " + (decision.get("untestable") or decision["spec"]["mapping"]),
+            "llm": {"calls": 0, "cost_usd": 0, "models": []}, "run": run_metadata()}))
+    return done
+
+
 def waiting_on(root, need_ids: list[str]) -> set[str]:
     """Refs of the untestable tests whose claims wait on these needs."""
     claims = {claim for need_id in need_ids for claim in records.read(root, "needs", need_id)["claims"]}

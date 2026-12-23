@@ -1,0 +1,116 @@
+id: test-78b2c80d2d
+version: 2
+compares:
+  claim: claim-baa56e805d@v1
+  model:
+  - copper-intestinal-absorption@v3
+  - copper-hepatic-systemic@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: MONDO:0011426
+      label: aceruloplasminemia
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    genes:
+    - id: hgnc:2295
+      label: CP
+    biological_processes:
+    - id: GO:0006826
+      label: iron ion transport
+    - id: GO:0006879
+      label: intracellular iron ion homeostasis
+    molecular_functions:
+    - id: GO:0004322
+      label: ferroxidase activity
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The source describes human patients with aceruloplasminemia (CP loss of
+    function) before symptoms begin. The model has no ceruloplasmin protein and no ferroxidase activity.
+    Its only iron pool is a single body store whose input and output do not depend on any copper or ceruloplasmin
+    quantity. Serum ferritin, how iron is split between tissue and plasma, and the time before symptoms
+    are all absent.
+prediction: null
+observed:
+  statement: Patients with aceruloplasminemia often have high serum ferritin levels before the onset of
+    symptoms.
+  supports: null
+  passage: Patients with aceruloplasminemia often present with microcytic anemia, low transferrin saturation
+    ratio, and high serum ferritin levels before the onset of symptoms.
+  span: high serum ferritin levels before the onset of symptoms
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-217e41a5
+run:
+  timestamp: '2026-12-22T07:51:21+00:00'
+  code_version:
+    commit: bec53b3897b747dae60dac6beadfee607871b45f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-baa56e805d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: No mapping was made. The source describes human patients with aceruloplasminemia (CP loss
+        of function) before symptoms begin. The model has no ceruloplasmin protein and no ferroxidase
+        activity. Its only iron pool is a single body store whose input and output do not depend on any
+        copper or ceruloplasmin quantity. Serum ferritin, how iron is split between tissue and plasma,
+        and the time before symptoms are all absent.
+      uninformative_because: 'The claim is about high serum ferritin in aceruloplasminemia, meaning iron
+        building up in tissues because ceruloplasmin''s ferroxidase activity is missing and cells cannot
+        export iron. The model''s closest quantity is Fe_store in copper-iron-status-signal, but nothing
+        in the model connects ceruloplasmin to iron. Fe_store is fed only by f_Fe_abs*diet_Fe and drained
+        by k_Fe_loss*Fe_store. Ceruloplasmin appears only as copper bound to it (Cu_plasma_Cp, through
+        Vmax_Cp_load). No term reads ceruloplasmin or ferroxidase activity on the iron side. So the existing
+        aceruloplasminemia mapping (Vmax_Cp_load x0.01, assume-bridge-worker-aceruloplasminemia-as-reduced-vmax-cp-load)
+        would leave Fe_store and Fe_status exactly unchanged. That result is known before running. It
+        would only restate that the coupling is missing, which the component description already says:
+        iron affects copper only at the gut, and no copper quantity feeds back on iron. A second problem
+        is that copper-iron-status-signal is stated to hold only from healthy iron status down to iron
+        deficiency. It explicitly excludes iron overload, where Cu_uptake_iron_factor drops below 1 and
+        can go negative. A high-ferritin state is outside its context. The model also has no cell-level
+        iron, no ferritin, and no idea of time before symptom onset. To test this claim properly, the
+        model would need a structural addition: iron export from tissues to transferrin that depends on
+        ceruloplasmin ferroxidase, plus a tissue (ferritin) iron pool separate from plasma iron. A parameter
+        change cannot supply that.'
+    claim: claim-baa56e805d@v1
+    components:
+    - copper-intestinal-absorption@v3
+    - copper-hepatic-systemic@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: 'The claim is about high serum ferritin in aceruloplasminemia, meaning iron building
+  up in tissues because ceruloplasmin''s ferroxidase activity is missing and cells cannot export iron.
+  The model''s closest quantity is Fe_store in copper-iron-status-signal, but nothing in the model connects
+  ceruloplasmin to iron. Fe_store is fed only by f_Fe_abs*diet_Fe and drained by k_Fe_loss*Fe_store. Ceruloplasmin
+  appears only as copper bound to it (Cu_plasma_Cp, through Vmax_Cp_load). No term reads ceruloplasmin
+  or ferroxidase activity on the iron side. So the existing aceruloplasminemia mapping (Vmax_Cp_load x0.01,
+  assume-bridge-worker-aceruloplasminemia-as-reduced-vmax-cp-load) would leave Fe_store and Fe_status
+  exactly unchanged. That result is known before running. It would only restate that the coupling is missing,
+  which the component description already says: iron affects copper only at the gut, and no copper quantity
+  feeds back on iron. A second problem is that copper-iron-status-signal is stated to hold only from healthy
+  iron status down to iron deficiency. It explicitly excludes iron overload, where Cu_uptake_iron_factor
+  drops below 1 and can go negative. A high-ferritin state is outside its context. The model also has
+  no cell-level iron, no ferritin, and no idea of time before symptom onset. To test this claim properly,
+  the model would need a structural addition: iron export from tissues to transferrin that depends on
+  ceruloplasmin ferroxidase, plus a tissue (ferritin) iron pool separate from plasma iron. A parameter
+  change cannot supply that.'
+replaced_by:
+- test-a02c7a35cc@v1

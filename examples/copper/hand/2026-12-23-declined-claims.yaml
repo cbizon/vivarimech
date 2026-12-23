@@ -1,0 +1,752 @@
+# Decisions made by hand on 2026-12-23 about claims whose re-check the worker's model declined, and about the
+# aceruloplasminemia claims. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+  claim: A patient with Wilson disease can be represented as the adult model with body-wide ATP7B function held at 5% of normal for 10 years.
+  alternative: Residual function, age and duration differ widely between patients, so one setting stands for none of them well.
+  standing: Unexamined. The 5% and the 10 years are conventions carried over from earlier tests.
+- id: assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+  claim: Maintenance treatment with penicillamine or trientine can be represented as a 30-fold rise in urinary clearance of non-ceruloplasmin copper, held
+    from the start.
+  alternative: The two drugs differ, trientine also lowers absorption, and treatment starts after years of disease. Then one factor held from the start
+    misstates liver copper and cannot give two different urinary values.
+  standing: Unexamined. The factor was chosen so that non-ceruloplasmin copper is near the penicillamine arm of trial NCT03539952.
+- id: assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+  claim: Human aceruloplasminemia can be represented as the ceruloplasmin gene at 2% of normal in the human copper model, with the imported mouse iron model
+    reading the resulting ferroxidase activity.
+  alternative: Mouse iron handling does not carry over to humans, or iron export depends on ferroxidase differently from the model's guess. Then the size
+    and site of iron retention would differ.
+  standing: Unexamined. The 2% and the 3-year run are conventions.
+- id: assume-bridge-hand-serum-ferritin-as-liver-iron
+  claim: Serum ferritin moves with liver iron stores.
+  alternative: Ferritin also rises with inflammation and with iron in other tissues, so it can be high when liver iron is not.
+  standing: Unexamined. The iron model has no ferritin.
+- id: assume-bridge-hand-serum-iron-as-diferric-transferrin
+  claim: Serum iron and transferrin saturation move with diferric transferrin in the iron model.
+  alternative: Monoferric transferrin carries much of serum iron when saturation is low, so diferric transferrin overstates the fall.
+  standing: Unexamined.
+- id: assume-bridge-hand-anaemia-as-red-cell-iron
+  claim: Anaemia is a fall in red-cell iron in the iron model.
+  alternative: Haemoglobin can be held while red cells become small, so red-cell iron and anaemia part company.
+  standing: Unexamined.
+claims:
+- claim: claim-c792a3ff07
+  spec:
+    model: &id001
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+    conditions:
+      perturbation:
+      - &id002
+        component: copper-gene-function
+        parameter: ATP7B_germline
+        factor: 0.05
+      - &id003
+        component: copper-chelation
+        parameter: chelator_clearance
+        factor: 30.0
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'Untreated or treated Wilson disease patients are mapped onto the adult model with body-wide ATP7B function held at 5% of normal for 10 years,
+      which is long enough for liver copper, hepatocyte loss and scar to settle. Lost: age at diagnosis, how long each patient had been ill, and all variation
+      between patients. Chelator treatment is a 30-fold rise in urinary clearance of non-ceruloplasmin copper, held for the whole run. The model cannot
+      start treatment part-way, so this is a patient treated from the start and read at steady state. At steady state urinary copper is set by mass balance,
+      absorbed copper less biliary loss, and hardly depends on the factor; non-ceruloplasmin copper does depend on it.'
+    comparison:
+      observable: Cu_urine_24h
+      reading: Mean 510.8 with SE 47.77 is read as the mean plus or minus two standard errors, 415.3 to 606.3 microgram per 24 hours.
+      kind: value_range
+      low: 415.3
+      high: 606.3
+      arm: perturbed
+    could_have_disagreed: Yes. Urinary copper at steady state comes from absorbed copper less biliary loss, not from the chelator factor.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+- claim: claim-e0f1bf7774
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      - *id003
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'Untreated or treated Wilson disease patients are mapped onto the adult model with body-wide ATP7B function held at 5% of normal for 10 years,
+      which is long enough for liver copper, hepatocyte loss and scar to settle. Lost: age at diagnosis, how long each patient had been ill, and all variation
+      between patients. Chelator treatment is a 30-fold rise in urinary clearance of non-ceruloplasmin copper, held for the whole run. The model cannot
+      start treatment part-way, so this is a patient treated from the start and read at steady state. At steady state urinary copper is set by mass balance,
+      absorbed copper less biliary loss, and hardly depends on the factor; non-ceruloplasmin copper does depend on it. Trientine and penicillamine are not
+      told apart: the same factor is used for both.'
+    comparison:
+      observable: Cu_urine_24h
+      reading: Mean 274.5 with SE 45.59 is read as the mean plus or minus two standard errors, 183.3 to 365.7 microgram per 24 hours.
+      kind: value_range
+      low: 183.3
+      high: 365.7
+      arm: perturbed
+    could_have_disagreed: Yes. The model gives the same urinary copper whatever the drug, so it cannot match both arms.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+- claim: claim-0944ee467d
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      - *id003
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'Untreated or treated Wilson disease patients are mapped onto the adult model with body-wide ATP7B function held at 5% of normal for 10 years,
+      which is long enough for liver copper, hepatocyte loss and scar to settle. Lost: age at diagnosis, how long each patient had been ill, and all variation
+      between patients. Chelator treatment is a 30-fold rise in urinary clearance of non-ceruloplasmin copper, held for the whole run. The model cannot
+      start treatment part-way, so this is a patient treated from the start and read at steady state. At steady state urinary copper is set by mass balance,
+      absorbed copper less biliary loss, and hardly depends on the factor; non-ceruloplasmin copper does depend on it.'
+    comparison:
+      observable: Cu_serum_NCC
+      reading: Mean 46.5 with SE 5.69 is read as the mean plus or minus two standard errors, 35.1 to 57.9 microgram/L.
+      kind: value_range
+      low: 35.1
+      high: 57.9
+      arm: perturbed
+    could_have_disagreed: No. The factor of 30 was chosen with this arm's non-ceruloplasmin copper in view.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+- claim: claim-d3321cc47c
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      - *id003
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'Untreated or treated Wilson disease patients are mapped onto the adult model with body-wide ATP7B function held at 5% of normal for 10 years,
+      which is long enough for liver copper, hepatocyte loss and scar to settle. Lost: age at diagnosis, how long each patient had been ill, and all variation
+      between patients. Chelator treatment is a 30-fold rise in urinary clearance of non-ceruloplasmin copper, held for the whole run. The model cannot
+      start treatment part-way, so this is a patient treated from the start and read at steady state. At steady state urinary copper is set by mass balance,
+      absorbed copper less biliary loss, and hardly depends on the factor; non-ceruloplasmin copper does depend on it. Trientine and penicillamine are not
+      told apart: the same factor is used for both.'
+    comparison:
+      observable: Cu_serum_NCC
+      reading: Mean 58.7 with SE 5.54 is read as the mean plus or minus two standard errors, 47.6 to 69.8 microgram/L.
+      kind: value_range
+      low: 47.6
+      high: 69.8
+      arm: perturbed
+    could_have_disagreed: Weakly. The factor was chosen with the penicillamine arm in view, and the two arms are close.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+- claim: claim-adbea8249d
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      - *id003
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'Untreated or treated Wilson disease patients are mapped onto the adult model with body-wide ATP7B function held at 5% of normal for 10 years,
+      which is long enough for liver copper, hepatocyte loss and scar to settle. Lost: age at diagnosis, how long each patient had been ill, and all variation
+      between patients. Chelator treatment is a 30-fold rise in urinary clearance of non-ceruloplasmin copper, held for the whole run. The model cannot
+      start treatment part-way, so this is a patient treated from the start and read at steady state. At steady state urinary copper is set by mass balance,
+      absorbed copper less biliary loss, and hardly depends on the factor; non-ceruloplasmin copper does depend on it.'
+    comparison:
+      observable: Cu_urine_24h
+      reading: A stable patient on a chelator is taken to have urinary copper inside the trial's own definition of stability, 100 to 900 microgram per 24
+        hours.
+      kind: value_range
+      low: 100.0
+      high: 900.0
+      arm: perturbed
+    could_have_disagreed: Yes, but the range is wide.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+- claim: claim-d53c05c0f9
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      - *id003
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'Untreated or treated Wilson disease patients are mapped onto the adult model with body-wide ATP7B function held at 5% of normal for 10 years,
+      which is long enough for liver copper, hepatocyte loss and scar to settle. Lost: age at diagnosis, how long each patient had been ill, and all variation
+      between patients. Chelator treatment is a 30-fold rise in urinary clearance of non-ceruloplasmin copper, held for the whole run. The model cannot
+      start treatment part-way, so this is a patient treated from the start and read at steady state. At steady state urinary copper is set by mass balance,
+      absorbed copper less biliary loss, and hardly depends on the factor; non-ceruloplasmin copper does depend on it. The trial measured exchangeable copper;
+      the model''s non-ceruloplasmin copper is read as the same thing.'
+    comparison:
+      observable: Cu_serum_NCC
+      reading: A stable patient on a chelator is taken to have non-ceruloplasmin copper inside the trial's own definition of stability, 25 to 150 microgram/L.
+      kind: value_range
+      low: 25.0
+      high: 150.0
+      arm: perturbed
+    could_have_disagreed: Weakly. The factor was chosen to put non-ceruloplasmin copper near 50.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+- claim: claim-8d980412a5
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'Untreated or treated Wilson disease patients are mapped onto the adult model with body-wide ATP7B function held at 5% of normal for 10 years,
+      which is long enough for liver copper, hepatocyte loss and scar to settle. Lost: age at diagnosis, how long each patient had been ill, and all variation
+      between patients.'
+    comparison:
+      observable: Cu_liver_dry
+      reading: 753 plus or minus 65.3 is read as a mean with its standard error, so the mean plus or minus two standard errors is 622.4 to 883.6 microgram
+        per gram dry weight.
+      kind: value_range
+      low: 622.4
+      high: 883.6
+      arm: perturbed
+    could_have_disagreed: 'Yes, though not independently: the injury threshold in the liver component was set with this value in view.'
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+- claim: claim-760ad7b6c4
+  spec:
+    model: *id001
+    conditions:
+      perturbation: []
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: A healthy adult is the model with nothing perturbed, read at 10 years.
+    comparison:
+      observable: Cu_liver_dry
+      reading: Normal is read as below 50 microgram per gram dry weight.
+      kind: value_range
+      low: null
+      high: 50.0
+      arm: healthy
+    could_have_disagreed: 'Yes, though not independently: the liver mass and dry fraction were chosen with normal liver copper in view.'
+    assumptions: []
+- claim: claim-665556ae89
+  spec:
+    model: *id001
+    conditions:
+      perturbation: []
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: A healthy adult is the model with nothing perturbed, read at 10 years.
+    comparison:
+      observable: Cu_liver_dry
+      reading: The upper limit of normal is read as 50 microgram per gram dry weight.
+      kind: value_range
+      low: null
+      high: 50.0
+      arm: healthy
+    could_have_disagreed: 'Yes, though not independently: the liver mass and dry fraction were chosen with normal liver copper in view.'
+    assumptions: []
+- claim: claim-8a9fc18019
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      duration_days: 5840.0
+      interval_days: 30.0
+    mapping: 'A 16-year-old with Wilson disease is mapped as body-wide ATP7B function at 5% of normal for 16 years. Lost: the genotype''s actual residual
+      function, growth, and inflammation, which the model does not have.'
+    comparison:
+      observable: liver_fibrosis
+      reading: Cirrhosis on the explant is read as scar well above healthy. The model has no stage, so only the direction is tested.
+      expected: increased
+      tolerance: 0.1
+    could_have_disagreed: Barely. Any lasting rise in liver copper gives scar in this model.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+- claim: claim-a807a63a2c
+  spec:
+    model: &id004
+    - biomodels-biomd0000000736
+    - copper-plasma-concentrations
+    conditions:
+      perturbation:
+      - &id005
+        component: copper-ceruloplasmin-gene
+        parameter: CP_germline
+        factor: 0.02
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models. Serum iron is read as iron carried on transferrin, taken here as diferric transferrin.'
+    comparison:
+      observable: Fe2Tf
+      reading: Low serum iron is read as diferric transferrin lower than in the healthy arm.
+      expected: decreased
+      tolerance: 0.1
+    could_have_disagreed: Yes. It depends on export falling more than uptake; the dependence of export on ferroxidase is a guess.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-serum-iron-as-diferric-transferrin
+- claim: claim-9cb15d8b8e
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models. Transferrin saturation is read through diferric transferrin; the model does not write saturation
+      itself.'
+    comparison:
+      observable: Fe2Tf
+      reading: A low transferrin saturation ratio is read as diferric transferrin lower than in the healthy arm.
+      expected: decreased
+      tolerance: 0.1
+    could_have_disagreed: Yes, as for serum iron.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-serum-iron-as-diferric-transferrin
+- claim: claim-15ff00badb
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models.'
+    comparison:
+      observable: FeLiver
+      reading: Of the organs named, only the liver is in the iron model. Iron accumulating in the liver is read as liver iron higher than in the healthy
+        arm.
+      expected: increased
+      tolerance: 0.1
+    could_have_disagreed: Barely. Lower export from the liver raises liver iron by construction. Brain, pancreas and retina cannot be tested.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+- claim: claim-969d4ed824
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models.'
+    comparison:
+      observable: FeLiver
+      reading: Of the organs named, only the liver is in the iron model. Iron accumulation there is read as liver iron higher than in the healthy arm.
+      expected: increased
+      tolerance: 0.1
+    could_have_disagreed: Barely, as above.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+- claim: claim-021055ae9e
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models.'
+    comparison:
+      observable: FeRBC
+      reading: Anaemia is read as red-cell iron lower than in the healthy arm. Microcytosis, small red cells, is not represented.
+      expected: decreased
+      tolerance: 0.1
+    could_have_disagreed: Yes. It follows from less iron reaching the marrow, which depends on the guessed dependence of export on ferroxidase.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-anaemia-as-red-cell-iron
+- claim: claim-55fd3084d2
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models.'
+    comparison:
+      observable: FeRBC
+      reading: Microcytic anaemia at presentation is read as red-cell iron lower than in the healthy arm. Its timing relative to other symptoms is not tested.
+      expected: decreased
+      tolerance: 0.1
+    could_have_disagreed: Yes, as above.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-anaemia-as-red-cell-iron
+- claim: claim-1f6c8245dc
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models.'
+    comparison:
+      observable: FeRBC
+      reading: Microcytic anaemia as a first manifestation is read as red-cell iron lower than in the healthy arm. Ferritin and the order of onset are other
+        claims.
+      expected: decreased
+      tolerance: 0.1
+    could_have_disagreed: Yes, as above.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-anaemia-as-red-cell-iron
+- claim: claim-fea46a6b17
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models. This is one patient with mild disease; the model has one typical patient.'
+    comparison:
+      observable: FeRBC
+      reading: No anaemia is read as red-cell iron unchanged from the healthy arm.
+      expected: unchanged
+      tolerance: 0.1
+    could_have_disagreed: Yes. The model gives anaemia in every patient, so a patient without it disagrees.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-anaemia-as-red-cell-iron
+- claim: claim-7ffa26ed3e
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models. The iron model has no ferritin. Serum ferritin is read as following liver iron stores.'
+    comparison:
+      observable: FeLiver
+      reading: Significantly elevated serum ferritin is read as liver iron higher than in the healthy arm.
+      expected: increased
+      tolerance: 0.1
+    could_have_disagreed: Barely. It tests liver iron rising, which the coupling gives by construction, and rests on ferritin following liver iron.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-serum-ferritin-as-liver-iron
+- claim: claim-baa56e805d
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models. The iron model has no ferritin. Serum ferritin is read as following liver iron stores.'
+    comparison:
+      observable: FeLiver
+      reading: High serum ferritin is read as liver iron higher than in the healthy arm.
+      expected: increased
+      tolerance: 0.1
+    could_have_disagreed: Barely, as above.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-serum-ferritin-as-liver-iron
+- claim: claim-d95261676d
+  spec:
+    model: *id004
+    conditions:
+      perturbation:
+      - *id005
+      duration_days: 1095.0
+      interval_days: 30.0
+    mapping: 'Aceruloplasminemia is mapped as function of the ceruloplasmin gene held at 2% of normal for 3 years. Ceruloplasmin synthesis in the human
+      copper model falls with it, plasma ferroxidase activity falls to 2%, and the imported mouse iron model reads that activity for its iron export from
+      liver, spleen and other tissues. Lost: the iron model is a mouse, read at 3 years, which is longer than a mouse lives; it has no pancreas, brain or
+      retina; and only a ratio crosses between the two models. The iron model has no ferritin. Serum ferritin is read as following liver iron stores.'
+    comparison:
+      observable: FeLiver
+      reading: High serum ferritin is read as liver iron higher than in the healthy arm.
+      expected: increased
+      tolerance: 0.1
+    could_have_disagreed: Barely, as above.
+    assumptions:
+    - assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models
+    - assume-bridge-hand-serum-ferritin-as-liver-iron
+- claim: claim-9c7503884f
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-24ce18ebcf
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-9bc0d9ff86
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-702ab5cce5
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-2979ea28fe
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-7b54e1cd39
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-3977eab617
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-eabcc5d22b
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-a9b67c27c6
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-cdd3eab2e2
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-3708c83870
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-a9016a00e1
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-4fa8f2af8e
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-98acd29a1a
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-2b86f244ac
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-e8e5a18961
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-7e4621cd91
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-14cc32ca4f
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-e8937a2027
+  untestable: 'Not a claim the copper model tests: it relates genotype to a clinical course. It belongs with variant effects on transporter function.'
+- claim: claim-d6bb8aa60c
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-d116f0cf94
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-27970f6229
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-f36c712567
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-486ddd714e
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-d501009d94
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-4d7b0a6ef2
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-4a9474592a
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-34ceee38c7
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-e5155d0d6d
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-2ee5d3e946
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-b63e0848ed
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-c749ed0a56
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-1e281b80c5
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-9b42fd545c
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-c2c4e5bcaa
+  untestable: Not testable yet. The claim is about a treatment the model does not have (tetrathiomolybdate, or a treatment started part-way through), or
+    about how a chelator acts at the level of albumin-bound copper, where the model has one pool of non-ceruloplasmin copper.
+- claim: claim-2cd4df6143
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-f2688456a5
+  untestable: 'Not a claim the copper model tests: it relates genotype to a clinical course. It belongs with variant effects on transporter function.'
+- claim: claim-985534538d
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-2f7bfecc51
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-ff9e2a2b5e
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-2fcbb6488a
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-8752e38e74
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-f40d13ce8f
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-e071c2b6bd
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-367068856f
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-3a94952bb0
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-517e542f13
+  untestable: Not testable yet. The claim gives a clinical or histological score (MELD, fibrosis stage, activity score, smooth-muscle actin) or steatosis.
+    The model has hepatocyte mass, scar as a share of the liver, and ALT; it has no bilirubin, clotting or creatinine to make a MELD score, no staging of
+    scar, and no fat.
+- claim: claim-5888f682b6
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-21fbce260a
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-d312aeed8c
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-62cffef55c
+  untestable: Not testable yet. The claim is about a step inside the chain from copper to cell damage (free copper, mitochondria, reactive oxygen species,
+    ferroptosis, cytokines) or about damage in an organ other than the liver. The liver component goes from copper per hepatocyte straight to cell death;
+    the steps between, and injury outside the liver, are not represented.
+- claim: claim-151ce37a9c
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-d3d0ab2c5c
+  untestable: Not testable yet. The measure is relative exchangeable copper, a ratio of two quantities the model writes separately, or is given without
+    units or direction. It needs its own readout.
+- claim: claim-09a5b50c91
+  untestable: Not testable yet. The measure is relative exchangeable copper, a ratio of two quantities the model writes separately, or is given without
+    units or direction. It needs its own readout.
+- claim: claim-15d55f4284
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-412d69e154
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-e4745eb008
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-a3a4cc5f7f
+  untestable: Not testable yet. The claim is about a treatment the model does not have (tetrathiomolybdate, or a treatment started part-way through), or
+    about how a chelator acts at the level of albumin-bound copper, where the model has one pool of non-ceruloplasmin copper.
+- claim: claim-5361153899
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-5882bcf911
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-6f026dbf28
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-104caae6c4
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-0ac1eb69ea
+  untestable: Not testable yet. The measure is relative exchangeable copper, a ratio of two quantities the model writes separately, or is given without
+    units or direction. It needs its own readout.
+- claim: claim-051c6d7751
+  untestable: Not testable as the tests are built. A test compares one perturbed arm with the healthy arm at one time. This claim compares a treated with
+    an untreated patient, or the same patient at two times, or needs a correlation across patients.
+- claim: claim-248c248c76
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-77ff03ab53
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-8079c8122e
+  untestable: Not testable. The claim is about another condition (cholestatic liver disease, non-alcoholic steatohepatitis, colitis, copper toxicosis, a
+    high-iron diet in rodents) whose cause the model does not represent, or about gut tissue in culture.
+- claim: claim-ede8f46e9f
+  untestable: Not testable yet. The measure is relative exchangeable copper, a ratio of two quantities the model writes separately, or is given without
+    units or direction. It needs its own readout.
+- claim: claim-fe179f9368
+  untestable: Not testable yet. The claim is about a treatment the model does not have (tetrathiomolybdate, or a treatment started part-way through), or
+    about how a chelator acts at the level of albumin-bound copper, where the model has one pool of non-ceruloplasmin copper.
+- claim: claim-3bcc9a5430
+  untestable: Not testable yet. The claim is about a treatment the model does not have (tetrathiomolybdate, or a treatment started part-way through), or
+    about how a chelator acts at the level of albumin-bound copper, where the model has one pool of non-ceruloplasmin copper.

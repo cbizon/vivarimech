@@ -476,3 +476,29 @@ Liver copper 459 microgram/g dry weight, serum copper 48 microgram/dL, non-cerul
 percent of normal, scar 30 percent, ALT 48 U/L. On a chelator (clearance x30): liver 197,
 non-ceruloplasmin copper 54, urine 501. Most parameters behind these are guesses, and the injury
 threshold was set with the library's liver copper values in view.
+
+### Worked by hand after the worker's model declined (2026-12-23, evening)
+
+- After liver injury went in, the worker model's safeguards declined 92 of 125 items, against 3 of
+  135 earlier the same day. The likely trigger is the liver component's own text, which every
+  decision includes; that was not confirmed, and nothing was reworded to get round it.
+- The 80 declined re-checks and the aceruloplasminemia claims were decided by hand and recorded
+  in `examples/copper/hand/`, through `mech decide-by-hand`, which writes the tests and a work
+  record saying a person decided.
+  - 21 tests written: 18 agree, 3 disagree.
+  - 70 claims still cannot be tested, each with its reason. The reasons: steps inside the injury
+    chain that the model skips; clinical and histological scores; treatments the model lacks;
+    other diseases; and claims the test form cannot express, because a test compares one
+    perturbed arm with the healthy arm at one time. Treated against untreated, the same patient
+    at two times, and correlations across patients all fall there.
+- Aceruloplasminemia through the coupled models: low transferrin-bound iron, liver iron up 4.8
+  times, red-cell iron down to 0.55. A patient with no anaemia disagrees: the model gives anaemia
+  to every patient.
+- Chelated Wilson disease: urinary copper 501 against 415 to 606 on penicillamine (agrees; set by
+  mass balance, not by the chelator factor) and against 183 to 366 on trientine (disagrees; the
+  model cannot tell the two drugs apart).
+- Women's serum copper re-mapped with the oestrogen factor. The mean, median and quartiles agree,
+  by construction. By third of copper intake the model gives 98, 123 and 147 microgram/dL where
+  NHANES gives a flat 128 to 136: with sex accounted for, the model's serum copper still follows
+  intake and people's does not.
+- Three conflicts with no recorded cause were given one by hand.
