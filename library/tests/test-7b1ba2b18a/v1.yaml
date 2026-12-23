@@ -1,0 +1,159 @@
+id: test-7b1ba2b18a
+version: 1
+compares:
+  claim: claim-20058e9e03@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: elderly human subjects on the 'adequate' diet arm of a stable-isotope study comparing three dietary Zn:Cu ratios (PMID:2596436). Only the abstract sentence was used; the paper was not read.
+
+    Model: the healthy, unperturbed adult model at its default intakes (diet_Cu = 1.2 mg/day, diet_Zn = 10 mg/day), run for 30 days. That is far longer than the enterocyte copper time constant (about 1/(6.0 + 1.2) ≈ 0.14 day) and the enterocyte zinc time constant (1/7.2 day), so the run is at steady state. Because the run is at default zinc, the zinc factor on ATP7A export is exactly 1.
+
+    The reported 53% is read as net absorption, i.e. tracer not recovered in feces. That includes copper lost in shed enterocytes, so it corresponds to J_absorbed / diet_Cu. This reuses assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction.
+
+    Conversion: 0.53 × 1.2 mg/day = 0.636 mg/day. The band is ±20% of the fraction, a worker tolerance rather than the source's spread: 0.424 × 1.2 = 0.509 and 0.636 × 1.2 = 0.763 mg/day.
+
+    What is lost:
+    - Age. The model has no age-dependent parameters, so elderly and young subjects map to the same healthy arm. The young-versus-elderly difference in the same sentence (60% against 53%) cannot be represented, and both values fall in the same band.
+    - The study's actual copper and zinc intakes and its Zn:Cu ratio. Under the mucosal block, fractional absorption depends on intake, so mapping the study onto 1.2 mg/day is an assumption.
+    - Whether ±2 is a standard error or a standard deviation.
+    - Tracer that was absorbed and then returned to the gut in bile during the collection window.
+    - The meal matrix and the subjects' copper status. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5899755018520613
+  perturbed: 0.5899755018520613
+  ratio: 1.0
+observed:
+  statement: In elderly humans on an adequate-copper diet, net copper absorption was about 53 ± 2%.
+  supports: null
+  passage: Cu absorption on the adequate diet was 60 +/- 4% and 53 +/- 2% in young and elderly subjects,
+    respectively.
+  span: Cu absorption on the adequate diet was 60 +/- 4% and 53 +/- 2% in young and elderly subjects,
+    respectively
+  expected:
+    low: 0.509
+    high: 0.763
+  reading: '''net copper absorption was about 53 ± 2%'' is read as steady-state J_absorbed / diet_Cu =
+    0.53. At diet_Cu = 1.2 mg/day this is 0.53 × 1.2 = 0.636 mg/day. The bounds are ±20% of the fraction
+    (42.4%–63.6%): 0.424 × 1.2 = 0.509 and 0.636 × 1.2 = 0.763 mg/day. This is a worker tolerance, not
+    the reported ±2. ''Elderly'' and ''adequate-copper diet'' are mapped to the healthy arm at default
+    intake. The model gives J_absorbed = 0.6 mg/day (50%) in health.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.509
+  high: 0.763
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+- assume-bridge-worker-elderly-as-healthy-adult-model
+- assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-23T14:26:24+00:00'
+  code_version:
+    commit: 134a509bfdfdfeb5413f3bbdebc1ca375a6d2a10
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-20058e9e03
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      mapping: |-
+        Source: elderly human subjects on the 'adequate' diet arm of a stable-isotope study comparing three dietary Zn:Cu ratios (PMID:2596436). Only the abstract sentence was used; the paper was not read.
+
+        Model: the healthy, unperturbed adult model at its default intakes (diet_Cu = 1.2 mg/day, diet_Zn = 10 mg/day), run for 30 days. That is far longer than the enterocyte copper time constant (about 1/(6.0 + 1.2) ≈ 0.14 day) and the enterocyte zinc time constant (1/7.2 day), so the run is at steady state. Because the run is at default zinc, the zinc factor on ATP7A export is exactly 1.
+
+        The reported 53% is read as net absorption, i.e. tracer not recovered in feces. That includes copper lost in shed enterocytes, so it corresponds to J_absorbed / diet_Cu. This reuses assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction.
+
+        Conversion: 0.53 × 1.2 mg/day = 0.636 mg/day. The band is ±20% of the fraction, a worker tolerance rather than the source's spread: 0.424 × 1.2 = 0.509 and 0.636 × 1.2 = 0.763 mg/day.
+
+        What is lost:
+        - Age. The model has no age-dependent parameters, so elderly and young subjects map to the same healthy arm. The young-versus-elderly difference in the same sentence (60% against 53%) cannot be represented, and both values fall in the same band.
+        - The study's actual copper and zinc intakes and its Zn:Cu ratio. Under the mucosal block, fractional absorption depends on intake, so mapping the study onto 1.2 mg/day is an assumption.
+        - Whether ±2 is a standard error or a standard deviation.
+        - Tracer that was absorbed and then returned to the gut in bile during the collection window.
+        - The meal matrix and the subjects' copper status. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation: []
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: value_range
+        observable: J_absorbed
+        arm: healthy
+        low: 0.509
+        high: 0.763
+        reading: '''net copper absorption was about 53 ± 2%'' is read as steady-state J_absorbed / diet_Cu
+          = 0.53. At diet_Cu = 1.2 mg/day this is 0.53 × 1.2 = 0.636 mg/day. The bounds are ±20% of the
+          fraction (42.4%–63.6%): 0.424 × 1.2 = 0.509 and 0.636 × 1.2 = 0.763 mg/day. This is a worker
+          tolerance, not the reported ±2. ''Elderly'' and ''adequate-copper diet'' are mapped to the healthy
+          arm at default intake. The model gives J_absorbed = 0.6 mg/day (50%) in health.'
+      could_have_disagreed: |-
+        Only weakly. In principle the model can give any fraction, but f_uptake (0.6) was hand-set so that net absorption is 'about half of intake', and the healthy J_absorbed of 0.6 mg/day (50%) follows from that choice. So agreement with 53% mostly restates a calibration made from general knowledge. It is not an independent check of the uptake, export or shedding mechanism.
+
+        The model cannot tell elderly from young subjects. The young subjects' 60% from the same sentence also falls inside this band, so agreement says nothing about an age effect.
+
+        With a band built from the reported ±2 (51–55%, i.e. 0.612–0.660 mg/day), the model at 50% would disagree. Whether that would be a real misfit depends on whether ±2 is a standard error, which the abstract does not say. Using a ±2 SE as the band for one deterministic model would likely be too strict.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+      - assume-bridge-worker-elderly-as-healthy-adult-model
+      - assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-20058e9e03@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+    - copper-gene-function@v1
+could_have_disagreed: |-
+  Only weakly. In principle the model can give any fraction, but f_uptake (0.6) was hand-set so that net absorption is 'about half of intake', and the healthy J_absorbed of 0.6 mg/day (50%) follows from that choice. So agreement with 53% mostly restates a calibration made from general knowledge. It is not an independent check of the uptake, export or shedding mechanism.
+
+  The model cannot tell elderly from young subjects. The young subjects' 60% from the same sentence also falls inside this band, so agreement says nothing about an age effect.
+
+  With a band built from the reported ±2 (51–55%, i.e. 0.612–0.660 mg/day), the model at 50% would disagree. Whether that would be a real misfit depends on whether ±2 is a standard error, which the abstract does not say. Using a ±2 SE as the band for one deterministic model would likely be too strict.

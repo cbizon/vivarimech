@@ -1,0 +1,174 @@
+id: test-9d428be0dc
+version: 1
+compares:
+  claim: claim-89115b19e2@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      parameter: k_bile
+      factor: 0.05
+    duration_days: 90.0
+    interval_days: 2.25
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: infants with hepatobiliary disease (PMID:6967969). Only the abstract sentence was read; the full text was not. There are 12 infants with successful bile-drainage operations and 13 without postoperative bile drainage. The source gives no ages, diagnoses, time since surgery or diet.
+
+    How the groups map onto the model:
+    - Healthy arm: the infants with successful drainage, as the unperturbed adult model. The model has no bile duct, so restored bile flow means biliary excretion works as in health.
+    - Perturbed arm: the infants without drainage. Failed drainage, meaning biliary outflow stays obstructed, is represented by multiplying k_bile in copper-hepatic-systemic by 0.05 and holding it there. ATP7B_activity and ceruloplasmin loading are unchanged.
+    - The 0.05 factor follows the residual used in assume-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile. I did not fit it to the study's mean ratio (2.7/15.1 = 0.18), because that would make the size of any agreement circular.
+
+    Duration: 90 days. This is a worker choice to stand for months of cholestasis in an infant. The source gives no duration.
+
+    Hand estimate, not run:
+    - J_biliary first drops to 0.05 × 0.570 = 0.0285 mg/day.
+    - Hepatocyte copper then rises by about 0.55 mg/day, to roughly 58 mg at 90 days.
+    - That gives J_biliary ≈ 0.00285 × 58 × 60/108 ≈ 0.09 mg/day, a ratio of about 0.16.
+    - At this factor the biliary maximum is 0.057 × 0.05 × 60 = 0.171 mg/day, so J_biliary can never get back near 0.57 at any duration.
+
+    What is lost:
+    - The model is adult-sized and these are infants.
+    - The drained infants are not healthy. They still have liver disease, which the model does not represent.
+    - There is no bile duct, no cholestatic liver injury, and no bile-flow compartment separate from hepatocyte secretion. Obstruction and impaired hepatocyte secretion both fall into one rate constant.
+    - Magnitudes cannot be compared. The study's mean of 15.1 µg/day (0.0151 mg/day), probably measured from collected bile, is about 38 times below the model's healthy 0.570 mg/day. Infant size and incomplete collection may explain the gap, but that was not checked. Direction only. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099354838902
+  perturbed: 0.0895141995232034
+  ratio: 0.1532488904662232
+  direction: decreased
+observed:
+  statement: Daily biliary copper excretion was significantly higher in infants with successful bile-drainage
+    operations than in infants without postoperative bile drainage (p < 0.0001).
+  supports: null
+  passage: The average daily excretion of biliary copper in 12 patients with successful operations was
+    3.3 to 33.7 microgram (mean:15.1 microgram), whereas in 13 patients without postoperative bile drainage,
+    the daily values were 0.3-6.4 microgram (mean:2.7 microgram) (p < 0.0001).
+  span: whereas in 13 patients without postoperative bile drainage, the daily values were 0.3-6.4 microgram
+    (mean:2.7 microgram) (p < 0.0001)
+  expected: decreased
+  reading: '"Daily biliary copper excretion was significantly higher in infants with successful bile-drainage
+    operations than in infants without postoperative bile drainage" was read as J_biliary being lower
+    in the perturbed arm (no drainage, k_bile x0.05) than in the healthy arm (drainage restored). The
+    means of 15.1 vs 2.7 µg/day and p < 0.0001 were not used as bounds.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+- assume-bridge-worker-worker-failed-bile-drainage-as-reduced-k-bile
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T14:30:09+00:00'
+  code_version:
+    commit: 134a509bfdfdfeb5413f3bbdebc1ca375a6d2a10
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-89115b19e2
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: infants with hepatobiliary disease (PMID:6967969). Only the abstract sentence was read; the full text was not. There are 12 infants with successful bile-drainage operations and 13 without postoperative bile drainage. The source gives no ages, diagnoses, time since surgery or diet.
+
+        How the groups map onto the model:
+        - Healthy arm: the infants with successful drainage, as the unperturbed adult model. The model has no bile duct, so restored bile flow means biliary excretion works as in health.
+        - Perturbed arm: the infants without drainage. Failed drainage, meaning biliary outflow stays obstructed, is represented by multiplying k_bile in copper-hepatic-systemic by 0.05 and holding it there. ATP7B_activity and ceruloplasmin loading are unchanged.
+        - The 0.05 factor follows the residual used in assume-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile. I did not fit it to the study's mean ratio (2.7/15.1 = 0.18), because that would make the size of any agreement circular.
+
+        Duration: 90 days. This is a worker choice to stand for months of cholestasis in an infant. The source gives no duration.
+
+        Hand estimate, not run:
+        - J_biliary first drops to 0.05 × 0.570 = 0.0285 mg/day.
+        - Hepatocyte copper then rises by about 0.55 mg/day, to roughly 58 mg at 90 days.
+        - That gives J_biliary ≈ 0.00285 × 58 × 60/108 ≈ 0.09 mg/day, a ratio of about 0.16.
+        - At this factor the biliary maximum is 0.057 × 0.05 × 60 = 0.171 mg/day, so J_biliary can never get back near 0.57 at any duration.
+
+        What is lost:
+        - The model is adult-sized and these are infants.
+        - The drained infants are not healthy. They still have liver disease, which the model does not represent.
+        - There is no bile duct, no cholestatic liver injury, and no bile-flow compartment separate from hepatocyte secretion. Obstruction and impaired hepatocyte secretion both fall into one rate constant.
+        - Magnitudes cannot be compared. The study's mean of 15.1 µg/day (0.0151 mg/day), probably measured from collected bile, is about 38 times below the model's healthy 0.570 mg/day. Infant size and incomplete collection may explain the gap, but that was not checked. Direction only. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+          parameter: k_bile
+          factor: 0.05
+        duration_days: 90.0
+        interval_days: 2.25
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Daily biliary copper excretion was significantly higher in infants with successful
+          bile-drainage operations than in infants without postoperative bile drainage" was read as J_biliary
+          being lower in the perturbed arm (no drainage, k_bile x0.05) than in the healthy arm (drainage
+          restored). The means of 15.1 vs 2.7 µg/day and p < 0.0001 were not used as bounds.'
+      could_have_disagreed: Practically no. Lowering k_bile lowers J_biliary directly and at once. Under
+        saturable biliary excretion, the 0.05 factor also caps J_biliary at 0.171 mg/day, well below 0.9
+        × 0.570. So the direction holds at any duration. Agreement would only confirm that the perturbation
+        was mapped onto the bile term. It is not evidence about how obstruction affects copper handling.
+        With a milder factor (above about 0.18) and a very long run, saturable excretion could approach
+        the healthy flux again. That is the only way this test could have disagreed, and the chosen settings
+        rule it out.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+      - assume-bridge-worker-worker-failed-bile-drainage-as-reduced-k-bile
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-89115b19e2@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: Practically no. Lowering k_bile lowers J_biliary directly and at once. Under saturable
+  biliary excretion, the 0.05 factor also caps J_biliary at 0.171 mg/day, well below 0.9 × 0.570. So the
+  direction holds at any duration. Agreement would only confirm that the perturbation was mapped onto
+  the bile term. It is not evidence about how obstruction affects copper handling. With a milder factor
+  (above about 0.18) and a very long run, saturable excretion could approach the healthy flux again. That
+  is the only way this test could have disagreed, and the chosen settings rule it out.

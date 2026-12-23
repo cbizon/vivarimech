@@ -1,0 +1,211 @@
+id: test-9d8232c307
+version: 1
+compares:
+  claim: claim-3516f31840@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: one asymptomatic adult woman, the elder sister of a Wilson disease proband, described in a case report within a review (PMID:40351566). The paper states she carries p.Gly1149Arg in the heterozygous state, with no clinical or biochemical evidence of Wilson disease. Her age, diet and how long she has been a carrier are not given.
+
+    Model mapping:
+    - The carrier is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 (one working allele) and held for 3650 days. This matches the duration used in earlier Wilson tests from this source.
+    - The 0.5 factor is a worker choice. The paper gives no residual activity, and a heterozygote's activity need not be exactly half.
+    - The healthy arm is the unperturbed model.
+
+    Unit conversion:
+    - The claim's measured value is 17 µg/24 h = 0.017 mg/day.
+    - The normal upper limit is 70 µg/24 h = 0.070 mg/day.
+    - J_urinary is in mg/day, so the bound is 0.070.
+
+    Hand estimate, not run:
+    - At ATP7B x0.5, the saturable biliary maximum is 0.057*0.5*(50+10) = 1.71 mg/day. That is above the 0.6 mg/day absorbed.
+    - Bile can therefore still carry absorbed copper once Cu_hepatocyte rises. Solving 0.0285*H*60/(50+H) ≈ 0.57 gives H ≈ 25 mg.
+    - Plasma NCC copper and J_urinary rise only modestly. J_urinary should stay on the order of 0.02–0.04 mg/day.
+    - I have not recomputed the healthy steady state since k_hepatic_uptake was changed from 2.067 to 4.0. The healthy J_urinary may now be below the 0.03 mg/day in the component's calibration note.
+
+    What is lost:
+    - No genotype or variant-specific effect.
+    - No variation between people.
+    - No measurement artefacts. The paper itself warns about copper-free containers and complete 24-hour collection.
+    - No plasma volume.
+    - The sister's serum copper and ceruloplasmin are separate claims and are not tested here.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+  source_details:
+  - 'His elder sister was clinically asymptomatic. Ophthalmological examination under slit limp was negative
+    for the K-F ring. Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1
+    mg/dL; lab normal range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range:
+    <70 μg/24 hours) were within normal limit.'
+  - The asymptomatic elder sister with no clinical and biochemical evidence of WD had only the NM_000053:c.3445G>A;p.Gly1149Arg
+    variant in heterozygous state confirming the unaffected carrier state in her.
+  - It is essential to ensure that the urine is collected in an appropriate copper-free container and
+    that complete urine over 24 hours is collected rather than calculating the estimated 24-hour urine
+    copper by measuring the concentration of a single-time urine sample.
+prediction:
+  observable: J_urinary
+  healthy: 0.015890062456281197
+  perturbed: 0.017782008576070537
+  ratio: 1.1190647377878287
+observed:
+  statement: In the same patient, 24-hour urinary copper was 17 μg/24 hours, below the normal upper limit
+    of 70 μg/24 hours, so within normal limits.
+  supports: null
+  passage: 'Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1 mg/dL;
+    lab normal range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range: <70
+    μg/24 hours) were within normal limit.'
+  span: '24-hours urinary copper was high (17 μg/24 hours; normal range: <70 μg/24 hours) were within
+    normal limit'
+  expected:
+    low: null
+    high: 0.07
+  reading: '"24-hours urinary copper ... (17 µg/24 hours; normal range: <70 µg/24 hours) were within normal
+    limit". This is read as: the carrier''s urinary copper is below the upper limit of normal. 70 µg/24
+    h = 70/1000 mg per 1 day = 0.070 mg/day, the upper bound on J_urinary in the perturbed (carrier) arm.
+    No lower bound is used, because the stated normal range has none. The word "high" in the span contradicts
+    the number and the rest of the sentence. It is treated as an error in the source and ignored.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: null
+  high: 0.07
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-9708463d
+- assume-bridge-worker-heterozygous-atp7b-carrier-as-half-atp7b-activity
+- assume-bridge-worker-j-urinary-as-absolute-24h-urinary-copper
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T14:29:07+00:00'
+  code_version:
+    commit: 134a509bfdfdfeb5413f3bbdebc1ca375a6d2a10
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-3516f31840
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Source: one asymptomatic adult woman, the elder sister of a Wilson disease proband, described in a case report within a review (PMID:40351566). The paper states she carries p.Gly1149Arg in the heterozygous state, with no clinical or biochemical evidence of Wilson disease. Her age, diet and how long she has been a carrier are not given.
+
+        Model mapping:
+        - The carrier is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 (one working allele) and held for 3650 days. This matches the duration used in earlier Wilson tests from this source.
+        - The 0.5 factor is a worker choice. The paper gives no residual activity, and a heterozygote's activity need not be exactly half.
+        - The healthy arm is the unperturbed model.
+
+        Unit conversion:
+        - The claim's measured value is 17 µg/24 h = 0.017 mg/day.
+        - The normal upper limit is 70 µg/24 h = 0.070 mg/day.
+        - J_urinary is in mg/day, so the bound is 0.070.
+
+        Hand estimate, not run:
+        - At ATP7B x0.5, the saturable biliary maximum is 0.057*0.5*(50+10) = 1.71 mg/day. That is above the 0.6 mg/day absorbed.
+        - Bile can therefore still carry absorbed copper once Cu_hepatocyte rises. Solving 0.0285*H*60/(50+H) ≈ 0.57 gives H ≈ 25 mg.
+        - Plasma NCC copper and J_urinary rise only modestly. J_urinary should stay on the order of 0.02–0.04 mg/day.
+        - I have not recomputed the healthy steady state since k_hepatic_uptake was changed from 2.067 to 4.0. The healthy J_urinary may now be below the 0.03 mg/day in the component's calibration note.
+
+        What is lost:
+        - No genotype or variant-specific effect.
+        - No variation between people.
+        - No measurement artefacts. The paper itself warns about copper-free containers and complete 24-hour collection.
+        - No plasma volume.
+        - The sister's serum copper and ceruloplasmin are separate claims and are not tested here.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      source_details:
+      - 'His elder sister was clinically asymptomatic. Ophthalmological examination under slit limp was
+        negative for the K-F ring. Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin
+        (23.1 mg/dL; lab normal range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal
+        range: <70 μg/24 hours) were within normal limit.'
+      - The asymptomatic elder sister with no clinical and biochemical evidence of WD had only the NM_000053:c.3445G>A;p.Gly1149Arg
+        variant in heterozygous state confirming the unaffected carrier state in her.
+      - It is essential to ensure that the urine is collected in an appropriate copper-free container
+        and that complete urine over 24 hours is collected rather than calculating the estimated 24-hour
+        urine copper by measuring the concentration of a single-time urine sample.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: J_urinary
+        arm: perturbed
+        low: null
+        high: 0.07
+        reading: '"24-hours urinary copper ... (17 µg/24 hours; normal range: <70 µg/24 hours) were within
+          normal limit". This is read as: the carrier''s urinary copper is below the upper limit of normal.
+          70 µg/24 h = 70/1000 mg per 1 day = 0.070 mg/day, the upper bound on J_urinary in the perturbed
+          (carrier) arm. No lower bound is used, because the stated normal range has none. The word "high"
+          in the span contradicts the number and the rest of the sentence. It is treated as an error in
+          the source and ignored.'
+      could_have_disagreed: |-
+        Only weakly. In principle the model could have failed: if halving ATP7B pushed enough hepatocyte copper out through k_release, plasma NCC copper and urine would rise past 0.070 mg/day. But two hand-set choices make that unlikely:
+        - k_urine was set from general knowledge to give about 0.03 mg/day in health, already inside the normal range.
+        - K_bile = 50 mg gives a healthy biliary maximum about 6 times the healthy flux, so halving ATP7B leaves bile able to clear absorbed copper.
+
+        Agreement therefore mainly reflects those guessed values, not evidence about carrier physiology. With any K_bile below about 170 mg, any ATP7B factor that keeps the biliary maximum above 0.6 mg/day keeps urine low. A stronger test would need the model's partial-ATP7B behaviour to be constrained by independent data, and nothing in the material provides that.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-9708463d
+      - assume-bridge-worker-heterozygous-atp7b-carrier-as-half-atp7b-activity
+      - assume-bridge-worker-j-urinary-as-absolute-24h-urinary-copper
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-3516f31840@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: |-
+  Only weakly. In principle the model could have failed: if halving ATP7B pushed enough hepatocyte copper out through k_release, plasma NCC copper and urine would rise past 0.070 mg/day. But two hand-set choices make that unlikely:
+  - k_urine was set from general knowledge to give about 0.03 mg/day in health, already inside the normal range.
+  - K_bile = 50 mg gives a healthy biliary maximum about 6 times the healthy flux, so halving ATP7B leaves bile able to clear absorbed copper.
+
+  Agreement therefore mainly reflects those guessed values, not evidence about carrier physiology. With any K_bile below about 170 mg, any ATP7B factor that keeps the biliary maximum above 0.6 mg/day keeps urine low. A stronger test would need the model's partial-ATP7B behaviour to be constrained by independent data, and nothing in the material provides that.
