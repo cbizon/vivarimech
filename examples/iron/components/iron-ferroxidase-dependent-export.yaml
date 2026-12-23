@@ -1,0 +1,124 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model iron
+base: biomodels-biomd0000000736
+name: ferroxidase-dependent export
+differs_by:
+  id: assume-struct-iron-export-needs-no-ferroxidase
+  claim: Iron export from liver, spleen and other tissues into plasma depends only on tissue iron and hepcidin;
+    no ferroxidase is needed.
+  alternative: Export needs ceruloplasmin's ferroxidase activity in plasma. When ceruloplasmin is lost, iron is
+    retained in tissues and plasma iron falls.
+  standing: Never stated; it is how the imported model is written. Recorded by hand so the version reading ferroxidase
+    activity can be compared against it.
+  applies_to:
+  - biomodels-biomd0000000736
+reason: Same as the imported iron model except that export from spleen, liver and the rest of the body (the three
+  ferroportin steps other than the gut) is multiplied by 1 - ferroxidase_export_dependence*(1 - ferroxidase_activity).
+  ferroxidase_activity is read from the copper model, where it is ceruloplasmin-bound plasma copper relative to
+  healthy. At normal activity the factor is 1 and the model is the imported one. Gut export is left alone because
+  hephaestin, not ceruloplasmin, is the ferroxidase there. The iron model is a mouse and the copper model a human;
+  only a ratio crosses.
+new_inputs:
+- ferroxidase_activity
+new_parameters:
+- name: ferroxidase_export_dependence
+  units: fraction
+  basis: 'Guess: 0.9, most but not all export from these tissues needs plasma ferroxidase. No source checked. Ceruloplasmin-null
+    mice and people still move some iron, so it is not 1.'
+assumption:
+  claim: Iron export from liver, spleen and other tissues falls in proportion to lost plasma ferroxidase activity,
+    up to 90% of it; gut export does not depend on it.
+  alternative: Export needs only a little ferroxidase and is unaffected until activity is very low, or the gut also
+    depends on ceruloplasmin. Then carriers and people with Wilson disease, who have reduced ceruloplasmin, would
+    show no iron retention, or absorption would fall too.
+  standing: Untested. The linear form and the 0.9 are guesses.
+model: "// Created by libAntimony v3.2.0\nmodel *Mouse_Iron_Distribution___Adequate_iron_diet()\n\n  // Compartments\
+  \ and Species:\n  compartment Duodenum, RBC, Spleen, Liver, Plasma, RestOfBody, BoneMarrow;\n  species FeDuo in\
+  \ Duodenum, FeRBC in RBC, FeSpleen in Spleen, FeLiver in Liver;\n  species Tf in Plasma, $Hepcidin in Plasma,\
+  \ Fe2Tf in Plasma, Fe1Tf in Plasma;\n  species NTBI in Plasma, FeRest in RestOfBody, $FeOutside in RestOfBody;\n\
+  \  species FeBM in BoneMarrow;\n\n  // Assignment Rules:\n  Total_Fe__particle := FeDuo*Avogadro*Duodenum + FeLiver*Avogadro*Liver\
+  \ + FeSpleen*Avogadro*Spleen + FeRBC*Avogadro*RBC + FeRest*Avogadro*RestOfBody + 2*Fe2Tf*Avogadro*Plasma + Fe1Tf*Avogadro*Plasma\
+  \ + NTBI*Avogadro*Plasma + FeBM*Avogadro*BoneMarrow;\n  Total_Fe__conc := (FeDuo*Avogadro*Duodenum + FeLiver*Avogadro*Liver\
+  \ + FeSpleen*Avogadro*Spleen + FeRBC*Avogadro*RBC + FeRest*Avogadro*RestOfBody + 2*Fe2Tf*Avogadro*Plasma + Fe1Tf*Avogadro*Plasma\
+  \ + NTBI*Avogadro*Plasma + FeBM*Avogadro*BoneMarrow)/(ModelValue_28*(Duodenum + Liver + Plasma + RBC + RestOfBody\
+  \ + Spleen));\n  FePlasma__particle := 2*Fe2Tf*Avogadro*Plasma + Fe1Tf*Avogadro*Plasma + NTBI*Avogadro*Plasma;\n\
+  \  Total_Fe__g := Total_Fe__particle*55.845/ModelValue_28;\n  Total_Tf__particle := Tf*Avogadro*Plasma + Fe1Tf*Avogadro*Plasma\
+  \ + Fe2Tf*Avogadro*Plasma;\n  Total_Tf__conc := Total_Tf__particle/(ModelValue_28*Plasma);\n  Total_Tf__mg_ml\
+  \ := Total_Tf__conc*80;\n  FePlasma_conc := FePlasma__particle/(Plasma*ModelValue_28);\n  TfSaturation := 100*(2*Fe2Tf*Avogadro*Plasma\
+  \ + Fe1Tf*Avogadro*Plasma)/(2*(Tf*Avogadro*Plasma + Fe2Tf*Avogadro*Plasma + Fe1Tf*Avogadro*Plasma));\n\n  // Reactions:\n\
+  \  Diet:  => FeDuo; Duodenum*vDiet;\n  HepcidinSynthesis:  => $Hepcidin; Plasma*HepcidinSynthesis_v;\n  HepcidinDecay:\
+  \ $Hepcidin => ; Plasma*HepcidinDecay_k1*Hepcidin;\n  Duo_NTBI: FeDuo => NTBI; VDuoNTBI*Duodenum*FeDuo/((Km +\
+  \ FeDuo)*(1 + Hepcidin/Ki));\n  Fe2Tf_BM: Fe2Tf => 2 FeBM + Tf; kInBM*Fe2Tf*Plasma;\n  RBC_Spleen: FeRBC => FeSpleen;\
+  \ vRBCSpleen*FeRBC*RBC;\n  Spleen_NTBI: FeSpleen => NTBI; (1 - ferroxidase_export_dependence*(1 - ferroxidase_activity))*VSpleenNTBI*Spleen*FeSpleen/((Km\
+  \ + FeSpleen)*(1 + Hepcidin/Ki));\n  Liver_NTBI: FeLiver => NTBI; (1 - ferroxidase_export_dependence*(1 - ferroxidase_activity))*VLiverNTBI*Liver*FeLiver/((Km\
+  \ + FeLiver)*(1 + Hepcidin/Ki));\n  NTBI_Fe1Tf: NTBI + Tf => Fe1Tf; Plasma*kNTBI_Fe1Tf*NTBI*Tf;\n  DuoLoss: FeDuo\
+  \ => $FeOutside; kDuoLoss*FeDuo*Duodenum;\n  Fe2Tf_Liver: Fe2Tf => 2 FeLiver + Tf; kInLiver*Fe2Tf*Plasma;\n  Fe2Tf_Rest:\
+  \ Fe2Tf => 2 FeRest + Tf; kInRest*Fe2Tf*Plasma;\n  RestLoss: FeRest => $FeOutside; RestOfBody*kRestLoss*FeRest;\n\
+  \  Fe2Tf_Duo: Fe2Tf => 2 FeDuo + Tf; kInDuo*Fe2Tf*Plasma;\n  Rest_NTBI: FeRest => NTBI; (1 - ferroxidase_export_dependence*(1\
+  \ - ferroxidase_activity))*VRestNTBI*RestOfBody*FeRest/((Km + FeRest)*(1 + Hepcidin/Ki));\n  Fe1Tf_Fe2Tf: Fe1Tf\
+  \ + NTBI => Fe2Tf; Plasma*kFe1Tf_Fe2Tf*Fe1Tf*NTBI;\n  Fe1Tf_Liver: Fe1Tf => FeLiver + Tf; kInLiver*Fe1Tf*Plasma;\n\
+  \  Fe1Tf_BM: Fe1Tf => FeBM + Tf; kInBM*Fe1Tf*Plasma;\n  Fe1Tf_Rest: Fe1Tf => FeRest + Tf; kInRest*Fe1Tf*Plasma;\n\
+  \  Fe1Tf_Duo: Fe1Tf => FeDuo + Tf; kInDuo*Fe1Tf*Plasma;\n  BM_RBC: FeBM => FeRBC; kInRBC*FeBM*BoneMarrow;\n  BM_Spleen:\
+  \ FeBM => FeSpleen; kBMSpleen*FeBM*BoneMarrow;\n\n  // Events:\n  event_: at time > 0: Hepcidin = 1.1e-7;\n\n\
+  \  // Species initializations:\n  FeDuo = 0.0117590568706314;\n  FeRBC = 0.0379799887571665;\n  FeSpleen = 0.00394239990123767;\n\
+  \  FeLiver = 0.00200010981212238;\n  Tf = 1.5821833083706e-05;\n  Hepcidin = 2.30017456622937e-08;\n  Fe2Tf =\
+  \ 1.35248196757048e-05;\n  Fe1Tf = 9.35334724058915e-06;\n  NTBI = 3.3311210465159e-08;\n  FeRest = 0.000286841656341217;\n\
+  \  FeOutside = 0;\n  FeBM = 0.00303783614844319;\n\n  // Compartment initializations:\n  Duodenum = 3.84615e-05;\n\
+  \  RBC = 0.00079;\n  Spleen = 6.73077e-05;\n  Liver = 0.001161905;\n  Plasma = 0.0013;\n  RestOfBody = 0.019694766;\n\
+  \  BoneMarrow = 0.000214286;\n\n  // Variable initializations:\n  kNTBI_Fe1Tf = 1084322005;\n  kInDuo = 0.0689984226081531;\n\
+  \  kInLiver = 2.97790545667672;\n  kInRBC = 1.08447580176706;\n  kInRest = 6.16356235352873;\n  Km = 0.0159421218669513;\n\
+  \  ferroxidase_activity = 1;  // input from copper-ferroxidase-activity: plasma ferroxidase activity; 1 is healthy\n\
+  \  ferroxidase_export_dependence = 0.9;  // share of iron export from liver, spleen and other tissues that needs\
+  \ plasma ferroxidase (guess)\n  Ki = 1e-09;\n  kFe1Tf_Fe2Tf = 1084322005;\n  VDuoNTBI = 0.200241893786814;\n \
+  \ VLiverNTBI = 0.0261147638001175;\n  VSpleenNTBI = 1.342204923;\n  VRestNTBI = 0.0109451335200198;\n  kDuoLoss\
+  \ = 0.0270113302698216;\n  vRBCSpleen = 0.0235286;\n  kRestLoss = 0.023533240736163;\n  Avogadro = 6.02214179e+23;\n\
+  \  ModelValue_28 = Avogadro;\n  kInBM = 15.7690636138556;\n  kBMSpleen = 0.061902954378781;\n  vDiet = 0.00377422331938439;\n\
+  \  quantity_to_number_factor = 6.02214179e+23;\n  HepcidinSynthesis_v = 1.7393e-08;\n  HepcidinDecay_k1 = 0.75616;\n\
+  \n  // Other declarations:\n  var Total_Fe__particle, Total_Fe__conc, FePlasma__particle, Total_Fe__g;\n  var\
+  \ Total_Tf__particle, Total_Tf__conc, Total_Tf__mg_ml, FePlasma_conc;\n  var TfSaturation;\n  const Duodenum,\
+  \ RBC, Spleen, Liver, Plasma, RestOfBody, BoneMarrow, kNTBI_Fe1Tf;\n  const kInDuo, kInLiver, kInRBC, kInRest,\
+  \ Km, Ki, kFe1Tf_Fe2Tf, VDuoNTBI;\n  const VLiverNTBI, VSpleenNTBI, VRestNTBI, kDuoLoss, vRBCSpleen, kRestLoss;\n\
+  \  const Avogadro, ModelValue_28, kInBM, kBMSpleen, vDiet, quantity_to_number_factor;\n\n  // Unit definitions:\n\
+  \  unit time_unit = 86400 second;\n\n  // Display Names:\n  time_unit is \"time\";\n  event_ is \"event\";\n \
+  \ Total_Fe__particle is \"Total_Fe (particle)\";\n  Total_Fe__conc is \"Total_Fe (conc)\";\n  ModelValue_28 is\
+  \ \"Initial for Avogadro\";\n  FePlasma__particle is \"FePlasma (particle)\";\n  Total_Fe__g is \"Total_Fe (g)\"\
+  ;\n  Total_Tf__particle is \"Total_Tf (particle)\";\n  Total_Tf__conc is \"Total_Tf (conc)\";\n  Total_Tf__mg_ml\
+  \ is \"Total_Tf (mg/ml)\";\n  FePlasma_conc is \"FePlasma(conc)\";\n  quantity_to_number_factor is \"quantity\
+  \ to number factor\";\n\n  // CV terms:\n  Duodenum identity \"http://identifiers.org/bto/BTO:0000365\"\n  RBC\
+  \ identity \"http://identifiers.org/bto/BTO:0000424\"\n  Spleen identity \"http://identifiers.org/bto/BTO:0001281\"\
+  \n  Liver identity \"http://identifiers.org/bto/BTO:0000759\"\n  Plasma identity \"http://identifiers.org/bto/BTO:0000131\"\
+  \n  BoneMarrow identity \"http://identifiers.org/bto/BTO:0000141\"\n  FeDuo isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\
+  \n  FeRBC isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\n  FeSpleen isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\
+  \n  FeLiver isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\n  Tf identity \"http://identifiers.org/uniprot/Q921I1\"\
+  \n  Hepcidin identity \"http://identifiers.org/uniprot/Q9EQ21\"\n  Fe2Tf hasPart \"http://identifiers.org/chebi/CHEBI:29034\"\
+  \n  Fe2Tf hasPart \"http://identifiers.org/uniprot/Q921I1\"\n  Fe1Tf hasPart \"http://identifiers.org/uniprot/Q921I1\"\
+  \n  Fe1Tf hasPart \"http://identifiers.org/chebi/CHEBI:29034\"\n  NTBI isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\
+  \n  FeRest isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\n  FeOutside isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\
+  \n  FeBM isVersionOf \"http://identifiers.org/chebi/CHEBI:24875\"\n  Diet isPropertyOf \"http://identifiers.org/ncit/C15222\"\
+  \n  HepcidinSynthesis isPropertyOf \"http://identifiers.org/ncit/C61408\"\n  HepcidinDecay isPropertyOf \"http://identifiers.org/ncit/C75947\"\
+  \n  Duo_NTBI isVersionOf \"http://identifiers.org/go/GO:0006826\"\n  Fe2Tf_BM isVersionOf \"http://identifiers.org/go/GO:0006826\"\
+  \n  RBC_Spleen isVersionOf \"http://identifiers.org/go/GO:0006826\"\n  Spleen_NTBI isVersionOf \"http://identifiers.org/go/GO:0006826\"\
+  \n  Liver_NTBI isVersionOf \"http://identifiers.org/go/GO:0006826\"\n  NTBI_Fe1Tf identity \"http://identifiers.org/go/GO:0005488\"\
+  \n  DuoLoss isVersionOf \"http://identifiers.org/ncit/C25559\"\n  Fe2Tf_Liver isVersionOf \"http://identifiers.org/go/GO:0006826\"\
+  \n  Fe2Tf_Rest isVersionOf \"http://identifiers.org/go/GO:0006826\"\n  RestLoss isVersionOf \"http://identifiers.org/ncit/C25559\"\
+  \n  Fe2Tf_Duo isVersionOf \"http://identifiers.org/go/GO:0006826\"\n  Rest_NTBI isVersionOf \"http://identifiers.org/go/GO:0006826\"\
+  \n  Fe1Tf_Fe2Tf identity \"http://identifiers.org/go/GO:0005488\"\n  Fe1Tf_Liver isVersionOf \"http://identifiers.org/go/GO:0006826\"\
+  \n  Fe1Tf_BM isVersionOf \"http://identifiers.org/go/GO:0006826\"\n  Fe1Tf_Rest isVersionOf \"http://identifiers.org/go/GO:0006826\"\
+  \n  Fe1Tf_Duo isVersionOf \"http://identifiers.org/go/GO:0006826\"\n  BM_RBC isVersionOf \"http://identifiers.org/go/GO:0006826\"\
+  \n  BM_Spleen isVersionOf \"http://identifiers.org/go/GO:0006826\"\n\n  model model_source \"http://identifiers.org/biomodels.db/MODEL1605030003\"\
+  ,\n                     \"http://identifiers.org/biomodels.db/BIOMD0000000736\"\n  model publication \"https://identifiers.org/pubmed:28521769\"\
+  \n  model identity \"http://identifiers.org/go/GO:0055072\"\n  model hasProperty \"http://identifiers.org/mamo/MAMO_0000046\"\
+  \n  model hasTaxon \"http://identifiers.org/taxonomy/10090\"\n  model created \"2015-06-12T09:42:50Z\"\n  model\
+  \ modified \"2015-06-12T09:42:50Z\"\n  model creator1.givenName \"Davis\"\n  model creator1.familyName \"Grey\"\
+  \n  model creator1.organization \"University Tennessee, Knoxville\"\n  model creator1.email \"grey.davis.93@gmail.com\"\
+  \n  model creator2.givenName \"Krishna\"\n  model creator2.familyName \"Tiwari\"\n  model creator2.organization\
+  \ \"BioModels\"\n  model creator2.email \"tiwarik@babraham.ac.uk\"\n  model creator3.givenName \"Shevchuck\"\n\
+  \  model creator3.familyName \"Hope\"\n  model creator3.organization \"Worcester Polytechnic Institute\"\n  model\
+  \ creator3.email \"hdshevchuk@WPI.EDU\"\n  model creator4.givenName \"Jigneshkumar\"\n  model creator4.familyName\
+  \ \"Parmar\"\n  model creator4.organization \"UConn Health\"\n  model creator4.email \"jparmar@uchc.edu\"\n  model\
+  \ creator5.givenName \"Mendes\"\n  model creator5.familyName \"Pedro\"\n  model creator5.organization \"UConn\
+  \ Health\"\n  model creator5.email \"pmendes@uchc.edu\"\n\n  // Notes:\n  model notes ```\n# Mouse Iron Distribution\
+  \ Dynamics\n\nDynamic model of iron distribution in mice. This model includes only normal iron\nwith the parameters\
+  \ that fit the data from Lopes *et al.* 2010 for mice fed an adequate\niron diet.\n\nThis model does not include\
+  \ the radioiron tracer species. It is appropriate to study\nthe properties in conditions where no tracers are\
+  \ used (for example for steady state\nanalysis).\n\n---\n```\nend\n\nMouse_Iron_Distribution___Adequate_iron_diet\
+  \ is \"Mouse Iron Distribution - Adequate iron diet (No Tracer)\""

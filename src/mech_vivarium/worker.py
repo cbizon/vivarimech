@@ -482,12 +482,15 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     missing += [port["name"] for port in base["inputs"] if port["name"] not in ids["parameters"]]
     if missing:
         raise ValueError(f"the proposed model lacks inputs or outputs of {base['id']}: {missing}")
-    written_elsewhere = {port["name"]: port for cid in model if cid != base["id"]
-                         for port in records.read(root, "components", cid)["outputs"]}
+    # A new input may come from the model's other components, or from a component of another model
+    # in the library: a run pulls in whatever writes what its components read.
+    written_elsewhere = {port["name"]: port for c in records.latest(root, "components")
+                         if c["id"] != base["id"] and not c.get("alternative_to") and c.get("adopted_as") != "rejected"
+                         for port in c["outputs"]}
     new_inputs = [name for name in proposal.get("new_inputs") or [] if name not in {port["name"] for port in base["inputs"]}]
     bad_inputs = [name for name in new_inputs if name not in written_elsewhere or name not in ids["parameters"]]
     if bad_inputs:
-        raise ValueError(f"new_inputs must be written by another component of the model and be parameters of the "
+        raise ValueError(f"new_inputs must be written by another component in the library and be parameters of the "
                          f"proposed model: {bad_inputs}")
     kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
     added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
@@ -515,7 +518,7 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
 
     # With nothing perturbed it must sit where the base model sits, and stay there.
     def healthy(component_ids, duration):
-        components = [records.read(root, "components", cid) for cid in component_ids]
+        components = composite.with_providers(root, [records.read(root, "components", cid) for cid in component_ids])
         return composite.run(root, components, duration=duration, interval=30.0)["healthy"]
 
     swapped = [alt_id if component_id == base["id"] else component_id for component_id in model]
@@ -856,17 +859,24 @@ A new need has:
 - kind: "treatment" (a drug or intervention), "tissue" (a compartment or cell type), "mechanism"
   (a process or regulation in a tissue the model has), "readout" (a measured quantity the model
   could compute from what it has, in other units or as a derived value), "tracer" (labelled doses
-  and their kinetics), or "out_of_scope".
+  and their kinetics), "population" (how often something occurs, or how values spread, across
+  people: tested by many simulated people who differ), "pharmacokinetic" (a drug's own absorption and clearance), "knowledge" (a fact about a gene,
+  protein or variant, checked against a knowledge graph or the model's structure, not by running
+  it), or "out_of_scope".
 - description: one or two sentences on what would have to be added and what it would let the
   model say.
-Use kind "out_of_scope" for a claim that no model of how the body handles a substance could test:
-who gets a disease, how it is inherited or diagnosed, study design, clinical practice, a symptom
-with no stated link to a quantity. Give out-of-scope claims one need per reason, not one each.
+A symptom, sign or clinical score is tested through the mechanism that leads to it, from the
+state of a tissue to damage to the finding. Sort such a claim under that mechanism (kind
+"mechanism"), naming the chain; do not sort it as a bare statistical link between a level and an
+outcome. The library is not limited to one kind of model. Use "out_of_scope" only for a claim that no
+model could test: how a study was run, adverse events, advice to patients. Give out-of-scope
+claims one need per reason, not one each.
 Use only claim ids from the list."""
 
 NEEDS_SCHEMA = _object(["sorted", "note"], sorted={"type": "array", "items": _object(
     ["claim", "need", "name", "kind", "description"], claim=STRING, need=STRING, name=STRING,
-    kind={"enum": ["treatment", "tissue", "mechanism", "readout", "tracer", "out_of_scope", ""]}, description=STRING)}, note=STRING)
+    kind={"enum": ["treatment", "tissue", "mechanism", "readout", "tracer", "population", "pharmacokinetic",
+                   "knowledge", "out_of_scope", ""]}, description=STRING)}, note=STRING)
 NEEDS_BATCH = 50
 
 
@@ -908,6 +918,13 @@ def sort_needs(root, model_id: str, ask=llm.ask) -> tuple[list[dict], str, list[
             "claims": sorted({*group["claims"], *group["new"]}), "model": model_id, "created": datetime.date.today().isoformat()})
         actions.append({"wrote": "need", "ref": records.ref(written), "claims": len(written["claims"])})
     return actions, decision["note"], [used]
+
+
+def waiting_on(root, need_ids: list[str]) -> set[str]:
+    """Refs of the untestable tests whose claims wait on these needs."""
+    claims = {claim for need_id in need_ids for claim in records.read(root, "needs", need_id)["claims"]}
+    return {records.ref(test) for test in records.latest(root, "tests")
+            if test["outcome"] == "uninformative" and test["compares"]["claim"].rpartition("@v")[0] in claims}
 
 
 def work_need(root, need: dict, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
@@ -1569,14 +1586,17 @@ def commit_work(root, work: dict):
 
 
 def work(root, model: list[str], items: int, max_usd: float | None = None, commit: bool = False, ask=llm.ask,
-         kinds=None):
+         kinds=None, only=None):
     """Do up to ``items`` queue items, stopping early at the spending limit or an empty queue.
 
     ``kinds`` restricts the work to some kinds of item; the order within them is still the queue's.
+    ``only`` restricts it to items with these targets, as when the claims waiting on one need are
+    asked again after something was built for it.
     """
     spent, tried = 0.0, set()
     for _ in range(items):
         item = next((i for i in pending(root) if (not kinds or i["kind"] in kinds)
+                     and (only is None or i["target"] in only)
                      and (not isinstance(model, str) or belongs(root, i, model))
                      and (i["kind"], i["target"]) not in tried), None)
         if item is None or (max_usd is not None and spent >= max_usd):

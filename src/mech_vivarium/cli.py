@@ -89,6 +89,10 @@ def main(argv=None):
     cmd.add_argument("--model")
     cmd = commands.add_parser("remap-germline", help="re-run tests of inherited defects with the body-wide gene dial")
     cmd.add_argument("--model", required=True)
+    cmd = commands.add_parser("sort-needs", help="sort untestable claims into needs by rules written by hand")
+    cmd.add_argument("rules", type=Path)
+    cmd.add_argument("--model", required=True)
+    cmd.add_argument("--dry-run", action="store_true", help="show what would be sorted and write nothing")
     commands.add_parser("compare", help="compare each undecided alternative with the model, where that is out of date")
     commands.add_parser("retire-alternative-runs", help="one-off: retire stored test runs against alternatives; comparisons replace them")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
@@ -100,6 +104,7 @@ def main(argv=None):
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
     cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis", "sort", "need"],
                      help="only take items of these kinds")
+    cmd.add_argument("--need", nargs="+", help="only re-ask the claims waiting on these needs (use with --kind gap)")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
@@ -207,6 +212,14 @@ def main(argv=None):
                 moved = "" if entry["outcome_before"] == entry["outcome_after"] else "  OUTCOME CHANGED"
                 print(f"{entry['from']} {entry['outcome_before']} {entry['ratio_before']} -> "
                       f"{entry['to']} {entry['outcome_after']} {entry['ratio_after']}{moved}")
+    elif args.command == "sort-needs":
+        from mech_vivarium import needs
+        result = needs.sort_by_rules(root, args.model, yaml.safe_load(args.rules.read_text()), write=not args.dry_run)
+        for name, claims in result["sorted"].items():
+            print(f"{len(claims):4d}  {name}")
+        print(f"{len(result['unsorted']):4d}  not sorted")
+        for item in result["unsorted"]:
+            print(f"      {item['id']}  {item['statement'][:150]}")
     elif args.command == "compare":
         done = compare.refresh(root)
         for alternative in compare.undecided(root):
@@ -233,7 +246,8 @@ def main(argv=None):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
     elif args.command == "work":
         model = args.model[0] if len(args.model) == 1 and records.versions(root, "models", args.model[0]) else args.model
-        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind):
+        only = worker.waiting_on(root, args.need) if args.need else None
+        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:

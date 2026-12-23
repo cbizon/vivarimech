@@ -1,0 +1,27 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-oestrogen-status
+name: reading the ceruloplasmin gene
+differs_by:
+  id: assume-struct-ceruloplasmin-synthesis-set-by-oestrogen-alone
+  claim: How much ceruloplasmin the liver makes is set by oestrogen alone; the ceruloplasmin gene is taken to work normally in everyone.
+  alternative: Ceruloplasmin synthesis also scales with the function of the CP gene, so its loss, as in aceruloplasminemia, removes ceruloplasmin whatever the hormone status.
+  standing: Never stated until now. Recorded by hand so that the version reading the CP gene can be compared against it.
+  applies_to: [copper-oestrogen-status]
+reason: |-
+  Same as copper-oestrogen-status v1 except that ceruloplasmin synthesis is also multiplied by CP_function from
+  copper-ceruloplasmin-gene. With a normal gene the value is 1 and nothing changes. The component now stands for
+  ceruloplasmin synthesis as a whole: the gene sets whether the protein can be made, and oestrogen sets how much.
+new_inputs: [CP_function]
+new_parameters: []
+assumption:
+  claim: Ceruloplasmin synthesis is the product of CP gene function and the oestrogen effect.
+  alternative: The two do not multiply; for example a carrier with half the gene function makes up for it under oestrogen. Then women carriers would have more ceruloplasmin than the model gives.
+  standing: Untested.
+model: |
+  // Ceruloplasmin synthesis relative to an adult man with a normal gene: the CP gene times the oestrogen effect.
+  // Written by hand.
+  model copper_ceruloplasmin_synthesis()
+    oestrogen_Cp_synthesis = 1.0;  // ceruloplasmin synthesis relative to an adult man; 1 in men
+    CP_function = 1.0;             // input from copper-ceruloplasmin-gene: function of the ceruloplasmin gene; 1 is normal
+    Cp_synthesis_factor := oestrogen_Cp_synthesis * CP_function;
+  end

@@ -1,0 +1,31 @@
+# A component written by hand. Add it with: mech add-component examples/copper/components/ceruloplasmin-gene.yaml --model copper
+name: ceruloplasmin gene
+adds: >-
+  The body-wide function of the ceruloplasmin gene (CP), relative to normal.
+claims: []
+description: |-
+  The function of the ceruloplasmin gene, CP, relative to normal. It is 1 in health and near 0 in aceruloplasminemia.
+  It is kept apart from copper-gene-function, which holds the copper transporters: CP is not a transporter, and the
+  component that reads this value is the one that sets how much ceruloplasmin the liver makes.
+reason: |-
+  WHY IT IS NEEDED
+  - Aceruloplasminemia is loss of the CP gene. The model had ceruloplasmin only as copper loaded onto it in the
+    liver, with nothing standing for the protein's own gene.
+  HOW TO USE IT
+  - Aceruloplasminemia: multiply CP_germline by a small factor. A heterozygous carrier: 0.5.
+model: |
+  // Body-wide function of the ceruloplasmin gene, relative to normal. Written by hand.
+  model copper_ceruloplasmin_gene()
+    CP_germline = 1.0;  // relative function of the person's ceruloplasmin gene; 1 is normal
+    CP_function := CP_germline;
+  end
+inputs: []
+outputs:
+- {name: CP_function, units: relative, description: Body-wide function of the ceruloplasmin gene; 1 is normal}
+parameters:
+- {name: CP_germline, units: relative, basis: "Dial for the person's ceruloplasmin gene. 1 is normal by definition."}
+assumptions:
+- claim: Loss of CP function lowers the amount of working ceruloplasmin in proportion, with no compensation.
+  alternative: Some variants give a protein that is made and secreted but has no ferroxidase activity, so the amount measured and the activity present differ.
+  standing: Untested. A stated simplification.
+condition: Any individual; a constant over the run.

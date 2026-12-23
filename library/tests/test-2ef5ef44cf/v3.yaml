@@ -1,0 +1,215 @@
+id: test-2ef5ef44cf
+version: 3
+compares:
+  claim: claim-a9899ff652@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v7
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 1.592
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: NHANES 2011-2016, US men aged 20 and over, unweighted, in the highest third of copper intake from food and beverages on one 24-hour recall (range 1.47 to 14.84 mg/day, median 1.91 mg/day, n=779). These men are represented by the healthy adult copper model held at the tertile's median intake.
+
+    Intake: the model's default diet_Cu is 1.2 mg/day. That is the same as the middle tertile's median (1.20 mg/day), so the unperturbed arm stands for a typical middle-tertile man. The perturbed arm sets diet_Cu to the highest tertile's median: 1.91 / 1.2 = 1.592. diet_Cu in copper-intestinal-absorption is multiplied by 1.592. This treats the one-day recall median as the person's usual intake, held for the whole run (assume-data-nhanes-one-day-recall).
+
+    Duration: 365 days. That is long enough for the hepatocyte and ceruloplasmin pools to settle at the new intake. The source gives no duration because these are free-living people at their usual intake, so the result is read as a steady state.
+
+    Units: Cu_serum is already in microgram/dL, the claim's unit, so no conversion is needed. Serum and plasma are treated as the same (assume-struct-hand-plasma-concentrations-2). The 3 L plasma volume is a 70 kg adult value (assume-struct-hand-plasma-concentrations-1).
+
+    What is lost:
+    - The model is one deterministic person. The claim describes a distribution of 779 men. The test compares the model to the middle half of that distribution (the 25th to 75th percentiles), not to its mean or its full spread.
+    - The tertile covers a tenfold range of intake. Only its median is used.
+    - Supplement copper and drinking-water copper are not in NHANES food intake and are not represented.
+    - Body size, age, inflammation, smoking and oestrogen are not represented. In the population these move serum copper more than intake does.
+    - The unweighted sample is taken to describe free-living US men (assume-data-nhanes-unweighted).
+    - The passage also shows serum copper falling slightly across intake tertiles (108.8, 107.4, 104.8 microgram/dL mean). That trend is a separate claim and is not tested here.
+
+    Hand estimate, not run:
+    - Mucosal block with K_block = Cu_ent_ref: r^2 + r - 2(1.592) = 0 gives r ≈ 1.35. J_absorbed goes from about 0.6 to about 0.81 mg/day.
+    - Non-ceruloplasmin copper scales with absorption: 0.159 → 0.215 mg, about +1.9 microgram/dL.
+    - Hepatocyte copper rises, perhaps to about 14 mg because biliary excretion saturates. Saturable ceruloplasmin loading then rises about 1.17x, so ceruloplasmin-bound copper goes from 91.3 to about 107 microgram/dL.
+    - Total Cu_serum ≈ 110 to 115 microgram/dL, against 96.6 healthy. This is near the upper bound and uncertain.
+prediction:
+  observable: Cu_serum
+  healthy: 96.56654835337713
+  perturbed: 115.21858602943472
+  ratio: 1.193152162877377
+observed:
+  statement: In NHANES 2011-2016 men aged 20 and over (unweighted, reliable 24-hour recall), those in
+    the highest third of dietary copper intake (1.47 to 14.84 mg/day, median 1.91; n=779) had serum copper
+    of mean 104.8 microgram/dL (SD 21.0), median 103.0, 25th to 75th percentile 90.5 to 115.5, 2.5th to
+    97.5th percentile 71.9 to 149.8 microgram/dL.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, men aged 20 and over with a reliable 24-hour dietary recall (n=2337),
+    grouped by thirds of dietary copper intake from food and beverages. In the lowest third of dietary
+    copper intake (0.03 to 0.98 mg/day, median 0.74; n=781), serum copper was mean 108.8 microgram/dL
+    (SD 20.5), median 107.0, 25th to 75th percentile 94.6 to 120.6, 2.5th to 97.5th percentile 75.2 to
+    153.6 microgram/dL. In the middle third of dietary copper intake (0.98 to 1.47 mg/day, median 1.20;
+    n=777), serum copper was mean 107.4 microgram/dL (SD 20.4), median 104.4, 25th to 75th percentile
+    92.5 to 118.2, 2.5th to 97.5th percentile 75.8 to 157.0 microgram/dL. In the highest third of dietary
+    copper intake (1.47 to 14.84 mg/day, median 1.91; n=779), serum copper was mean 104.8 microgram/dL
+    (SD 21.0), median 103.0, 25th to 75th percentile 90.5 to 115.5, 2.5th to 97.5th percentile 71.9 to
+    149.8 microgram/dL.
+  span: In the highest third of dietary copper intake (1.47 to 14.84 mg/day, median 1.91; n=779), serum
+    copper was mean 104.8 microgram/dL (SD 21.0), median 103.0, 25th to 75th percentile 90.5 to 115.5,
+    2.5th to 97.5th percentile 71.9 to 149.8 microgram/dL.
+  expected:
+    low: 90.5
+    high: 115.5
+  reading: Read from "in the highest third of dietary copper intake (... median 1.91 ...), serum copper
+    was ... 25th to 75th percentile 90.5 to 115.5 ... microgram/dL". The model's single value at the tertile's
+    median intake should fall within the middle half of the measured distribution. Cu_serum is in microgram/dL,
+    the claim's unit, so no conversion is needed. The mean (104.8, SD 21.0) and median (103.0) lie inside
+    this band. The 2.5th to 97.5th percentile band (71.9 to 149.8) was not used because it is wide enough
+    that almost any plausible model value would pass.
+method:
+  kind: value_range
+  arm: perturbed
+  low: 90.5
+  high: 115.5
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-nhanes-intake-group-median-as-diet-cu
+- assume-data-nhanes-one-day-recall
+- assume-data-nhanes-unweighted
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T17:27:11+00:00'
+  code_version:
+    commit: cab1f7a29b86af1530f4b9baba4ae267f4e0d935
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-a9899ff652
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Setting: NHANES 2011-2016, US men aged 20 and over, unweighted, in the highest third of copper intake from food and beverages on one 24-hour recall (range 1.47 to 14.84 mg/day, median 1.91 mg/day, n=779). These men are represented by the healthy adult copper model held at the tertile's median intake.
+
+        Intake: the model's default diet_Cu is 1.2 mg/day. That is the same as the middle tertile's median (1.20 mg/day), so the unperturbed arm stands for a typical middle-tertile man. The perturbed arm sets diet_Cu to the highest tertile's median: 1.91 / 1.2 = 1.592. diet_Cu in copper-intestinal-absorption is multiplied by 1.592. This treats the one-day recall median as the person's usual intake, held for the whole run (assume-data-nhanes-one-day-recall).
+
+        Duration: 365 days. That is long enough for the hepatocyte and ceruloplasmin pools to settle at the new intake. The source gives no duration because these are free-living people at their usual intake, so the result is read as a steady state.
+
+        Units: Cu_serum is already in microgram/dL, the claim's unit, so no conversion is needed. Serum and plasma are treated as the same (assume-struct-hand-plasma-concentrations-2). The 3 L plasma volume is a 70 kg adult value (assume-struct-hand-plasma-concentrations-1).
+
+        What is lost:
+        - The model is one deterministic person. The claim describes a distribution of 779 men. The test compares the model to the middle half of that distribution (the 25th to 75th percentiles), not to its mean or its full spread.
+        - The tertile covers a tenfold range of intake. Only its median is used.
+        - Supplement copper and drinking-water copper are not in NHANES food intake and are not represented.
+        - Body size, age, inflammation, smoking and oestrogen are not represented. In the population these move serum copper more than intake does.
+        - The unweighted sample is taken to describe free-living US men (assume-data-nhanes-unweighted).
+        - The passage also shows serum copper falling slightly across intake tertiles (108.8, 107.4, 104.8 microgram/dL mean). That trend is a separate claim and is not tested here.
+
+        Hand estimate, not run:
+        - Mucosal block with K_block = Cu_ent_ref: r^2 + r - 2(1.592) = 0 gives r ≈ 1.35. J_absorbed goes from about 0.6 to about 0.81 mg/day.
+        - Non-ceruloplasmin copper scales with absorption: 0.159 → 0.215 mg, about +1.9 microgram/dL.
+        - Hepatocyte copper rises, perhaps to about 14 mg because biliary excretion saturates. Saturable ceruloplasmin loading then rises about 1.17x, so ceruloplasmin-bound copper goes from 91.3 to about 107 microgram/dL.
+        - Total Cu_serum ≈ 110 to 115 microgram/dL, against 96.6 healthy. This is near the upper bound and uncertain.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 1.592
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: perturbed
+        low: 90.5
+        high: 115.5
+        reading: Read from "in the highest third of dietary copper intake (... median 1.91 ...), serum
+          copper was ... 25th to 75th percentile 90.5 to 115.5 ... microgram/dL". The model's single value
+          at the tertile's median intake should fall within the middle half of the measured distribution.
+          Cu_serum is in microgram/dL, the claim's unit, so no conversion is needed. The mean (104.8,
+          SD 21.0) and median (103.0) lie inside this band. The 2.5th to 97.5th percentile band (71.9
+          to 149.8) was not used because it is wide enough that almost any plausible model value would
+          pass.
+      could_have_disagreed: Yes, it could have disagreed. The model's healthy serum copper (96.6 microgram/dL)
+        was never fitted to NHANES. It comes from hand-set plasma masses and a 3 L plasma volume. In the
+        model, more copper intake raises serum copper through more absorption, more non-ceruloplasmin
+        copper, and more hepatocyte copper driving ceruloplasmin loading. My rough estimate puts the perturbed
+        arm near 110 to 115 microgram/dL, close to the 115.5 upper bound, so a modest overshoot would
+        fail the test. Serum copper falling across the NHANES tertiles suggests the population's serum
+        copper hardly depends on intake. If the model passes, that shows only that its level is plausible
+        at this intake. It does not show that its intake response is right, because the band is wide relative
+        to that response. A cross-tertile direction or ratio claim would test the response more sharply.
+      assumptions:
+      - assume-bridge-worker-nhanes-intake-group-median-as-diet-cu
+      - assume-data-nhanes-one-day-recall
+      - assume-data-nhanes-unweighted
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-a9899ff652@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v7
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v2
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: Yes, it could have disagreed. The model's healthy serum copper (96.6 microgram/dL)
+  was never fitted to NHANES. It comes from hand-set plasma masses and a 3 L plasma volume. In the model,
+  more copper intake raises serum copper through more absorption, more non-ceruloplasmin copper, and more
+  hepatocyte copper driving ceruloplasmin loading. My rough estimate puts the perturbed arm near 110 to
+  115 microgram/dL, close to the 115.5 upper bound, so a modest overshoot would fail the test. Serum copper
+  falling across the NHANES tertiles suggests the population's serum copper hardly depends on intake.
+  If the model passes, that shows only that its level is plausible at this intake. It does not show that
+  its intake response is right, because the band is wide relative to that response. A cross-tertile direction
+  or ratio claim would test the response more sharply.
