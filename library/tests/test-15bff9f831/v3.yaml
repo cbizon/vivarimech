@@ -1,0 +1,185 @@
+id: test-15bff9f831
+version: 3
+compares:
+  claim: claim-845ed79853@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-brain-copper
+      parameter: ATP7A_activity
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    disease:
+      id: MONDO:0010651
+      label: Menkes disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0002306
+      label: epithelial cell of proximal tubule
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    - id: UBERON:0002113
+      label: kidney
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    biological_processes:
+    - id: GO:0006825
+      label: copper ion transport
+    molecular_functions:
+    - id: GO:0140581
+      label: P-type monovalent copper transporter activity
+    cellular_components:
+    - id: GO:0005794
+      label: Golgi apparatus
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The claim states the job ATP7A normally does at the brain barriers, in Menkes disease and in normal human copper biology (PMID:24054147; only the passage was read, and the paper's conditions are not available). It is mapped to the healthy adult model with ATP7A_activity in copper-brain-copper held at 5% of normal for 180 days, compared with the same model unperturbed. The 5% and 180 days follow the convention of earlier Menkes tests (assume-bridge-menkes-as-residual-atp7a). That assumption lowers intestinal ATP7A, though; here only the barrier dial is lowered. Two reasons: the claim is about the barriers, and lowering intestinal ATP7A as well would cut brain entry through falling plasma copper, which would muddle the test. Cu_plasma_NCC therefore stays at its healthy value in both arms.
+
+    What is lost:
+    - The model has one barrier pool standing for both the blood-brain barrier and the blood-CSF barrier (choroid plexus), so the two barriers cannot be told apart.
+    - The patients are infants with a developing brain. The model is adult-sized and has no development.
+    - One ATP7A dial covers both barrier cells and neurons (assume-struct-hand-brain-copper-6).
+    - "Likely" (a hedged inference in the source) is read as a plain claim about function.
+
+    Hand estimate, not run:
+    - The barrier pool's time constant is 1/(0.032 + 0.16), about 5 days, so it is at steady state well before 180 days. It rises to 0.0397/0.192 = 0.207 mg.
+    - J_brain_uptake = 0.64*0.05*0.207 = 0.0066 mg/day, against 0.0318 healthy, a ratio of about 0.21. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+  informed_the_model:
+  - copper-brain-copper@v2
+prediction:
+  observable: J_brain_uptake
+  healthy: 0.03178012491257895
+  perturbed: 0.006620859356787537
+  ratio: 0.20833333333334136
+  direction: decreased
+observed:
+  statement: In Menkes disease and normal human copper biology, ATP7A is likely to mediate the passage
+    of copper across the blood-cerebrospinal fluid barrier and the blood-brain barrier.
+  supports: null
+  passage: Passage of copper across the blood-cerebrospinal fluid (CSF) barrier and the blood-brain barrier
+    (BBB) is likely mediated by ATP7A.
+  span: Passage of copper across the blood-cerebrospinal fluid (CSF) barrier and the blood-brain barrier
+    (BBB) is likely mediated by ATP7A.
+  expected: decreased
+  reading: '"Passage of copper across the blood-cerebrospinal fluid barrier and the blood-brain barrier
+    ... is likely mediated by ATP7A" is read as: with ATP7A lowered, the copper flux from barrier cells
+    into the brain (J_brain_uptake) falls compared with the healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-b01cf63d
+- assume-bridge-worker-barrier-transport-claim-as-reduced-brain-atp7a
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-6
+run:
+  timestamp: '2026-12-23T15:24:27+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-845ed79853
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      mapping: |-
+        The claim states the job ATP7A normally does at the brain barriers, in Menkes disease and in normal human copper biology (PMID:24054147; only the passage was read, and the paper's conditions are not available). It is mapped to the healthy adult model with ATP7A_activity in copper-brain-copper held at 5% of normal for 180 days, compared with the same model unperturbed. The 5% and 180 days follow the convention of earlier Menkes tests (assume-bridge-menkes-as-residual-atp7a). That assumption lowers intestinal ATP7A, though; here only the barrier dial is lowered. Two reasons: the claim is about the barriers, and lowering intestinal ATP7A as well would cut brain entry through falling plasma copper, which would muddle the test. Cu_plasma_NCC therefore stays at its healthy value in both arms.
+
+        What is lost:
+        - The model has one barrier pool standing for both the blood-brain barrier and the blood-CSF barrier (choroid plexus), so the two barriers cannot be told apart.
+        - The patients are infants with a developing brain. The model is adult-sized and has no development.
+        - One ATP7A dial covers both barrier cells and neurons (assume-struct-hand-brain-copper-6).
+        - "Likely" (a hedged inference in the source) is read as a plain claim about function.
+
+        Hand estimate, not run:
+        - The barrier pool's time constant is 1/(0.032 + 0.16), about 5 days, so it is at steady state well before 180 days. It rises to 0.0397/0.192 = 0.207 mg.
+        - J_brain_uptake = 0.64*0.05*0.207 = 0.0066 mg/day, against 0.0318 healthy, a ratio of about 0.21. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-brain-copper
+          parameter: ATP7A_activity
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: J_brain_uptake
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Passage of copper across the blood-cerebrospinal fluid barrier and the blood-brain
+          barrier ... is likely mediated by ATP7A" is read as: with ATP7A lowered, the copper flux from
+          barrier cells into the brain (J_brain_uptake) falls compared with the healthy arm.'
+      could_have_disagreed: Practically no. In copper-brain-copper the flux into the brain is k_barrier_export*ATP7A_activity*Cu_brain_barrier,
+        and ATP7A is the only route from barrier cells into the brain (assume-struct-hand-brain-copper-1).
+        At steady state the flux is uptake*k_export*A/(k_export*A + k_return), which falls whenever A
+        falls, as long as k_barrier_return is above zero. Only if k_barrier_return were near zero would
+        the barrier pool rise until the same flux got through, making the steady-state ratio about 1.
+        k_barrier_return = 0.16 per day is a guess with no source. With the current values the decrease
+        follows from how the component was built, and the component description says so. Agreement restates
+        the model's structure and is not independent evidence that ATP7A carries copper across these barriers.
+      assumptions:
+      - assume-bridge-human-clinical-b01cf63d
+      - assume-bridge-worker-barrier-transport-claim-as-reduced-brain-atp7a
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-6
+    claim: claim-845ed79853@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Practically no. In copper-brain-copper the flux into the brain is k_barrier_export*ATP7A_activity*Cu_brain_barrier,
+  and ATP7A is the only route from barrier cells into the brain (assume-struct-hand-brain-copper-1). At
+  steady state the flux is uptake*k_export*A/(k_export*A + k_return), which falls whenever A falls, as
+  long as k_barrier_return is above zero. Only if k_barrier_return were near zero would the barrier pool
+  rise until the same flux got through, making the steady-state ratio about 1. k_barrier_return = 0.16
+  per day is a guess with no source. With the current values the decrease follows from how the component
+  was built, and the component description says so. Agreement restates the model's structure and is not
+  independent evidence that ATP7A carries copper across these barriers.
+retired: A stored run against an alternative component (copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

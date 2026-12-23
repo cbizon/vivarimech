@@ -1,0 +1,203 @@
+id: test-af46f9ff8d
+version: 3
+compares:
+  claim: claim-1a9ced6819@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 1.833
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: US men aged 20 and over, NHANES 2011-2016, unweighted. This is the highest third of zinc intake from one 24-hour recall (food and beverages), n=779. It is mapped onto the healthy adult human model at steady state.
+
+    Zinc intake: the group median is 18.33 mg/day and the model default diet_Zn is 10 mg/day. The factor is 18.33 / 10 = 1.833 on diet_Zn in copper-intestinal-zinc-absorption. The healthy arm stays at 10 mg/day and is not used in the comparison. Only the perturbed arm's value is read.
+
+    Duration: 365 days, long enough for the enterocyte, plasma and hepatocyte pools to settle. The hepatocyte pool turns over on a timescale of weeks. The survey is cross-sectional and reflects habitual intake, so reading at steady state is the matching choice.
+
+    Units: the claim gives microgram/dL, the same units as Cu_serum, so no conversion is needed. Cu_serum is Cu_plasma_total / V_plasma (3 L), and serum is treated as plasma.
+
+    What is lost:
+    - Copper intake. The material gives none for this group, so diet_Cu stays at the 1.2 mg/day default. People who eat more zinc probably also eat more copper, and the model does not represent that.
+    - Iron intake. It stays at the default.
+    - Sex, body size and plasma volume differences, and variation between people. One deterministic model stands for the typical man in the group.
+    - One-day recall noise, which mixes the thirds together.
+    - Survey weighting.
+
+    Hand estimate, not run:
+    - Zn_enterocyte scales linearly with intake: 0.694 × 1.833 ≈ 1.27 mg.
+    - The zinc export factor becomes (5 + 0.694) / (5 + 1.27) ≈ 0.91.
+    - Copper export falls by about 9%, partly offset by the mucosal block. Serum copper should drop a few percent below the healthy 96.6 microgram/dL, to roughly 92–95. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_serum
+  healthy: 96.5665511298205
+  perturbed: 95.56842920847534
+  ratio: 0.9896638959384257
+observed:
+  statement: In US men aged 20 and over in NHANES 2011-2016 (unweighted, n=2337), those in the highest
+    third of dietary zinc intake (14.10 to 55.68 mg/day, median 18.33; n=779) had serum copper of mean
+    105.2 microgram/dL (SD 20.2), median 103.5, 25th-75th percentile 90.8 to 116.2, 2.5th-97.5th percentile
+    70.7 to 150.8.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, men aged 20 and over with a reliable 24-hour dietary recall (n=2337),
+    grouped by thirds of dietary zinc intake from food and beverages. In the lowest third of dietary zinc
+    intake (0.00 to 8.67 mg/day, median 6.45; n=780), serum copper was mean 108.1 microgram/dL (SD 20.6),
+    median 106.1, 25th to 75th percentile 93.5 to 119.6, 2.5th to 97.5th percentile 75.3 to 154.8 microgram/dL.
+    In the middle third of dietary zinc intake (8.67 to 14.10 mg/day, median 11.06; n=778), serum copper
+    was mean 107.8 microgram/dL (SD 21.0), median 105.0, 25th to 75th percentile 93.9 to 118.8, 2.5th
+    to 97.5th percentile 74.8 to 155.7 microgram/dL. In the highest third of dietary zinc intake (14.10
+    to 55.68 mg/day, median 18.33; n=779), serum copper was mean 105.2 microgram/dL (SD 20.2), median
+    103.5, 25th to 75th percentile 90.8 to 116.2, 2.5th to 97.5th percentile 70.7 to 150.8 microgram/dL.
+  span: In the highest third of dietary zinc intake (14.10 to 55.68 mg/day, median 18.33; n=779), serum
+    copper was mean 105.2 microgram/dL (SD 20.2), median 103.5, 25th to 75th percentile 90.8 to 116.2,
+    2.5th to 97.5th percentile 70.7 to 150.8 microgram/dL.
+  expected:
+    low: 90.8
+    high: 116.2
+  reading: '"serum copper was ... median 103.5, 25th-75th percentile 90.8 to 116.2" in men whose zinc
+    intake had a median of 18.33 mg/day. The interquartile range is read as the band a single typical
+    man at the group''s median intake should fall in. It is already in microgram/dL, the units of Cu_serum,
+    so no conversion was needed. The mean (105.2), the SD and the 2.5th-97.5th percentiles are not used.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 90.8
+  high: 116.2
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-nhanes-group-iqr-as-typical-value
+- assume-data-nhanes-one-day-recall
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-worker-intestinal-zinc-absorption-1
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-23T15:30:31+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-1a9ced6819
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Setting: US men aged 20 and over, NHANES 2011-2016, unweighted. This is the highest third of zinc intake from one 24-hour recall (food and beverages), n=779. It is mapped onto the healthy adult human model at steady state.
+
+        Zinc intake: the group median is 18.33 mg/day and the model default diet_Zn is 10 mg/day. The factor is 18.33 / 10 = 1.833 on diet_Zn in copper-intestinal-zinc-absorption. The healthy arm stays at 10 mg/day and is not used in the comparison. Only the perturbed arm's value is read.
+
+        Duration: 365 days, long enough for the enterocyte, plasma and hepatocyte pools to settle. The hepatocyte pool turns over on a timescale of weeks. The survey is cross-sectional and reflects habitual intake, so reading at steady state is the matching choice.
+
+        Units: the claim gives microgram/dL, the same units as Cu_serum, so no conversion is needed. Cu_serum is Cu_plasma_total / V_plasma (3 L), and serum is treated as plasma.
+
+        What is lost:
+        - Copper intake. The material gives none for this group, so diet_Cu stays at the 1.2 mg/day default. People who eat more zinc probably also eat more copper, and the model does not represent that.
+        - Iron intake. It stays at the default.
+        - Sex, body size and plasma volume differences, and variation between people. One deterministic model stands for the typical man in the group.
+        - One-day recall noise, which mixes the thirds together.
+        - Survey weighting.
+
+        Hand estimate, not run:
+        - Zn_enterocyte scales linearly with intake: 0.694 × 1.833 ≈ 1.27 mg.
+        - The zinc export factor becomes (5 + 0.694) / (5 + 1.27) ≈ 0.91.
+        - Copper export falls by about 9%, partly offset by the mucosal block. Serum copper should drop a few percent below the healthy 96.6 microgram/dL, to roughly 92–95. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          factor: 1.833
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: perturbed
+        low: 90.8
+        high: 116.2
+        reading: '"serum copper was ... median 103.5, 25th-75th percentile 90.8 to 116.2" in men whose
+          zinc intake had a median of 18.33 mg/day. The interquartile range is read as the band a single
+          typical man at the group''s median intake should fall in. It is already in microgram/dL, the
+          units of Cu_serum, so no conversion was needed. The mean (105.2), the SD and the 2.5th-97.5th
+          percentiles are not used.'
+      could_have_disagreed: Only weakly. The model's serum copper comes from hand-set plasma copper masses
+        divided by a 3 L plasma volume. Its healthy value, 96.6 microgram/dL, was not fitted to this survey,
+        so in principle the test could fail on calibration. But the healthy value already lies inside
+        the band (90.8–116.2). The zinc effect predicted by hand is only a few percent downward, set by
+        the guessed K_Zn_MT = 5 mg. So the test would disagree only if the zinc-trapped export term cut
+        serum copper by more than about 6%, or if the run differs from the hand estimate. Agreement would
+        mainly confirm the baseline serum copper concentration. It would say almost nothing about the
+        zinc–copper mechanism. The between-thirds pattern (a slightly lower mean at high zinc intake)
+        is a separate comparison and a separate claim.
+      assumptions:
+      - assume-bridge-worker-nhanes-group-iqr-as-typical-value
+      - assume-data-nhanes-one-day-recall
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-worker-intestinal-zinc-absorption-1
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-1a9ced6819@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Only weakly. The model's serum copper comes from hand-set plasma copper masses divided
+  by a 3 L plasma volume. Its healthy value, 96.6 microgram/dL, was not fitted to this survey, so in principle
+  the test could fail on calibration. But the healthy value already lies inside the band (90.8–116.2).
+  The zinc effect predicted by hand is only a few percent downward, set by the guessed K_Zn_MT = 5 mg.
+  So the test would disagree only if the zinc-trapped export term cut serum copper by more than about
+  6%, or if the run differs from the hand estimate. Agreement would mainly confirm the baseline serum
+  copper concentration. It would say almost nothing about the zinc–copper mechanism. The between-thirds
+  pattern (a slightly lower mean at high zinc intake) is a separate comparison and a separate claim.
+retired: A stored run against an alternative component (copper-hepatic-systemic-split-atp7b-dials, copper-intestinal-absorption-saturable-luminal-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

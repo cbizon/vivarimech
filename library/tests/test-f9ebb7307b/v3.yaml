@@ -1,0 +1,180 @@
+id: test-f9ebb7307b
+version: 3
+compares:
+  claim: claim-a39a485824@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic set to 5% of normal and held there for 3650 days (ten years). This is compared with the same model unperturbed. It is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b), and it is kept for consistency.
+
+    The paper's full text was not read, so no study conditions were available to copy. The claim is a review statement ("typically"). It gives no age, disease duration, genotype, treatment status or measurement method.
+
+    Unit mapping: clinical hepatic copper is a concentration per gram of dry liver from biopsy. The model has only a mass (Cu_hepatocyte, mg), with no liver mass. The fold change in mass is read as the fold change in concentration. This holds only if liver mass is the same in both arms and hepatocyte copper is most of the liver's copper (new assumption below). No absolute concentrations are used, so no unit conversion is needed.
+
+    What is lost:
+    - Variation between patients. "Typically 5–20x" describes a spread; the model gives one number.
+    - Disease duration. Patients carry the defect from birth and are diagnosed at different ages. The model starts from a healthy steady state, and in this component Cu_hepatocyte is still rising at 3650 days. The component note estimates a time constant of about 4300 days. So the ratio depends on the chosen duration and on the 5% residual, neither of which comes from the source.
+    - Hepatocyte injury, cell death and fibrosis. These would change both liver mass and copper content, and none of them is represented (assume-struct-no-hepatocyte-injury).
+
+    Hand expectation, from the component's own note (not run, and made before k_hepatic_uptake was changed to 4.0):
+    - The biliary maximum at ATP7B x0.05 is 0.171 mg/day, against about 0.6 mg/day absorbed.
+    - Cu_hepatocyte reaches about 1000 mg at 3650 days, against 10 mg in health. That is a ratio of about 100.
+    - The steady state would be about 176x.
+
+    Under the earlier linear-bile component the ratio was about 18.6x (186/10), which falls inside the range. So this test separates the two biliary structures, and on the hand estimate it is expected to disagree with the current one.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512557765973
+  perturbed: 993.0279944894552
+  ratio: 96.42440973095924
+observed:
+  statement: In Wilson disease patients (ATP7B deficiency, humans), hepatic copper concentration is typically
+    increased 5–20-fold compared with healthy individuals.
+  supports: null
+  passage: Hepatic copper concentration in WD patients is typically increased by a factor of 5–20 compared
+    to healthy individuals.
+  span: Hepatic copper concentration in WD patients is typically increased by a factor of 5–20 compared
+    to healthy individuals.
+  expected:
+    low: 5
+    high: 20
+  reading: '"hepatic copper concentration ... is typically increased by a factor of 5–20 compared to healthy
+    individuals" is read as Cu_hepatocyte in the perturbed (Wilson) arm divided by Cu_hepatocyte in the
+    healthy arm, at the end of the run, lying between 5 and 20. The bounds are the claim''s own numbers,
+    with no added tolerance. "Concentration" is read as mass, under the new bridging assumption.'
+method:
+  kind: ratio_range
+  low: 5
+  high: 20
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-hepatocyte-copper-fold-change-as-biopsy-fold-change
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:33:30+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-a39a485824
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic set to 5% of normal and held there for 3650 days (ten years). This is compared with the same model unperturbed. It is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b), and it is kept for consistency.
+
+        The paper's full text was not read, so no study conditions were available to copy. The claim is a review statement ("typically"). It gives no age, disease duration, genotype, treatment status or measurement method.
+
+        Unit mapping: clinical hepatic copper is a concentration per gram of dry liver from biopsy. The model has only a mass (Cu_hepatocyte, mg), with no liver mass. The fold change in mass is read as the fold change in concentration. This holds only if liver mass is the same in both arms and hepatocyte copper is most of the liver's copper (new assumption below). No absolute concentrations are used, so no unit conversion is needed.
+
+        What is lost:
+        - Variation between patients. "Typically 5–20x" describes a spread; the model gives one number.
+        - Disease duration. Patients carry the defect from birth and are diagnosed at different ages. The model starts from a healthy steady state, and in this component Cu_hepatocyte is still rising at 3650 days. The component note estimates a time constant of about 4300 days. So the ratio depends on the chosen duration and on the 5% residual, neither of which comes from the source.
+        - Hepatocyte injury, cell death and fibrosis. These would change both liver mass and copper content, and none of them is represented (assume-struct-no-hepatocyte-injury).
+
+        Hand expectation, from the component's own note (not run, and made before k_hepatic_uptake was changed to 4.0):
+        - The biliary maximum at ATP7B x0.05 is 0.171 mg/day, against about 0.6 mg/day absorbed.
+        - Cu_hepatocyte reaches about 1000 mg at 3650 days, against 10 mg in health. That is a ratio of about 100.
+        - The steady state would be about 176x.
+
+        Under the earlier linear-bile component the ratio was about 18.6x (186/10), which falls inside the range. So this test separates the two biliary structures, and on the hand estimate it is expected to disagree with the current one.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_hepatocyte
+        low: 5
+        high: 20
+        reading: '"hepatic copper concentration ... is typically increased by a factor of 5–20 compared
+          to healthy individuals" is read as Cu_hepatocyte in the perturbed (Wilson) arm divided by Cu_hepatocyte
+          in the healthy arm, at the end of the run, lying between 5 and 20. The bounds are the claim''s
+          own numbers, with no added tolerance. "Concentration" is read as mass, under the new bridging
+          assumption.'
+      could_have_disagreed: |-
+        Yes, and on the hand estimate it probably will. Direction is fixed by construction: any ATP7B factor below 1 raises Cu_hepatocyte. The size of the rise is not fixed. It depends on three things:
+        - the saturable biliary structure and the guessed K_bile (50 mg)
+        - the 5% residual
+        - the 3650-day duration
+
+        The component note estimates about 100x at 3650 days, which is above the upper bound of 20. A disagreement would show mainly that the model lacks something that limits hepatic copper in real patients, such as a storage limit, overflow, injury or a lower intake. It would also show that the saturable-bile choice made to fit test-56c16bb06b overshoots the measured magnitude. Changing K_bile, the residual or the duration until the ratio lands in 5–20 would be tuning to this claim. It would hide that structural question rather than answer it. An agreement would carry limited weight, because the ratio is still time-dependent at 3650 days.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-hepatocyte-copper-fold-change-as-biopsy-fold-change
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-a39a485824@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, and on the hand estimate it probably will. Direction is fixed by construction: any ATP7B factor below 1 raises Cu_hepatocyte. The size of the rise is not fixed. It depends on three things:
+  - the saturable biliary structure and the guessed K_bile (50 mg)
+  - the 5% residual
+  - the 3650-day duration
+
+  The component note estimates about 100x at 3650 days, which is above the upper bound of 20. A disagreement would show mainly that the model lacks something that limits hepatic copper in real patients, such as a storage limit, overflow, injury or a lower intake. It would also show that the saturable-bile choice made to fit test-56c16bb06b overshoots the measured magnitude. Changing K_bile, the residual or the duration until the ratio lands in 5–20 would be tuning to this claim. It would hide that structural question rather than answer it. An agreement would carry limited weight, because the ratio is still time-dependent at 3650 days.
+retired: A stored run against an alternative component (copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover,
+  copper-intestinal-absorption-enterocyte-atp7b-uptake). Alternatives are now compared with the model
+  in comparison records, which are computed, not stored as tests.

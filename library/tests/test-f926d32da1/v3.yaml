@@ -1,0 +1,159 @@
+id: test-f926d32da1
+version: 3
+compares:
+  claim: claim-805f9268cb@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic@v7
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    The claim is a baseline for healthy humans, so no disease or perturbation is mapped. Only the healthy arm is read. The perturbed arm has no multipliers and is identical to the healthy arm. The model is the healthy adult human model at its default intake, diet_Cu = 1.2 mg/day. The paper's full text was not read, so no intake, isotope method or study duration from the source could be used.
+
+    Converting the claim's fractions into the model's units at diet_Cu = 1.2 mg/day:
+    - 12% × 1.2 mg/day = 0.144 mg/day.
+    - 60% × 1.2 mg/day = 0.72 mg/day.
+
+    Hand estimate, not run: uptake = f_uptake × diet_Cu = 0.6 × 1.2 = 0.72 mg/day. The mucosal-block and zinc factors are exactly 1 at the healthy reference state. Of what enters the enterocyte, the share exported is k_ATP7A_export/(k_ATP7A_export + k_shed) = 6/7.2 = 5/6. So J_absorbed ≈ 0.6 mg/day, a fraction of 0.50.
+
+    The enterocyte pool's time constant is about 1/7.2 day. The run is 30 days and is read at steady state.
+
+    What is lost:
+    - The passage says the fraction depends on copper intake, on dietary promoters and inhibitors, and on copper status. The model holds only one intake and has no dietary modifiers. Its absorption does not depend on body copper status (assume-struct-worker-mucosal-copper-block-intestinal-absorption).
+    - The spread between people and between studies that makes up the 12–60% range is not represented. Only one deterministic value is checked against the range.
+    - How the source measured absorption (apparent or true absorption, which isotope) is not known. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_absorbed
+  healthy: 0.600083017086084
+  perturbed: 0.600083017086084
+  ratio: 1.0
+observed:
+  statement: Dietary copper absorption in humans ranges between 12 and 60%.
+  supports: null
+  passage: Potent, efficient regulatory mechanisms control copper absorption in the digestive tract and
+    copper biliary excretion; absorption ranges between 12 and 60% in humans, depending on Cu intake,
+    presence of other factors in the diet that may promote or inhibit its absorption and on the copper
+    status of the individual.
+  span: absorption ranges between 12 and 60% in humans
+  expected:
+    low: 0.144
+    high: 0.72
+  reading: '"absorption ranges between 12 and 60% in humans" is read as healthy steady-state J_absorbed/diet_Cu
+    lying between 0.12 and 0.60. At diet_Cu = 1.2 mg/day that gives J_absorbed between 0.12 × 1.2 = 0.144
+    and 0.60 × 1.2 = 0.72 mg/day.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.144
+  high: 0.72
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-copper-fractional-absorption-as-j-absorbed-over-intake
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-23T15:06:32+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-805f9268cb
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The claim is a baseline for healthy humans, so no disease or perturbation is mapped. Only the healthy arm is read. The perturbed arm has no multipliers and is identical to the healthy arm. The model is the healthy adult human model at its default intake, diet_Cu = 1.2 mg/day. The paper's full text was not read, so no intake, isotope method or study duration from the source could be used.
+
+        Converting the claim's fractions into the model's units at diet_Cu = 1.2 mg/day:
+        - 12% × 1.2 mg/day = 0.144 mg/day.
+        - 60% × 1.2 mg/day = 0.72 mg/day.
+
+        Hand estimate, not run: uptake = f_uptake × diet_Cu = 0.6 × 1.2 = 0.72 mg/day. The mucosal-block and zinc factors are exactly 1 at the healthy reference state. Of what enters the enterocyte, the share exported is k_ATP7A_export/(k_ATP7A_export + k_shed) = 6/7.2 = 5/6. So J_absorbed ≈ 0.6 mg/day, a fraction of 0.50.
+
+        The enterocyte pool's time constant is about 1/7.2 day. The run is 30 days and is read at steady state.
+
+        What is lost:
+        - The passage says the fraction depends on copper intake, on dietary promoters and inhibitors, and on copper status. The model holds only one intake and has no dietary modifiers. Its absorption does not depend on body copper status (assume-struct-worker-mucosal-copper-block-intestinal-absorption).
+        - The spread between people and between studies that makes up the 12–60% range is not represented. Only one deterministic value is checked against the range.
+        - How the source measured absorption (apparent or true absorption, which isotope) is not known. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation: []
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: value_range
+        observable: J_absorbed
+        arm: healthy
+        low: 0.144
+        high: 0.72
+        reading: '"absorption ranges between 12 and 60% in humans" is read as healthy steady-state J_absorbed/diet_Cu
+          lying between 0.12 and 0.60. At diet_Cu = 1.2 mg/day that gives J_absorbed between 0.12 × 1.2
+          = 0.144 and 0.60 × 1.2 = 0.72 mg/day.'
+      could_have_disagreed: 'Only weakly. In principle the test could fail: the healthy fraction comes
+        from f_uptake and the export/shedding split, and a different guess (for example f_uptake below
+        about 0.15) would fall outside the range. In practice, f_uptake was hand-set from general knowledge
+        so that net absorption is about half of intake. That puts the model near the middle of a five-fold
+        range, so agreement was close to built in. The passage also says absorption varies with intake
+        and copper status. A test across several diet_Cu values would check the mucosal-block dependence
+        on intake, and that would say more than this single-point check. That is a separate claim.'
+      assumptions:
+      - assume-bridge-worker-copper-fractional-absorption-as-j-absorbed-over-intake
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-805f9268cb@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic@v7
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Only weakly. In principle the test could fail: the healthy fraction comes from
+  f_uptake and the export/shedding split, and a different guess (for example f_uptake below about 0.15)
+  would fall outside the range. In practice, f_uptake was hand-set from general knowledge so that net
+  absorption is about half of intake. That puts the model near the middle of a five-fold range, so agreement
+  was close to built in. The passage also says absorption varies with intake and copper status. A test
+  across several diet_Cu values would check the mucosal-block dependence on intake, and that would say
+  more than this single-point check. That is a separate claim.'
+retired: A stored run against an alternative component (copper-intestinal-absorption-status-regulated-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

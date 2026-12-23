@@ -68,16 +68,13 @@ def germline_perturbation(test: dict) -> tuple[list[dict] | None, str]:
 def remap(root, model: list[str]) -> list[dict]:
     """Re-run every live test of the model that set an inherited defect tissue by tissue.
 
-    ``model`` is the component ids of the model as it stands. Runs against an undecided
-    alternative are re-mapped too, once ``update_alternatives`` has made it read the dial.
-    Runs against an alternative that was adopted or rejected are history and are left alone.
+    ``model`` is the component ids of the model as it stands.
     """
-    undecided = {c["id"] for c in records.latest(root, "components") if c.get("alternative_to") and not c.get("adopted_as")}
     today = datetime.date.today().isoformat()
     done = []
     for test in records.latest(root, "tests"):
         spec = test["run"]["inputs"]["spec"]
-        if not set(spec["model"]) <= set(model) | undecided:
+        if not set(spec["model"]) <= set(model):
             continue
         perturbation, why = germline_perturbation(test)
         if perturbation is None:

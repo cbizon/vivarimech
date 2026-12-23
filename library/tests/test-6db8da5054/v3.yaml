@@ -1,0 +1,168 @@
+id: test-6db8da5054
+version: 3
+compares:
+  claim: claim-e772a3397f@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Wilson disease patients in a clinical cohort are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days, compared with the same model unperturbed. This is the mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read, so the cohort's ages, disease duration at biopsy, treatment status and variants are unknown and not represented. Liver copper content measured by biopsy is a concentration per gram of dry liver. Cu_hepatocyte is a copper mass in mg, and the model has no liver mass, so only the direction carries over (assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper). The cohort fraction is read as "the typical patient meets the criterion", tested as a rise against healthy (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+
+    What is lost:
+    - The 92.7% figure.
+    - The 7.3% of patients who did not reach the criterion.
+    - The diagnostic threshold itself, which is not given in the material and so cannot be converted to mg.
+    - Sampling variability of biopsy.
+    - Any hepatocyte injury or cell loss that would lower measured copper in advanced disease. The model has none (assume-struct-no-hepatocyte-injury).
+
+    Hand estimate for the current copper-hepatic-systemic v3 (saturable bile), not run: Cu_hepatocyte rises from about 10 mg to about 1000 mg by 3650 days, still short of steady state. That is roughly 100-fold, far outside the component's stated range (hepatocyte copper near 10 mg). Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.09165402376669
+  perturbed: 1023.7980140259135
+  ratio: 101.4499715918504
+  direction: increased
+observed:
+  statement: In a cohort of patients with Wilson disease, the diagnostic criterion for liver copper content
+    was reached in 92.7% of patients.
+  supports: null
+  passage: Diagnostic criteria for non-caeruloplasmin-bound serum copper, serum caeruloplasmin, 24-h urinary
+    copper excretion, liver copper content, presence of Kayser-Fleischer rings and histological signs
+    of chronic liver damage were reached in 86.6%, 88.2%, 87.1%, 92.7%, 66.3% and 73% of patients, respectively.
+  span: Diagnostic criteria for non-caeruloplasmin-bound serum copper, serum caeruloplasmin, 24-h urinary
+    copper excretion, liver copper content, presence of Kayser-Fleischer rings and histological signs
+    of chronic liver damage were reached in 86.6%, 88.2%, 87.1%, 92.7%, 66.3% and 73% of patients, respectively.
+  expected: increased
+  reading: '"the diagnostic criterion for liver copper content was reached in 92.7% of patients" is read
+    as: in the typical Wilson patient, hepatic copper is raised above normal. This is tested as perturbed
+    Cu_hepatocyte greater than healthy. The percentage and the threshold are not used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-235fadab
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:27:53+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-e772a3397f
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      - copper-iron-status-signal
+      mapping: |-
+        Wilson disease patients in a clinical cohort are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days, compared with the same model unperturbed. This is the mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read, so the cohort's ages, disease duration at biopsy, treatment status and variants are unknown and not represented. Liver copper content measured by biopsy is a concentration per gram of dry liver. Cu_hepatocyte is a copper mass in mg, and the model has no liver mass, so only the direction carries over (assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper). The cohort fraction is read as "the typical patient meets the criterion", tested as a rise against healthy (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+
+        What is lost:
+        - The 92.7% figure.
+        - The 7.3% of patients who did not reach the criterion.
+        - The diagnostic threshold itself, which is not given in the material and so cannot be converted to mg.
+        - Sampling variability of biopsy.
+        - Any hepatocyte injury or cell loss that would lower measured copper in advanced disease. The model has none (assume-struct-no-hepatocyte-injury).
+
+        Hand estimate for the current copper-hepatic-systemic v3 (saturable bile), not run: Cu_hepatocyte rises from about 10 mg to about 1000 mg by 3650 days, still short of steady state. That is roughly 100-fold, far outside the component's stated range (hepatocyte copper near 10 mg). Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"the diagnostic criterion for liver copper content was reached in 92.7% of patients"
+          is read as: in the typical Wilson patient, hepatic copper is raised above normal. This is tested
+          as perturbed Cu_hepatocyte greater than healthy. The percentage and the threshold are not used.'
+      could_have_disagreed: Practically no. In copper-hepatic-systemic, lowering ATP7B_activity lowers
+        both biliary excretion and ceruloplasmin loading, and these are the main exits from the hepatocyte
+        pool. Intake does not depend on hepatic copper. So Cu_hepatocyte must rise for any factor below
+        1, with linear or saturable bile, at any duration. Only the size of the rise depends on K_bile,
+        k_release and the run length. Agreement restates the model's structure and does not support any
+        of its guessed parameters or the saturable-bile choice. A model with hepatocyte injury or limited
+        storage (assume-struct-hepatocyte-storage-limited) could in principle give a smaller or falling
+        hepatic pool late in disease. Even that would be unlikely to reverse the direction against healthy.
+      assumptions:
+      - assume-bridge-human-clinical-235fadab
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-e772a3397f@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Practically no. In copper-hepatic-systemic, lowering ATP7B_activity lowers both
+  biliary excretion and ceruloplasmin loading, and these are the main exits from the hepatocyte pool.
+  Intake does not depend on hepatic copper. So Cu_hepatocyte must rise for any factor below 1, with linear
+  or saturable bile, at any duration. Only the size of the rise depends on K_bile, k_release and the run
+  length. Agreement restates the model's structure and does not support any of its guessed parameters
+  or the saturable-bile choice. A model with hepatocyte injury or limited storage (assume-struct-hepatocyte-storage-limited)
+  could in principle give a smaller or falling hepatic pool late in disease. Even that would be unlikely
+  to reverse the direction against healthy.
+retired: A stored run against an alternative component (copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover,
+  copper-intestinal-absorption-enterocyte-atp7b-uptake, copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

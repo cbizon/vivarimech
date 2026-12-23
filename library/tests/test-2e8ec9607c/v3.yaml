@@ -1,0 +1,183 @@
+id: test-2e8ec9607c
+version: 3
+compares:
+  claim: claim-a629a0a8c7@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic@v7
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    Patients with ATP7B M-domain variants G943S or M769V are represented as the healthy adult model with k_bile in copper-hepatic-systemic multiplied by 0.05 for 3650 days. ATP7B_activity and every ceruloplasmin-loading parameter stay at their healthy values. The result is compared with the same model unperturbed. This reuses the existing mapping for impaired biliary excretion (assume-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile).
+
+    Why not ATP7B_activity:
+    - The claim's point is that these variants impair copper handling but leave ceruloplasmin mostly normal.
+    - In the model, ATP7B_activity scales biliary excretion and ceruloplasmin loading equally (assume-struct-single-atp7b-activity), so lowering it cannot represent that split.
+    - Perturbing k_bile is the only way to put the claim's setting into the model.
+
+    What is lost:
+    - The variants' residual activity is not given, so the 0.05 factor is borrowed from earlier tests.
+    - "Copper metabolism is defected" does not say which process fails. Reading it as reduced biliary excretion is an interpretation.
+    - "Mostly" refers to a share of patients. The single deterministic model stands for the typical patient (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+    - Age, disease stage and treatment are not given and are not represented.
+    - The paper's full text was not read. The source is a review sentence with no numbers.
+    - The model has no ceruloplasmin protein (apo-ceruloplasmin) pool and no plasma volume, so only the direction carries over.
+
+    Hand estimate, not run:
+    - Biliary excretion can be at most 0.057 × 0.05 × (50 + 10) = 0.171 mg/day.
+    - Hepatocyte copper rises toward roughly 1000 mg or more.
+    - Saturable loading then runs at about 0.68 × 1000/1010 ≈ 0.67 mg/day, against 0.34 in health.
+    - Cu_plasma_Cp is therefore about 0.67/0.126 ≈ 5.3 mg against 2.70 mg, a ratio of about 2.0.
+    - With a milder factor of 0.5 I estimate a ratio of about 1.4. So any reduction in k_bile raises Cu_plasma_Cp in this model. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959054565155
+  perturbed: 5.354513777138146
+  ratio: 1.9555610767568792
+  direction: increased
+observed:
+  statement: In Wilson's disease patients carrying ATP7B G943S and M769V mutations in the M-domain, serum
+    ceruloplasmin level is mostly normal.
+  supports: null
+  passage: In patients with G943S and M769V mutations in the M-domain, copper metabolism is defected,
+    but the level of ceruloplasmin is mostly normal.
+  span: the level of ceruloplasmin is mostly normal
+  expected: unchanged
+  reading: '''the level of ceruloplasmin is mostly normal'' is read as Cu_plasma_Cp unchanged in the perturbed
+    arm against the healthy arm. ''Copper metabolism is defected'' is read as the setting: biliary excretion
+    is impaired and ceruloplasmin loading capacity is spared. ''Mostly'' is read as the typical patient.
+    It is not read as a numeric share.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-atp7b-m-domain-variants-as-biliary-defect-with-intact-cp-loading
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:05:03+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-a629a0a8c7
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Patients with ATP7B M-domain variants G943S or M769V are represented as the healthy adult model with k_bile in copper-hepatic-systemic multiplied by 0.05 for 3650 days. ATP7B_activity and every ceruloplasmin-loading parameter stay at their healthy values. The result is compared with the same model unperturbed. This reuses the existing mapping for impaired biliary excretion (assume-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile).
+
+        Why not ATP7B_activity:
+        - The claim's point is that these variants impair copper handling but leave ceruloplasmin mostly normal.
+        - In the model, ATP7B_activity scales biliary excretion and ceruloplasmin loading equally (assume-struct-single-atp7b-activity), so lowering it cannot represent that split.
+        - Perturbing k_bile is the only way to put the claim's setting into the model.
+
+        What is lost:
+        - The variants' residual activity is not given, so the 0.05 factor is borrowed from earlier tests.
+        - "Copper metabolism is defected" does not say which process fails. Reading it as reduced biliary excretion is an interpretation.
+        - "Mostly" refers to a share of patients. The single deterministic model stands for the typical patient (assume-bridge-worker-cohort-criterion-fraction-as-typical-direction).
+        - Age, disease stage and treatment are not given and are not represented.
+        - The paper's full text was not read. The source is a review sentence with no numbers.
+        - The model has no ceruloplasmin protein (apo-ceruloplasmin) pool and no plasma volume, so only the direction carries over.
+
+        Hand estimate, not run:
+        - Biliary excretion can be at most 0.057 × 0.05 × (50 + 10) = 0.171 mg/day.
+        - Hepatocyte copper rises toward roughly 1000 mg or more.
+        - Saturable loading then runs at about 0.68 × 1000/1010 ≈ 0.67 mg/day, against 0.34 in health.
+        - Cu_plasma_Cp is therefore about 0.67/0.126 ≈ 5.3 mg against 2.70 mg, a ratio of about 2.0.
+        - With a milder factor of 0.5 I estimate a ratio of about 1.4. So any reduction in k_bile raises Cu_plasma_Cp in this model. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: unchanged
+        tolerance: 0.1
+        reading: '''the level of ceruloplasmin is mostly normal'' is read as Cu_plasma_Cp unchanged in
+          the perturbed arm against the healthy arm. ''Copper metabolism is defected'' is read as the
+          setting: biliary excretion is impaired and ceruloplasmin loading capacity is spared. ''Mostly''
+          is read as the typical patient. It is not read as a numeric share.'
+      could_have_disagreed: |-
+        Yes, and I expect it to disagree. My hand estimate gives Cu_plasma_Cp about 2x healthy. This is not a borderline result. Any k_bile factor below 1 raises hepatocyte copper, and the saturable loading term (Vmax_Cp_load × ATP7B_activity × H/(K_Cp_load + H)) then pushes ceruloplasmin copper up toward twice normal. Nothing in the model caps loading by the supply of apo-ceruloplasmin.
+
+        A disagreement would point to a structural problem rather than a wrong value: extra hepatocyte copper raises ceruloplasmin copper, and clinical Wilson disease does not show that. Some changes could make the test agree, but no material supports them, so they would be tuning:
+        - lowering ATP7B_activity just enough to cancel the rise;
+        - lowering Vmax_Cp_load.
+
+        If the test does agree, it would teach little, because the bridge to clinical ceruloplasmin concentration is direction-only and the model has no protein pool.
+      assumptions:
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-atp7b-m-domain-variants-as-biliary-defect-with-intact-cp-loading
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-a629a0a8c7@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic@v7
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, and I expect it to disagree. My hand estimate gives Cu_plasma_Cp about 2x healthy. This is not a borderline result. Any k_bile factor below 1 raises hepatocyte copper, and the saturable loading term (Vmax_Cp_load × ATP7B_activity × H/(K_Cp_load + H)) then pushes ceruloplasmin copper up toward twice normal. Nothing in the model caps loading by the supply of apo-ceruloplasmin.
+
+  A disagreement would point to a structural problem rather than a wrong value: extra hepatocyte copper raises ceruloplasmin copper, and clinical Wilson disease does not show that. Some changes could make the test agree, but no material supports them, so they would be tuning:
+  - lowering ATP7B_activity just enough to cancel the rise;
+  - lowering Vmax_Cp_load.
+
+  If the test does agree, it would teach little, because the bridge to clinical ceruloplasmin concentration is direction-only and the model has no protein pool.
+retired: A stored run against an alternative component (copper-intestinal-absorption-enterocyte-atp7b-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

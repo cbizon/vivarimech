@@ -174,24 +174,31 @@ def execute(root, inputs: dict, changes=()) -> dict:
 
 
 def _execute_job(job):
-    root, inputs, changes = job
-    return execute(root, inputs, changes)
+    root, inputs, changes, tolerate = job
+    if not tolerate:
+        return execute(root, inputs, changes)
+    try:
+        return execute(root, inputs, changes)
+    except (KeyError, ValueError) as problem:  # the run names something this set of components does not have
+        return {"error": f"{type(problem).__name__}: {problem}"}
 
 
-def execute_many(root, jobs: list[tuple[dict, tuple]]) -> list[dict]:
+def execute_many(root, jobs: list[tuple[dict, tuple]], tolerate: bool = False) -> list[dict]:
     """``execute`` for each ``(inputs, changes)``, in order, across the machine's cores.
 
     Runs are independent and only read the library, so they are done in parallel. Each worker
     process loads the simulation libraries once. A handful of runs is done in this process.
+    With ``tolerate``, a run that cannot be set up gives ``{"error": ...}`` in its place; that is
+    for trying stored tests against a component they were not written for.
     """
     if len(jobs) < 8:
-        return [execute(root, inputs, changes) for inputs, changes in jobs]
+        return [_execute_job((root, inputs, changes, tolerate)) for inputs, changes in jobs]
     import concurrent.futures
     import multiprocessing
     import os
     workers = max(1, min(len(jobs) // 4, (os.cpu_count() or 2) - 2))
     with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
-        return list(pool.map(_execute_job, [(str(root), inputs, changes) for inputs, changes in jobs], chunksize=8))
+        return list(pool.map(_execute_job, [(str(root), inputs, changes, tolerate) for inputs, changes in jobs], chunksize=8))
 
 
 METHODS = {

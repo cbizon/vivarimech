@@ -1,0 +1,196 @@
+id: test-eec88128cd
+version: 3
+compares:
+  claim: claim-421a050c9a@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.01
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    The source studies Atp7b-/- mice against control mice and measures duodenal tissue zinc. The paper was not read, so the age of the mice, their diet, how long the gene had been absent, and the measurement method are unknown.
+
+    Model setup:
+    - The healthy adult human model is used, with ATP7B_activity in copper-hepatic-systemic set to 1% of normal and held for 180 days. This reuses the mapping from the earlier test of this source's knockout mice (assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b).
+    - The comparison is the same model with nothing changed.
+    - Duodenal zinc content is read as Zn_enterocyte (mg) in copper-intestinal-zinc-absorption, by direction only. The model has no duodenal tissue mass and no zinc pool other than the enterocyte pool. This needs a new bridge, the zinc counterpart of assume-bridge-worker-duodenal-copper-content-as-enterocyte-copper.
+    - diet_Zn stays at its default of 10 mg/day, because the study's diet is unknown.
+    - The enterocyte zinc time constant is 1/7.2 day, so 180 days is far beyond steady state for zinc. The duration matters only for the copper pools.
+
+    What is lost:
+    - Mouse against human scale.
+    - Any metallothionein pool. The paper's title reports elevated metallothionein in the duodenum, and the model has no metallothionein.
+    - Systemic zinc pools, zinc status, and any regulation of zinc absorption.
+    - The copper half of the same sentence. It is a separate claim, covered by the duodenal copper bridge.
+
+    Hand prediction, not run:
+    - copper-intestinal-zinc-absorption reads only its own parameters.
+    - copper-intestinal-absorption@v4 reads Zn_enterocyte but writes nothing back to zinc.
+    - No intestinal component reads any hepatic output.
+    - So Zn_enterocyte = 0.6944 mg in both arms, a ratio of exactly 1.0, which counts as "unchanged" and conflicts with the claim. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.01. Now: ATP7B_germline in copper-gene-function x0.01. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+  informed_the_model:
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+prediction:
+  observable: Zn_enterocyte
+  healthy: 0.9099004845071669
+  perturbed: 0.8228154661376809
+  ratio: 0.904291711179103
+  direction: unchanged
+observed:
+  statement: In the duodenum of Atp7b-knockout (Atp7b-/-) mice, zinc content is significantly lower than
+    in control mice.
+  supports: null
+  passage: In the duodenum copper and zinc content of Atp7b(-/-) mice was significantly lower than in
+    controls.
+  span: In the duodenum copper and zinc content of Atp7b(-/-) mice was significantly lower than in controls.
+  expected: decreased
+  reading: '"In the duodenum ... zinc content of Atp7b(-/-) mice was significantly lower than in controls"
+    is read as Zn_enterocyte lower in the ATP7B-reduced arm than in the healthy arm. "Significantly" is
+    not represented. Only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-model-organism-param-copper-intestinal-absorption-cu-ent-ref
+- assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+- assume-bridge-worker-duodenal-zinc-content-as-enterocyte-zinc
+- assume-struct-worker-intestinal-zinc-absorption-4
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-23T15:33:02+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-421a050c9a
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      - copper-iron-status-signal
+      mapping: |-
+        The source studies Atp7b-/- mice against control mice and measures duodenal tissue zinc. The paper was not read, so the age of the mice, their diet, how long the gene had been absent, and the measurement method are unknown.
+
+        Model setup:
+        - The healthy adult human model is used, with ATP7B_activity in copper-hepatic-systemic set to 1% of normal and held for 180 days. This reuses the mapping from the earlier test of this source's knockout mice (assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b).
+        - The comparison is the same model with nothing changed.
+        - Duodenal zinc content is read as Zn_enterocyte (mg) in copper-intestinal-zinc-absorption, by direction only. The model has no duodenal tissue mass and no zinc pool other than the enterocyte pool. This needs a new bridge, the zinc counterpart of assume-bridge-worker-duodenal-copper-content-as-enterocyte-copper.
+        - diet_Zn stays at its default of 10 mg/day, because the study's diet is unknown.
+        - The enterocyte zinc time constant is 1/7.2 day, so 180 days is far beyond steady state for zinc. The duration matters only for the copper pools.
+
+        What is lost:
+        - Mouse against human scale.
+        - Any metallothionein pool. The paper's title reports elevated metallothionein in the duodenum, and the model has no metallothionein.
+        - Systemic zinc pools, zinc status, and any regulation of zinc absorption.
+        - The copper half of the same sentence. It is a separate claim, covered by the duodenal copper bridge.
+
+        Hand prediction, not run:
+        - copper-intestinal-zinc-absorption reads only its own parameters.
+        - copper-intestinal-absorption@v4 reads Zn_enterocyte but writes nothing back to zinc.
+        - No intestinal component reads any hepatic output.
+        - So Zn_enterocyte = 0.6944 mg in both arms, a ratio of exactly 1.0, which counts as "unchanged" and conflicts with the claim. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.01. Now: ATP7B_germline in copper-gene-function x0.01. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.01
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Zn_enterocyte
+        expected: decreased
+        tolerance: 0.1
+        reading: '"In the duodenum ... zinc content of Atp7b(-/-) mice was significantly lower than in
+          controls" is read as Zn_enterocyte lower in the ATP7B-reduced arm than in the healthy arm. "Significantly"
+          is not represented. Only the direction is compared.'
+      could_have_disagreed: 'Yes, but only one way: the model cannot agree. Zn_enterocyte depends only
+        on diet_Zn, f_Zn_uptake, k_Zn_export and k_Zn_shed. Copper does not act on zinc (assume-struct-worker-intestinal-zinc-absorption-4
+        and assume-struct-worker-zinc-trapped-export-intestinal-absorption). Intestinal absorption also
+        does not read hepatic or systemic copper (assume-struct-worker-mucosal-copper-block-intestinal-absorption).
+        So changing ATP7B_activity leaves Zn_enterocyte exactly at 1.0 for any factor and any duration.
+        The resulting disagreement is predicted by structure. It is not evidence about the size or mechanism
+        of any effect. It records that the model has no route from hepatic ATP7B loss to intestinal zinc.
+        Possible routes that a later component would have to add include systemic copper or zinc status
+        feeding back to the gut, metallothionein, or a shared transporter. The material does not say which
+        of these acts in the mouse. The gap should be left as an open conflict. It should not be hidden
+        by adding a coupling with the sign the claim asks for.'
+      assumptions:
+      - assume-bridge-model-organism-param-copper-intestinal-absorption-cu-ent-ref
+      - assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+      - assume-bridge-worker-duodenal-zinc-content-as-enterocyte-zinc
+      - assume-struct-worker-intestinal-zinc-absorption-4
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-421a050c9a@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-regulated-ncc-clearance@v2
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes, but only one way: the model cannot agree. Zn_enterocyte depends only on diet_Zn,
+  f_Zn_uptake, k_Zn_export and k_Zn_shed. Copper does not act on zinc (assume-struct-worker-intestinal-zinc-absorption-4
+  and assume-struct-worker-zinc-trapped-export-intestinal-absorption). Intestinal absorption also does
+  not read hepatic or systemic copper (assume-struct-worker-mucosal-copper-block-intestinal-absorption).
+  So changing ATP7B_activity leaves Zn_enterocyte exactly at 1.0 for any factor and any duration. The
+  resulting disagreement is predicted by structure. It is not evidence about the size or mechanism of
+  any effect. It records that the model has no route from hepatic ATP7B loss to intestinal zinc. Possible
+  routes that a later component would have to add include systemic copper or zinc status feeding back
+  to the gut, metallothionein, or a shared transporter. The material does not say which of these acts
+  in the mouse. The gap should be left as an open conflict. It should not be hidden by adding a coupling
+  with the sign the claim asks for.'
+retired: A stored run against an alternative component (copper-hepatic-systemic-regulated-ncc-clearance,
+  copper-intestinal-absorption-status-regulated-uptake, copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

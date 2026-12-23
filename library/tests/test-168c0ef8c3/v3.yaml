@@ -1,0 +1,160 @@
+id: test-168c0ef8c3
+version: 3
+compares:
+  claim: claim-cb9ff1df25@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic@v7
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Unweighted NHANES 2011-2016 non-pregnant women aged 20 and over (n=2560) are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run, the same convention as the earlier healthy-baseline test, only confirms the value is steady.
+
+    No unit conversion is needed. The claim is in microgram/dL, the same unit as Cu_serum.
+
+    Hand estimate, not run: the copper-plasma-concentrations notes give Cu_serum = 2.8970 mg / 3 L = 96.6 microgram/dL in health. Of that, 91.3 microgram/dL is ceruloplasmin-bound. Those notes predate the change of k_hepatic_uptake from 2.067 to 4.0 /day on 2026-12-22, which lowers the non-ceruloplasmin pool. So the current value may be slightly lower than 96.6, though not higher than about 97 from that pool. Either way it is expected to fall below the band and the test is expected to disagree.
+
+    What is lost:
+    - The model has no sex, age, sex hormones, oral contraceptive or hormone-therapy use, or inflammation. It is a sex-neutral 70 kg adult with V_plasma = 3 L.
+    - Women generally have higher serum copper than men, and the model cannot represent this.
+    - Dietary copper intake in the cohort is unknown. diet_Cu stays at its default of 1.2 mg/day.
+    - Serum and plasma are treated as the same.
+    - The model is deterministic, so it stands for a typical person, compared with a population median.
+    - Survey weighting was not applied in the source (assume-data-nhanes-unweighted). Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_serum
+  healthy: 96.5665484825572
+  perturbed: 96.5665484825572
+  ratio: 1.0
+observed:
+  statement: In NHANES 2011-2016 (unweighted), among non-pregnant women aged 20 and over (n=2560), median
+    serum copper was 127.2 microgram/dL.
+  supports: null
+  passage: 'NHANES 2011-2016, unweighted, women aged 20 and over who were not pregnant (n=2560): serum
+    copper was mean 131.2 microgram/dL (SD 30.7), median 127.2, 25th to 75th percentile 110.7 to 146.7,
+    2.5th to 97.5th percentile 83.8 to 208.1 microgram/dL.'
+  span: median 127.2
+  expected:
+    low: 110.7
+    high: 146.7
+  reading: '''median serum copper was 127.2 microgram/dL'' is read as the healthy-arm value of Cu_serum.
+    The claim gives only the median. The band of 110.7 to 146.7 microgram/dL is the 25th to 75th percentile
+    from the same passage, used as the tolerance for a typical person. Those bounds come from the passage,
+    not from the claim''s span. No conversion is needed: the source and Cu_serum are both in microgram/dL.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 110.7
+  high: 146.7
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-sex-neutral-model-as-adult-women
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-23T15:04:53+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-cb9ff1df25
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Unweighted NHANES 2011-2016 non-pregnant women aged 20 and over (n=2560) are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run, the same convention as the earlier healthy-baseline test, only confirms the value is steady.
+
+        No unit conversion is needed. The claim is in microgram/dL, the same unit as Cu_serum.
+
+        Hand estimate, not run: the copper-plasma-concentrations notes give Cu_serum = 2.8970 mg / 3 L = 96.6 microgram/dL in health. Of that, 91.3 microgram/dL is ceruloplasmin-bound. Those notes predate the change of k_hepatic_uptake from 2.067 to 4.0 /day on 2026-12-22, which lowers the non-ceruloplasmin pool. So the current value may be slightly lower than 96.6, though not higher than about 97 from that pool. Either way it is expected to fall below the band and the test is expected to disagree.
+
+        What is lost:
+        - The model has no sex, age, sex hormones, oral contraceptive or hormone-therapy use, or inflammation. It is a sex-neutral 70 kg adult with V_plasma = 3 L.
+        - Women generally have higher serum copper than men, and the model cannot represent this.
+        - Dietary copper intake in the cohort is unknown. diet_Cu stays at its default of 1.2 mg/day.
+        - Serum and plasma are treated as the same.
+        - The model is deterministic, so it stands for a typical person, compared with a population median.
+        - Survey weighting was not applied in the source (assume-data-nhanes-unweighted). Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: healthy
+        low: 110.7
+        high: 146.7
+        reading: '''median serum copper was 127.2 microgram/dL'' is read as the healthy-arm value of Cu_serum.
+          The claim gives only the median. The band of 110.7 to 146.7 microgram/dL is the 25th to 75th
+          percentile from the same passage, used as the tolerance for a typical person. Those bounds come
+          from the passage, not from the claim''s span. No conversion is needed: the source and Cu_serum
+          are both in microgram/dL.'
+      could_have_disagreed: |-
+        Yes. Cu_serum is a prediction. The plasma copper masses were hand-set in the hepatic component before any concentration was in view. V_plasma = 3 L is a general-knowledge guess. Nothing was fitted to this number. The hand estimate (about 96.6 microgram/dL) falls below the 25th percentile, so disagreement is the expected outcome.
+
+        If it does disagree, it should not be fixed by lowering V_plasma (to about 2.28 L) or by raising ceruloplasmin loading without a source. That would fit the model to this one number and hide two possible problems: the plasma copper masses may be miscalibrated, and the model has no sex, while women typically have higher serum copper. The conflict should be left open until a sex-matched or male reference value is tested too.
+      assumptions:
+      - assume-bridge-worker-sex-neutral-model-as-adult-women
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-cb9ff1df25@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic@v7
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes. Cu_serum is a prediction. The plasma copper masses were hand-set in the hepatic component before any concentration was in view. V_plasma = 3 L is a general-knowledge guess. Nothing was fitted to this number. The hand estimate (about 96.6 microgram/dL) falls below the 25th percentile, so disagreement is the expected outcome.
+
+  If it does disagree, it should not be fixed by lowering V_plasma (to about 2.28 L) or by raising ceruloplasmin loading without a source. That would fit the model to this one number and hide two possible problems: the plasma copper masses may be miscalibrated, and the model has no sex, while women typically have higher serum copper. The conflict should be left open until a sex-matched or male reference value is tested too.
+retired: A stored run against an alternative component (copper-intestinal-absorption-saturable-luminal-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

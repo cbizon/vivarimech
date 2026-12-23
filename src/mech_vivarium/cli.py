@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import biomodels_import, migrate, records, site, worker
+from mech_vivarium import compare, biomodels_import, migrate, records, site, worker
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
@@ -89,6 +89,8 @@ def main(argv=None):
     cmd.add_argument("--model")
     cmd = commands.add_parser("remap-germline", help="re-run tests of inherited defects with the body-wide gene dial")
     cmd.add_argument("--model", required=True)
+    commands.add_parser("compare", help="compare each undecided alternative with the model, where that is out of date")
+    commands.add_parser("retire-alternative-runs", help="one-off: retire stored test runs against alternatives; comparisons replace them")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
     cmd.add_argument("--model", nargs="+", required=True,
@@ -197,6 +199,7 @@ def main(argv=None):
         for entry in germline.update_alternatives(root, model):
             print(f"alternative {entry['from']} -> {entry['to']}, now reads the gene dial")
         print(f"{len(germline.note_bridges(root))} bridging assumptions noted")
+        print(f"{len(compare.refresh(root))} comparisons with alternatives recomputed")
         for entry in germline.remap(root, model):
             if "left" in entry:
                 print(f"left {entry['left']}: {entry['why']}")
@@ -204,6 +207,26 @@ def main(argv=None):
                 moved = "" if entry["outcome_before"] == entry["outcome_after"] else "  OUTCOME CHANGED"
                 print(f"{entry['from']} {entry['outcome_before']} {entry['ratio_before']} -> "
                       f"{entry['to']} {entry['outcome_after']} {entry['ratio_after']}{moved}")
+    elif args.command == "compare":
+        done = compare.refresh(root)
+        for alternative in compare.undecided(root):
+            s = compare.latest_comparison(root, alternative)["summary"]
+            print(f"{alternative['id']}: {s['compared']} tests compared, {s['differs']} differ "
+                  f"({s['better']} where only the alternative agrees, {s['worse']} where only the model does), "
+                  f"{s['not_runnable']} could not be run against it")
+        print(f"{len(done)} recomputed")
+    elif args.command == "retire-alternative-runs":
+        alternatives = {c["id"] for c in records.latest(root, "components") if c.get("alternative_to")}
+        retired = 0
+        for test in records.latest(root, "tests"):
+            against = sorted(alternatives & {r.rpartition("@v")[0] for r in test["compares"]["model"]})
+            if against:
+                records.append(root, "tests", {**test, "retired": "A stored run against an alternative component ("
+                                               + ", ".join(against) + "). Alternatives are now compared with the model in "
+                                               "comparison records, which are computed, not stored as tests."})
+                retired += 1
+        print(f"{retired} stored runs against alternatives retired")
+        print(f"{len(compare.refresh(root))} comparisons computed")
     elif args.command == "reconcile":
         print(f"{len(stale_tests(root))} stale tests")
         for entry in reconcile(root):

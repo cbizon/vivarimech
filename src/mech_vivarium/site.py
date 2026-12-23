@@ -13,9 +13,9 @@ from pathlib import Path
 
 import antimony
 
-from mech_vivarium import composite, records, worker
+from mech_vivarium import compare, composite, records, worker
 from mech_vivarium.changes import stale_tests
-from mech_vivarium.queue import queue, separating_tests
+from mech_vivarium.queue import queue
 from mech_vivarium.records import FIELDS
 from mech_vivarium.resolutions import conflicts
 
@@ -110,7 +110,7 @@ def build_data(root, model_id: str | None = None) -> dict:
                                               for p in c["parameters"]}
                              for c in components},
         "assumption_views": records.assumption_views(root),
-        "separating": {records.ref(c): separating_tests(root, c)
+        "separating": {records.ref(c): compare.separating(root, c)
                        for c in records.latest(root, "components") if c.get("alternative_to")},
         "conflicts": conflicts(root),
         "stale": [records.ref(test) for test in stale_tests(root)],

@@ -20,7 +20,7 @@ import datetime
 import hashlib
 import re
 
-from mech_vivarium import composite, records
+from mech_vivarium import compare, composite, records
 from mech_vivarium.regression import _describe, proposal_changes, regress
 from mech_vivarium.runner import execute_many, inputs_for, run_metadata, run_test
 
@@ -197,6 +197,7 @@ def accept(root, proposal: dict) -> dict:
     predicted = {entry["test"]: entry["after"]["outcome"] for entry in report["tests"]}
     reconciled = [{**entry, "as_regression_predicted": predicted.get(entry["before"]) == entry["outcome_after"]}
                   for entry in reconcile(root)]
+    compare.refresh(root)  # the model changed under every undecided alternative
     return records.append(root, "changes", {
         "id": proposal["id"],
         "proposal": proposal,

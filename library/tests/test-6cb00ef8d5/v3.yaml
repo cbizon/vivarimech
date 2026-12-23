@@ -1,0 +1,169 @@
+id: test-6cb00ef8d5
+version: 3
+compares:
+  claim: claim-e133715d85@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic@v7
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption-saturable-luminal-uptake
+      parameter: diet_Cu
+      factor: 4.875
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    The source (PMID:9587136) is a review of human whole-body copper metabolism. Only the abstract sentence was read. The healthy adult is the unperturbed model, which has diet_Cu = 1.2 mg/day. High dietary copper is diet_Cu in copper-intestinal-absorption multiplied by 4.875, about 5.85 mg/day.
+    - The 4.875 factor is not from this source, because the paper's intakes were not read. It is the high-intake multiplier already used by the earlier absorption tests (test-893cf29d3d, and the diet_Cu x4.875 case in assume-hypothesis-42e93689eb-1). Reusing it keeps the high-intake runs comparable.
+    - Copper intake is a whole-diet setting, not a gene defect, so no gene-function parameter is touched.
+    - The run lasts 365 days and is read at the end. Near the high-intake hepatocyte copper (about 40 mg, from assume-hypothesis-42e93689eb-1), the slope of saturable biliary excretion is about 3.42*50/(50+40)^2 ≈ 0.021 per day. That gives a time constant of roughly 50 days, so 365 days is about seven time constants and the run should be close to steady state. This is a hand estimate; I have not run it.
+    - "Endogenous excretion" is read as J_biliary. The model has no reabsorption of biliary copper (assume-hypothesis-6f9c8eed30-1), so all of J_biliary leaves in feces. That makes J_biliary the model's counterpart of endogenous fecal copper. Urinary copper (J_urinary) is also endogenous but is about 0.03 mg/day in health, and it is not the observable here.
+    What is lost:
+    - the study's actual intakes, how long subjects were on the diet, and the isotope method;
+    - any regulation of biliary excretion beyond the saturable term;
+    - the passage's further statement that this protects against accumulation, which is a separate claim. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099220849348
+  perturbed: 1.5535957768341162
+  ratio: 2.659766112667077
+  direction: increased
+observed:
+  statement: In humans, when dietary copper intake is high and more copper is absorbed, endogenous copper
+    excretion increases.
+  supports: null
+  passage: When dietary copper is high and more is absorbed, endogenous excretion increases, protecting
+    against excess accumulation of copper in the body.
+  span: When dietary copper is high and more is absorbed, endogenous excretion increases
+  expected: increased
+  reading: '"When dietary copper is high and more is absorbed, endogenous excretion increases" is read
+    as: with diet_Cu raised (perturbed arm), J_biliary is higher than in the healthy arm. "More is absorbed"
+    is a premise, not the comparison. It could be checked separately on J_absorbed.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-endogenous-excretion-as-j-biliary
+- assume-hypothesis-42e93689eb-1
+- assume-hypothesis-6f9c8eed30-1
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:05:31+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-e133715d85
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The source (PMID:9587136) is a review of human whole-body copper metabolism. Only the abstract sentence was read. The healthy adult is the unperturbed model, which has diet_Cu = 1.2 mg/day. High dietary copper is diet_Cu in copper-intestinal-absorption multiplied by 4.875, about 5.85 mg/day.
+        - The 4.875 factor is not from this source, because the paper's intakes were not read. It is the high-intake multiplier already used by the earlier absorption tests (test-893cf29d3d, and the diet_Cu x4.875 case in assume-hypothesis-42e93689eb-1). Reusing it keeps the high-intake runs comparable.
+        - Copper intake is a whole-diet setting, not a gene defect, so no gene-function parameter is touched.
+        - The run lasts 365 days and is read at the end. Near the high-intake hepatocyte copper (about 40 mg, from assume-hypothesis-42e93689eb-1), the slope of saturable biliary excretion is about 3.42*50/(50+40)^2 ≈ 0.021 per day. That gives a time constant of roughly 50 days, so 365 days is about seven time constants and the run should be close to steady state. This is a hand estimate; I have not run it.
+        - "Endogenous excretion" is read as J_biliary. The model has no reabsorption of biliary copper (assume-hypothesis-6f9c8eed30-1), so all of J_biliary leaves in feces. That makes J_biliary the model's counterpart of endogenous fecal copper. Urinary copper (J_urinary) is also endogenous but is about 0.03 mg/day in health, and it is not the observable here.
+        What is lost:
+        - the study's actual intakes, how long subjects were on the diet, and the isotope method;
+        - any regulation of biliary excretion beyond the saturable term;
+        - the passage's further statement that this protects against accumulation, which is a separate claim. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption-saturable-luminal-uptake
+          parameter: diet_Cu
+          factor: 4.875
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: increased
+        tolerance: 0.1
+        reading: '"When dietary copper is high and more is absorbed, endogenous excretion increases" is
+          read as: with diet_Cu raised (perturbed arm), J_biliary is higher than in the healthy arm. "More
+          is absorbed" is a premise, not the comparison. It could be checked separately on J_absorbed.'
+      could_have_disagreed: 'Practically no, at steady state. The model has no copper sink other than
+        bile, urine and liver storage. Absorption must rise with diet_Cu: the mucosal block damps the
+        rise but cannot stop it, and it is at least sqrt(4.875)-fold. Biliary excretion is monotone in
+        hepatocyte copper, and its maximum of about 3.42 mg/day is above the roughly 1.6 mg/day absorbed
+        at high intake. So once the run settles, mass balance forces J_biliary up. The test could fail
+        only if the run were too short for the liver pool to fill, or if K_bile were made much smaller.
+        Agreeing therefore shows that the model is built to excrete extra absorbed copper through bile.
+        It is not independent evidence for that mechanism. A claim that gave the size of the rise in endogenous
+        excretion, or how fast it happens, would be a real test.'
+      assumptions:
+      - assume-bridge-worker-endogenous-excretion-as-j-biliary
+      - assume-hypothesis-42e93689eb-1
+      - assume-hypothesis-6f9c8eed30-1
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-e133715d85@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic@v7
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Practically no, at steady state. The model has no copper sink other than bile,
+  urine and liver storage. Absorption must rise with diet_Cu: the mucosal block damps the rise but cannot
+  stop it, and it is at least sqrt(4.875)-fold. Biliary excretion is monotone in hepatocyte copper, and
+  its maximum of about 3.42 mg/day is above the roughly 1.6 mg/day absorbed at high intake. So once the
+  run settles, mass balance forces J_biliary up. The test could fail only if the run were too short for
+  the liver pool to fill, or if K_bile were made much smaller. Agreeing therefore shows that the model
+  is built to excrete extra absorbed copper through bile. It is not independent evidence for that mechanism.
+  A claim that gave the size of the rise in endogenous excretion, or how fast it happens, would be a real
+  test.'
+retired: A stored run against an alternative component (copper-intestinal-absorption-saturable-luminal-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

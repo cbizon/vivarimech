@@ -1,0 +1,193 @@
+id: test-417bfcef94
+version: 7
+compares:
+  claim: claim-4ff2e02b4b@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-apo-cp-limited-loading@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-apo-cp-limited-loading
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Controls (no ATP7B variants) are the unperturbed healthy adult model. Untreated Wilson disease patients, sampled at diagnosis or first screening before any treatment, are the same model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is the mapping used for earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+    What is lost:
+    - The source reports a medians-of-positives statistic in a cohort of 778 people collected 2009–2025. The model is one deterministic individual, with no spread, age, genotype or disease stage.
+    - Many patients came from family screening and may be presymptomatic, with an unknown duration of disease. The model uses a fixed 10-year run.
+    - HTZ carriers (median 3.25) are a separate comparison and are not tested here. The model could represent them with a partial ATP7B factor.
+    - Units: the source's NCC is in µmol/L. Cu_plasma_NCC is a mass in mg, and the model has no plasma volume, so no value_range conversion is possible. Only the patient/control ratio carries over: 3.07/3.97 = 0.773.
+    - Measurement: the source's NCC is calculated as total Cu (µmol/L) − 0.049 × Cp (mg/L), with Cp measured by immunonephelometry. The model's Cu_plasma_NCC is the true non-ceruloplasmin pool, not this estimate. The calculation came out negative, and those values were excluded, in 27% of patients (50/185) against 8% of controls (16/197). Dropping the negatives removes the lowest WD values, so it raises the WD median more than the control median.
+
+    Hand estimate from the copper-hepatic-systemic v3 description, not run: Cu_plasma_NCC rises about 8.8x at 3650 days. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott, Rungis,
+    France).
+  - NCC was calculated using Equation 122:(1)NCC(μmol/L)=totalCu(μmol/L)−0.049×Cp(mg/L)
+  - NCC calculation was uninterpretable, yielding negative results in 8% of controls (n = 16/197), 8%
+    of HTZ carriers (n = 26/329) and 27% of patients with WD (n=50/185).
+  - The median NCC (when positive) was 3.97, 3.25, and 3.07 in controls, HTZ carriers, and patients with
+    WD, respectively, and, therefore, similar across the three subgroups.
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.2999540382452971
+  perturbed: 2.6554163638212356
+  ratio: 8.852744171590993
+observed:
+  statement: In this cohort, positive calculated NCC values were similar across controls, heterozygous
+    carriers and Wilson disease patients, so NCC did not separate the groups.
+  supports: null
+  passage: The median NCC (when positive) was 3.97, 3.25, and 3.07 in controls, HTZ carriers, and patients
+    with WD, respectively, and, therefore, similar across the three subgroups.
+  span: similar across the three subgroups
+  expected:
+    low: 0.77
+    high: 1.29
+  reading: '''similar across the three subgroups'', read as a perturbed/healthy ratio within 0.77 to 1.29,
+    which is the original comparison''s range. The bounds come from the numbers in the other claim (3.07/3.97
+    and its inverse), so this range borrows from claim-1882e743a5.'
+method:
+  kind: ratio_range
+  low: 0.77
+  high: 1.29
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-235fadab
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-worker-calculated-ncc-ratio-as-model-ncc-ratio
+- assume-bridge-worker-ncc-copper-as-clinical-free-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:26:09+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v4
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-4ff2e02b4b
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-apo-cp-limited-loading
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Controls (no ATP7B variants) are the unperturbed healthy adult model. Untreated Wilson disease patients, sampled at diagnosis or first screening before any treatment, are the same model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is the mapping used for earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+        What is lost:
+        - The source reports a medians-of-positives statistic in a cohort of 778 people collected 2009–2025. The model is one deterministic individual, with no spread, age, genotype or disease stage.
+        - Many patients came from family screening and may be presymptomatic, with an unknown duration of disease. The model uses a fixed 10-year run.
+        - HTZ carriers (median 3.25) are a separate comparison and are not tested here. The model could represent them with a partial ATP7B factor.
+        - Units: the source's NCC is in µmol/L. Cu_plasma_NCC is a mass in mg, and the model has no plasma volume, so no value_range conversion is possible. Only the patient/control ratio carries over: 3.07/3.97 = 0.773.
+        - Measurement: the source's NCC is calculated as total Cu (µmol/L) − 0.049 × Cp (mg/L), with Cp measured by immunonephelometry. The model's Cu_plasma_NCC is the true non-ceruloplasmin pool, not this estimate. The calculation came out negative, and those values were excluded, in 27% of patients (50/185) against 8% of controls (16/197). Dropping the negatives removes the lowest WD values, so it raises the WD median more than the control median.
+
+        Hand estimate from the copper-hepatic-systemic v3 description, not run: Cu_plasma_NCC rises about 8.8x at 3650 days. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott,
+        Rungis, France).
+      - NCC was calculated using Equation 122:(1)NCC(μmol/L)=totalCu(μmol/L)−0.049×Cp(mg/L)
+      - NCC calculation was uninterpretable, yielding negative results in 8% of controls (n = 16/197),
+        8% of HTZ carriers (n = 26/329) and 27% of patients with WD (n=50/185).
+      - The median NCC (when positive) was 3.97, 3.25, and 3.07 in controls, HTZ carriers, and patients
+        with WD, respectively, and, therefore, similar across the three subgroups.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-apo-cp-limited-loading
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_plasma_NCC
+        low: 0.77
+        high: 1.29
+        reading: '''similar across the three subgroups'', read as a perturbed/healthy ratio within 0.77
+          to 1.29, which is the original comparison''s range. The bounds come from the numbers in the
+          other claim (3.07/3.97 and its inverse), so this range borrows from claim-1882e743a5.'
+      could_have_disagreed: Yes. The model's ratio of 8.85 is far outside the range, so it could fail,
+        and it does.
+      assumptions:
+      - assume-bridge-human-clinical-235fadab
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-worker-calculated-ncc-ratio-as-model-ncc-ratio
+      - assume-bridge-worker-ncc-copper-as-clinical-free-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-4ff2e02b4b@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-apo-cp-limited-loading@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Yes. The model's ratio of 8.85 is far outside the range, so it could fail, and it
+  does.
+retired: A stored run against an alternative component (copper-hepatic-systemic-apo-cp-limited-loading).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

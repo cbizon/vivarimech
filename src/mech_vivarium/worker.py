@@ -35,7 +35,7 @@ import tempfile
 import urllib.error
 from pathlib import Path
 
-from mech_vivarium import composite, llm, passages, pubmed, records
+from mech_vivarium import compare, composite, llm, passages, pubmed, records
 from mech_vivarium.changes import accept, sync_parameter_assumptions
 from mech_vivarium.queue import queue
 from mech_vivarium.regression import regress
@@ -565,15 +565,19 @@ def work_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tup
     return actions + more, f"{proposal['reason']}\nDecision: {decision}", usage
 
 
+def compared(comparison: dict) -> dict:
+    return {"wrote": "comparison", "ref": records.ref(comparison), **comparison["summary"]}
+
+
 def try_alternative(root, assumption: dict, alternative: dict, reason: str, ask=llm.ask) -> tuple[list[dict], str, dict]:
-    """Run a checked alternative against every test of its base, regress the swap, and adopt it if
-    the deciding step accepts the regression."""
-    actions = run_against_alternative(root, alternative)
+    """Compare a checked alternative with the model on the model's tests, regress the swap, and adopt
+    it if the deciding step accepts the regression."""
+    actions = [compared(compare.compare(root, alternative))]
     tests = blamed_tests(root, assumption["id"])
     if not tests:
         # The misfits that were blamed on the assumption have since been settled another way.
         return actions, ("No live misfit is blamed on this assumption any more, so there is nothing to adopt it for. "
-                         "It stays as an alternative; its runs against the base's tests are recorded."), \
+                         "It stays as an alternative; its comparison with the model is recorded."), \
             {"model": "none", "cost_usd": 0.0}
     candidate = {"kind": "change", "reason": reason, "assumptions": [],
                  "changes": [{"component": None, "parameter": None, "value": None,
@@ -1024,27 +1028,6 @@ def review_tests(root, ask=llm.ask):
 
 # --- alternative -------------------------------------------------------------
 
-def run_against_alternative(root, alternative: dict) -> list[dict]:
-    """Run every stored test that depends on the base component against the alternative."""
-    base = alternative["alternative_to"]
-    actions = []
-    for test in records.latest(root, "tests"):
-        spec = test["run"]["inputs"]["spec"]
-        depends = {reference.rpartition("@v")[0] for reference in test["run"]["depends_on"]}
-        if base not in depends or alternative["id"] in spec["model"]:
-            continue
-        swapped = json.loads(json.dumps(spec))
-        swapped["model"] = [alternative["id"] if component_id == base else component_id for component_id in spec["model"]]
-        for multiplier in swapped["conditions"].get("perturbation") or []:
-            if multiplier["component"] == base:
-                multiplier["component"] = alternative["id"]
-        swapped["mapping"] = f"{spec['mapping']} Run against {alternative['id']} in place of {base}."
-        rerun = run_test(root, swapped)
-        actions.append({"wrote": "test", "ref": records.ref(rerun), "outcome": rerun["outcome"],
-                        "base_test": records.ref(test), "base_outcome": test["outcome"]})
-    return actions
-
-
 # --- conflict ----------------------------------------------------------------
 
 PROPOSE_TASK = """This test disagrees with its claim. Propose up to three ways to resolve it.
@@ -1485,7 +1468,8 @@ def pending(root) -> list[dict]:
                     return True
         return False
 
-    return [item for item in queue(root) if (item["kind"], item["target"]) not in targets
+    # An alternative is listed only while its comparison is out of date, so it is always work.
+    return [item for item in queue(root) if ((item["kind"], item["target"]) not in targets or item["kind"] == "alternative")
             and not (item["kind"] == "conflict" and same_conflict_as_before(item))]
 
 
@@ -1525,7 +1509,7 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             actions, notes, used = work_structure(root, records.read_ref(root, "assumptions", item["target"]), model, ask)
             usage.extend(used)
         elif item["kind"] == "alternative":
-            actions = run_against_alternative(root, records.read_ref(root, "components", item["target"]))
+            actions = [compared(compare.compare(root, records.read_ref(root, "components", item["target"])))]
         elif item["kind"] == "conflict":
             test = records.read_ref(root, "tests", item["target"])
             proposed = call(propose_resolutions, root, test)

@@ -1,0 +1,174 @@
+id: test-75a7b893f2
+version: 3
+compares:
+  claim: claim-08ac03c77a@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    NHANES 2011-2016 men aged 20 and over (n=2539, unweighted) are mapped to the healthy adult model with no perturbation. The model's Cu_serum stands for the median man.
+
+    Duration:
+    - The run lasts 365 days so the healthy model settles. k_hepatic_uptake was changed from 2.067 to 4.0, so the pools may not start exactly at steady state.
+    - By hand, the hepatic and plasma time constants are weeks, so 365 days should be close to steady state.
+
+    Hand estimate, not run:
+    - At steady state, 0.6 mg/day absorbed = 0.1*NCC + bile, with NCC = (0.6 + 0.005*H)/4.1.
+    - This gives hepatocyte copper H of about 10.2 mg, NCC of about 0.159 mg and Cu_plasma_Cp of about 2.73 mg.
+    - Total plasma copper is about 2.89 mg. Divided by V_plasma = 3 L, that is about 96 microgram/dL. This matches the component's stated healthy value of 96.6 microgram/dL.
+
+    What is lost:
+    - Sex and age are not in the model. V_plasma = 3 L is a generic 70 kg adult and is not specific to men.
+    - The model is one deterministic individual, not a population distribution.
+    - Serum and plasma are treated as the same.
+    - Survey weighting, fasting status and assay method are not represented.
+    - The paper's full text was not read. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_serum
+  healthy: 96.56655120902606
+  perturbed: 96.56655120902606
+  ratio: 1.0
+observed:
+  statement: In NHANES 2011-2016 (unweighted), median serum copper in men aged 20 and over (n=2539) was
+    104.4 microgram/dL.
+  supports: null
+  passage: 'NHANES 2011-2016, unweighted, men aged 20 and over (n=2539): serum copper was mean 106.9 microgram/dL
+    (SD 21.0), median 104.4, 25th to 75th percentile 92.5 to 118.0, 2.5th to 97.5th percentile 73.6 to
+    154.0 microgram/dL.'
+  span: median 104.4
+  expected:
+    low: 92.5
+    high: 118
+  reading: Read from "median serum copper in men aged 20 and over ... was 104.4 microgram/dL". The claim
+    and the model's output are both in microgram/dL, so no unit conversion is needed. A single median
+    cannot serve as a range by itself, so the tolerance is the source's own 25th-75th percentile, 92.5
+    to 118.0 microgram/dL (the same units). The test asks whether the model's one healthy individual is
+    a typical (middle-half) US man. This band was chosen as the tolerance; the claim does not state it.
+    It is fairly lenient. A band of plus or minus 10% around the median (94.0 to 114.8) would be stricter,
+    and the hand estimate of about 96 microgram/dL would only just pass it.
+method:
+  kind: value_range
+  arm: healthy
+  low: 92.5
+  high: 118
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-23T15:28:13+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-08ac03c77a
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      mapping: |-
+        NHANES 2011-2016 men aged 20 and over (n=2539, unweighted) are mapped to the healthy adult model with no perturbation. The model's Cu_serum stands for the median man.
+
+        Duration:
+        - The run lasts 365 days so the healthy model settles. k_hepatic_uptake was changed from 2.067 to 4.0, so the pools may not start exactly at steady state.
+        - By hand, the hepatic and plasma time constants are weeks, so 365 days should be close to steady state.
+
+        Hand estimate, not run:
+        - At steady state, 0.6 mg/day absorbed = 0.1*NCC + bile, with NCC = (0.6 + 0.005*H)/4.1.
+        - This gives hepatocyte copper H of about 10.2 mg, NCC of about 0.159 mg and Cu_plasma_Cp of about 2.73 mg.
+        - Total plasma copper is about 2.89 mg. Divided by V_plasma = 3 L, that is about 96 microgram/dL. This matches the component's stated healthy value of 96.6 microgram/dL.
+
+        What is lost:
+        - Sex and age are not in the model. V_plasma = 3 L is a generic 70 kg adult and is not specific to men.
+        - The model is one deterministic individual, not a population distribution.
+        - Serum and plasma are treated as the same.
+        - Survey weighting, fasting status and assay method are not represented.
+        - The paper's full text was not read. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: healthy
+        low: 92.5
+        high: 118
+        reading: Read from "median serum copper in men aged 20 and over ... was 104.4 microgram/dL". The
+          claim and the model's output are both in microgram/dL, so no unit conversion is needed. A single
+          median cannot serve as a range by itself, so the tolerance is the source's own 25th-75th percentile,
+          92.5 to 118.0 microgram/dL (the same units). The test asks whether the model's one healthy individual
+          is a typical (middle-half) US man. This band was chosen as the tolerance; the claim does not
+          state it. It is fairly lenient. A band of plus or minus 10% around the median (94.0 to 114.8)
+          would be stricter, and the hand estimate of about 96 microgram/dL would only just pass it.
+      could_have_disagreed: |-
+        Yes, in principle. Cu_serum comes from hand-set plasma copper masses and a 3 L plasma volume. Those values were set before any concentration was in view, and they were not tuned to this NHANES figure. So the model could have landed outside the interquartile range.
+
+        In practice, the hand estimate of about 96 microgram/dL sits in the lower part of the band, about 8% below the median. Agreement would therefore be modest evidence that the guessed pool sizes and volume are in a realistic range. It would not test any mechanism.
+
+        The result depends mostly on the ceruloplasmin-bound pool, which is set by Vmax_Cp_load, K_Cp_load and k_Cp_turnover, and on V_plasma. All of these are guesses, so a pass could be a coincidence of compensating guesses.
+      assumptions:
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-08ac03c77a@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-regulated-ncc-clearance@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, in principle. Cu_serum comes from hand-set plasma copper masses and a 3 L plasma volume. Those values were set before any concentration was in view, and they were not tuned to this NHANES figure. So the model could have landed outside the interquartile range.
+
+  In practice, the hand estimate of about 96 microgram/dL sits in the lower part of the band, about 8% below the median. Agreement would therefore be modest evidence that the guessed pool sizes and volume are in a realistic range. It would not test any mechanism.
+
+  The result depends mostly on the ceruloplasmin-bound pool, which is set by Vmax_Cp_load, K_Cp_load and k_Cp_turnover, and on V_plasma. All of these are guesses, so a pass could be a coincidence of compensating guesses.
+retired: A stored run against an alternative component (copper-hepatic-systemic-regulated-ncc-clearance,
+  copper-intestinal-absorption-status-regulated-uptake). Alternatives are now compared with the model
+  in comparison records, which are computed, not stored as tests.

@@ -14,7 +14,7 @@ Within a category, items are ordered by a count over the record graph. Nothing h
 scores belief.
 """
 
-from mech_vivarium import records
+from mech_vivarium import compare, records
 from mech_vivarium.changes import stale_tests
 from mech_vivarium.resolutions import conflicts
 
@@ -52,19 +52,6 @@ def _diseases_by_component(root) -> dict[str, set]:
         for reference in test["run"]["depends_on"]:
             found.setdefault(reference.rpartition("@v")[0], set()).add(disease)
     return found
-
-
-def separating_tests(root, alternative: dict) -> list[dict]:
-    """Claims tested against both a component and its alternative, with different outcomes."""
-    by_claim: dict[str, dict] = {}
-    for test in records.latest(root, "tests"):
-        ids = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
-        for side, component_id in (("base", alternative["alternative_to"]), ("alternative", alternative["id"])):
-            if component_id in ids and test["outcome"] != "uninformative":
-                by_claim.setdefault(test["compares"]["claim"], {})[side] = test
-    return [{"claim": claim, "base": records.ref(sides["base"]), "alternative": records.ref(sides["alternative"])}
-            for claim, sides in by_claim.items()
-            if len(sides) == 2 and sides["base"]["outcome"] != sides["alternative"]["outcome"]]
 
 
 def queue(root) -> list[dict]:
@@ -138,11 +125,11 @@ def queue(root) -> list[dict]:
     for component in components:
         if component.get("adopted_as"):
             continue
-        if component.get("alternative_to") and not separating_tests(root, component):
+        if component.get("alternative_to") and not compare.is_fresh(root, component, compare.latest_comparison(root, component)):
             items.append({"category": 3, "kind": "alternative", "target": records.ref(component), "score": 1,
                           "why": f"Alternative to {component['alternative_to']} "
-                                 f"(differs by {component.get('differs_by')}); no claim has been tested against "
-                                 "both with different outcomes."})
+                                 f"(differs by {component.get('differs_by')}); it has not been compared with the "
+                                 "model on the tests as they stand."})
 
     tested = {test["compares"]["claim"].rpartition("@v")[0] for test in records.latest(root, "tests")}
     diseases = _diseases_by_component(root)

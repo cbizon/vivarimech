@@ -103,7 +103,7 @@ const latest = id => versionsOf(id).at(-1);
 const get = ref => { const {id, v} = parseRef(ref); return v ? versionsOf(id)[v - 1] : latest(id); };
 // A superseded claim (replaced by claims drawn from its passage) and its tests are history.
 const SUPERSEDED = new Set(Object.values(R.claims).map(vs => vs.at(-1)).filter(c => c.superseded_by).map(c => c.id));
-const all = kind => Object.values(R[kind] || {}).map(vs => vs.at(-1)).filter(r => !(kind === "claims" && r.superseded_by) && !(kind === "tests" && (r.duplicate_of || r.replaced_by || SUPERSEDED.has(parseRef(r.compares.claim).id))));
+const all = kind => Object.values(R[kind] || {}).map(vs => vs.at(-1)).filter(r => !(kind === "claims" && r.superseded_by) && !(kind === "tests" && (r.duplicate_of || r.replaced_by || r.retired || SUPERSEDED.has(parseRef(r.compares.claim).id))));
 const refOf = r => `${r.id}@v${r.version}`;
 
 function label(rec) {
@@ -112,6 +112,7 @@ function label(rec) {
     case "components": return rec.name;
     case "datasets": return rec.name;
     case "needs": return rec.name;
+    case "comparisons": return `comparison of ${parseRef(rec.alternative).id} with the model`;
     case "assumptions": return cut(rec.claim, 90);
     case "claims": return cut(rec.statement, 90);
     case "passages": return "“" + cut(rec.text, 88) + "”";
@@ -241,7 +242,7 @@ const PAGES = {
       <div class="tile"><b>${PASSAGES.length}</b><span>passages from ${new Set(PASSAGES.map(p => p.source.reference)).size} sources</span></div>
       <div class="tile"><b>${CLAIMS.length}</b><span>claims drawn from them, ${tested} tested</span></div>
       <div class="tile"><b>${TESTS.length}</b><span>tests of the model: ${by("agrees")} agree, ${by("disagrees_unresolved")} disagree, ${by("uninformative")} uninformative</span></div>
-      <div class="tile"><b>${ALT_TESTS.length}</b><span>runs of those tests against alternatives</span></div>
+      <div class="tile"><b>${Object.keys(R.comparisons || {}).length}</b><span>alternatives compared with the model on its tests</span></div>
       <div class="tile"><b>${TESTS.filter(t => t.context.informed_the_model).length}</b><span>tests that are not independent: the model was written with the claim in view</span></div>
       <div class="tile"><b>${openConflicts.length}</b><span>open conflicts</span></div>
       <div class="tile"><b>${ASSUMPTIONS.length}</b><span>assumptions</span></div>
@@ -311,7 +312,7 @@ const PAGES = {
     <h2>Components</h2>${table(["Component", "Reads", "Writes", "Parameters", "Tests depending on it"], D.model.map(ref => { const c = get(ref); return [link(ref), c.inputs.map(p => esc(p.name)).join(", ") || '<span class="muted">nothing</span>', c.outputs.map(p => esc(p.name)).join(", "), c.parameters.length, TESTS.filter(t => dependsOn(t, c.id)).length]; }))}
     <p class="muted">Components are coupled where one writes a quantity another reads.</p>
     <h2>Alternatives</h2><p class="muted">Each test of the model is also run with an alternative swapped in. Those runs are not counted as tests of the model; they are there to find a claim on which the two differ.</p>
-    ${table(["Alternative", "To", "Drops", "Runs against it", "Claims that separate it"], alternatives.map(c => { const runs = ALT_TESTS.filter(t => dependsOn(t, c.id)); return [link(refOf(c)), link(c.alternative_to), (c.differs_by || []).map(a => link(a)).join("<br>"), testGlyphs(runs) || '<span class="muted">none</span>', (D.separating[refOf(c)] || []).length || '<span class="muted">none</span>']; }))}
+    ${table(["Alternative", "To", "Drops", "Tests compared", "Only it agrees", "Only the model agrees"], alternatives.map(c => { const cmp = ((R.comparisons || {})["comparison-" + c.id] || []).at(-1), s = cmp && cmp.summary; return [link(refOf(c)), link(c.alternative_to), (c.differs_by || []).map(a => link(a)).join("<br>"), s ? s.compared : '<span class="muted">not compared</span>', s ? s.better : "", s ? s.worse : ""]; }))}
     ${past.length ? `<h2>Alternatives already decided</h2>${table(["Component", "What became of it"], past.map(c => [link(refOf(c)), c.adopted_as === "rejected" ? "Rejected when it was checked; never used." : `Adopted: it is now ${link(c.adopted_as)}.`]))}` : ""}
     <h2>Other components in the library</h2>${table(["Component", "Source"], COMPONENTS.filter(c => !D.model.includes(refOf(c)) && !c.alternative_to).map(c => [link(refOf(c)), gen(c.source)]))}
     <h2>Over time</h2>${D.scenarios.length ? `<p class="muted">The scenario chosen above, as time courses.</p><div id="scenarioView"></div>` : '<p class="muted">No tests have been run against the model yet.</p>'}`;
@@ -437,7 +438,9 @@ const DETAIL = {
     ${c.written_by ? `<p class="muted">The text below was written with the component and has not changed since. In the model as it stands now: ${readBy.length ? readBy.map(([name, o]) => `${link(refOf(o))} reads <b>${esc(name)}</b>`).join("; ") + "." : "no component in the model reads anything this one writes, so it does not affect the rest of the model."}</p>` : ""}
     <p class="prose">${linkify(c.description)}</p>
     ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>` : ""}
-    ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p><h3>Claims that separate it from the base</h3>${table(["Claim", "Against base", "Against this"], (D.separating[ref] || []).map(s => [link(s.claim), link(s.base), link(s.alternative)]))}` : ""}
+    ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p>${(() => { const cmp = ((R.comparisons || {})["comparison-" + c.id] || []).at(-1); if (!cmp) return '<p class="muted">Not yet compared with the model.</p>'; const s = cmp.summary;
+      return `<h3>Against the model's tests</h3><div class="card">Run on ${s.compared} tests of the model that depend on ${link(cmp.base)}. It comes out the same as the model on ${s.same} and differently on ${s.differs}: ${s.better} where only this alternative agrees with the claim, ${s.worse} where only the model does.${s.not_runnable ? ` ${s.not_runnable} tests could not be run against it.` : ""} These runs are computed for the comparison and are not stored as tests.</div>
+      ${table(["Claim", "Observable", "Expected", "Model", "This alternative", "Test"], cmp.differs.map(d => [link(d.claim), esc(d.observable), esc(typeof d.expected === "object" && d.expected ? `${d.expected.low ?? ""} to ${d.expected.high ?? ""}` : d.expected), `${fmt(d.model.value)} ${badge(d.model.outcome)}`, `${fmt(d.alternative.value)} ${badge(d.alternative.outcome)}`, link(d.test)]))}`; })()}` : ""}
     ${alternatives.length ? `<h2>Alternatives</h2>${alternatives.map(a => link(refOf(a))).join("<br>")}` : ""}
     ${c.source ? `<h2>Source</h2>${gen(c.source)}` : ""}
     <h2>Valid where</h2>${terms(c.context)}
@@ -478,6 +481,13 @@ const DETAIL = {
     <h2>What it was cited for</h2>${gen(c.about)}
     <h2>Context</h2>${terms(c.context)}
     <h2>Assumptions it carries</h2>${c.assumptions.length ? c.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}${raw(c)}`;
+  },
+  comparisons: cmp => {
+    const s = cmp.summary;
+    return `<h1>Comparison</h1><p class="sub"><span class="id">${refOf(cmp)}</span> · ${link(cmp.alternative)} against ${link(cmp.base)}</p>${versionsBar(cmp)}
+    <div class="card">Run on ${s.compared} tests of the model. Same outcome on ${s.same}, different on ${s.differs}: ${s.better} where only the alternative agrees, ${s.worse} where only the model does. ${s.not_runnable} could not be run against the alternative. The runs are computed for this comparison and are not stored as tests.</div>
+    <h2>Where they differ</h2>${table(["Claim", "Observable", "Model", "Alternative", "Test"], cmp.differs.map(d => [link(d.claim), esc(d.observable), `${fmt(d.model.value)} ${badge(d.model.outcome)}`, `${fmt(d.alternative.value)} ${badge(d.alternative.outcome)}`, link(d.test)]))}
+    ${cmp.not_runnable.length ? `<h2>Could not be run against the alternative</h2>${table(["Test", "Why"], cmp.not_runnable.map(n => [link(n.test), esc(n.why)]))}` : ""}${raw(cmp)}`;
   },
   needs: n => {
     const waiting = n.claims.filter(id => testsOfClaim(id).every(t => t.outcome === "uninformative"));
@@ -997,7 +1007,7 @@ function route() {
     const versions = R[first][second] || [];
     const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
     html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
-    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", needs: "next", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", needs: "next", comparisons: "model", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
   } else html = (PAGES[first] || PAGES[""])();
   document.getElementById("main").innerHTML = html;
   document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");
