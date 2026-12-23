@@ -1,0 +1,108 @@
+id: test-722332104e
+version: 1
+compares:
+  claim: claim-5123c31519@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: null
+      label: Wilson's Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    No mapping was made. The closest mapping is below, along with why it was not used:
+    - Treat Wilson disease as ATP7B_germline in copper-gene-function multiplied by 0.05 (assume-bridge-wilson-as-residual-atp7b).
+    - Treat liver-directed gene therapy as a tissue-local rise in ATP7B_activity in copper-hepatic-systemic, by an unknown factor.
+    - Read J_urinary against 0.0855 mg/day (85.5 mcg/24hr ÷ 1000).
+
+    The gene-therapy factor has no basis in the material. Chelator or zinc co-therapy cannot be represented. Duration, dose timing and how much ATP7B the vector expresses per VG/kg are unknown.
+prediction: null
+observed:
+  statement: In the VTX-801 phase I/II trial in adults with Wilson's disease (NCT04537377), the 1.5E13
+    VG/kg arm (n=2) had a mean absolute 24-hour urinary copper of 85.5 mcg/24hr (SD 61.52).
+  supports: null
+  passage: 'ClinicalTrials.gov NCT04537377, secondary outcome: 24-hour Urinary Cu, measured at through
+    primary completion visit, an average of 1 year, in mcg/24hr. 24-hour urinary Cu will be summarized
+    descriptively for all patients by dose cohort and planned visit, for absolute values and changes from
+    baseline. In the VTX-801 5E12 VG/kg arm (n=2), Absolut value: mean 78.0 (SD 5.66) mcg/24hr. In the
+    VTX-801 1.5E13 VG/kg arm (n=2), Absolut value: mean 85.5 (SD 61.52) mcg/24hr. In the VTX-801 5E12
+    VG/kg arm (n=2), CFB: mean -7.0 (SD 1.41) mcg/24hr. In the VTX-801 1.5E13 VG/kg arm (n=2), CFB: mean
+    7.0 (SD 22.63) mcg/24hr.'
+  span: 'In the VTX-801 1.5E13 VG/kg arm (n=2), Absolut value: mean 85.5 (SD 61.52) mcg/24hr.'
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-data-ctgov-posted-results
+run:
+  timestamp: '2026-12-23T04:09:24+00:00'
+  code_version:
+    commit: 3735a46c08ab5edf477d953ba3d093f9fdd84a46
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-5123c31519
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        No mapping was made. The closest mapping is below, along with why it was not used:
+        - Treat Wilson disease as ATP7B_germline in copper-gene-function multiplied by 0.05 (assume-bridge-wilson-as-residual-atp7b).
+        - Treat liver-directed gene therapy as a tissue-local rise in ATP7B_activity in copper-hepatic-systemic, by an unknown factor.
+        - Read J_urinary against 0.0855 mg/day (85.5 mcg/24hr ÷ 1000).
+
+        The gene-therapy factor has no basis in the material. Chelator or zinc co-therapy cannot be represented. Duration, dose timing and how much ATP7B the vector expresses per VG/kg are unknown.
+      uninformative_because: |-
+        The model has a matching observable: J_urinary in copper-hepatic-systemic, in mg/day. 85.5 mcg/24hr is 0.0855 mg/day. The problem is that the claim's setting cannot be put into the model without choosing a number that sets the answer.
+
+        1. **The treatment is not in the model.** The claim is about Wilson disease patients after VTX-801, a liver-directed AAV gene therapy that delivers ATP7B. The material says nothing about how much hepatic ATP7B function the therapy restores. To represent it, we would leave ATP7B_germline at the Wilson value and raise ATP7B_activity in copper-hepatic-systemic by some factor. Nothing we were given supports any particular factor. The model's urinary copper runs from about 0.03 mg/day in health up to its Wilson value, and that factor could be picked to land anywhere in between. A test built this way could not fail. It would only fit the factor.
+
+        2. **Background therapy is unknown.** The paper's full text was not read. Trial participants with Wilson disease are usually on chelators or zinc. Chelators raise urinary copper directly, and zinc lowers copper absorption. The model has neither drug, so the measured value may mostly reflect treatment the model cannot represent.
+
+        3. **The trial details are thin.** The claim is an absolute value at "through primary completion visit, an average of 1 year". There are two patients, with an SD of 61.52 mcg/24hr, which is 72% of the mean. Time since dosing, time since diagnosis and residual ATP7B genotype are not given.
+
+        So the model has nothing to stand for this setting: neither the gene therapy's dose-to-function relation nor the background treatment. A value-range test would be decided by a free multiplier, not by the model's mechanism.
+    claim: claim-5123c31519@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The model has a matching observable: J_urinary in copper-hepatic-systemic, in mg/day. 85.5 mcg/24hr is 0.0855 mg/day. The problem is that the claim's setting cannot be put into the model without choosing a number that sets the answer.
+
+  1. **The treatment is not in the model.** The claim is about Wilson disease patients after VTX-801, a liver-directed AAV gene therapy that delivers ATP7B. The material says nothing about how much hepatic ATP7B function the therapy restores. To represent it, we would leave ATP7B_germline at the Wilson value and raise ATP7B_activity in copper-hepatic-systemic by some factor. Nothing we were given supports any particular factor. The model's urinary copper runs from about 0.03 mg/day in health up to its Wilson value, and that factor could be picked to land anywhere in between. A test built this way could not fail. It would only fit the factor.
+
+  2. **Background therapy is unknown.** The paper's full text was not read. Trial participants with Wilson disease are usually on chelators or zinc. Chelators raise urinary copper directly, and zinc lowers copper absorption. The model has neither drug, so the measured value may mostly reflect treatment the model cannot represent.
+
+  3. **The trial details are thin.** The claim is an absolute value at "through primary completion visit, an average of 1 year". There are two patients, with an SD of 61.52 mcg/24hr, which is 72% of the mean. Time since dosing, time since diagnosis and residual ATP7B genotype are not given.
+
+  So the model has nothing to stand for this setting: neither the gene therapy's dose-to-function relation nor the background treatment. A value-range test would be decided by a free multiplier, not by the model's mechanism.
