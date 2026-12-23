@@ -24,14 +24,22 @@ import roadrunner
 from process_bigraph import Process
 
 
+@cache
+def _sbml(model_path: str, modified: int, size: int) -> str:
+    # Converting Antimony to SBML is a fifth of the cost of a run and the answer never changes for
+    # a file; the key carries the file's time and size in case one is edited by hand.
+    antimony.clearPreviousLoads()
+    if antimony.loadAntimonyString(Path(model_path).read_text()) < 0:
+        raise ValueError(f"Antimony failed to load {model_path}: {antimony.getLastError()}")
+    return antimony.getSBMLString(antimony.getMainModuleName())
+
+
 def load_runner(model_path: str) -> roadrunner.RoadRunner:
     """Load an SBML (.xml) or Antimony (.ant) file into a fresh RoadRunner."""
     path = Path(model_path)
     if path.suffix == ".ant":
-        antimony.clearPreviousLoads()
-        if antimony.loadAntimonyString(path.read_text()) < 0:
-            raise ValueError(f"Antimony failed to load {path}: {antimony.getLastError()}")
-        return roadrunner.RoadRunner(antimony.getSBMLString(antimony.getMainModuleName()))
+        stat = path.stat()
+        return roadrunner.RoadRunner(_sbml(str(path), stat.st_mtime_ns, stat.st_size))
     return roadrunner.RoadRunner(str(path))
 
 

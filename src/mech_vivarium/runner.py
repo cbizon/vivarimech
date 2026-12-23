@@ -183,7 +183,7 @@ def _execute_job(job):
         return {"error": f"{type(problem).__name__}: {problem}"}
 
 
-def execute_many(root, jobs: list[tuple[dict, tuple]], tolerate: bool = False) -> list[dict]:
+def execute_many(root, jobs: list[tuple[dict, tuple]], tolerate: bool = False, workers: int | None = None) -> list[dict]:
     """``execute`` for each ``(inputs, changes)``, in order, across the machine's cores.
 
     Runs are independent and only read the library, so they are done in parallel. Each worker
@@ -196,7 +196,7 @@ def execute_many(root, jobs: list[tuple[dict, tuple]], tolerate: bool = False) -
     import concurrent.futures
     import multiprocessing
     import os
-    workers = max(1, min(len(jobs) // 4, (os.cpu_count() or 2) - 2))
+    workers = workers or max(1, min(len(jobs) // 4, (os.cpu_count() or 2) - 2))
     with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         return list(pool.map(_execute_job, [(str(root), inputs, changes, tolerate) for inputs, changes in jobs], chunksize=8))
 
@@ -276,12 +276,22 @@ def test_id(root, claim: dict, spec: dict) -> str:
     return index[key]
 
 
-def inputs_for(root, spec: dict) -> tuple[list[dict], dict]:
-    """The components a spec runs against, and the inputs that pin the run."""
+def inputs_for(root, spec: dict, memo: dict | None = None) -> tuple[list[dict], dict]:
+    """The components a spec runs against, and the inputs that pin the run.
+
+    ``memo`` is a dict a caller may share across many specs while the library does not change:
+    specs that name the same components resolve to the same model.
+    """
     # The model is what the spec names, plus whatever those components read from.
-    components = composite.with_providers(root, [records.read(root, "components", cid) for cid in spec["model"]])
-    claim = records.read(root, "claims", spec["claim"])
-    return components, {"spec": spec, "claim": records.ref(claim), "components": [records.ref(c) for c in components]}
+    key = tuple(spec["model"])
+    if memo is None or key not in memo:
+        components = composite.with_providers(root, [records.read(root, "components", cid) for cid in spec["model"]])
+        if memo is not None:
+            memo[key] = components
+    else:
+        components = memo[key]
+    claim_version = records.versions(root, "claims", spec["claim"])[-1]
+    return components, {"spec": spec, "claim": f"{spec['claim']}@v{claim_version}", "components": [records.ref(c) for c in components]}
 
 
 def run_test(root, spec: dict, result: dict | None = None) -> dict:

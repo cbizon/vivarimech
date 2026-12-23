@@ -122,10 +122,11 @@ def queue(root) -> list[dict]:
                           "why": f"Named as the cause of {len(blamed)} misfits, and no alternative component drops "
                                  "it. A different structure has to be written before those conflicts can close."})
 
+    stale_comparisons = {alternative["id"] for alternative in compare.out_of_date(root)}  # reads the tests once
     for component in components:
         if component.get("adopted_as"):
             continue
-        if component.get("alternative_to") and not compare.is_fresh(root, component, compare.latest_comparison(root, component)):
+        if component.get("alternative_to") and component["id"] in stale_comparisons:
             items.append({"category": 3, "kind": "alternative", "target": records.ref(component), "score": 1,
                           "why": f"Alternative to {component['alternative_to']} "
                                  f"(differs by {component.get('differs_by')}); it has not been compared with the "
