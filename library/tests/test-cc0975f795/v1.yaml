@@ -1,0 +1,180 @@
+id: test-cc0975f795
+version: 1
+compares:
+  claim: claim-21bac3515d@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v3
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      parameter: diet_Zn
+      factor: 0.1
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: human (young men)
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: four young men in a metabolic study (PMID:1879384). Each had a baseline phase, a zinc-deprivation phase and a zinc-repletion phase. Absorption of the 65Cu tracer was reported as luminal disappearance: 37 ± 4% at baseline, 32 ± 7% under deprivation and 30 ± 7% after repletion. Only the abstract sentence was read. The zinc intake in each phase, the length of each phase and the copper intake are not in the material. (A copper intake of 2.4 mg/day appears in the claim's relevance note, not in text I read.) So the study's own conditions cannot be applied.
+
+    Model:
+    - Healthy arm: unperturbed. diet_Zn = 10 mg/day, diet_Cu = 1.2 mg/day.
+    - Perturbed arm: diet_Zn × 0.1 (1 mg/day). This factor is my choice for "zinc deprivation"; the source gives no number.
+    - Run 30 days. The zinc pool's time constant is 1/7.2 day and the copper pool's is under a day, so both arms are at steady state long before 30 days. The study's phase lengths therefore do not matter to the model.
+
+    Reading the observable:
+    - "Luminal disappearance" is read as net absorption, J_absorbed (copper exported to portal blood).
+    - The model does not output gross uptake (J_uptake). Brush-border uptake may be closer to what the study measured, but it cannot be read.
+
+    Hand estimate, not run:
+    - Zn_enterocyte falls from 0.694 to 0.0694 mg.
+    - Zinc factor = (5 + 0.694)/(5 + 0.069) = 1.123, so effective export = 6.74 per day.
+    - Copper steady state: 7.94C² + 0.794C − 0.144 = 0 gives C ≈ 0.0937 mg.
+    - J_absorbed ≈ 0.631 mg/day, a ratio of about 1.05.
+    - Uptake = 0.144/0.1937 ≈ 0.743, a ratio of about 1.03.
+    - Even with zinc removed entirely, the J_absorbed ratio is at most about 1.06.
+
+    What is lost:
+    - Only deprivation against baseline is tested. Repletion against baseline is trivial in this model, because restoring diet_Zn restores the healthy state exactly.
+    - Absolute size does not match. The model's net fraction absorbed is 0.6/1.2 = 0.50, against the reported 32–37%. That is not tested here, because this claim is about lack of change.
+    - Not represented: the small sample size, variation between people, and any adaptation to zinc status over weeks (the model has no metallothionein induction delay). Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5999999978221815
+  perturbed: 0.6312992670124391
+  ratio: 1.0521654488397743
+  direction: unchanged
+observed:
+  statement: In young men (four subjects), luminal disappearance of 65Cu was not changed by dietary zinc
+    deprivation (32 ± 7 per cent) or by zinc repletion (30 ± 7 per cent), compared with baseline.
+  supports: null
+  passage: In four of the subjects, the mean +/- SEM luminal disappearance of 65Cu was 37 +/- 4 per cent
+    during the baseline phase and was unaffected by Zn deprivation (32 +/- 7 per cent) or repletion (30
+    +/- 7 per cent)
+  span: was unaffected by Zn deprivation (32 +/- 7 per cent) or repletion (30 +/- 7 per cent)
+  expected: unchanged
+  reading: '"luminal disappearance of 65Cu was not changed by dietary zinc deprivation (32 ± 7 per cent)
+    ... compared with baseline" is read as copper J_absorbed being unchanged, perturbed arm (diet_Zn ×
+    0.1) against healthy arm. The repletion clause is not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-f-uptake
+- assume-bridge-worker-zinc-deprivation-as-reduced-diet-zn
+- assume-struct-worker-intestinal-zinc-absorption-1
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-23T12:16:06+00:00'
+  code_version:
+    commit: 1f8abb270dcda13702b6c67d1789c4fb888bdf0b
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v3
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-21bac3515d
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic-apo-cp-limited-loading
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      mapping: |-
+        Source: four young men in a metabolic study (PMID:1879384). Each had a baseline phase, a zinc-deprivation phase and a zinc-repletion phase. Absorption of the 65Cu tracer was reported as luminal disappearance: 37 ± 4% at baseline, 32 ± 7% under deprivation and 30 ± 7% after repletion. Only the abstract sentence was read. The zinc intake in each phase, the length of each phase and the copper intake are not in the material. (A copper intake of 2.4 mg/day appears in the claim's relevance note, not in text I read.) So the study's own conditions cannot be applied.
+
+        Model:
+        - Healthy arm: unperturbed. diet_Zn = 10 mg/day, diet_Cu = 1.2 mg/day.
+        - Perturbed arm: diet_Zn × 0.1 (1 mg/day). This factor is my choice for "zinc deprivation"; the source gives no number.
+        - Run 30 days. The zinc pool's time constant is 1/7.2 day and the copper pool's is under a day, so both arms are at steady state long before 30 days. The study's phase lengths therefore do not matter to the model.
+
+        Reading the observable:
+        - "Luminal disappearance" is read as net absorption, J_absorbed (copper exported to portal blood).
+        - The model does not output gross uptake (J_uptake). Brush-border uptake may be closer to what the study measured, but it cannot be read.
+
+        Hand estimate, not run:
+        - Zn_enterocyte falls from 0.694 to 0.0694 mg.
+        - Zinc factor = (5 + 0.694)/(5 + 0.069) = 1.123, so effective export = 6.74 per day.
+        - Copper steady state: 7.94C² + 0.794C − 0.144 = 0 gives C ≈ 0.0937 mg.
+        - J_absorbed ≈ 0.631 mg/day, a ratio of about 1.05.
+        - Uptake = 0.144/0.1937 ≈ 0.743, a ratio of about 1.03.
+        - Even with zinc removed entirely, the J_absorbed ratio is at most about 1.06.
+
+        What is lost:
+        - Only deprivation against baseline is tested. Repletion against baseline is trivial in this model, because restoring diet_Zn restores the healthy state exactly.
+        - Absolute size does not match. The model's net fraction absorbed is 0.6/1.2 = 0.50, against the reported 32–37%. That is not tested here, because this claim is about lack of change.
+        - Not represented: the small sample size, variation between people, and any adaptation to zinc status over weeks (the model has no metallothionein induction delay). Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+          parameter: diet_Zn
+          factor: 0.1
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"luminal disappearance of 65Cu was not changed by dietary zinc deprivation (32 ± 7 per
+          cent) ... compared with baseline" is read as copper J_absorbed being unchanged, perturbed arm
+          (diet_Zn × 0.1) against healthy arm. The repletion clause is not tested.'
+      could_have_disagreed: Hardly at all, and that is by construction. The only route from zinc to copper
+        is the zinc-trapped export factor. Its strength, K_Zn_MT = 5 mg, was chosen in copper-intestinal-absorption@v4
+        so that removing zinc changes copper uptake by less than 10%, and the parameter's recorded basis
+        names this very 65Cu luminal-disappearance report. At K_Zn_MT = 5, no zinc-deprivation factor
+        can move the J_absorbed ratio above about 1.06, so the test agrees for any perturbation size.
+        It would only have disagreed if K_Zn_MT had been set near the healthy zinc pool (about 0.7 mg),
+        where uptake would rise about 21%. So this agreement checks that the earlier fitting was carried
+        through. It is not independent support for the zinc–copper coupling or for its strength.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-f-uptake
+      - assume-bridge-worker-zinc-deprivation-as-reduced-diet-zn
+      - assume-struct-worker-intestinal-zinc-absorption-1
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-21bac3515d@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic-apo-cp-limited-loading@v3
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+    - copper-gene-function@v1
+could_have_disagreed: Hardly at all, and that is by construction. The only route from zinc to copper is
+  the zinc-trapped export factor. Its strength, K_Zn_MT = 5 mg, was chosen in copper-intestinal-absorption@v4
+  so that removing zinc changes copper uptake by less than 10%, and the parameter's recorded basis names
+  this very 65Cu luminal-disappearance report. At K_Zn_MT = 5, no zinc-deprivation factor can move the
+  J_absorbed ratio above about 1.06, so the test agrees for any perturbation size. It would only have
+  disagreed if K_Zn_MT had been set near the healthy zinc pool (about 0.7 mg), where uptake would rise
+  about 21%. So this agreement checks that the earlier fitting was carried through. It is not independent
+  support for the zinc–copper coupling or for its strength.

@@ -1,0 +1,221 @@
+id: test-e8bf30f05f
+version: 1
+compares:
+  claim: claim-00129c3689@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0002306
+      label: epithelial cell of proximal tubule
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    - id: UBERON:0002113
+      label: kidney
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The Korean pediatric Menkes cohort (13 boys, 1 girl; ceruloplasmin measured in 10 patients) is mapped onto the healthy adult human model as follows:
+    - ATP7A_germline in copper-gene-function is multiplied by 0.05 and held for 180 days.
+    - The result is compared with the unperturbed model.
+    - This follows the existing Menkes bridge (assume-bridge-menkes-as-residual-atp7a): 5% residual for 180 days. That bridge was written for intestinal ATP7A alone. Because the defect is inherited, it is now set once, body-wide. That changes intestinal export (copper-intestinal-absorption) and brain barrier export and DBH loading (copper-brain-copper). By assume-struct-hand-brain-copper-3, the brain terms do not feed back into plasma, so Cp_serum is driven by the intestinal change through the liver.
+    - The 5% residual and the 180 days are conventions, not values from the paper. The paper's conditions give no ages at measurement and no genotype-to-activity data. "Initial" serum ceruloplasmin means the value at or near diagnosis, and that age is not in the material.
+
+    Units: Cp_serum is already in mg/dL, the claim's unit, so no conversion is needed. In health the model gives 91.3 µg/dL ceruloplasmin-bound copper / 3.15 µg/mg = 29.0 mg/dL. That lies inside the paper's normal range of 15–40 mg/dL.
+
+    What is lost:
+    - **Infants vs. adults.** The patients are infants. The model is an adult with a 3 L plasma volume and starts from adult copper stores (about 10 mg in the hepatocytes) that drain once the perturbation begins. An infant with Menkes disease never builds those stores. So the time course is not comparable; at most the late, near-steady-state level is.
+    - **The girl.** She had normal copper and ceruloplasmin and is presumably a heterozygous carrier, possibly with skewed X-inactivation. She is excluded, as the claim excludes her. The model has no X-linked mosaicism.
+    - **Variation between patients.** One deterministic run stands for the typical affected boy.
+    - **Ceruloplasmin protein.** It is inferred from ceruloplasmin-bound copper at 3.15 µg/mg, assuming full loading. The model has no apo-ceruloplasmin pool. In Menkes disease, poorly loaded apo-ceruloplasmin may be cleared faster or slower than the model implies.
+
+    Hand estimate, not run: with intestinal export at 5%, absorption falls to a few hundredths of a mg/day. Hepatocyte copper falls over weeks toward about 1 mg. Saturable loading at that level is about 0.68×1/11 ≈ 0.06 mg/day, against 0.34 mg/day in health. That puts Cp_serum at roughly 5 mg/dL, below 10. Whether 180 days is long enough to get there is not checked. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University Children's
+    Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea between 2005
+    and 2017 were included in this study.
+  - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by retrospective
+    review of the medical records.
+  - Among the 14 patients, 13 were boys and one (patient 14) was a girl.
+  - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL (ranges,
+    7–66 μg/dL; normal, 65–140 μg/dL).
+  - The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+    except the girl patient, who had normal initial serum copper and ceruloplasmin levels (Table 1).
+prediction:
+  observable: Cp_serum
+  healthy: 28.97417412527096
+  perturbed: 5.946858923167548
+  ratio: 0.2052468828776991
+observed:
+  statement: In Menkes disease patients (ATP7A deficiency; Korean pediatric cohort), initial serum ceruloplasmin
+    was at or below 10 mg/dL, below the normal range of 15–40 mg/dL, in all patients except one girl (n
+    = 10 with ceruloplasmin measured).
+  supports: null
+  passage: The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all
+    patients except the girl patient, who had normal initial serum copper and ceruloplasmin levels (Table
+    1).
+  span: The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+    except the girl patient
+  expected:
+    low: null
+    high: 10
+  reading: '"initial serum ceruloplasmin level ... was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+    except the girl patient" is read as: Cp_serum in the perturbed arm (affected male patient) is at most
+    10 mg/dL. No conversion is needed, because Cp_serum is reported in mg/dL. The normal range of 15–40
+    mg/dL is not tested here. The healthy arm''s 29.0 mg/dL falls within it, which is a check on calibration,
+    not part of this test. The girl''s normal value is not tested.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: null
+  high: 10
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-bridge-cohort-threshold-as-typical-value
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-body-wide-gene-function-intestinal-absorption
+- assume-struct-hand-brain-copper-3
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-hand-plasma-concentrations-3
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-23T12:16:48+00:00'
+  code_version:
+    commit: 1f8abb270dcda13702b6c67d1789c4fb888bdf0b
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v6
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-00129c3689
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The Korean pediatric Menkes cohort (13 boys, 1 girl; ceruloplasmin measured in 10 patients) is mapped onto the healthy adult human model as follows:
+        - ATP7A_germline in copper-gene-function is multiplied by 0.05 and held for 180 days.
+        - The result is compared with the unperturbed model.
+        - This follows the existing Menkes bridge (assume-bridge-menkes-as-residual-atp7a): 5% residual for 180 days. That bridge was written for intestinal ATP7A alone. Because the defect is inherited, it is now set once, body-wide. That changes intestinal export (copper-intestinal-absorption) and brain barrier export and DBH loading (copper-brain-copper). By assume-struct-hand-brain-copper-3, the brain terms do not feed back into plasma, so Cp_serum is driven by the intestinal change through the liver.
+        - The 5% residual and the 180 days are conventions, not values from the paper. The paper's conditions give no ages at measurement and no genotype-to-activity data. "Initial" serum ceruloplasmin means the value at or near diagnosis, and that age is not in the material.
+
+        Units: Cp_serum is already in mg/dL, the claim's unit, so no conversion is needed. In health the model gives 91.3 µg/dL ceruloplasmin-bound copper / 3.15 µg/mg = 29.0 mg/dL. That lies inside the paper's normal range of 15–40 mg/dL.
+
+        What is lost:
+        - **Infants vs. adults.** The patients are infants. The model is an adult with a 3 L plasma volume and starts from adult copper stores (about 10 mg in the hepatocytes) that drain once the perturbation begins. An infant with Menkes disease never builds those stores. So the time course is not comparable; at most the late, near-steady-state level is.
+        - **The girl.** She had normal copper and ceruloplasmin and is presumably a heterozygous carrier, possibly with skewed X-inactivation. She is excluded, as the claim excludes her. The model has no X-linked mosaicism.
+        - **Variation between patients.** One deterministic run stands for the typical affected boy.
+        - **Ceruloplasmin protein.** It is inferred from ceruloplasmin-bound copper at 3.15 µg/mg, assuming full loading. The model has no apo-ceruloplasmin pool. In Menkes disease, poorly loaded apo-ceruloplasmin may be cleared faster or slower than the model implies.
+
+        Hand estimate, not run: with intestinal export at 5%, absorption falls to a few hundredths of a mg/day. Hepatocyte copper falls over weeks toward about 1 mg. Saturable loading at that level is about 0.68×1/11 ≈ 0.06 mg/day, against 0.34 mg/day in health. That puts Cp_serum at roughly 5 mg/dL, below 10. Whether 180 days is long enough to get there is not checked. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University
+        Children's Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea
+        between 2005 and 2017 were included in this study.
+      - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by
+        retrospective review of the medical records.
+      - Among the 14 patients, 13 were boys and one (patient 14) was a girl.
+      - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL
+        (ranges, 7–66 μg/dL; normal, 65–140 μg/dL).
+      - The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+        except the girl patient, who had normal initial serum copper and ceruloplasmin levels (Table 1).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: value_range
+        observable: Cp_serum
+        arm: perturbed
+        low: null
+        high: 10
+        reading: '"initial serum ceruloplasmin level ... was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+          except the girl patient" is read as: Cp_serum in the perturbed arm (affected male patient) is
+          at most 10 mg/dL. No conversion is needed, because Cp_serum is reported in mg/dL. The normal
+          range of 15–40 mg/dL is not tested here. The healthy arm''s 29.0 mg/dL falls within it, which
+          is a check on calibration, not part of this test. The girl''s normal value is not tested.'
+      could_have_disagreed: |-
+        Yes, partly. The model will lower Cp_serum for any ATP7A loss: less absorption means less hepatocyte copper and less ceruloplasmin loading. So the direction could not have disagreed. The 10 mg/dL threshold is a real check, though, and failing it was possible. It means at least a 2.9-fold drop from the healthy 29.0 mg/dL.
+
+        Whether the model passes depends on three things:
+        - The residual ATP7A level, 5% by convention.
+        - The run length. Adult hepatic stores drain over weeks, so a short run could leave Cp_serum above 10.
+        - K_Cp_load and Vmax_Cp_load, both guesses that set how steeply loading falls with hepatocyte copper.
+
+        A pass therefore says the guessed loading curve and residual activity are compatible with the clinical level. It does not confirm them. A milder residual, say 30%, might fail the threshold, and the paper gives nothing to choose between those values.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-bridge-cohort-threshold-as-typical-value
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-body-wide-gene-function-intestinal-absorption
+      - assume-struct-hand-brain-copper-3
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-hand-plasma-concentrations-3
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-00129c3689@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: |-
+  Yes, partly. The model will lower Cp_serum for any ATP7A loss: less absorption means less hepatocyte copper and less ceruloplasmin loading. So the direction could not have disagreed. The 10 mg/dL threshold is a real check, though, and failing it was possible. It means at least a 2.9-fold drop from the healthy 29.0 mg/dL.
+
+  Whether the model passes depends on three things:
+  - The residual ATP7A level, 5% by convention.
+  - The run length. Adult hepatic stores drain over weeks, so a short run could leave Cp_serum above 10.
+  - K_Cp_load and Vmax_Cp_load, both guesses that set how steeply loading falls with hepatocyte copper.
+
+  A pass therefore says the guessed loading curve and residual activity are compatible with the clinical level. It does not confirm them. A milder residual, say 30%, might fail the threshold, and the paper gives nothing to choose between those values.

@@ -1,0 +1,183 @@
+id: test-19b12f6520
+version: 1
+compares:
+  claim: claim-3f13359647@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 1.0
+    interval_days: 0.025
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: IN_VITRO
+  mapping: |-
+    Source: ATP7B knockout Caco-2 cells (a human colorectal adenocarcinoma line used as a stand-in for enterocytes), compared with parental cells after 24 h in medium with 0.1 mM CuCl2 added (PMID:32155648). This is mapped onto the healthy adult human model, with Cu_enterocyte standing for intracellular copper in Caco-2 cells.
+
+    Perturbation. A knockout in a cell line acts on that tissue alone, so it would normally go on an enterocyte ATP7B dial. No such dial exists: copper-intestinal-absorption reads no ATP7B. The only ATP7B handles are ATP7B_activity in copper-hepatic-systemic, which is liver-only and the wrong tissue, and the body-wide ATP7B_germline in copper-gene-function. I used ATP7B_germline x0.05. That is the closest handle that could reach every tissue that reads the gene, and 0.05 is the knockout convention used in earlier ATP7B tests. In the current model only the liver reads it. The liver change cannot reach Cu_enterocyte, because enterocyte handling does not depend on liver or systemic copper (assume-hypothesis-0754f6d21b-1). So the liver side effect, which has no counterpart in a cell culture, does not affect the observable.
+
+    Duration: 24 h = 1 day. The enterocyte pool turns over at about 7.2/day (k_ATP7A_export 6.0 + k_shed 1.2), so 1 day is close to its steady state.
+
+    Copper exposure. I could not convert 0.1 mM CuCl2 in culture medium into diet_Cu (mg/day). The material gives no medium volume, cell mass or uptake rate. In any case, the perturbed arm may differ from the healthy arm only by multipliers, so the copper load cannot be raised in both arms. diet_Cu stays at its default of 1.2 mg/day in both arms. This loses the paper's main point: the difference appeared only under copper loading, and basal medium (<2.5 µM Cu) showed none. With no ATP7B term in the enterocyte, the model's prediction is no change at any intake, so leaving out the load does not change the expected result here. It would matter once an enterocyte ATP7B term exists.
+
+    Also lost:
+    - The cell line is a cancer line, and the model has no culture setting. The in-vitro result is bridged to human enterocytes in vivo by assume-bridge-in-vitro-hypothesis-0754f6d21b-2.
+    - Knockout is a null; 0.05 is a convention.
+    - The claim's context lists ATP7A as the gene. That comes from the search assumption, not from the paper. The paper's gene is ATP7B. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - '[Cell culture] The human epithelial colorectal adenocarcinoma cell line Caco-2 was received from
+    American Type Culture Collection (ATCC, Manassas, VA, USA).'
+  - '[Copper accumulation] 0.1 mM CuCl2 was added for 24 h in standard cell culture medium.'
+  - When cells were propagated in standard cell culture medium (basal medium contained <2.5 μM Cu), an
+    almost identical level of intracellular Cu was observed in KO and parental cells.
+  - '[Statistical analysis] Statistical analysis was performed by Kruskal-Wallis 1-way ANOVA and Wilcoxon
+    Mann-Whitney-test using SPSS 22.0 software and GraphPad Prism 8.'
+  - A p<0.05 value was used to indicate significance.
+prediction:
+  observable: Cu_enterocyte
+  healthy: 0.10000000042832181
+  perturbed: 0.08322987169744558
+  ratio: 0.8322987134095389
+  direction: decreased
+observed:
+  statement: ATP7B knockout Caco-2 cells had significantly higher intracellular copper than parental cells
+    after incubation with 0.1 mM Cu for 24 h.
+  supports: null
+  passage: When cells were propagated in standard cell culture medium (basal medium contained <2.5 μM
+    Cu), an almost identical level of intracellular Cu was observed in KO and parental cells. However,
+    KO cells revealed a significant increased level of intracellular Cu when incubated with 0.1 mM Cu
+    for 24 h.
+  span: KO cells revealed a significant increased level of intracellular Cu when incubated with 0.1 mM
+    Cu for 24 h.
+  expected: increased
+  reading: '"KO cells revealed a significant increased level of intracellular Cu" is read as Cu_enterocyte
+    higher in the perturbed (ATP7B-deficient) arm than in the healthy arm. "When incubated with 0.1 mM
+    Cu for 24 h" sets the 1-day duration. The copper load itself could not be represented (see mapping).'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-in-vitro-hypothesis-0754f6d21b-2
+- assume-bridge-worker-bridge-caco2-atp7b-ko-as-germline-atp7b
+- assume-hypothesis-0754f6d21b-1
+- assume-hypothesis-0754f6d21b-2
+- assume-struct-hand-gene-function-1
+run:
+  timestamp: '2026-12-23T11:59:56+00:00'
+  code_version:
+    commit: 1f8abb270dcda13702b6c67d1789c4fb888bdf0b
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-3f13359647
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: ATP7B knockout Caco-2 cells (a human colorectal adenocarcinoma line used as a stand-in for enterocytes), compared with parental cells after 24 h in medium with 0.1 mM CuCl2 added (PMID:32155648). This is mapped onto the healthy adult human model, with Cu_enterocyte standing for intracellular copper in Caco-2 cells.
+
+        Perturbation. A knockout in a cell line acts on that tissue alone, so it would normally go on an enterocyte ATP7B dial. No such dial exists: copper-intestinal-absorption reads no ATP7B. The only ATP7B handles are ATP7B_activity in copper-hepatic-systemic, which is liver-only and the wrong tissue, and the body-wide ATP7B_germline in copper-gene-function. I used ATP7B_germline x0.05. That is the closest handle that could reach every tissue that reads the gene, and 0.05 is the knockout convention used in earlier ATP7B tests. In the current model only the liver reads it. The liver change cannot reach Cu_enterocyte, because enterocyte handling does not depend on liver or systemic copper (assume-hypothesis-0754f6d21b-1). So the liver side effect, which has no counterpart in a cell culture, does not affect the observable.
+
+        Duration: 24 h = 1 day. The enterocyte pool turns over at about 7.2/day (k_ATP7A_export 6.0 + k_shed 1.2), so 1 day is close to its steady state.
+
+        Copper exposure. I could not convert 0.1 mM CuCl2 in culture medium into diet_Cu (mg/day). The material gives no medium volume, cell mass or uptake rate. In any case, the perturbed arm may differ from the healthy arm only by multipliers, so the copper load cannot be raised in both arms. diet_Cu stays at its default of 1.2 mg/day in both arms. This loses the paper's main point: the difference appeared only under copper loading, and basal medium (<2.5 µM Cu) showed none. With no ATP7B term in the enterocyte, the model's prediction is no change at any intake, so leaving out the load does not change the expected result here. It would matter once an enterocyte ATP7B term exists.
+
+        Also lost:
+        - The cell line is a cancer line, and the model has no culture setting. The in-vitro result is bridged to human enterocytes in vivo by assume-bridge-in-vitro-hypothesis-0754f6d21b-2.
+        - Knockout is a null; 0.05 is a convention.
+        - The claim's context lists ATP7A as the gene. That comes from the search assumption, not from the paper. The paper's gene is ATP7B. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - '[Cell culture] The human epithelial colorectal adenocarcinoma cell line Caco-2 was received from
+        American Type Culture Collection (ATCC, Manassas, VA, USA).'
+      - '[Copper accumulation] 0.1 mM CuCl2 was added for 24 h in standard cell culture medium.'
+      - When cells were propagated in standard cell culture medium (basal medium contained <2.5 μM Cu),
+        an almost identical level of intracellular Cu was observed in KO and parental cells.
+      - '[Statistical analysis] Statistical analysis was performed by Kruskal-Wallis 1-way ANOVA and Wilcoxon
+        Mann-Whitney-test using SPSS 22.0 software and GraphPad Prism 8.'
+      - A p<0.05 value was used to indicate significance.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 1.0
+        interval_days: 0.025
+      comparison:
+        kind: direction
+        observable: Cu_enterocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"KO cells revealed a significant increased level of intracellular Cu" is read as Cu_enterocyte
+          higher in the perturbed (ATP7B-deficient) arm than in the healthy arm. "When incubated with
+          0.1 mM Cu for 24 h" sets the 1-day duration. The copper load itself could not be represented
+          (see mapping).'
+      could_have_disagreed: 'Yes, and it is expected to disagree. Cu_enterocyte is set only by diet_Cu,
+        f_uptake, CTR1 and ATP7A function, the mucosal block, shedding, the iron factor and enterocyte
+        zinc. None of these reads ATP7B or liver copper. The perturbed arm should therefore return the
+        same Cu_enterocyte as the healthy arm (''unchanged'' against the expected ''increased''). The
+        outcome is fixed by structure, not by parameter values: no parameter value could make this model
+        agree. The disagreement is the useful result. It is evidence against assume-hypothesis-0754f6d21b-2,
+        to the extent that the Caco-2 result carries over to enterocytes in vivo. It should be resolved
+        by adding an enterocyte ATP7B term, not by adjusting existing parameters.'
+      assumptions:
+      - assume-bridge-in-vitro-hypothesis-0754f6d21b-2
+      - assume-bridge-worker-bridge-caco2-atp7b-ko-as-germline-atp7b
+      - assume-hypothesis-0754f6d21b-1
+      - assume-hypothesis-0754f6d21b-2
+      - assume-struct-hand-gene-function-1
+    claim: claim-3f13359647@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'Yes, and it is expected to disagree. Cu_enterocyte is set only by diet_Cu, f_uptake,
+  CTR1 and ATP7A function, the mucosal block, shedding, the iron factor and enterocyte zinc. None of these
+  reads ATP7B or liver copper. The perturbed arm should therefore return the same Cu_enterocyte as the
+  healthy arm (''unchanged'' against the expected ''increased''). The outcome is fixed by structure, not
+  by parameter values: no parameter value could make this model agree. The disagreement is the useful
+  result. It is evidence against assume-hypothesis-0754f6d21b-2, to the extent that the Caco-2 result
+  carries over to enterocytes in vivo. It should be resolved by adding an enterocyte ATP7B term, not by
+  adjusting existing parameters.'
