@@ -1,0 +1,38 @@
+id: work-20261223T175922Z-eaeab2da62a3
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-8ad31def3b@v1
+  score: -2
+  why: A claim found untestable against a model that has grown since.
+fingerprint: eaeab2da62a3
+actions: []
+notes: |-
+  Still not testable against the wider model. The model has an observable for the outcome, but it cannot represent the claim's setting, dietary iron overload. The outcome is serum ceruloplasmin oxidase activity, which matches ferroxidase_activity in copper-ferroxidase-activity, or Cu_plasma_Cp.
+
+  The model's only route from iron to copper is Cu_uptake_iron_factor in copper-iron-status-signal, which multiplies f_uptake. Its form is 1 + g_Cu_uptake*(1 - Fe_status), and it was written for iron depletion only. The component's own condition says: "It does not apply to iron overload."
+
+  Excess iron would be diet_Fe multiplied by 5, 10 or 20. Iron absorption is open-loop and the store has no feedback, so at steady state Fe_status would be 5, 10 or 20. The factor would then be 1 + 1*(1 - 5) = -3 at 5×, -8 at 10× and -18 at 20×. A negative factor means negative copper uptake, which is impossible.
+
+  Two workarounds exist, and both would hide this structural gap instead of testing anything:
+  - Stopping the run early, while Fe_store has barely moved from its 1000-day time constant.
+  - Shrinking the diet_Fe multiplier until the factor stays positive.
+
+  Either way the result would be set by the chosen duration or factor, not by the paper's conditions. The claim becomes testable only after the iron-to-copper coupling is extended to cover overload, with a bounded, non-negative inhibition of copper uptake or of ATP7A export as iron status rises. That extension is a structural change to be proposed and reviewed. It should not be improvised inside a test.
+llm:
+  calls: 1
+  cost_usd: 0.3643034
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T17:59:22+00:00'
+  code_version:
+    commit: 34244177f4b798cb9f4a4a7cb6ddca4fdabc99ae
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
