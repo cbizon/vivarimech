@@ -1,0 +1,182 @@
+id: test-5f18d45884
+version: 4
+compares:
+  claim: claim-b394254a7d@v1
+  model:
+  - copper-brain-copper@v3
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v12
+  - copper-intestinal-absorption@v6
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  - copper-plasma-concentrations@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 280.0
+    interval_days: 7.0
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: the NHANES 2011-2016 per-person files, unweighted, for pregnant women aged 20 to 44 (n=55). Pregnancy stage, gestational age and body size are not given. The pregnant group is mapped to the healthy adult human model with V_plasma in copper-plasma-concentrations multiplied by 1.45. Nothing else is changed. The 1.45 (about a 45% plasma volume expansion by late pregnancy) comes from general knowledge. It is not in the material, and no source was checked. The healthy arm is the unperturbed model (V_plasma = 3 L).
+
+    Units: the claim is in microgram/dL, the same units as Cu_serum, so no conversion is needed. Hand estimate, not run: the healthy arm gives 2.8970 mg / 3 L = 96.6 microgram/dL. The perturbed arm gives 2.8970 mg / (3 × 1.45 = 4.35 L) = 0.666 mg/L = 66.6 microgram/dL.
+
+    Duration: 280 days, about the length of a pregnancy. V_plasma only divides the plasma masses and feeds nothing back, so the duration does not change the result.
+
+    What is lost:
+    - The model has no estrogen, no hormonal regulation of ceruloplasmin synthesis or secretion, no placenta, no fetus and no change in copper intake or absorption during pregnancy.
+    - It has no variation between people. The claim describes a distribution, and the model is one deterministic individual.
+    - The model is labelled a generic adult, not specifically a woman aged 20 to 44.
+    - The non-pregnant figures in the same passage are a separate claim.
+
+    Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting of the person: both arms are a woman (female = 1), and the compared arm is also pregnant (pregnant = 1), which raises ceruloplasmin synthesis to 2.5 times a man's and plasma volume by 1.45, both in the model, from general knowledge. The reference arm is a woman on the model's default diet. The value is read from the compared arm. A woman's ceruloplasmin synthesis, 1.4 times a man's, is a parameter of the model that was fitted to the NHANES mean for women.
+prediction:
+  observable: Cu_serum
+  healthy: 133.07395955807996
+  perturbed: 161.00945070533393
+  ratio: 1.2099245505283216
+observed:
+  statement: In NHANES 2011-2016, among pregnant women aged 20 to 44 (n=55, unweighted), serum copper
+    had mean 211.2 microgram/dL (SD 51.1), median 215.7, 25th to 75th percentile 177.9 to 249.4, and 2.5th
+    to 97.5th percentile 115.8 to 297.0 microgram/dL.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, women aged 20 to 44 (n=1143). In those who were pregnant (n=55),
+    serum copper was mean 211.2 microgram/dL (SD 51.1), median 215.7, 25th to 75th percentile 177.9 to
+    249.4, 2.5th to 97.5th percentile 115.8 to 297.0 microgram/dL. In those who were not pregnant (n=1088),
+    serum copper was mean 132.0 microgram/dL (SD 36.0), median 125.2, 25th to 75th percentile 107.4 to
+    149.2, 2.5th to 97.5th percentile 81.2 to 226.8 microgram/dL.
+  span: In those who were pregnant (n=55), serum copper was mean 211.2 microgram/dL (SD 51.1), median
+    215.7, 25th to 75th percentile 177.9 to 249.4, 2.5th to 97.5th percentile 115.8 to 297.0 microgram/dL.
+  expected:
+    low: 115.8
+    high: 297
+  reading: 'The words read were "among pregnant women ... serum copper had ... 2.5th to 97.5th percentile
+    115.8 to 297.0 microgram/dL". The perturbed (pregnant) arm''s Cu_serum should fall inside the central
+    95% of the reported distribution. The wide band is used, not the mean (211.2) or the interquartile
+    range (177.9 to 249.4), because a single deterministic model stands for one typical individual. No
+    unit conversion is needed: Cu_serum is already in microgram/dL. The hand estimate is 66.6 microgram/dL,
+    so the test is expected to disagree.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 115.8
+  high: 297
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-pregnancy-as-plasma-volume-expansion
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-hand-plasma-concentrations-3
+run:
+  timestamp: '2026-12-23T21:21:06+00:00'
+  code_version:
+    commit: 927b218baeb7fc75967b3fcfbb4f250b4f58fa28
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v12
+  - copper-intestinal-absorption@v6
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      - copper-oestrogen-status
+      - copper-plasma-concentrations
+      mapping: |-
+        Source: the NHANES 2011-2016 per-person files, unweighted, for pregnant women aged 20 to 44 (n=55). Pregnancy stage, gestational age and body size are not given. The pregnant group is mapped to the healthy adult human model with V_plasma in copper-plasma-concentrations multiplied by 1.45. Nothing else is changed. The 1.45 (about a 45% plasma volume expansion by late pregnancy) comes from general knowledge. It is not in the material, and no source was checked. The healthy arm is the unperturbed model (V_plasma = 3 L).
+
+        Units: the claim is in microgram/dL, the same units as Cu_serum, so no conversion is needed. Hand estimate, not run: the healthy arm gives 2.8970 mg / 3 L = 96.6 microgram/dL. The perturbed arm gives 2.8970 mg / (3 × 1.45 = 4.35 L) = 0.666 mg/L = 66.6 microgram/dL.
+
+        Duration: 280 days, about the length of a pregnancy. V_plasma only divides the plasma masses and feeds nothing back, so the duration does not change the result.
+
+        What is lost:
+        - The model has no estrogen, no hormonal regulation of ceruloplasmin synthesis or secretion, no placenta, no fetus and no change in copper intake or absorption during pregnancy.
+        - It has no variation between people. The claim describes a distribution, and the model is one deterministic individual.
+        - The model is labelled a generic adult, not specifically a woman aged 20 to 44.
+        - The non-pregnant figures in the same passage are a separate claim.
+
+        Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting of the person: both arms are a woman (female = 1), and the compared arm is also pregnant (pregnant = 1), which raises ceruloplasmin synthesis to 2.5 times a man's and plasma volume by 1.45, both in the model, from general knowledge. The reference arm is a woman on the model's default diet. The value is read from the compared arm. A woman's ceruloplasmin synthesis, 1.4 times a man's, is a parameter of the model that was fitted to the NHANES mean for women.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 280.0
+        interval_days: 7.0
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: perturbed
+        low: 115.8
+        high: 297
+        reading: 'The words read were "among pregnant women ... serum copper had ... 2.5th to 97.5th percentile
+          115.8 to 297.0 microgram/dL". The perturbed (pregnant) arm''s Cu_serum should fall inside the
+          central 95% of the reported distribution. The wide band is used, not the mean (211.2) or the
+          interquartile range (177.9 to 249.4), because a single deterministic model stands for one typical
+          individual. No unit conversion is needed: Cu_serum is already in microgram/dL. The hand estimate
+          is 66.6 microgram/dL, so the test is expected to disagree.'
+      could_have_disagreed: Yes. The pregnancy factor comes from general knowledge, not from this value.
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-plasma-volume-expansion
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-hand-plasma-concentrations-3
+      claim: claim-b394254a7d
+    claim: claim-b394254a7d@v1
+    components:
+    - copper-brain-copper@v3
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v12
+    - copper-intestinal-absorption@v6
+    - copper-intestinal-zinc-absorption@v2
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v3
+    - copper-plasma-concentrations@v2
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: Yes. The pregnancy factor comes from general knowledge, not from this value.

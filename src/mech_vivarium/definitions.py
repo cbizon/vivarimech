@@ -1,0 +1,94 @@
+"""What each flux of a component is.
+
+A flux in a model file is a name and a rate expression. That is not enough to test: a claim
+is about a process someone measured, and a flux that means nothing beyond its equation cannot
+be matched to one. A definition says what process the flux stands for, where the material
+comes from and goes, its units, and what measurement it corresponds to, or that nothing
+measures it directly. It also names the output a test reads the flux through.
+
+Definitions are records of their own, one per component, so that describing a model does not
+make a new version of it. Making a flux readable does: it adds an output to the model.
+"""
+
+import datetime
+
+import antimony
+
+from mech_vivarium import composite, records
+
+FIELDS = ("reaction", "readable_as", "label", "meaning", "from", "to", "units", "measured_as")
+
+
+def reactions(text: str) -> dict[str, str]:
+    """Each flux of an Antimony model: its name and rate expression."""
+    antimony.clearPreviousLoads()
+    if antimony.loadAntimonyString(text) < 0:
+        raise ValueError(f"Antimony failed to load the model: {antimony.getLastError()}")
+    module = antimony.getMainModuleName()
+    return dict(zip(antimony.getReactionNames(module), antimony.getReactionRates(module)))
+
+
+def fluxes_of(root, component_id: str) -> list[dict]:
+    identifier = f"definition-{component_id}"
+    return records.read(root, "definitions", identifier)["fluxes"] if records.versions(root, "definitions", identifier) else []
+
+
+def check(fluxes: list[dict], needed: set[str], readable: set[str]) -> None:
+    """Raise unless every flux in ``needed`` is defined in full and read through something in ``readable``."""
+    defined = {flux["reaction"]: flux for flux in fluxes}
+    problems = [f"flux {name} has no definition" for name in sorted(needed - defined.keys())]
+    for name in sorted(needed & defined.keys()):
+        empty = [field for field in FIELDS if not str(defined[name].get(field) or "").strip()]
+        if empty:
+            problems.append(f"the definition of flux {name} lacks {empty}")
+        elif defined[name]["readable_as"] not in readable:
+            problems.append(f"flux {name} is to be read as {defined[name]['readable_as']}, which the component neither writes nor reads")
+    if problems:
+        raise ValueError("; ".join(problems))
+
+
+def record(root, component_id: str, fluxes: list[dict]) -> dict:
+    return records.append(root, "definitions", {
+        "id": f"definition-{component_id}", "component": component_id,
+        "fluxes": [{field: flux[field] for field in FIELDS} for flux in fluxes], "created": datetime.date.today().isoformat()})
+
+
+def define(root, component_id: str, fluxes: list[dict]) -> list[dict]:
+    """Record the definitions of a component's fluxes, and make each flux readable.
+
+    A flux whose ``readable_as`` is not yet something the component writes or reads gets an output
+    of that name, computed from the flux's own rate expression. That is a new version of the
+    component which changes nothing it already computed; this is checked.
+    """
+    from mech_vivarium.changes import _write_component
+
+    component = records.read(root, "components", component_id)
+    text = composite.model_text(root, component)
+    rates = reactions(text)
+    extra = sorted({flux["reaction"] for flux in fluxes} - rates.keys())
+    if extra:
+        raise ValueError(f"{component_id} has no flux named {extra}")
+    have = {port["name"] for port in [*component["inputs"], *component["outputs"]]}
+    wanted = [flux for flux in fluxes if flux["readable_as"] not in have]
+    check(fluxes, set(rates), have | {flux["readable_as"] for flux in wanted})
+    actions = []
+    if wanted:
+        lines = text.rstrip().splitlines()
+        end = max(i for i, line in enumerate(lines) if line.strip() == "end")
+        lines[end:end] = ["", "  // Fluxes made readable, so that a test can be made of each."] + [
+            f"  {flux['readable_as']} := {rates[flux['reaction']]};" for flux in wanted]
+        before = composite.run(root, composite.with_providers(root, [component]), duration=365.0, interval=10.0)["healthy"]
+        new = _write_component(
+            root, component, "\n".join(lines) + "\n",
+            outputs=[*component["outputs"], *[{"name": flux["readable_as"], "units": flux["units"], "description": flux["meaning"]}
+                                              for flux in wanted]],
+            evidence=[*(component.get("evidence") or []),
+                      f"Changed on {datetime.date.today().isoformat()}: fluxes made readable as "
+                      f"{', '.join(flux['readable_as'] for flux in wanted)}. Nothing else changed."])
+        after = composite.run(root, composite.with_providers(root, [new]), duration=365.0, interval=10.0)["healthy"]
+        moved = {name: (before[name], after[name]) for name in before if abs(after[name] - before[name]) > 1e-9 * max(abs(before[name]), 1e-12)}
+        if moved:
+            raise ValueError(f"making fluxes readable changed what {records.ref(new)} computes: {moved}")
+        actions.append({"wrote": "component", "ref": records.ref(new), "readable": [flux["readable_as"] for flux in wanted]})
+    actions.append({"wrote": "definition", "ref": records.ref(record(root, component_id, fluxes))})
+    return actions

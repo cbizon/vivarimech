@@ -61,7 +61,7 @@ svg text { fill: var(--ink2); font-size: 10px; }
 .legend { flex-wrap: wrap; } .legend i.dot { width: 10px; height: 10px; border-radius: 50%; } .legend i.sw { width: 14px; height: 10px; border-radius: 2px; }
 .diagram .nname { fill: var(--ink); font-size: 13px; font-weight: 600; } .diagram .nsub { fill: var(--ink2); font-size: 11px; }
 .diagram .elabel { font-size: 10.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; } .diagram .chip, svg .chip { fill: var(--ink); font-size: 11px; font-weight: 600; } .diagram .terminal { font-size: 12px; font-style: italic; }
-.diagram .lane { font-size: 11px; font-weight: 600; fill: var(--ink2); letter-spacing: .03em; } .diagram .elabel.reads { font-style: italic; }
+.diagram .lane { font-size: 11px; font-weight: 600; fill: var(--ink2); letter-spacing: .03em; } .diagram .lanenote { font-weight: 400; font-style: italic; letter-spacing: 0; } .diagram .elabel.reads { font-style: italic; }
 .diagram a:hover rect { stroke-width: 2.2; } .diagram g:hover path:first-child { stroke-width: 2.6; }
 svg .mlabel { font-size: 11px; } svg .mhead { font-size: 12px; font-weight: 600; fill: var(--ink); } svg .glyphin { fill: #fff; font-size: 8px; font-weight: 700; pointer-events: none; }
 #evmap .dim { opacity: .12; } #evmap path { transition: opacity .1s; }
@@ -112,6 +112,7 @@ function label(rec) {
     case "components": return rec.name;
     case "datasets": return rec.name;
     case "needs": return rec.name;
+    case "definitions": return `fluxes of ${rec.component}`;
     case "comparisons": return `comparison of ${parseRef(rec.alternative).id} with the model`;
     case "assumptions": return cut(rec.claim, 90);
     case "claims": return cut(rec.statement, 90);
@@ -444,6 +445,10 @@ const DETAIL = {
     ${alternatives.length ? `<h2>Alternatives</h2>${alternatives.map(a => link(refOf(a))).join("<br>")}` : ""}
     ${c.source ? `<h2>Source</h2>${gen(c.source)}` : ""}
     <h2>Valid where</h2>${terms(c.context)}
+    ${(() => { const st = D.structure[ref], defs = FLUX_DEFS[c.id] || {}; if (!st || !st.reactions.length) return "";
+      return `<h2>Fluxes</h2><p class="muted">What each flux of this component is, beyond its equation, and what a test reads it through.</p>${table(["Flux", "What it is", "From, to", "Units", "Measured as", "Read as"],
+        st.reactions.map(r => { const d = defs[r.id]; return d ? [`<b>${esc(d.label)}</b><br><span class="id">${esc(r.id)}</span>`, esc(d.meaning), `${esc(d.from)} → ${esc(d.to)}`, esc(d.units), esc(d.measured_as), `<span class="id">${esc(d.readable_as)}</span>`]
+          : [`<span class="id">${esc(r.id)}</span>`, '<span class="muted">No definition recorded. It means only its equation, and cannot be matched to a claim.</span>', "", "", "", ""]; }))}`; })()}
     <h2>Reads and writes</h2>${table(["", "Name", "Units", "Description", "Read by"], [...c.inputs.map(p => ["reads", esc(p.name), esc(p.units), esc(p.description), ""]), ...c.outputs.map(p => ["writes", esc(p.name), esc(p.units), esc(p.description), readCell(p.name)])])}
     <h2>Parameters</h2>${table(["Name", "Value", "Units", "Basis", "Assumption"], c.parameters.map(p => { const a = paramAssumption(p.name); return [esc(p.name), values[p.name] ?? "–", esc(p.units), esc(p.basis), a ? `<a href="#/assumptions/${a.id}">attention ${view(a.id).coverage.length}</a>` : '<span class="muted">none</span>']; }))}
     <h2>Structural assumptions it rests on</h2>${table(["Assumption", "Kind", "Attention", "Explains"], resting.map(a => [link(refOf(a)), esc(a.kind), view(a.id).coverage.length, view(a.id).explains.length]))}
@@ -482,6 +487,8 @@ const DETAIL = {
     <h2>Context</h2>${terms(c.context)}
     <h2>Assumptions it carries</h2>${c.assumptions.length ? c.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}${raw(c)}`;
   },
+  definitions: d => `<h1>Fluxes of ${esc(d.component)}</h1><p class="sub"><span class="id">${refOf(d)}</span> · what each flux of <a href="#/components/${encodeURIComponent(d.component)}">${esc(d.component)}</a> is</p>${versionsBar(d)}
+    ${table(["Flux", "What it is", "From, to", "Units", "Measured as", "Read as"], d.fluxes.map(f => [`<b>${esc(f.label)}</b><br><span class="id">${esc(f.reaction)}</span>`, esc(f.meaning), `${esc(f.from)} → ${esc(f.to)}`, esc(f.units), esc(f.measured_as), `<span class="id">${esc(f.readable_as)}</span>`]))}${raw(d)}`,
   comparisons: cmp => {
     const s = cmp.summary;
     return `<h1>Comparison</h1><p class="sub"><span class="id">${refOf(cmp)}</span> · ${link(cmp.alternative)} against ${link(cmp.base)}</p>${versionsBar(cmp)}
@@ -633,6 +640,12 @@ const legendOutcomes = keys => `<div class="legend">${keys.map(k => `<span><b st
 // The model as a graph: species are nodes, reactions are arrows. A reaction with nothing on one
 // side gets a terminal. Where one component's output feeds another's input, the two half-arrows
 // are joined into one.
+// What each flux is, from the definitions records: component id -> reaction -> definition.
+const FLUX_DEFS = Object.fromEntries(all("definitions").map(d => [d.component, Object.fromEntries(d.fluxes.map(f => [f.reaction, f]))]));
+const fluxDef = (ref, reaction) => (FLUX_DEFS[parseRef(ref).id] || {})[reaction];
+const fluxLabel = (ref, reaction) => (fluxDef(ref, reaction) || {}).label || String(reaction).replace(/_/g, " ");
+const fluxTip = (ref, reaction, rate) => { const d = fluxDef(ref, reaction);
+  return d ? `${d.label}: ${d.meaning} From ${d.from} to ${d.to}, in ${d.units}. Measured as: ${d.measured_as} A test reads it as ${d.readable_as}. Rate = ${rate}` : `${reaction}: no definition recorded. Rate = ${rate}`; };
 function modelGraph(refs) {
   const nodes = {}, edges = [], parts = refs.map(ref => ({ref, comp: get(ref), st: D.structure[ref]})).filter(p => p.st);
   for (const p of parts) for (const sp of p.st.species) nodes[sp.id] = {id: sp.id, kind: "species", sub: sp.compartment, ref: p.ref, comp: p.comp};
@@ -645,16 +658,17 @@ function modelGraph(refs) {
     for (const a of parts) {
       const up = a.st.rules[rx.rate] && a.st.reactions.find(r => r.rate.replace(/\s/g, "") === a.st.rules[rx.rate] && !r.products.length);
       if (!up) continue;
-      edges.push({from: up.reactants[0], to: rx.products[0], label: up.id, rate: up.rate, params: up.parameters, ref: a.ref, joins: rx.rate});
+      edges.push({from: up.reactants[0], to: rx.products[0], label: fluxLabel(a.ref, up.id), tip: fluxTip(a.ref, up.id, up.rate), rate: up.rate, params: up.parameters, ref: a.ref, joins: rx.rate});
       joined.add(a.ref + "|" + up.id); joined.add(b.ref + "|" + rx.id);
     }
   }
   for (const p of parts) for (const rx of p.st.reactions) {
     if (joined.has(p.ref + "|" + rx.id)) continue;
     let from = rx.reactants[0], to = rx.products[0];
-    if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: rx.id, ref: p.ref}; }
-    if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: rx.id, ref: p.ref}; }
-    edges.push({from, to, label: rx.id, rate: rx.rate, params: rx.parameters, ref: p.ref});
+    const name = fluxLabel(p.ref, rx.id), tip = fluxTip(p.ref, rx.id, rx.rate);
+    if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: name, tip, ref: p.ref}; }
+    if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: name, tip, ref: p.ref}; }
+    edges.push({from, to, label: name, tip, rate: rx.rate, params: rx.parameters, ref: p.ref});
   }
   // A flux in one component that is driven by something another component writes. The quantity
   // passed may be a pool, or a signal computed from pools (iron status from the iron store), so
@@ -705,7 +719,7 @@ function layoutGraph(g) {
   const place = Object.fromEntries(g.parts.map((p, i) => [p.ref, i]));
   const ordered = Object.values(lanes).sort((a, b) => place[g.nodes[a[0]].ref] - place[g.nodes[b[0]].ref] || b.length - a.length);
   const out = {}; flux.forEach(e => (out[e.from] ||= []).push(e.to));
-  const colW = 240, left = 250, laneGap = 34;
+  const colW = 310, left = 300, laneGap = 34;
   let y = 58, width = 0;
   g.lanes = [];
   const named = [];
@@ -730,7 +744,7 @@ function layoutGraph(g) {
     for (const e of flux) {
       // An input whose flux carries a transporter pill sits further out, to leave room for the pill.
       if (e.from.startsWith("src:") && inLane.has(e.to)) Object.assign(g.nodes[e.from], {x: g.nodes[e.to].x - (e.params.some(p => /_activity$/.test(p)) ? 196 : 150), y: g.nodes[e.to].y});
-      if (e.to.startsWith("sink:") && inLane.has(e.from)) { const n = drops[e.from] = (drops[e.from] || 0) + 1; Object.assign(g.nodes[e.to], {x: g.nodes[e.from].x + 40 + (n - 1) * 96, y: g.nodes[e.from].y + 66}); }
+      if (e.to.startsWith("sink:") && inLane.has(e.from)) { const n = drops[e.from] = (drops[e.from] || 0) + 1; Object.assign(g.nodes[e.to], {x: g.nodes[e.from].x + 40 + (n - 1) * 176, y: g.nodes[e.from].y + 66}); }
     }
     const comps = [...new Set(lane.map(id => g.nodes[id].comp.name.split(",")[0]))];
     const seen = named.some(name => comps.includes(name));
@@ -746,7 +760,10 @@ function layoutGraph(g) {
   for (const group of Object.values(values)) {
     const perRow = 5, stepX = 168, top = y;
     group.forEach((n, i) => Object.assign(n, {x: left - 76 + (i % perRow) * stepX, y: top + Math.floor(i / perRow) * 62, lane: g.lanes.length}));
-    g.lanes.push({y: top - 40, label: group[0].comp.name.split(",")[0]});
+    const comp = group[0].comp, plain = n => n.replace(/_/g, " ");
+    const readers = [...new Set(g.parts.filter(p => p.comp.id !== comp.id && p.st.inputs.some(i => comp.outputs.some(o => o.name === i))).map(p => p.comp.name.split(",")[0]))];
+    const origin = comp.inputs.length ? `computed from ${comp.inputs.map(i => plain(i.name)).join(", ")}` : "settings, not computed from anything";
+    g.lanes.push({y: top - 40, label: comp.name.split(",")[0], note: `${origin}${readers.length ? `; read by ${readers.join(", ")}` : "; nothing else in this model reads it"}`});
     y = top + Math.floor((group.length - 1) / perRow) * 62 + 40 + laneGap;
     width = Math.max(width, left - 76 + (Math.min(group.length, perRow) - 1) * stepX + 100);
   }
@@ -790,18 +807,24 @@ function modelDiagram(refs, scenario) {
       mid = b.kind === "terminal" ? {x: b.x, y: b.y + 22} : a.kind === "terminal" ? {x: b.x - 70 - 34, y: b.y} : {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
     const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed) || (e.reads ? null : Object.keys(perturbed).find(p => new RegExp(`\\b${p}\\b`).test(e.rate)));
     const chip = hit ? `${hit.replace(/_(activity|function)$/, "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
-    svg += `<g ${tipAttr(`${e.label}: rate = ${e.rate}${e.joins ? ` (passed between components as ${e.joins})` : ""}`)}>
+    svg += `<g ${tipAttr(e.tip ? `${e.tip}${e.joins ? ` (passed between components as ${e.joins})` : ""}` : `${e.label}: rate = ${e.rate}`)}>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : e.reads ? 1 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : e.reads ? 'stroke-dasharray="2 3"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
       ${terminal || e.within ? "" : e.reads ? `<text x="${mid.x + (side < 0 ? -7 : 7)}" y="${mid.y + 3}" text-anchor="${side < 0 ? "end" : "start"}" class="elabel reads">${esc(e.label.replace(/_/g, " "))}</text>` : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label.replace(/_/g, " "))}</text>`}
       ${chip ? `<rect x="${mid.x - chip.length * 3.4 - 6}" y="${mid.y - 9}" width="${chip.length * 6.8 + 12}" height="18" rx="9" fill="var(--surface)" stroke="${hit ? "var(--critical)" : "var(--ink)"}"/><text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" class="chip">${esc(chip)}</text>` : ""}</g>`;
   }
-  for (const lane of g.lanes || []) svg += `<text x="14" y="${lane.y + 4}" class="lane">${esc(lane.label)}</text>`;
+  for (const lane of g.lanes || []) svg += `<text x="14" y="${lane.y + 4}" class="lane">${esc(lane.label)}${lane.note ? `<tspan class="lanenote"> — ${esc(lane.note)}</tspan>` : ""}</text>`;
   for (const n of Object.values(g.nodes)) {
-    if (n.kind === "terminal") { svg += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" class="terminal">${esc(n.id.startsWith("src:") ? "in: " : "out: ")}${esc(n.label.replace(/_/g, " "))}</text>`; continue; }
+    if (n.kind === "terminal") {
+      // An input is named above its arrow, ending at the pool, so a long name runs left into the margin and not into the pool.
+      const src = n.id.startsWith("src:");
+      svg += `<text x="${src ? n.x + 72 : n.x}" y="${src ? n.y - 9 : n.y + 4}" text-anchor="${src ? "end" : "middle"}" class="terminal" ${tipAttr(n.tip || n.label)}>${src ? "in: " : "out: "}${esc(n.label.replace(/_/g, " "))}</text>`;
+      continue;
+    }
     if (n.kind === "value") {
       const h = end("healthy", n.id), p = end("perturbed", n.id), ratio = h ? p / h : null, [fill, opacity] = ratioFill(ratio);
-      svg += `<a href="#/components/${encodeURIComponent(n.comp.id)}" ${tipAttr(`${n.id}, ${n.sub}. A value, not a pool. Part of ${n.comp.name}.${ratio != null ? ` Healthy ${fmt(h)}, perturbed ${fmt(p)} at the end of the run.` : ""}`)}>
+      const how = (D.structure[n.ref].rules || {})[n.id], what = (n.comp.outputs.find(o => o.name === n.id) || {}).description || "";
+      svg += `<a href="#/components/${encodeURIComponent(n.comp.id)}" ${tipAttr(`${n.id}, ${n.sub}. ${what}. A value, not a pool${how ? `: computed as ${how}` : ""}. Part of ${n.comp.name}.${ratio != null ? ` Healthy ${fmt(h)}, perturbed ${fmt(p)} at the end of the run.` : ""}`)}>
         <rect x="${n.x - 76}" y="${n.y - 20}" width="152" height="40" rx="20" fill="var(--surface)"/>
         <rect x="${n.x - 76}" y="${n.y - 20}" width="152" height="40" rx="20" fill="${fill}" fill-opacity="${opacity}" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="4 3"/>
         <text x="${n.x}" y="${n.y - 2}" text-anchor="middle" class="nname" style="font-size:11.5px">${esc(n.id.replace(/_/g, " "))}</text>
@@ -1035,7 +1058,7 @@ function route() {
     const versions = R[first][second] || [];
     const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
     html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
-    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", needs: "next", comparisons: "model", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", needs: "next", comparisons: "model", definitions: "model", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
   } else html = (PAGES[first] || PAGES[""])();
   document.getElementById("main").innerHTML = html;
   document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");

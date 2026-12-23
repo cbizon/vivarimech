@@ -1229,9 +1229,18 @@ def brain_component(k_out=0.005):
   k_brain_out = {k_out};      // efflux, /day
   brain_in: -> Cu_brain; k_brain_in * Cu_plasma_NCC;
   brain_out: Cu_brain -> ; k_brain_out * Cu_brain;
+  J_brain_in := k_brain_in * Cu_plasma_NCC;
+  J_brain_out := k_brain_out * Cu_brain;
 end""",
         "inputs": ["Cu_plasma_NCC"],
-        "outputs": [{"name": "Cu_brain", "units": "mg", "description": "Brain copper"}],
+        "outputs": [{"name": "Cu_brain", "units": "mg", "description": "Brain copper"},
+                    {"name": "J_brain_in", "units": "mg/day", "description": "Copper entering the brain"},
+                    {"name": "J_brain_out", "units": "mg/day", "description": "Copper leaving the brain"}],
+        "fluxes": [
+            {"reaction": "brain_in", "readable_as": "J_brain_in", "label": "into the brain", "meaning": "Copper entering the brain from plasma.",
+             "from": "plasma", "to": "brain copper", "units": "mg/day", "measured_as": "Brain uptake of a copper tracer."},
+            {"reaction": "brain_out", "readable_as": "J_brain_out", "label": "leaving the brain", "meaning": "Copper leaving the brain.",
+             "from": "brain copper", "to": "lost", "units": "mg/day", "measured_as": "Not measured directly."}],
         "parameters": [{"name": "k_brain_in", "units": "1/day", "basis": "A guess."},
                        {"name": "k_brain_out", "units": "1/day", "basis": "A guess."}],
         "assumptions": [{"claim": "Brain copper uptake is proportional to non-ceruloplasmin plasma copper.",
@@ -1799,3 +1808,40 @@ def test_a_setting_can_set_a_value_as_well_as_multiply(root):
                          perturbation=[{"component": INTESTINE, "parameter": "diet_Cu", "value": 2.4}], duration=30.0, interval=1.0)
     assert both["healthy"] == both["perturbed"]
     assert composite.setting_text({"parameter": "female", "value": 1}) == "female = 1"
+
+
+def test_a_component_whose_fluxes_mean_nothing_is_refused(root):
+    from mech_vivarium import definitions
+    claim = records.read(root, "claims", UNTESTED)
+    bare = {**brain_component(), "fluxes": []}
+    with pytest.raises(ValueError, match="flux brain_in has no definition"):
+        worker.build_component(root, MODEL, claim, bare)
+    vague = brain_component()
+    vague["fluxes"][0]["measured_as"] = " "
+    with pytest.raises(ValueError, match="the definition of flux brain_in lacks"):
+        worker.build_component(root, MODEL, claim, vague)
+    unreadable = brain_component()
+    unreadable["fluxes"][1]["readable_as"] = "J_nowhere"
+    with pytest.raises(ValueError, match="J_nowhere, which the component neither writes nor reads"):
+        worker.build_component(root, MODEL, claim, unreadable)
+    brain, actions = worker.build_component(root, MODEL, claim, brain_component())
+    assert {"wrote": "definition", "ref": f"definition-{brain['id']}@v1"} in actions
+    assert [f["label"] for f in definitions.fluxes_of(root, brain["id"])] == ["into the brain", "leaving the brain"]
+
+
+def test_fluxes_are_made_readable_without_changing_the_model(root):
+    from mech_vivarium import definitions
+    described = lambda reaction, name: {"reaction": reaction, "readable_as": name, "label": "x", "meaning": "x", "from": "x", "to": "x",
+                                        "units": "mg/day", "measured_as": "x"}
+    component = records.read(root, "components", INTESTINE)
+    rates = definitions.reactions(composite.model_text(root, component))
+    fluxes = [described(reaction, "J_absorbed" if reaction == "export" else f"J_{reaction}") for reaction in rates]
+    with pytest.raises(ValueError, match="has no definition"):
+        definitions.define(root, INTESTINE, fluxes[:1])
+    actions = definitions.define(root, INTESTINE, fluxes)
+    new = records.read(root, "components", INTESTINE)
+    assert new["version"] == component["version"] + 1 and {"J_uptake", "J_shed"} <= {p["name"] for p in new["outputs"]}
+    assert actions[-1] == {"wrote": "definition", "ref": f"definition-{INTESTINE}@v1"}
+    result = composite.run(root, [records.read(root, "components", cid) for cid in MODEL], duration=30.0, interval=1.0)["healthy"]
+    assert result["J_uptake"] == pytest.approx(result["J_absorbed"] + result["J_shed"], rel=1e-3)  # what is taken up is absorbed or shed
+    assert definitions.define(root, INTESTINE, fluxes)[0]["wrote"] == "definition"  # all readable already: no new version

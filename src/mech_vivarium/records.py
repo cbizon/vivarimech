@@ -51,6 +51,11 @@ FIELDS = {
         {"id", "version", "name", "kind", "description", "claims", "model", "created"},
         set(),
     ),
+    # What each flux of a component is: the process, where it runs from and to, and how it is measured.
+    "definitions": (
+        {"id", "version", "component", "fluxes", "created"},
+        set(),
+    ),
     # How an alternative component comes out on the model's tests. Computed, and computed again
     # when either side changes; the runs behind it are not stored as tests.
     "comparisons": (
