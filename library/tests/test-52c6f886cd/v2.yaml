@@ -1,0 +1,125 @@
+id: test-52c6f886cd
+version: 2
+compares:
+  claim: claim-d8357af606@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: Not mapped. The source is one human Wilson disease patient (III/4, age 21 at diagnosis, ATP7B
+    p.G710A/p.V536A) with a percutaneous liver biopsy. The patient would have to map onto the adult model
+    with some ATP7B_activity factor. The material gives no basis for choosing that factor, and the model's
+    hepatic output cannot be converted to µg/g dry weight without a liver mass that the material does
+    not supply.
+  source_details:
+  - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Hepatic copper
+    content (µg/g) :: II/5 = 2060; II/1 = 219; III/1 = nd; III/4 = 19; III/5 = 75'
+  - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Age at diagnosis
+    :: II/5 = 31; II/1 = 37; III/1 = 16; III/4 = 21; III/5 = 15'
+  - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: ATP7B genotype
+    :: II/5 = p.G710A/p.G710A; II/1 = p.G710A/p.G710A; III/1 = p.G710A/p.G710S; III/4 = p.G710A/p.V536A;
+    III/5 = p.G710A/p.V536A'
+  - 'Liver biopsy showed no pathological findings, hepatic copper content was 19 and 75 μg/g dry weight,
+    respectively (upper limit of normal: 50 μg/g dry weight).'
+  - All other patients underwent percutaneous liver biopsy by Menghini technique.
+prediction: null
+observed:
+  statement: In a patient with Wilson disease (patient III/4), hepatic copper content was 19 µg/g.
+  supports: null
+  passage: 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Hepatic
+    copper content (µg/g) :: II/5 = 2060; II/1 = 219; III/1 = nd; III/4 = 19; III/5 = 75'
+  span: III/4 = 19
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-e6fef446
+run:
+  timestamp: '2026-12-22T12:49:12+00:00'
+  code_version:
+    commit: 2fd3005b42c2a253e5ea5c3a39725732002c2a40
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-d8357af606
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: Not mapped. The source is one human Wilson disease patient (III/4, age 21 at diagnosis,
+        ATP7B p.G710A/p.V536A) with a percutaneous liver biopsy. The patient would have to map onto the
+        adult model with some ATP7B_activity factor. The material gives no basis for choosing that factor,
+        and the model's hepatic output cannot be converted to µg/g dry weight without a liver mass that
+        the material does not supply.
+      source_details:
+      - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Hepatic copper
+        content (µg/g) :: II/5 = 2060; II/1 = 219; III/1 = nd; III/4 = 19; III/5 = 75'
+      - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Age at diagnosis
+        :: II/5 = 31; II/1 = 37; III/1 = 16; III/4 = 21; III/5 = 15'
+      - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: ATP7B genotype
+        :: II/5 = p.G710A/p.G710A; II/1 = p.G710A/p.G710A; III/1 = p.G710A/p.G710S; III/4 = p.G710A/p.V536A;
+        III/5 = p.G710A/p.V536A'
+      - 'Liver biopsy showed no pathological findings, hepatic copper content was 19 and 75 μg/g dry weight,
+        respectively (upper limit of normal: 50 μg/g dry weight).'
+      - All other patients underwent percutaneous liver biopsy by Menghini technique.
+      uninformative_because: |-
+        The claim is one patient's biopsy hepatic copper concentration: 19 µg/g dry weight in patient III/4, a Wilson disease patient with genotype p.G710A/p.V536A. That is below the paper's stated upper limit of normal, 50 µg/g dry weight.
+
+        The model cannot be compared with this value:
+        - Its hepatic output, Cu_hepatocyte, is a mass in mg.
+        - The model has no liver mass, wet or dry. Its healthy 10 mg pool is hand-set.
+        - The material gives no liver dry weight. Any conversion from µg/g to mg would need a number that is not in the material, so a value_range test cannot be written.
+
+        The only other reading is a direction test: hepatic copper not raised in this patient, so Cu_hepatocyte "unchanged" under reduced ATP7B_activity. That test would not be informative either:
+        - The material gives no residual ATP7B activity for this genotype. The biopsy was histologically normal, and the paper's title raises doubt about the diagnosis.
+        - The outcome would be set entirely by the factor the worker chooses. With the standard Wilson mapping (ATP7B_activity x0.05, 3650 days), the hepatic component's own hand estimate is about a 100-fold rise, so the test would disagree. A factor near 1 would make it agree.
+        - A disagreement would show that the guessed residual is wrong for this patient, not that the model's structure is wrong. Recording it would create a misleading open conflict.
+        - The model is one deterministic subject with no variation between patients, so it does not represent a Wilson patient whose hepatic copper stays normal.
+
+        The existing bridge assume-bridge-worker-single-patient-biopsy-above-cutoff-as-direction already notes this patient as the exception to its direction reading.
+    claim: claim-d8357af606@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is one patient's biopsy hepatic copper concentration: 19 µg/g dry weight in patient III/4, a Wilson disease patient with genotype p.G710A/p.V536A. That is below the paper's stated upper limit of normal, 50 µg/g dry weight.
+
+  The model cannot be compared with this value:
+  - Its hepatic output, Cu_hepatocyte, is a mass in mg.
+  - The model has no liver mass, wet or dry. Its healthy 10 mg pool is hand-set.
+  - The material gives no liver dry weight. Any conversion from µg/g to mg would need a number that is not in the material, so a value_range test cannot be written.
+
+  The only other reading is a direction test: hepatic copper not raised in this patient, so Cu_hepatocyte "unchanged" under reduced ATP7B_activity. That test would not be informative either:
+  - The material gives no residual ATP7B activity for this genotype. The biopsy was histologically normal, and the paper's title raises doubt about the diagnosis.
+  - The outcome would be set entirely by the factor the worker chooses. With the standard Wilson mapping (ATP7B_activity x0.05, 3650 days), the hepatic component's own hand estimate is about a 100-fold rise, so the test would disagree. A factor near 1 would make it agree.
+  - A disagreement would show that the guessed residual is wrong for this patient, not that the model's structure is wrong. Recording it would create a misleading open conflict.
+  - The model is one deterministic subject with no variation between patients, so it does not represent a Wilson patient whose hepatic copper stays normal.
+
+  The existing bridge assume-bridge-worker-single-patient-biopsy-above-cutoff-as-direction already notes this patient as the exception to its direction reading.
+replaced_by:
+- test-f208fd4fb6@v1
