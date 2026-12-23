@@ -1,0 +1,36 @@
+id: work-20261223T031535Z-f33884bb9002
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-1931d5dfac@v1
+  score: 100
+  why: Untested. Context matches no component.
+fingerprint: f33884bb9002
+actions:
+- wrote: test
+  ref: test-d12b43736b@v1
+  outcome: uninformative
+notes: |-
+  The claim compares two treatments, ALXN1840 (bis-choline tetrathiomolybdate) and standard-of-care therapy (chelators or zinc), in people who all have Wilson disease. The quantity is the difference in the daily mean area under the effect-time curve of directly measured non-ceruloplasmin copper (dNCC) over 48 weeks. The model cannot express this for three reasons:
+  - **No drugs.** No component represents tetrathiomolybdate, copper chelation, chelator-driven urinary copper loss, or zinc therapy. There is no pharmacology at all. Neither arm of the trial can be built from multipliers on existing parameters without inventing a drug mapping.
+  - **No pool for drug-bound copper.** ALXN1840 is generally understood to raise measured dNCC because it holds copper in plasma in a molybdenum-copper-protein complex. This comes from general knowledge, not the material. The model has no such pool. Its Cu_plasma_NCC (and Cu_serum_NCC_molar) is free exchangeable copper that the liver takes up at a first-order rate. Mapping "drug raises dNCC" onto any existing parameter, for example lowering k_hepatic_uptake, would just fit the direction. It would hide the missing structure rather than test it.
+  - **The two-arm design doesn't fit.** The test compares a healthy arm with a perturbed arm. The claim's two arms are Wilson disease plus drug A and Wilson disease plus drug B. Neither is the healthy model, and the gap between them comes only from treatment.
+
+  The observable is near something the model has: Cu_serum_NCC_molar is in micromol/L, and an AUEC could in principle be computed from it. But the cause of the change is outside what the model represents.
+llm:
+  calls: 1
+  cost_usd: 0.3164234
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T03:15:35+00:00'
+  code_version:
+    commit: 72e112b958d00734ee30dbde21f0abfadc32e83f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
