@@ -1,0 +1,149 @@
+id: test-471d7ef82d
+version: 3
+compares:
+  claim: claim-eeb638455d@v1
+  model:
+  - copper-intestinal-absorption@v6
+  - copper-hepatic-systemic@v12
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v2
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: ATP7A_activity
+      factor: 0.01
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: not stated
+    species: null
+    evidence_source: OTHER
+  mapping: 'The claim is a general role statement from a review abstract, with no species, system, genotype
+    or numbers given. ''Required for copper efflux'' is mapped to a near-total loss of ATP7A function
+    in the healthy adult human model: intestinal ATP7A_activity is set to 1% of normal. The run is 30
+    days, long enough for the enterocyte pool to settle; its time constant is under a day. That perturbed
+    arm is compared with the unperturbed model. Several things are lost in this mapping. The model has
+    no ATP7A outside the gut and no other route from enterocyte to blood. It has no regulation by body
+    copper status. Its export rate constant and pool size were set by hand. Whatever evidence lies behind
+    the source''s statement (patients, mouse models or cells) was not read. This is not the Menkes mapping
+    (5% for 180 days); the claim is about the transporter''s role, not the disease. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+    in place of copper-intestinal-zinc-absorption.'
+prediction:
+  observable: J_absorbed
+  healthy: 0.5999999979186992
+  perturbed: 0.017504354805233446
+  ratio: 0.0291739247765886
+  direction: decreased
+observed:
+  statement: In the enterocyte, ATP7A is required for copper efflux to portal blood.
+  supports: null
+  passage: This protein is required for cuproenzyme biosynthesis, and in the enterocyte it is required
+    for copper efflux to portal blood.
+  span: in the enterocyte it is required for copper efflux to portal blood
+  expected: decreased
+  reading: '''ATP7A is required for copper efflux to portal blood'' is read as: with ATP7A function nearly
+    absent, copper export from enterocytes to portal blood (J_absorbed) falls compared with the healthy
+    arm. The claim gives no size for the fall, so only the direction is tested. At steady state the model''s
+    expected ratio is about 0.06/1.26 ÷ 6/7.2 ≈ 0.06. This is a property of the model, not of the source,
+    and it is not used as a bound.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-atp7a-required-as-near-knockout
+- assume-struct-absorption-unregulated
+run:
+  timestamp: '2026-12-23T21:21:03+00:00'
+  code_version:
+    commit: 927b218baeb7fc75967b3fcfbb4f250b4f58fa28
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-intestinal-absorption@v6
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  inputs:
+    spec:
+      claim: claim-eeb638455d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: 'The claim is a general role statement from a review abstract, with no species, system,
+        genotype or numbers given. ''Required for copper efflux'' is mapped to a near-total loss of ATP7A
+        function in the healthy adult human model: intestinal ATP7A_activity is set to 1% of normal. The
+        run is 30 days, long enough for the enterocyte pool to settle; its time constant is under a day.
+        That perturbed arm is compared with the unperturbed model. Several things are lost in this mapping.
+        The model has no ATP7A outside the gut and no other route from enterocyte to blood. It has no
+        regulation by body copper status. Its export rate constant and pool size were set by hand. Whatever
+        evidence lies behind the source''s statement (patients, mouse models or cells) was not read. This
+        is not the Menkes mapping (5% for 180 days); the claim is about the transporter''s role, not the
+        disease. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of
+        copper-intestinal-zinc-absorption.'
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: ATP7A_activity
+          factor: 0.01
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: decreased
+        tolerance: 0.1
+        reading: '''ATP7A is required for copper efflux to portal blood'' is read as: with ATP7A function
+          nearly absent, copper export from enterocytes to portal blood (J_absorbed) falls compared with
+          the healthy arm. The claim gives no size for the fall, so only the direction is tested. At steady
+          state the model''s expected ratio is about 0.06/1.26 ÷ 6/7.2 ≈ 0.06. This is a property of the
+          model, not of the source, and it is not used as a bound.'
+      could_have_disagreed: In practice, no. In copper-intestinal-absorption, ATP7A export is the only
+        flux from enterocyte to blood. Uptake does not depend on ATP7A, and no other export route exists.
+        So lowering ATP7A_activity must lower J_absorbed, whatever the hand-set rate constants are. A
+        pass only confirms that the component works as written. The model could only have disagreed if
+        it had a second route to blood (paracellular, or another transporter) or compensation from body
+        copper status. It has neither (assume-struct-absorption-unregulated). A more informative test
+        would need a model where those alternatives exist and ATP7A's share of export is not fixed by
+        construction.
+      assumptions:
+      - assume-bridge-worker-atp7a-required-as-near-knockout
+      - assume-struct-absorption-unregulated
+    claim: claim-eeb638455d@v1
+    components:
+    - copper-intestinal-absorption@v6
+    - copper-hepatic-systemic@v12
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v2
+    - copper-chelation@v1
+could_have_disagreed: In practice, no. In copper-intestinal-absorption, ATP7A export is the only flux
+  from enterocyte to blood. Uptake does not depend on ATP7A, and no other export route exists. So lowering
+  ATP7A_activity must lower J_absorbed, whatever the hand-set rate constants are. A pass only confirms
+  that the component works as written. The model could only have disagreed if it had a second route to
+  blood (paracellular, or another transporter) or compensation from body copper status. It has neither
+  (assume-struct-absorption-unregulated). A more informative test would need a model where those alternatives
+  exist and ATP7A's share of export is not fixed by construction.

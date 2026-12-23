@@ -537,3 +537,18 @@ What went wrong:
   longer stops an adoption.
 - A direction against a reference value of exactly zero, such as scar in a healthy liver, used to
   be an error. It is now judged plainly: anything above nothing is an increase.
+
+### Fluxes mean something (2026-12-24)
+
+- A flux was a name and a rate expression. None of the copper model's 24 had a definition, and
+  only 5 could be read by a test, so a claim about a process had nothing to be matched to.
+- New record kind, `definitions`: for each flux, the process, where it runs from and to, units,
+  what measurement it corresponds to (or that nothing measures it directly), and the output a
+  test reads it through. Written by hand in `examples/copper/definitions.yaml`.
+- All 24 are defined and readable. Making 18 of them readable added outputs to five components;
+  299 tests were re-run and none changed.
+- A new component or alternative is refused if a flux it adds has no definition, or one that
+  lacks a field, or is not readable. The worker's instructions ask for the definitions.
+- Diagram and component pages use the definitions: plain names, a fluxes table, and on each lane
+  of values a line saying what it is computed from and what reads it.
+- Not done: the imported iron model's 22 fluxes have no definitions.

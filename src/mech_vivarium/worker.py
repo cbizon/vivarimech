@@ -35,7 +35,7 @@ import tempfile
 import urllib.error
 from pathlib import Path
 
-from mech_vivarium import compare, composite, llm, passages, pubmed, records
+from mech_vivarium import compare, composite, definitions, llm, passages, pubmed, records
 from mech_vivarium.changes import accept, sync_parameter_assumptions
 from mech_vivarium.queue import queue
 from mech_vivarium.regression import regress
@@ -161,9 +161,25 @@ REVIEW_SCHEMA = _object(
 )
 
 
+# What a flux is, beyond its rate expression. See ``definitions``.
+FLUX = _object(["reaction", "readable_as", "label", "meaning", "from", "to", "units", "measured_as"], **{
+    "reaction": STRING, "readable_as": STRING, "label": STRING, "meaning": STRING, "from": STRING, "to": STRING,
+    "units": STRING, "measured_as": STRING})
+FLUX_NOTES = """Every flux you write has to mean something beyond its equation, or no claim can be matched to it.
+For each flux give:
+- reaction: its label in the model.
+- readable_as: the name of a quantity in the model that equals its rate, written as
+  `J_name := rate_expression;`. A test reads the flux through it.
+- label: two to four plain words for a diagram.
+- meaning: the process it stands for, in one sentence.
+- from, to: where the material comes from and where it goes.
+- units.
+- measured_as: the measurement it corresponds to, or "Not measured directly" and what it shows as."""
+
 STRUCTURE_SCHEMA = _object(
-    ["component", "name", "reason", "assumption", "model", "new_parameters", "new_inputs"],
+    ["component", "name", "reason", "assumption", "model", "new_parameters", "new_inputs", "fluxes"],
     component=STRING, name=STRING, reason=STRING, new_inputs={"type": "array", "items": STRING},
+    fluxes={"type": "array", "items": FLUX},
     assumption=_object(["claim", "alternative", "standing"], claim=STRING, alternative=STRING, standing=STRING),
     model=STRING,
     new_parameters={"type": "array", "items": _object(["name", "units", "basis"], name=STRING, units=STRING, basis=STRING)},
@@ -171,8 +187,9 @@ STRUCTURE_SCHEMA = _object(
 
 
 EXTEND_SCHEMA = _object(
-    ["decision", "reason", "name", "description", "model", "inputs", "outputs", "parameters", "assumptions", "condition"],
+    ["decision", "reason", "name", "description", "model", "inputs", "outputs", "parameters", "assumptions", "condition", "fluxes"],
     decision={"enum": ["extend", "out_of_scope"]}, reason=STRING, name=STRING, description=STRING, model=STRING,
+    fluxes={"type": "array", "items": FLUX},
     inputs={"type": "array", "items": STRING},
     outputs={"type": "array", "items": _object(["name", "units", "description"], name=STRING, units=STRING, description=STRING)},
     parameters={"type": "array", "items": _object(["name", "units", "basis"], name=STRING, units=STRING, basis=STRING)},
@@ -450,9 +467,11 @@ number. Write an alternative to one of the model's components that replaces the 
   which is usually: unexamined, written to fit these misfits.
 - name: two or three words for the alternative, such as "saturable uptake".
 - reason: why this structure, what it predicts for the misfits, and what it might break.
+- fluxes: one entry for every flux your alternative adds to the component. Leave it empty if it
+  adds none; fluxes the component already had keep their definitions.
 Do not add anything the misfits do not call for.
 
-""" + ANTIMONY_NOTES
+""" + FLUX_NOTES + "\n\n" + ANTIMONY_NOTES
 
 
 def blamed_tests(root, assumption_id: str) -> list[dict]:
@@ -531,6 +550,13 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     if unreadable or taken:
         raise ValueError(f"new_outputs must be readable in the proposed model and written by nothing else: "
                          f"not readable {unreadable}, already written {taken}")
+    # Fluxes the alternative adds to its base have to be defined; the rest keep the base's definitions.
+    inherited = {flux["reaction"]: flux for flux in definitions.fluxes_of(root, base["id"])}
+    its_fluxes = set(definitions.reactions(text))
+    added_fluxes = its_fluxes - set(definitions.reactions(composite.model_text(root, base)))
+    given = {flux["reaction"]: flux for flux in proposal.get("fluxes") or []}
+    alt_fluxes = [given.get(name) or inherited[name] for name in sorted(its_fluxes) if name in given or name in inherited]
+    definitions.check(alt_fluxes, added_fluxes, {*ids["readable"]})
     kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
     added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
              and p["name"] not in {k["name"] for k in kept}]
@@ -588,6 +614,8 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         "created": datetime.date.today().isoformat(),
     })
     actions = [{"wrote": "component", "ref": records.ref(written)}, {"wrote": "assumption", "ref": f"{assumption_id}@v1"}]
+    if alt_fluxes:
+        actions.append({"wrote": "definition", "ref": records.ref(definitions.record(root, alt_id, alt_fluxes))})
     actions += [{"wrote": "assumption", "ref": reference} for reference in sync_parameter_assumptions(root, alt_id)]
     return written, actions
 
@@ -673,6 +701,9 @@ def build_component(root, model: list[str], claim, proposal: dict, prefix: str =
     problems += [f"parameter {p['name']} is not in the proposed model" for p in proposal["parameters"] if p["name"] not in ids["parameters"]]
     if problems:
         raise ValueError("; ".join(problems))
+    # A flux has to mean something beyond its equation, or no claim can be matched to it.
+    fluxes = proposal.get("fluxes") or []
+    definitions.check(fluxes, set(definitions.reactions(text)), {*inputs, *(port["name"] for port in outputs)})
 
     directory = records.record_path(root, "components", component_id, 1).parent
     directory.mkdir(parents=True)
@@ -718,6 +749,8 @@ def build_component(root, model: list[str], claim, proposal: dict, prefix: str =
         })
         actions.append({"wrote": "assumption", "ref": f"{assumption_id}@v1"})
     actions += [{"wrote": "assumption", "ref": reference} for reference in sync_parameter_assumptions(root, component_id)]
+    if fluxes:
+        actions.append({"wrote": "definition", "ref": records.ref(definitions.record(root, component_id, fluxes))})
     return written, actions
 
 
@@ -809,8 +842,9 @@ Set decision to "extend".
 - assumptions: the structural choices it makes, each as a claim, what would be true if it were
   wrong, and its standing.
 - condition: one sentence on where the component is meant to hold.
+- fluxes: one entry for every flux in the model, and list each readable_as among the outputs.
 
-""" + ANTIMONY_NOTES
+""" + FLUX_NOTES + "\n\n" + ANTIMONY_NOTES
 
 
 def untestable(root, model_id: str | None) -> list[dict]:

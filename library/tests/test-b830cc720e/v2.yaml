@@ -1,0 +1,158 @@
+id: test-b830cc720e
+version: 2
+compares:
+  claim: claim-def5cd2e6a@v1
+  model:
+  - copper-intestinal-absorption@v6
+  - copper-hepatic-systemic@v12
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 4
+    duration_days: 56.0
+    interval_days: 1.4
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    The study's 1× AIN-93G control diet is mapped to the unperturbed model, which has diet_Fe = 10 mg/day, a human-scale guess. The 4× Fe group, the lowest of the high-iron doses, is mapped to diet_Fe × 4 = 40 mg/day. The 4 comes from the passage's "4×", and the multiplier carries over as a ratio to control. The mg/kg-diet iron content of AIN-93G is not in the material, so no absolute intake was converted. The duration is the passage's 8 weeks for that group: 8 × 7 = 56 days.
+
+    What is lost:
+    - Species and size. Weanling Sprague–Dawley rats are mapped onto a human-scale iron store: 1000 mg, with a 1000-day time constant. In 56 days Fe_store moves only part of the way toward its new steady state. Hand estimate, not run: the initial net gain is 0.1 × 40 − 1 = 3 mg/day, so Fe_store reaches about 1000 + 3000 × (1 − e^−0.056) ≈ 1163 mg, a ratio of about 1.16.
+    - Regulation. The model has no hepcidin feedback and no saturation of iron absorption, so it cannot show the damping of absorption at high intake.
+    - Growth. The weanling rats grow, which the model does not.
+    - Organs. The model has no liver, spleen or kidney iron pools, so "tissue Fe" becomes the single lumped store.
+    - Dose dependence. Only one dose is tested. The other doses (9.5×, 18.5×, 38×, and 110× fed for 7 weeks) would each need their own run.
+    - The copper outcomes in the same table row (lower hepatic and splenic Cu, ceruloplasmin) are separate claims and are not tested here.
+    - The paper's full text was not read.
+prediction:
+  observable: Fe_store
+  healthy: 1000.0
+  perturbed: 1163.352913715648
+  ratio: 1.163352913715648
+  direction: increased
+observed:
+  statement: In weanling Sprague–Dawley rats fed graded high-iron AIN-93G diets, tissue iron increased
+    in a dose-dependent manner.
+  supports: null
+  passage: 'Table 2 (Animal studies of high dietary or oral iron exposure and associated copper-related
+    and physiological outcomes.) :: AIN-93G diets containing 1×, 4×, 9.5×, 18.5×, 38×, or 110× Fe [122]
+    :: Rodent Model = Weanling Sprague–Dawley rats; Exposure Period = 7 wk for 110× Fe; 8 wk for all other
+    groups; BW/Growth = Final BW ↓ ~40% with 110× Fe; Hb/Hematology = Hb and Hct ↓ with 110× Fe; Fe/Mineral
+    Status = Tissue Fe ↑ dose-dependently; hepatic and splenic Cu ↓ at higher Fe intakes; Copper (Cu)-Related
+    Assessment = Serum ceruloplasmin activity; hepatic, splenic, renal, and bone Cu; Main Interpretation
+    = The severity of impaired growth, anemia, and Cu-homeostasis disturbances increased with dietary
+    Fe concentration.'
+  span: Tissue Fe ↑ dose-dependently
+  expected: increased
+  reading: '"Tissue Fe ↑ dose-dependently" is read as tissue iron higher in a high-iron diet group than
+    in the 1× control group. It is tested as Fe_store increased in the diet_Fe × 4 arm against the unperturbed
+    arm after 56 days. The "dose-dependently" part, meaning a rise that is monotonic across all six doses,
+    is not tested by a single two-arm comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-param-copper-hepatic-systemic-k-cp-load
+- assume-bridge-worker-rat-high-iron-diet-as-raised-diet-fe-tissue-iron-as-fe-store
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+run:
+  timestamp: '2026-12-23T21:21:19+00:00'
+  code_version:
+    commit: 927b218baeb7fc75967b3fcfbb4f250b4f58fa28
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-iron-status-signal@v2
+  inputs:
+    spec:
+      claim: claim-def5cd2e6a
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The study's 1× AIN-93G control diet is mapped to the unperturbed model, which has diet_Fe = 10 mg/day, a human-scale guess. The 4× Fe group, the lowest of the high-iron doses, is mapped to diet_Fe × 4 = 40 mg/day. The 4 comes from the passage's "4×", and the multiplier carries over as a ratio to control. The mg/kg-diet iron content of AIN-93G is not in the material, so no absolute intake was converted. The duration is the passage's 8 weeks for that group: 8 × 7 = 56 days.
+
+        What is lost:
+        - Species and size. Weanling Sprague–Dawley rats are mapped onto a human-scale iron store: 1000 mg, with a 1000-day time constant. In 56 days Fe_store moves only part of the way toward its new steady state. Hand estimate, not run: the initial net gain is 0.1 × 40 − 1 = 3 mg/day, so Fe_store reaches about 1000 + 3000 × (1 − e^−0.056) ≈ 1163 mg, a ratio of about 1.16.
+        - Regulation. The model has no hepcidin feedback and no saturation of iron absorption, so it cannot show the damping of absorption at high intake.
+        - Growth. The weanling rats grow, which the model does not.
+        - Organs. The model has no liver, spleen or kidney iron pools, so "tissue Fe" becomes the single lumped store.
+        - Dose dependence. Only one dose is tested. The other doses (9.5×, 18.5×, 38×, and 110× fed for 7 weeks) would each need their own run.
+        - The copper outcomes in the same table row (lower hepatic and splenic Cu, ceruloplasmin) are separate claims and are not tested here.
+        - The paper's full text was not read.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 4
+        duration_days: 56.0
+        interval_days: 1.4
+      comparison:
+        kind: direction
+        observable: Fe_store
+        expected: increased
+        tolerance: 0.1
+        reading: '"Tissue Fe ↑ dose-dependently" is read as tissue iron higher in a high-iron diet group
+          than in the 1× control group. It is tested as Fe_store increased in the diet_Fe × 4 arm against
+          the unperturbed arm after 56 days. The "dose-dependently" part, meaning a rise that is monotonic
+          across all six doses, is not tested by a single two-arm comparison.'
+      could_have_disagreed: Essentially no. Fe_store obeys dFe/dt = f_Fe_abs·diet_Fe − k_Fe_loss·Fe_store.
+        It has no feedback, no saturation, and nothing in it depends on copper. So any diet_Fe factor
+        above 1 raises Fe_store at every time point. The only way the test could fail is if the run used
+        the wrong component or parameter, or if a rise of about 16% at 56 days fell inside the direction
+        tolerance. That last failure would come from the human-scale time constant, not from the biology.
+        Agreement confirms that the iron component is wired as written. It says nothing about rat iron
+        handling or about iron overload, which lies outside the component's stated context.
+      assumptions:
+      - assume-bridge-worker-rat-high-iron-diet-as-raised-diet-fe-tissue-iron-as-fe-store
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+    claim: claim-def5cd2e6a@v1
+    components:
+    - copper-intestinal-absorption@v6
+    - copper-hepatic-systemic@v12
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: Essentially no. Fe_store obeys dFe/dt = f_Fe_abs·diet_Fe − k_Fe_loss·Fe_store. It
+  has no feedback, no saturation, and nothing in it depends on copper. So any diet_Fe factor above 1 raises
+  Fe_store at every time point. The only way the test could fail is if the run used the wrong component
+  or parameter, or if a rise of about 16% at 56 days fell inside the direction tolerance. That last failure
+  would come from the human-scale time constant, not from the biology. Agreement confirms that the iron
+  component is wired as written. It says nothing about rat iron handling or about iron overload, which
+  lies outside the component's stated context.

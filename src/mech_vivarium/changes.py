@@ -20,7 +20,7 @@ import datetime
 import hashlib
 import re
 
-from mech_vivarium import compare, composite, records
+from mech_vivarium import compare, composite, definitions, records
 from mech_vivarium.regression import _describe, proposal_changes, regress
 from mech_vivarium.runner import execute_many, inputs_for, run_metadata, run_test
 
@@ -113,6 +113,10 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
         outputs=alternative["outputs"], parameters=alternative["parameters"],
         evidence=[*(base.get("evidence") or []), f"{note} Model taken from {records.ref(alternative)}."],
     )
+    # The alternative's fluxes are now the base's; their definitions come with them.
+    described = definitions.fluxes_of(root, alternative["id"])
+    if described:
+        definitions.record(root, base["id"], described)
     # The alternative is now the base. Say so on it, so it stops being offered as an alternative.
     records.append(root, "components", {**alternative, "adopted_as": records.ref(written), "created": _today()})
     revised = []

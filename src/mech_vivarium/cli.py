@@ -98,6 +98,8 @@ def main(argv=None):
     cmd.add_argument("--dry-run", action="store_true", help="show what would be sorted and write nothing")
     cmd = commands.add_parser("decide-by-hand", help="apply a person's decisions about claims: test specs, or why a claim cannot be tested")
     cmd.add_argument("decisions", type=Path)
+    cmd = commands.add_parser("define-fluxes", help="record what each flux of a model's components is, and make each readable")
+    cmd.add_argument("definitions", type=Path)
     commands.add_parser("compare", help="compare each undecided alternative with the model, where that is out of date")
     commands.add_parser("retire-alternative-runs", help="one-off: retire stored test runs against alternatives; comparisons replace them")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
@@ -229,6 +231,15 @@ def main(argv=None):
         for record in worker.decide_by_hand(root, yaml.safe_load(args.decisions.read_text())):
             outcome = record["actions"][0]["outcome"] if record["actions"] else "not testable"
             print(f"{record['item']['target']}  {outcome}")
+    elif args.command == "define-fluxes":
+        from mech_vivarium import definitions
+        for component_id, fluxes in yaml.safe_load(args.definitions.read_text()).items():
+            for action in definitions.define(root, component_id, fluxes):
+                print(f"  {action}")
+        rerun = reconcile(root)  # tests pinned to the versions before the fluxes were made readable
+        changed = [entry for entry in rerun if entry["outcome_before"] != entry["outcome_after"]]
+        print(f"{len(rerun)} tests re-run against the new versions, {len(changed)} changed outcome")
+        print(f"{len(compare.refresh(root))} comparisons with alternatives recomputed")
     elif args.command == "compare":
         done = compare.refresh(root)
         for alternative in compare.undecided(root):

@@ -1,0 +1,161 @@
+id: test-34512818a8
+version: 2
+compares:
+  claim: claim-f82cd0c852@v1
+  model:
+  - copper-intestinal-absorption@v6
+  - copper-hepatic-systemic@v12
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 1.5
+    duration_days: 5000.0
+    interval_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: non-anemic, mildly iron-deficient women given a dietary treatment, compared with a placebo group. Only one abstract sentence was used, and the paper was not read. So the content of the diet, the change in iron intake or bioavailability, the trial length and the baseline iron status are all unknown.
+
+    Model: the unperturbed model stands for the placebo group. The dietary treatment is diet_Fe in copper-iron-status-signal multiplied by 1.5, held for 5000 days (5 time constants of the 1000-day iron store), and compared with the unperturbed model.
+    - The factor of 1.5 is a worker choice, set below the factor of 2 used for oral supplements under assume-bridge-worker-iron-supplementation-as-raised-diet-fe. The diet group's ferritin rise was smaller than the supplement group's (26% against 59%).
+    - I did not set the factor to 1.26. That would fit the perturbation to the claim's own number.
+    - The 5000-day duration is also a worker choice, not the trial length. In the model, Fe_store at 5000 days ≈ 1000 × (1 + 0.5 × (1 − e^-5)) ≈ 1497 mg, a ratio of about 1.50.
+
+    Serum ferritin is read as Fe_store, by direction only (assume-bridge-worker-serum-ferritin-as-fe-store-direction).
+
+    What is lost:
+    - The iron-deficient starting state. The healthy arm is iron-replete, with Fe_status = 1.
+    - Any regulation of iron absorption by iron stores. The component is open-loop (assume-struct-worker-iron-status-signal-4). In a real iron-deficient person, raised absorption would damp the response.
+    - Whether the diet acted through iron amount or bioavailability. Raising f_Fe_abs would give the same result here, because only the product f_Fe_abs × diet_Fe enters.
+    - The trial's actual duration.
+    - Between-subject variance. Because of this, p=0.068 and "not significant" have no counterpart in the model.
+prediction:
+  observable: Fe_store
+  healthy: 1000.0
+  perturbed: 1496.5336607756
+  ratio: 1.4965336607756001
+  direction: increased
+observed:
+  statement: In non-anemic, mildly iron-deficient women (Homo sapiens), serum ferritin rose by 26% (p=0.068)
+    in the dietary-treatment Group compared with the Placebo Group. This is not significant at p<0.05.
+  supports: null
+  passage: Serum ferritin increased in the Supplement and Diet Groups by 59% (p=0.001) and 26% (p=0.068),
+    respectively, in comparison to the Placebo Group.
+  span: Serum ferritin increased in the Supplement and Diet Groups by 59% (p=0.001) and 26% (p=0.068),
+    respectively, in comparison to the Placebo Group.
+  expected: increased
+  reading: '"serum ferritin rose by 26% ... in the dietary-treatment Group compared with the Placebo Group"
+    is read as Fe_store higher in the perturbed arm than in the healthy arm. The 26% figure is not used,
+    because the model''s ratio equals the chosen factor. The words "p=0.068 ... not significant at p<0.05"
+    are not represented. A deterministic model has no sampling variance, so it cannot test whether a difference
+    was significant. Testing "unchanged" would misread a point estimate of +26% as no effect.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-iron-status-signal-diet-fe
+- assume-bridge-worker-dietary-iron-treatment-as-raised-diet-fe
+- assume-bridge-worker-serum-ferritin-as-fe-store-direction
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+run:
+  timestamp: '2026-12-23T21:20:59+00:00'
+  code_version:
+    commit: 927b218baeb7fc75967b3fcfbb4f250b4f58fa28
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-iron-status-signal@v2
+  inputs:
+    spec:
+      claim: claim-f82cd0c852
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: non-anemic, mildly iron-deficient women given a dietary treatment, compared with a placebo group. Only one abstract sentence was used, and the paper was not read. So the content of the diet, the change in iron intake or bioavailability, the trial length and the baseline iron status are all unknown.
+
+        Model: the unperturbed model stands for the placebo group. The dietary treatment is diet_Fe in copper-iron-status-signal multiplied by 1.5, held for 5000 days (5 time constants of the 1000-day iron store), and compared with the unperturbed model.
+        - The factor of 1.5 is a worker choice, set below the factor of 2 used for oral supplements under assume-bridge-worker-iron-supplementation-as-raised-diet-fe. The diet group's ferritin rise was smaller than the supplement group's (26% against 59%).
+        - I did not set the factor to 1.26. That would fit the perturbation to the claim's own number.
+        - The 5000-day duration is also a worker choice, not the trial length. In the model, Fe_store at 5000 days ≈ 1000 × (1 + 0.5 × (1 − e^-5)) ≈ 1497 mg, a ratio of about 1.50.
+
+        Serum ferritin is read as Fe_store, by direction only (assume-bridge-worker-serum-ferritin-as-fe-store-direction).
+
+        What is lost:
+        - The iron-deficient starting state. The healthy arm is iron-replete, with Fe_status = 1.
+        - Any regulation of iron absorption by iron stores. The component is open-loop (assume-struct-worker-iron-status-signal-4). In a real iron-deficient person, raised absorption would damp the response.
+        - Whether the diet acted through iron amount or bioavailability. Raising f_Fe_abs would give the same result here, because only the product f_Fe_abs × diet_Fe enters.
+        - The trial's actual duration.
+        - Between-subject variance. Because of this, p=0.068 and "not significant" have no counterpart in the model.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 1.5
+        duration_days: 5000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Fe_store
+        expected: increased
+        tolerance: 0.1
+        reading: '"serum ferritin rose by 26% ... in the dietary-treatment Group compared with the Placebo
+          Group" is read as Fe_store higher in the perturbed arm than in the healthy arm. The 26% figure
+          is not used, because the model''s ratio equals the chosen factor. The words "p=0.068 ... not
+          significant at p<0.05" are not represented. A deterministic model has no sampling variance,
+          so it cannot test whether a difference was significant. Testing "unchanged" would misread a
+          point estimate of +26% as no effect.'
+      could_have_disagreed: No. With open-loop iron absorption and linear loss, steady-state Fe_store
+        = f_Fe_abs × diet_Fe / k_Fe_loss. Any factor above 1 on diet_Fe raises Fe_store, and the ratio
+        at steady state equals the factor. So the model could not have disagreed in direction. The size
+        of the change is set by the worker's choice of 1.5, not by any mechanism. Agreement shows only
+        that the iron store is fed by intake. That is true by construction, and it says nothing about
+        copper handling or about iron regulation in iron-deficient women. A version of the component with
+        feedback on iron absorption by iron stores could in principle damp the rise. Even then the direction
+        would almost certainly hold.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-iron-status-signal-diet-fe
+      - assume-bridge-worker-dietary-iron-treatment-as-raised-diet-fe
+      - assume-bridge-worker-serum-ferritin-as-fe-store-direction
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+    claim: claim-f82cd0c852@v1
+    components:
+    - copper-intestinal-absorption@v6
+    - copper-hepatic-systemic@v12
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: No. With open-loop iron absorption and linear loss, steady-state Fe_store = f_Fe_abs
+  × diet_Fe / k_Fe_loss. Any factor above 1 on diet_Fe raises Fe_store, and the ratio at steady state
+  equals the factor. So the model could not have disagreed in direction. The size of the change is set
+  by the worker's choice of 1.5, not by any mechanism. Agreement shows only that the iron store is fed
+  by intake. That is true by construction, and it says nothing about copper handling or about iron regulation
+  in iron-deficient women. A version of the component with feedback on iron absorption by iron stores
+  could in principle damp the rise. Even then the direction would almost certainly hold.
