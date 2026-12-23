@@ -1,0 +1,199 @@
+id: copper-hepatic-systemic-injury-switch-clear-of-the-healthy-state
+version: 2
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+- name: hepatocyte_mass
+  units: relative
+  description: Viable hepatocytes relative to a normal liver; 1 in health
+- name: liver_fibrosis
+  units: fraction
+  description: Share of the liver that is scar; 0 in health
+- name: hepatocyte_loss_rate
+  units: 1/day
+  description: Fraction of hepatocytes killed by copper each day; 0 in health
+- name: ALT_serum
+  units: U/L
+  description: Serum alanine aminotransferase
+- name: Cu_hepatocyte_free
+  units: mg
+  description: Copper per unit of hepatocyte mass that metallothionein does not hold
+- name: Cu_hepatocyte_MT
+  units: mg
+  description: Copper per unit of hepatocyte mass held by metallothionein
+- name: mitochondrial_Cu
+  units: relative
+  description: Mitochondrial copper load in hepatocytes; 1 in health
+- name: oxidative_stress
+  units: relative
+  description: Oxidative stress in hepatocytes; 1 in health
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: urinary_clearance_factor
+  units: relative
+  description: Read from the model.
+- name: Cp_synthesis_factor
+  units: relative
+  description: Read from the model.
+name: Hepatic and plasma copper handling, saturable ceruloplasmin loading, saturable biliary excretion,
+  body-wide gene function, CTR1-dependent hepatic uptake, chelation and oestrogen inputs, copper-driven
+  hepatocyte loss, metallothionein buffering and oxidative stress, injury switch clear of the healthy
+  state
+description: 'Alternative to copper-hepatic-systemic written by hand: injury switch clear of the healthy
+  state. Same as copper-hepatic-systemic v10 except that unbuffered copper counts as excess from 1% above
+  its healthy level, where v10 counted it from exactly the healthy level. This is a numerical repair.
+  In v10 a healthy run sat exactly on the switch; when another component nudged liver copper by a rounding
+  error the switch flipped back and forth and the solver stalled. That stopped the comparison of alternatives
+  part-way through adopting v10. The margin changes unbuffered copper in disease by about 0.001 mg.'
+alternative_to: copper-hepatic-systemic
+differs_by:
+- assume-struct-hand-metallothionein-buffering-and-oxidative-stress-hepatic-systemic
+written_by: hand
+written_for: []
+model:
+  file: v1.ant
+  format: antimony
+  sha256: ef889beab1290283f3e62a519cf6a84b1dab893dcddf951a9e9d30500ac5893a
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: 'Changed by proposal-constrain-hepatic-uptake-from-exchangeable-copper on 2026-12-22. Was 2.067;
+    before that: Hand-set to balance the healthy steady state. No source.'
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: Vmax_Cp_load
+  units: mg/day
+  basis: Hand-set so loading is 0.34 mg/day at 10 mg hepatocyte copper, matching the linear component
+    in health. The maximum, twice the healthy rate, is a guess.
+- name: K_Cp_load
+  units: mg
+  basis: 'Guess: half-maximal loading at the healthy hepatocyte copper content. No source.'
+- name: K_bile
+  units: mg
+  basis: Written by the worker. Guess, no source. The healthy biliary maximum is 0.057*(50+10) = 3.42
+    mg/day, about 6x the healthy flux. The misfit (test-56c16bb06b) requires only K_bile < 170 mg. Smaller
+    values were not used because the healthy liver would then fail to clear the diet_Cu x4.875 intake
+    (1.6 mg/day absorbed) without a large hepatic build-up. That reasoning comes from model behaviour,
+    not from data.
+- name: Cu_hep_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_hepatocyte (10.000080632806263,
+    given here as 10.00008063). It makes the saturation factor exactly 1 at the healthy state, so k_bile
+    keeps its base meaning and value. The 10 mg pool size behind it is a hand-set value from the base
+    component.
+- name: CTR1_hepatic_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 0.5, half of hepatic copper uptake depends on CTR1. From general knowledge
+    that mice lacking Ctr1 in the liver keep roughly half their liver copper; no source checked.'
+- name: Cu_hep_healthy
+  units: mg
+  basis: Written by hand. Not a free value. It is the model's healthy hepatocyte copper; toxicity is counted
+    only above it, so the healthy liver is unchanged. A first recording used the older reference value
+    Cu_hep_ref (10.00 mg) and was rejected at validation because scar crept up in health.
+- name: k_Cu_death
+  units: 1/day
+  basis: 'Written by hand. Guess: at most 2% of hepatocytes a day. No source.'
+- name: k_regeneration
+  units: 1/day
+  basis: Written by hand. Guess from general knowledge that a liver regrows over a few weeks. No source
+    checked.
+- name: f_scar
+  units: fraction
+  basis: 'Written by hand. Guess: 5% of copper-driven loss becomes scar. A first guess of 50% scarred
+    most of the liver at any sustained injury. No source.'
+- name: k_scar_resolution
+  units: 1/day
+  basis: 'Written by hand. Guess: scar resolves over years. No source.'
+- name: k_turnover
+  units: 1/day
+  basis: Written by hand. From general knowledge that a hepatocyte lives 200 to 300 days. No source checked.
+- name: ALT_healthy
+  units: U/L
+  basis: Written by hand. A mid-normal serum ALT, from general knowledge. No source checked.
+- name: K_albumin_Cu
+  units: mg
+  basis: 'Written by hand. Guess: 1 mg in plasma, about 330 microgram/L. Chosen so that urinary copper
+    of several hundred microgram a day goes with non-ceruloplasmin copper of a few hundred microgram/L,
+    as in Wilson disease. No source checked.'
+- name: Cu_NCC_healthy
+  units: mg
+  basis: Written by hand. Not a free value. It is the model's healthy non-ceruloplasmin plasma copper
+    and makes the factor 1 in health.
+- name: MT_capacity
+  units: mg
+  basis: Written by hand. 400 mg per whole liver, about 920 microgram per gram dry weight. Set with the
+    library's liver copper values for Wilson disease in view. A guess within that range; no measurement
+    of metallothionein capacity was used.
+- name: Kd_MT
+  units: mg
+  basis: 'Written by hand. Guess: tight binding, half full at 5 mg of unbuffered copper. No source.'
+- name: K_oxidative
+  units: mg
+  basis: 'Written by hand. Guess: 20 mg of unbuffered copper above healthy doubles oxidative stress. No
+    source.'
+- name: K_damage
+  units: relative
+  basis: 'Written by hand. Guess: death is half its maximum when oxidative stress is three times healthy.
+    No source.'
+- name: injury_margin
+  units: relative
+  basis: 'Written by hand. 1.01. Not biology: it keeps the healthy state clear of the switch so the solver
+    does not stall. Small against the hundred-fold rise in unbuffered copper in disease.'
+evidence: []
+created: '2026-12-23'
+adopted_as: copper-hepatic-systemic@v11

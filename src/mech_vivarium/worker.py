@@ -77,15 +77,32 @@ def _object(required: list[str], **properties) -> dict:
     return {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
 
 
+# One setting of one parameter in an arm: multiply it by ``factor``, or set it to ``value``. One of the two is null.
+SETTING = _object(["component", "parameter", "factor", "value"], component=STRING, parameter=STRING,
+                  factor=NULLABLE_NUMBER, value=NULLABLE_NUMBER)
+
+
+def _settings(entries: list[dict]) -> list[dict]:
+    """Settings as stored: each with a factor or a value, not both."""
+    cleaned = []
+    for entry in entries or []:
+        if (entry.get("factor") is None) == (entry.get("value") is None):
+            raise ValueError(f"a setting needs exactly one of factor and value: {entry}")
+        kind = "value" if entry.get("value") is not None else "factor"
+        cleaned.append({"component": entry["component"], "parameter": entry["parameter"], kind: float(entry[kind])})
+    return cleaned
+
+
 CLAIM_SCHEMA = _object(
-    ["decision", "reason", "mapping", "perturbation", "duration_days", "comparison", "could_have_disagreed",
-     "assumptions", "new_assumptions"],
+    ["decision", "reason", "mapping", "reference", "perturbation", "duration_days", "reference_duration_days", "comparison",
+     "could_have_disagreed", "assumptions", "new_assumptions"],
     decision={"enum": ["test", "uninformative"]},
     reason=STRING,
     mapping=STRING,
-    perturbation={"type": "array", "items": _object(["component", "parameter", "factor"], component=STRING,
-                                                    parameter=STRING, factor=NUMBER)},
+    reference={"type": "array", "items": SETTING},
+    perturbation={"type": "array", "items": SETTING},
     duration_days=NULLABLE_NUMBER,
+    reference_duration_days=NULLABLE_NUMBER,
     comparison={"anyOf": [{"type": "null"}, _object(
         ["kind", "observable", "expected", "low", "high", "arm", "reading"],
         kind={"enum": ["direction", "ratio_range", "value_range"]}, observable=STRING,
@@ -228,8 +245,19 @@ CLAIM_TASK = """Decide whether this claim can test the model, and if so write th
 The claim is one proposition drawn from a passage. Test that proposition only; other things the
 passage says are other claims with their own tests.
 
-A test runs the model twice, a healthy arm and a perturbed arm that differs only by multipliers on
-parameters, then compares one observable. Time is in days.
+A test runs the model twice and compares one observable between the two runs. Each run is the
+model with a list of settings. A setting multiplies a parameter (factor) or sets it (value, for a
+switch such as female or pregnant, which is 0 or 1). Time is in days.
+- "perturbation" is the settings of the arm the claim is about.
+- "reference" is the settings of the arm it is compared with. Leave it empty to compare with the
+  model as written, which is a healthy adult man. Give it whenever the comparison in the claim is
+  not with a healthy man: a woman against a woman, a treated patient against an untreated one (the
+  disease in both, the treatment in one), a patient against a carrier. A setting shared by both
+  arms is listed in both.
+- "reference_duration_days" reads the reference arm at an earlier or later time than the other
+  arm, for a claim about the same person at two times; then both arms have the same settings.
+  Leave it null otherwise.
+In records the reference arm is called "healthy" and the other "perturbed", whatever they hold.
 - decision "uninformative": the model has no observable the claim bears on, or the claim is not about
   something the model represents. Give the reason; leave perturbation empty and comparison null.
 - decision "test": give the perturbation that maps the claim's setting onto the model (a disease as
@@ -340,8 +368,12 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str], de
             raise ValueError("a test decision needs a comparison and a duration")
         duration = float(decision["duration_days"])
         fields = {"direction": ("expected",), "ratio_range": ("low", "high"), "value_range": ("arm", "low", "high")}
-        spec["conditions"] = {"perturbation": decision["perturbation"], "duration_days": duration,
-                              "interval_days": coupling_interval(duration)}
+        reference = _settings(decision.get("reference"))
+        spec["conditions"] = {"perturbation": _settings(decision["perturbation"]), "duration_days": duration,
+                              "interval_days": coupling_interval(duration),
+                              **({"reference": reference} if reference else {}),
+                              **({"reference_duration_days": float(decision["reference_duration_days"])}
+                                 if decision.get("reference_duration_days") is not None else {})}
         spec["comparison"] = {"kind": comparison["kind"], "observable": comparison["observable"],
                               **{field: comparison[field] for field in fields[comparison["kind"]]},
                               **({"tolerance": TOLERANCE} if comparison["kind"] == "direction" else {}),
@@ -1019,7 +1051,8 @@ def review_groups(root) -> list[list[dict]]:
             continue
         spec = test["run"]["inputs"]["spec"]
         key = json.dumps([claim["id"], spec["conditions"].get("duration_days") and float(spec["conditions"]["duration_days"]),
-                          [[m["parameter"], float(m["factor"])] for m in spec["conditions"].get("perturbation") or []],
+                          [composite.setting_text(m) for m in [*(spec["conditions"].get("reference") or []),
+                                                               *(spec["conditions"].get("perturbation") or [])]],
                           {k: v for k, v in spec["comparison"].items() if k != "reading"}], sort_keys=True, default=str)
         groups.setdefault(key, []).append(test)
     return list(groups.values())

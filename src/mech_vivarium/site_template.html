@@ -161,7 +161,7 @@ function predicted(test) {
   const p = test.prediction;
   if (!p) return "–";
   if (test.method.kind === "value_range") return fmt(p[test.method.arm]);
-  return `${fmt(p.ratio)}× healthy`;
+  return p.ratio == null ? `${fmt(p.perturbed)} against none` : `${fmt(p.ratio)}× healthy`;
 }
 // Generic renderer: any value, with references turned into links.
 function gen(value) {
@@ -275,7 +275,7 @@ const PAGES = {
     // Claims that report ranges for the same quantity under the same conditions which do not overlap:
     // no model can agree with both.
     const ranged = TESTS.filter(t => t.method && t.method.kind !== "direction_vs_healthy_arm" && t.observed.expected && t.observed.expected.low != null && t.observed.expected.high != null);
-    const key = t => JSON.stringify([t.prediction.observable, t.method.kind, t.method.arm || "", (t.context.conditions.perturbation || []).map(m => [m.parameter, m.factor])]);
+    const key = t => JSON.stringify([t.prediction.observable, t.method.kind, t.method.arm || "", [...(t.context.conditions.reference || []), ...(t.context.conditions.perturbation || [])].map(m => [m.parameter, m.factor ?? "=" + m.value])]);
     const clashes = [];
     for (let i = 0; i < ranged.length; i++) for (let j = i + 1; j < ranged.length; j++) {
       const a = ranged[i], b = ranged[j];
@@ -743,7 +743,7 @@ function modelDiagram(refs, scenario) {
   if (!Object.keys(g.nodes).length) return '<p class="muted">No diagram: the model file is not Antimony.</p>';
   const size = layoutGraph(g), half = n => n.kind === "species" ? [70, 24] : [34, 12];
   const perturbed = {};
-  for (const m of scenario?.perturbation || []) perturbed[m.parameter] = m.factor;
+  for (const m of scenario?.perturbation || []) if (m.factor != null) perturbed[m.parameter] = m.factor;
   // A body-wide dial acts through the quantity it is passed on as: follow "X := dial" to the fluxes that read X.
   for (const ref of refs) for (const [name, expression] of Object.entries(D.structure[ref].rules)) if (expression in perturbed) perturbed[name] = perturbed[expression];
   const end = (arm, name) => scenario?.series[arm][name]?.at(-1);
@@ -924,30 +924,38 @@ function numberLine(t) {
 // What a test is, in plain words: what is done to the model, what is measured, what the claim
 // expects, and what the model gave.
 function portOf(name) { for (const c of COMPONENTS) for (const port of c.outputs) if (port.name === name) return port; return {name, units: "", description: name}; }
-function perturbationText(t, short) {
-  return (t.context.conditions?.perturbation || []).map(m => {
+function settingsText(t, settings, short) {
+  return (settings || []).map(m => {
     const ref = t.compares.model.find(r => parseRef(r).id === m.component), comp = ref && get(ref);
     const value = ref && (D.parameter_values[ref] || {})[m.parameter], units = comp && (comp.parameters.find(x => x.name === m.parameter) || {}).units;
+    const where = comp ? `<a href="#/components/${comp.id}/v${comp.version}">${esc(comp.name)}</a>` : esc(m.component);
+    if (m.value != null) return short ? `${m.parameter} = ${fmt(m.value)}` : `set <b>${esc(m.parameter)}</b> to ${fmt(m.value)}${value != null ? ` (from ${fmt(value)}${units && !/ or /.test(units) ? " " + esc(units) : ""})` : ""} in ${where}`;
     if (short) return `${m.parameter} × ${fmt(m.factor)}`;
-    return `multiply <b>${esc(m.parameter)}</b> by ${fmt(m.factor)}${value != null ? ` (from ${fmt(value)} to ${fmt(value * m.factor)} ${esc(units || "")})` : ""} in ${comp ? `<a href="#/components/${comp.id}/v${comp.version}">${esc(comp.name)}</a>` : esc(m.component)}`;
+    return `multiply <b>${esc(m.parameter)}</b> by ${fmt(m.factor)}${value != null ? ` (from ${fmt(value)} to ${fmt(value * m.factor)} ${esc(units || "")})` : ""} in ${where}`;
   });
 }
+const perturbationText = (t, short) => settingsText(t, t.context.conditions?.perturbation, short);
+const referenceText = (t, short) => settingsText(t, t.context.conditions?.reference, short);
 function plainTest(t) {
   const p = t.prediction, m = t.method, cond = t.context.conditions;
   if (!p) return `<div class="card testcard"><dl><dt>What was done</dt><dd>Nothing was run. The claim was read and judged unable to test the model.</dd><dt>Why</dt><dd class="prose">${linkify(t.uninformative_because)}</dd></dl></div>`;
-  const port = portOf(p.observable), changes = perturbationText(t), tol = m.tolerance, e = t.observed.expected, units = esc(port.units);
-  const done = changes.length ? `Take two copies of the model. Leave one alone (the healthy arm). In the other, ${changes.join(" and ")}. Run both for ${fmt(cond.duration_days)} days.` : `Run the model unchanged for ${fmt(cond.duration_days)} days.`;
+  const port = portOf(p.observable), changes = perturbationText(t), refs = referenceText(t), tol = m.tolerance, e = t.observed.expected, units = esc(port.units);
+  // With its own settings or its own time, the first arm is a reference, not health.
+  const own = refs.length > 0 || cond.reference_duration_days != null, base = own ? "the reference arm" : "healthy";
+  const armName = a => !own ? a : a === "healthy" ? "reference" : "compared";
+  const done = own ? `Take two copies of the model. In the reference arm, ${refs.join(" and ") || "change nothing"}${cond.reference_duration_days != null ? `, and read it at ${fmt(cond.reference_duration_days)} days` : ""}. In the compared arm, ${changes.join(" and ") || "change nothing"}, and read it at ${fmt(cond.duration_days)} days.`
+    : changes.length ? `Take two copies of the model. Leave one alone (the healthy arm). In the other, ${changes.join(" and ")}. Run both for ${fmt(cond.duration_days)} days.` : `Run the model unchanged for ${fmt(cond.duration_days)} days.`;
   const what = `${esc(port.description)} <span class="id">${esc(p.observable)}</span>, in ${units}`;
   let measured, expect, got;
   if (m.kind === "value_range") {
-    measured = `${what}, in the ${m.arm} arm at the end of the run.`;
+    measured = `${what}, in the ${armName(m.arm)} arm at the end of the run.`;
     expect = e.low == null ? `below ${fmt(e.high)} ${units}` : e.high == null ? `above ${fmt(e.low)} ${units}` : `between ${fmt(e.low)} and ${fmt(e.high)} ${units}`;
     got = `${fmt(p[m.arm])} ${units}`;
   } else {
-    measured = `${what}, at the end of the run: the changed arm as a multiple of the healthy arm.`;
-    expect = m.kind === "ratio_range" ? (e.low == null ? `less than ${fmt(e.high)} times healthy` : e.high == null ? `more than ${fmt(e.low)} times healthy` : `between ${fmt(e.low)} and ${fmt(e.high)} times healthy`)
-      : e === "increased" ? `higher than healthy by more than ${fmt(tol * 100)}%` : e === "decreased" ? `lower than healthy by more than ${fmt(tol * 100)}%` : `within ${fmt(tol * 100)}% of healthy`;
-    got = `${fmt(p.ratio)} times healthy (${fmt(p.perturbed)} against ${fmt(p.healthy)} ${units})`;
+    measured = `${what}, at the end of the run: the ${own ? "compared" : "changed"} arm as a multiple of ${own ? "the reference" : "the healthy"} arm.`;
+    expect = m.kind === "ratio_range" ? (e.low == null ? `less than ${fmt(e.high)} times ${base}` : e.high == null ? `more than ${fmt(e.low)} times ${base}` : `between ${fmt(e.low)} and ${fmt(e.high)} times ${base}`)
+      : e === "increased" ? `higher than ${base} by more than ${fmt(tol * 100)}%` : e === "decreased" ? `lower than ${base} by more than ${fmt(tol * 100)}%` : `within ${fmt(tol * 100)}% of ${base}`;
+    got = p.ratio == null ? `${fmt(p.perturbed)} ${units} against none in ${own ? "the reference arm" : "the healthy arm"}` : `${fmt(p.ratio)} times ${base} (${fmt(p.perturbed)} against ${fmt(p.healthy)} ${units})`;
   }
   const verdict = t.outcome === "agrees" ? "The model agrees with the claim." : "The model disagrees with the claim.";
   return `<div class="card testcard"><dl>

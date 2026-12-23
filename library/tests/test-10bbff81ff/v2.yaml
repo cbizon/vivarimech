@@ -1,0 +1,172 @@
+id: test-10bbff81ff
+version: 2
+compares:
+  claim: claim-1f9c742cfa@v1
+  model:
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v10
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v3
+  - copper-plasma-concentrations@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Non-pregnant US women aged 20 and over in NHANES 2011-2016 (unweighted, n=2560) are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run is long enough to confirm the value is steady, as in the earlier test from this source (claim-9e40d948a7), and the length does not affect the value.
+
+    No unit conversion is needed: the claim and Cu_serum are both in microgram/dL. Mean ± 1 SD is 131.2 − 30.7 = 100.5 to 131.2 + 30.7 = 161.9 microgram/dL. This ±1 SD band follows the convention of the earlier NHANES-source test. The claim itself gives no tolerance.
+
+    Hand estimate, not run: from the calibration in copper-plasma-concentrations, the healthy value is 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL. That is below the band's lower edge of 100.5, so the test is expected to disagree, narrowly.
+
+    What is lost:
+    - The model has no sex, age or pregnancy status. It is one deterministic adult with a 3 L plasma volume (V_plasma), which the parameter basis gives for a 70 kg adult. It is not specific to women.
+    - The model does not represent anything that may raise ceruloplasmin in women, such as hormonal effects or oral contraceptive use.
+    - Diet, inflammation and the spread across individuals are not represented. Only the mean is compared, and the SD is used only to set the tolerance.
+    - Serum and plasma are treated as the same.
+    - The full text was not read, so the assay and the sampling conditions are unknown.
+
+    Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting of the person: both arms are a woman (female = 1). The reference arm is a woman on the model's default diet. The value is read from the compared arm. A woman's ceruloplasmin synthesis, 1.4 times a man's, is a parameter of the model that was fitted to the NHANES mean for women.
+prediction:
+  observable: Cu_serum
+  healthy: 133.07446095679236
+  perturbed: 133.07446095679236
+  ratio: 1.0
+observed:
+  statement: In NHANES 2011-2016 (unweighted), among non-pregnant women aged 20 and over (n=2560), mean
+    serum copper was 131.2 microgram/dL with a standard deviation of 30.7.
+  supports: null
+  passage: 'NHANES 2011-2016, unweighted, women aged 20 and over who were not pregnant (n=2560): serum
+    copper was mean 131.2 microgram/dL (SD 30.7), median 127.2, 25th to 75th percentile 110.7 to 146.7,
+    2.5th to 97.5th percentile 83.8 to 208.1 microgram/dL.'
+  span: serum copper was mean 131.2 microgram/dL (SD 30.7)
+  expected:
+    low: 100.5
+    high: 161.9
+  reading: '''mean serum copper was 131.2 microgram/dL with a standard deviation of 30.7'' is read as
+    the model''s healthy serum total copper falling within mean ± 1 SD. That is 131.2 − 30.7 = 100.5 to
+    131.2 + 30.7 = 161.9 microgram/dL, in the same units as Cu_serum, so no conversion is needed. The
+    ±1 SD tolerance is a convention carried over from the earlier test of this source. The claim does
+    not state it.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 100.5
+  high: 161.9
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-healthy-model-as-nonpregnant-adult-women
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-23T20:16:18+00:00'
+  code_version:
+    commit: 6c3c33d4e9aed312d4f0ff600b98036af5c5ee2e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v10
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v3
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      - copper-oestrogen-status
+      - copper-plasma-concentrations
+      mapping: |-
+        Non-pregnant US women aged 20 and over in NHANES 2011-2016 (unweighted, n=2560) are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run is long enough to confirm the value is steady, as in the earlier test from this source (claim-9e40d948a7), and the length does not affect the value.
+
+        No unit conversion is needed: the claim and Cu_serum are both in microgram/dL. Mean ± 1 SD is 131.2 − 30.7 = 100.5 to 131.2 + 30.7 = 161.9 microgram/dL. This ±1 SD band follows the convention of the earlier NHANES-source test. The claim itself gives no tolerance.
+
+        Hand estimate, not run: from the calibration in copper-plasma-concentrations, the healthy value is 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL. That is below the band's lower edge of 100.5, so the test is expected to disagree, narrowly.
+
+        What is lost:
+        - The model has no sex, age or pregnancy status. It is one deterministic adult with a 3 L plasma volume (V_plasma), which the parameter basis gives for a 70 kg adult. It is not specific to women.
+        - The model does not represent anything that may raise ceruloplasmin in women, such as hormonal effects or oral contraceptive use.
+        - Diet, inflammation and the spread across individuals are not represented. Only the mean is compared, and the SD is used only to set the tolerance.
+        - Serum and plasma are treated as the same.
+        - The full text was not read, so the assay and the sampling conditions are unknown.
+
+        Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting of the person: both arms are a woman (female = 1). The reference arm is a woman on the model's default diet. The value is read from the compared arm. A woman's ceruloplasmin synthesis, 1.4 times a man's, is a parameter of the model that was fitted to the NHANES mean for women.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: perturbed
+        low: 100.5
+        high: 161.9
+        reading: '''mean serum copper was 131.2 microgram/dL with a standard deviation of 30.7'' is read
+          as the model''s healthy serum total copper falling within mean ± 1 SD. That is 131.2 − 30.7
+          = 100.5 to 131.2 + 30.7 = 161.9 microgram/dL, in the same units as Cu_serum, so no conversion
+          is needed. The ±1 SD tolerance is a convention carried over from the earlier test of this source.
+          The claim does not state it.'
+      could_have_disagreed: No. The factor was chosen with this group's serum copper in view.
+      assumptions:
+      - assume-bridge-worker-healthy-model-as-nonpregnant-adult-women
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      claim: claim-1f9c742cfa
+    claim: claim-1f9c742cfa@v1
+    components:
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v10
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v3
+    - copper-plasma-concentrations@v2
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: No. The factor was chosen with this group's serum copper in view.

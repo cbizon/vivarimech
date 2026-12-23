@@ -22,8 +22,11 @@ def print_report(report: dict):
         else:
             print(f"  {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
     for entry in report["tests"]:
+        def shown(side):  # a direction against a reference value of zero has no ratio
+            value = side.get("value", side["ratio"])
+            return "no ratio" if value is None else f"{value:.3g}"
         print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
-              f"{entry['before'].get('value', entry['before']['ratio']):.3g} -> {entry['after'].get('value', entry['after']['ratio']):.3g}")
+              f"{shown(entry['before'])} -> {shown(entry['after'])}")
     print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
     if "of_the_model" in report["summary"]:
         print(f"  of which tests of the model itself: {report['summary']['of_the_model']}")

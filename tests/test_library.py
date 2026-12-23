@@ -1769,3 +1769,33 @@ def test_untestable_claims_are_sorted_by_what_the_model_lacks(root):
     items = [i for i in queue(root) if i["kind"] == "need"]
     assert [(i["category"], i["target"], i["score"]) for i in items] == [(1, "need-copper-liver-iron@v1", 2)]
     assert not {UNTESTED, other} & {t["compares"]["claim"].rpartition("@v")[0] for t in worker.unsorted_claims(root, "copper")}
+
+
+def test_a_test_compares_two_sets_of_settings(root):
+    copper_model(root)
+    wilson = {"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}
+    base = spec("wilson-hepatic-copper")
+    against_health = run_test(root, base)
+    # The same patient as the reference arm: nothing differs, so the ratio is 1.
+    same = {**base, "conditions": {**base["conditions"], "reference": [wilson]},
+            "comparison": {**base["comparison"], "expected": "unchanged"}}
+    against_self = run_test(root, same)
+    assert against_self["prediction"]["ratio"] == pytest.approx(1.0) and against_self["outcome"] == "agrees"
+    assert against_self["prediction"]["healthy"] == pytest.approx(against_health["prediction"]["perturbed"])
+    assert against_self["id"] != against_health["id"]  # a different reference is a different test
+    # The same patient earlier: both arms have the disease, the reference is read sooner.
+    later = {**base, "conditions": {**base["conditions"], "reference": [wilson], "reference_duration_days": 30.0}}
+    over_time = run_test(root, later)
+    assert over_time["prediction"]["healthy"] < over_time["prediction"]["perturbed"] and over_time["outcome"] == "agrees"
+    assert replay(root, over_time)["reproduces"]
+
+
+def test_a_setting_can_set_a_value_as_well_as_multiply(root):
+    components = [records.read(root, "components", cid) for cid in MODEL]
+    by_factor = composite.run(root, components, perturbation=[{"component": INTESTINE, "parameter": "diet_Cu", "factor": 2.0}], duration=30.0, interval=1.0)
+    by_value = composite.run(root, components, perturbation=[{"component": INTESTINE, "parameter": "diet_Cu", "value": 2.4}], duration=30.0, interval=1.0)
+    assert by_value["perturbed"]["J_absorbed"] == pytest.approx(by_factor["perturbed"]["J_absorbed"])
+    both = composite.run(root, components, reference=[{"component": INTESTINE, "parameter": "diet_Cu", "value": 2.4}],
+                         perturbation=[{"component": INTESTINE, "parameter": "diet_Cu", "value": 2.4}], duration=30.0, interval=1.0)
+    assert both["healthy"] == both["perturbed"]
+    assert composite.setting_text({"parameter": "female", "value": 1}) == "female = 1"

@@ -53,7 +53,7 @@ def germline_perturbation(test: dict) -> tuple[list[dict] | None, str]:
     kept, genes = [], {}
     for multiplier in perturbation:
         key = (multiplier["component"], multiplier["parameter"])
-        if key not in DIALS or (multiplier["parameter"] == "f_uptake" and not assumptions & CTR1_AS_UPTAKE):
+        if key not in DIALS or "factor" not in multiplier or (multiplier["parameter"] == "f_uptake" and not assumptions & CTR1_AS_UPTAKE):
             kept.append(multiplier)
             continue
         genes.setdefault(DIALS[key], set()).add(float(multiplier["factor"]))

@@ -502,3 +502,38 @@ threshold was set with the library's liver copper values in view.
   NHANES gives a flat 128 to 136: with sex accounted for, the model's serum copper still follows
   intake and people's does not.
 - Three conflicts with no recorded cause were given one by hand.
+
+### Two parameter sets, sex as a setting, and the injury chain (2026-12-23, night)
+
+- **A test compares two sets of settings.** The first arm was always the model as written. It
+  can now have its own settings (`reference`) and be read at its own time
+  (`reference_duration_days`): a treated against an untreated patient, the same patient at two
+  times, a woman against a woman. Records still call the arms "healthy" and "perturbed".
+- **A setting can set a value** as well as multiply one, so a switch that is 0 can be turned on.
+- **Sex and pregnancy are settings of the person** (`female`, `pregnant`). The model holds what
+  they change: ceruloplasmin synthesis (1.4 times in a woman, fitted to the NHANES mean; 2.5 in
+  pregnancy, from general knowledge) and plasma volume (1.45 times in pregnancy). Body size is
+  not represented. The women's tests now start from a woman; results are as before.
+- **The injury chain is spelled out** in the liver component: metallothionein buffers copper up
+  to a capacity; what it cannot hold reaches mitochondria; mitochondrial copper raises oxidative
+  stress; oxidative stress kills hepatocytes. Unbuffered copper, mitochondrial copper load and
+  oxidative stress can be read. Disease values are within a few percent of the curve it replaced.
+- Eight tests written by hand, all agree. Four are steps of the chain and agree by
+  construction. Four needed the new test form: liver copper falls between 3 and 10 years in the
+  same patient (603 to 456); serum copper rises between 1 and 3 years (23 to 53); a treated
+  patient excretes more copper than an untreated one at 1 year (414 against 86); a treated
+  patient has more hepatocytes left at 10 years (94% against 53%).
+
+What went wrong:
+
+- The first recording of the chain was rejected at validation: a smooth switch let scar go
+  slightly negative in health.
+- The second was adopted and then stalled the solver while alternatives were being compared: the
+  switch sat exactly at the healthy value and flipped back and forth when another component
+  nudged liver copper by a rounding error. Adoption stopped before writing its change record.
+  The record was written by hand, and a further version moved the switch 1% above the healthy
+  value. That margin is numerical, not biology.
+- A solver failure while comparing an alternative is now recorded as "could not be run" and no
+  longer stops an adoption.
+- A direction against a reference value of exactly zero, such as scar in a healthy liver, used to
+  be an error. It is now judged plainly: anything above nothing is an increase.

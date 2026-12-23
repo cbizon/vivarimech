@@ -75,6 +75,12 @@ def _factor(root, component: dict, change: dict) -> dict:
     return {"component": component["id"], "parameter": change["parameter"], "factor": float(change["value"]) / current}
 
 
+def _retarget(settings: list[dict], by_id: dict) -> list[dict]:
+    """Settings aimed at a component that a change swapped out, aimed at its replacement."""
+    return [{**setting, "component": by_id[setting["component"]]["id"]} if setting["component"] in by_id else setting
+            for setting in settings]
+
+
 def _components(root, references: list[str], perturbation: list[dict], changes) -> tuple[list[dict], list, list]:
     """The pinned components with proposed changes applied: swaps first, then parameters.
 
@@ -90,8 +96,7 @@ def _components(root, references: list[str], perturbation: list[dict], changes) 
             by_id[change["replace"]] = records.read(root, "components", change["with"])
     components = composite.with_providers(root, [by_id[component["id"]] for component in components])
     by_id.update({component["id"]: component for component in components if component["id"] not in by_id})
-    perturbation = [{**multiplier, "component": by_id[multiplier["component"]]["id"]}
-                    if multiplier["component"] in by_id else multiplier for multiplier in perturbation]
+    perturbation = _retarget(perturbation, by_id)
     multipliers = [_factor(root, by_id[change["component"]], change)
                    for change in changes if "parameter" in change and change["component"] in by_id]
     for multiplier, change in zip(multipliers, [c for c in changes if "parameter" in c and c["component"] in by_id]):
@@ -122,11 +127,14 @@ def _judge(comparison: dict, healthy: float, perturbed: float) -> tuple[dict, bo
     if kind == "direction":
         if comparison["expected"] not in DIRECTIONS:
             raise ValueError(f"expected must be one of {DIRECTIONS}, got {comparison['expected']!r}")
-        if healthy == 0:
-            raise ValueError(f"healthy {comparison['observable']} is 0; a ratio to the healthy arm is undefined")
         tolerance = float(comparison["tolerance"])
-        ratio = perturbed / healthy
-        direction = "increased" if ratio > 1 + tolerance else "decreased" if ratio < 1 - tolerance else "unchanged"
+        if healthy == 0:
+            # Something absent in the reference arm, such as scar in a healthy liver. There is no ratio, but the
+            # direction is plain: anything above nothing is an increase.
+            direction = "increased" if perturbed > 0 else "decreased" if perturbed < 0 else "unchanged"
+        else:
+            ratio = perturbed / healthy
+            direction = "increased" if ratio > 1 + tolerance else "decreased" if ratio < 1 - tolerance else "unchanged"
         return {"direction": direction}, direction == comparison["expected"]
     if comparison.get("low") is None and comparison.get("high") is None:
         raise ValueError("a range needs a low bound, a high bound or both")
@@ -155,14 +163,17 @@ def execute(root, inputs: dict, changes=()) -> dict:
     conditions = spec["conditions"]
     components, perturbation, multipliers = _components(
         root, inputs["components"], conditions.get("perturbation") or [], changes)
-    result = composite.run(
-        root,
-        components,
-        perturbation=perturbation,
-        change=multipliers,
-        duration=float(conditions["duration_days"]),
-        interval=float(conditions["interval_days"]),
-    )
+    # The reference arm has its own settings, and may be read at its own time: the same person
+    # earlier, or an untreated patient against a treated one.
+    reference = _retarget(conditions.get("reference") or [], {component["id"]: component for component in components})
+    duration, interval = float(conditions["duration_days"]), float(conditions["interval_days"])
+    result = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
+                           duration=duration, interval=interval)
+    earlier = conditions.get("reference_duration_days")
+    if earlier is not None and float(earlier) != duration:
+        first = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
+                              duration=float(earlier), interval=min(interval, float(earlier) / MIN_INTERVALS))
+        result = {"healthy": first["healthy"], "perturbed": result["perturbed"]}
     observable = comparison["observable"]
     healthy, perturbed = result["healthy"][observable], result["perturbed"][observable]
     extra, agrees = _judge(comparison, healthy, perturbed)
@@ -179,8 +190,9 @@ def _execute_job(job):
         return execute(root, inputs, changes)
     try:
         return execute(root, inputs, changes)
-    except (KeyError, ValueError) as problem:  # the run names something this set of components does not have
-        return {"error": f"{type(problem).__name__}: {problem}"}
+    except (KeyError, ValueError, RuntimeError) as problem:
+        # The run names something this set of components does not have, or the solver could not integrate it.
+        return {"error": f"{type(problem).__name__}: {problem}"[:300]}
 
 
 def execute_many(root, jobs: list[tuple[dict, tuple]], tolerate: bool = False, workers: int | None = None) -> list[dict]:
@@ -224,6 +236,12 @@ def _expected(comparison: dict):
     return {"low": comparison.get("low"), "high": comparison.get("high")}
 
 
+def _setting_key(setting: dict) -> list:
+    if setting.get("value") is not None:
+        return [setting["component"], setting["parameter"], "=", float(setting["value"])]
+    return [setting["component"], setting["parameter"], float(setting["factor"])]
+
+
 def identity(claim_id: str, spec: dict) -> str:
     """What makes two tests the same test: everything that determines the result.
 
@@ -239,8 +257,11 @@ def identity(claim_id: str, spec: dict) -> str:
     return json.dumps({
         "claim": claim_id,
         "model": sorted(spec["model"]),
-        "perturbation": sorted([m["component"], m["parameter"], float(m["factor"])]
-                               for m in conditions.get("perturbation") or []),
+        "perturbation": sorted(_setting_key(m) for m in conditions.get("perturbation") or []),
+        # Left out when there is none, so tests written before arms could differ keep their identity.
+        **({"reference": sorted(_setting_key(m) for m in conditions["reference"])} if conditions.get("reference") else {}),
+        **({"reference_duration": number(conditions["reference_duration_days"])}
+           if conditions.get("reference_duration_days") is not None else {}),
         "duration": number(conditions.get("duration_days")),
         "interval": number(conditions.get("interval_days")),
         "comparison": [comparison.get("kind", "direction") if comparison else None, comparison.get("observable"),

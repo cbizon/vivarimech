@@ -6,9 +6,13 @@ one's output has the same name as another's input. The stores are initialized fr
 the models' initial values. ``healthy`` and ``perturbed``
 arms are the same normal model; they differ only in ``multipliers``.
 
-A multiplier is ``{"component", "parameter", "factor"}``. A perturbation (disease,
-drug, diet) applies to the perturbed arm. A proposed change to the normal model
-applies to both, and composes with the perturbation by multiplication.
+The two arms are two sets of settings on one model. A setting is ``{"component",
+"parameter", "factor"}``, which multiplies the parameter, or ``{"component", "parameter",
+"value"}``, which sets it: a switch such as sex is 0 or 1 and cannot be reached by
+multiplying. ``reference`` settings make the first arm and ``perturbation`` settings the
+second. With no reference the first arm is the model as written, a healthy adult man; its
+name in records, "healthy", dates from when that was the only choice. A proposed change to
+the model applies to both arms, and composes with their settings.
 """
 
 import hashlib
@@ -99,19 +103,25 @@ def _arm(root, components: list[dict], multipliers: list[dict], interval: float)
             raise KeyError(f"multiplier targets {multiplier['component']!r}, which is not in the model")
     arm = {"observables": {}}
     for component in components:
-        factors = {}
+        factors, values = {}, {}
         for multiplier in multipliers:
             if multiplier["component"] == component["id"]:
                 name = multiplier["parameter"]
-                factors[name] = factors.get(name, 1.0) * float(multiplier["factor"])
+                if multiplier.get("value") is not None:
+                    values[name] = float(multiplier["value"])
+                else:
+                    factors[name] = factors.get(name, 1.0) * float(multiplier["factor"])
         inputs = [port["name"] for port in component["inputs"]]
         outputs = [port["name"] for port in component["outputs"]]
         # Start the stores at the model's own initial values. Left unset, they were 0 at
         # t=0 here, and the downstream component saw zero input for its first interval.
         runner = load_runner(str(model_path(root, component)))
-        for name, factor in factors.items():
+        for name in (*values, *factors):
             if name not in runner.model.getGlobalParameterIds():
                 raise KeyError(f"{name!r} is not a parameter of {ref(component)}")
+        for name, value in values.items():  # set first, then multiply: a factor on a set value scales that value
+            runner[name] = value
+        for name, factor in factors.items():
             runner[name] = runner[name] * factor
         arm["observables"].update({name: float(runner[name]) for name in outputs})
         arm[component["id"]] = {
@@ -123,6 +133,7 @@ def _arm(root, components: list[dict], multipliers: list[dict], interval: float)
                 "set_inputs": inputs,
                 "scale_inputs": [],
                 "observe": outputs,
+                "settings": values,
                 "multipliers": factors,
                 "integrator": {},
             },
@@ -132,16 +143,23 @@ def _arm(root, components: list[dict], multipliers: list[dict], interval: float)
     return arm
 
 
-def build_document(root, components, perturbation=(), change=(), interval=1.0) -> dict:
+def setting_text(setting: dict) -> str:
+    """A setting as words: ``ATP7B_germline x 0.05`` or ``female = 1``."""
+    if setting.get("value") is not None:
+        return f"{setting['parameter']} = {float(setting['value']):g}"
+    return f"{setting['parameter']} x {float(setting['factor']):g}"
+
+
+def build_document(root, components, perturbation=(), change=(), interval=1.0, reference=()) -> dict:
     return {
-        "healthy": _arm(root, components, list(change), interval),
+        "healthy": _arm(root, components, [*change, *reference], interval),
         "perturbed": _arm(root, components, [*change, *perturbation], interval),
     }
 
 
-def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0) -> dict:
+def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0, reference=()) -> dict:
     """Final observables of both arms after ``duration`` (model time units)."""
-    composite = Composite({"state": build_document(root, components, perturbation, change, interval)}, core=make_core())
+    composite = Composite({"state": build_document(root, components, perturbation, change, interval, reference)}, core=make_core())
     composite.run(duration)
     return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
 

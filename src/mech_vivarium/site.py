@@ -51,12 +51,14 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
         if not conditions or not set(test["run"]["inputs"]["spec"]["model"]) <= set(ids):
             continue
         perturbation = conditions.get("perturbation") or []
+        if conditions.get("reference"):  # the time courses are drawn against the model as written
+            continue
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
         entry = found.setdefault(key, {"perturbation": perturbation, "duration": conditions["duration_days"], "tests": []})
         entry["tests"].append(records.ref(test))
     scenarios = sorted(found.values(), key=lambda entry: -len(entry["tests"]))[:MAX_SCENARIOS]
     for entry in scenarios:
-        changes = ", ".join(f"{m['parameter']} x {m['factor']:g}" for m in entry["perturbation"]) or "no perturbation"
+        changes = ", ".join(composite.setting_text(m) for m in entry["perturbation"]) or "no perturbation"
         entry["label"] = f"{changes}, {entry['duration']:g} days"
         entry["series"] = composite.trajectory(root, model, entry["perturbation"], float(entry["duration"]))
     return scenarios

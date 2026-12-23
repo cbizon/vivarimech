@@ -60,6 +60,7 @@ class RoadRunnerProcess(Process):
         "set_inputs": "list[string]",
         "scale_inputs": "list[string]",
         "observe": "list[string]",
+        "settings": "map[float]",
         "multipliers": "map[float]",
         "integrator": "map[float]",
     }
@@ -68,7 +69,7 @@ class RoadRunnerProcess(Process):
         self.runner = load_runner(self.config["model_path"])
         ids = model_ids(self.config["model_path"])
         settable = ids["parameters"] | ids["species"]
-        for key in (*self.config["set_inputs"], *self.config["scale_inputs"], *self.config["multipliers"]):
+        for key in (*self.config["set_inputs"], *self.config["scale_inputs"], *self.config["multipliers"], *self.config["settings"]):
             if key not in settable:
                 raise KeyError(f"{key!r} is not a parameter or species of {self.config['model_path']}")
         for key in self.config["observe"]:
@@ -77,6 +78,8 @@ class RoadRunnerProcess(Process):
 
         for name, value in self.config["integrator"].items():
             setattr(self.runner.integrator, name, int(value) if name == "max_num_steps" else value)
+        for key, value in self.config["settings"].items():
+            self.runner[key] = value
         for key, factor in self.config["multipliers"].items():
             self.runner[key] = self.runner[key] * factor
 
