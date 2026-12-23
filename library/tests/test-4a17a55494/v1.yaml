@@ -1,0 +1,204 @@
+id: test-4a17a55494
+version: 1
+compares:
+  claim: claim-8848979892@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy heterozygous carriers are represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 (one working allele, half activity). It is held for 3650 days and compared with the unperturbed model, which stands for the controls with no ATP7B variants. Carrier status is lifelong. Ten years is the duration used for earlier ATP7B tests from this library. By then hepatocyte copper should be near its new steady state, because the shift is modest.
+
+    The 0.5 factor is a gene-dosage guess, not a value from the paper. Real carriers have different variants, and some variants may act dominantly or have partial residual function. The paper gives no measure of ATP7B activity.
+
+    What is lost:
+    - The cohort structure. Carriers were mostly first- or second-degree relatives of index cases, sampled 2009–2025 in France. They are 329 carriers against 197 controls, compared with a Mann-Whitney test.
+    - Age, sex, inflammation and estrogen status. These affect ceruloplasmin as an acute-phase protein, and none is represented.
+    - Any between-person variation. The model is a single deterministic individual, so a significance level (p = 0.0256) has no counterpart in it. Only the direction of the group difference is carried over.
+    - Units. Clinical ceruloplasmin is a protein concentration in g/L. The model has only ceruloplasmin-bound copper as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. No unit conversion is possible, so the observed ratio is not compared.
+
+    Hand estimate, not run:
+    - With ATP7B x0.5, the biliary maximum is 0.057*0.5*(50+10) = 1.71 mg/day. That is enough to clear about 0.57 mg/day, so hepatocyte copper settles where 1.71*H/(50+H) ≈ 0.57, giving H ≈ 25 mg.
+    - Ceruloplasmin loading is then about 0.5*0.68*25/35 ≈ 0.24 mg/day, against 0.34 healthy. Cu_plasma_Cp should therefore fall to roughly 0.7 of healthy.
+    - This estimate assumes Cp loading scales with ATP7B_activity, as assume-struct-cp-loading-saturable states. It also uses the calibration in the component description. k_hepatic_uptake was changed to 4.0 today, after that calibration was written, so the healthy state may have shifted and should be checked when the test runs.
+    - The observed carrier/control ratio is about 0.97 (mean 0.258/0.266, median 0.250/0.260). The model's predicted drop is therefore much larger than observed. That gap is not tested here, because the bridge allows direction only.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott, Rungis,
+    France).
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: Controls
+    :: No. = 197; Mean = 0.266; Median = 0.260; Minimum = 0.090; Maximum = 0.479; 2.5% percentile = 0.169;
+    97.5% percentile = 0.400; p value (vs. controls) = —'
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: HTZ
+    carriers :: No. = 329; Mean = 0.258; Median = 0.250; Minimum = 0.134; Maximum = 0.670; 2.5% percentile
+    = 0.160; 97.5% percentile = 0.435; p value (vs. controls) = 0.0256'
+  - The median Cp level was 0.26 g/L, with a calculated reference interval of 0.17–0.4 g/L.
+  - Because of the non-normal distribution of variables, intergroup comparisons were conducted using the
+    Kruskal–Wallis ANOVA (Mann-Whitney U test).
+  - All p values were based on two-tailed tests, and results with p <0.05 were considered statistically
+    significant.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959054565164
+  perturbed: 1.9219062891495047
+  ratio: 0.701913430175876
+  direction: decreased
+observed:
+  statement: In healthy heterozygous carriers of Wilson disease, the Cu assessment value in Table 2 differs
+    from that of controls (p = 0.0256).
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: HTZ carriers :: No. = 329; Mean = 0.258; Median = 0.250; Minimum = 0.134; Maximum = 0.670; 2.5%
+    percentile = 0.160; 97.5% percentile = 0.435; p value (vs. controls) = 0.0256'
+  span: p value (vs. controls) = 0.0256
+  expected: decreased
+  reading: '"the Cu assessment value in Table 2 differs from that of controls (p = 0.0256)" is read as
+    serum ceruloplasmin being lower in heterozygous carriers than in controls. The claim says only "differs";
+    the direction comes from the same table, where the carrier mean is 0.258 against 0.266 and the median
+    is 0.250 against 0.260. The p value has no counterpart in a deterministic model and is not used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-htz-atp7b-carrier-as-half-atp7b
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T13:46:33+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-8848979892
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Healthy heterozygous carriers are represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 (one working allele, half activity). It is held for 3650 days and compared with the unperturbed model, which stands for the controls with no ATP7B variants. Carrier status is lifelong. Ten years is the duration used for earlier ATP7B tests from this library. By then hepatocyte copper should be near its new steady state, because the shift is modest.
+
+        The 0.5 factor is a gene-dosage guess, not a value from the paper. Real carriers have different variants, and some variants may act dominantly or have partial residual function. The paper gives no measure of ATP7B activity.
+
+        What is lost:
+        - The cohort structure. Carriers were mostly first- or second-degree relatives of index cases, sampled 2009–2025 in France. They are 329 carriers against 197 controls, compared with a Mann-Whitney test.
+        - Age, sex, inflammation and estrogen status. These affect ceruloplasmin as an acute-phase protein, and none is represented.
+        - Any between-person variation. The model is a single deterministic individual, so a significance level (p = 0.0256) has no counterpart in it. Only the direction of the group difference is carried over.
+        - Units. Clinical ceruloplasmin is a protein concentration in g/L. The model has only ceruloplasmin-bound copper as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. No unit conversion is possible, so the observed ratio is not compared.
+
+        Hand estimate, not run:
+        - With ATP7B x0.5, the biliary maximum is 0.057*0.5*(50+10) = 1.71 mg/day. That is enough to clear about 0.57 mg/day, so hepatocyte copper settles where 1.71*H/(50+H) ≈ 0.57, giving H ≈ 25 mg.
+        - Ceruloplasmin loading is then about 0.5*0.68*25/35 ≈ 0.24 mg/day, against 0.34 healthy. Cu_plasma_Cp should therefore fall to roughly 0.7 of healthy.
+        - This estimate assumes Cp loading scales with ATP7B_activity, as assume-struct-cp-loading-saturable states. It also uses the calibration in the component description. k_hepatic_uptake was changed to 4.0 today, after that calibration was written, so the healthy state may have shifted and should be checked when the test runs.
+        - The observed carrier/control ratio is about 0.97 (mean 0.258/0.266, median 0.250/0.260). The model's predicted drop is therefore much larger than observed. That gap is not tested here, because the bridge allows direction only.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott,
+        Rungis, France).
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        Controls :: No. = 197; Mean = 0.266; Median = 0.260; Minimum = 0.090; Maximum = 0.479; 2.5% percentile
+        = 0.169; 97.5% percentile = 0.400; p value (vs. controls) = —'
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        HTZ carriers :: No. = 329; Mean = 0.258; Median = 0.250; Minimum = 0.134; Maximum = 0.670; 2.5%
+        percentile = 0.160; 97.5% percentile = 0.435; p value (vs. controls) = 0.0256'
+      - The median Cp level was 0.26 g/L, with a calculated reference interval of 0.17–0.4 g/L.
+      - Because of the non-normal distribution of variables, intergroup comparisons were conducted using
+        the Kruskal–Wallis ANOVA (Mann-Whitney U test).
+      - All p values were based on two-tailed tests, and results with p <0.05 were considered statistically
+        significant.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '"the Cu assessment value in Table 2 differs from that of controls (p = 0.0256)" is read
+          as serum ceruloplasmin being lower in heterozygous carriers than in controls. The claim says
+          only "differs"; the direction comes from the same table, where the carrier mean is 0.258 against
+          0.266 and the median is 0.250 against 0.260. The p value has no counterpart in a deterministic
+          model and is not used.'
+      could_have_disagreed: |-
+        Barely. In copper-hepatic-systemic, ceruloplasmin loading is saturable in hepatocyte copper, and its maximum is proportional to ATP7B_activity. At ATP7B x0.5 the maximum loading equals the healthy loading rate (0.5*0.68 = 0.34). The healthy rate would be reached only if hepatocyte copper went to infinity, and saturable bile keeps it near 25 mg. So any factor of 0.5 or less must lower Cu_plasma_Cp. Factors between 0.5 and 1 would most likely give the same direction too. Agreement therefore follows from the structural choice that ATP7B scales ceruloplasmin loading and says little beyond it.
+
+        The test could fail only if the recent change of k_hepatic_uptake to 4.0 has moved the healthy state enough to change this balance, which is not expected. The informative part is the size. The model's rough prediction of about 0.7 against an observed ratio of about 0.97 suggests the model either makes carriers too sensitive to ATP7B dosage or that 0.5 overstates the loss of function. A ratio_range test would expose this, but the ceruloplasmin bridge does not allow magnitudes to be compared.
+      assumptions:
+      - assume-bridge-human-clinical-struct-cp-loading-linear
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-htz-atp7b-carrier-as-half-atp7b
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-8848979892@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: |-
+  Barely. In copper-hepatic-systemic, ceruloplasmin loading is saturable in hepatocyte copper, and its maximum is proportional to ATP7B_activity. At ATP7B x0.5 the maximum loading equals the healthy loading rate (0.5*0.68 = 0.34). The healthy rate would be reached only if hepatocyte copper went to infinity, and saturable bile keeps it near 25 mg. So any factor of 0.5 or less must lower Cu_plasma_Cp. Factors between 0.5 and 1 would most likely give the same direction too. Agreement therefore follows from the structural choice that ATP7B scales ceruloplasmin loading and says little beyond it.
+
+  The test could fail only if the recent change of k_hepatic_uptake to 4.0 has moved the healthy state enough to change this balance, which is not expected. The informative part is the size. The model's rough prediction of about 0.7 against an observed ratio of about 0.97 suggests the model either makes carriers too sensitive to ATP7B dosage or that 0.5 overstates the loss of function. A ratio_range test would expose this, but the ceruloplasmin bridge does not allow magnitudes to be compared.

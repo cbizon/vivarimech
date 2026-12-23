@@ -1,0 +1,147 @@
+id: test-1ac0e83eec
+version: 1
+compares:
+  claim: claim-4a3521159b@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    **Setting.** Wilson disease (ATP7B deficiency) is represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. The run is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this library (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read. The passage gives no patients, ages, genotypes, treatment or duration, so none of these is represented.
+
+    **What is lost:**
+    - **The number.** "> 1.6 micromolar" is a concentration. Cu_plasma_NCC is a mass in mg, and the model has no plasma volume. Converting would mean inventing a volume that is not in the material, so the threshold is not tested. Only the direction is compared.
+    - **The causal clause.** In copper-hepatic-systemic, non-ceruloplasmin copper does not rise because ceruloplasmin is low. Low ATP7B does lower Cp loading, and so Cu_plasma_Cp. But it also lowers biliary excretion, which now saturates, so hepatocyte copper builds up. Cu_plasma_NCC then rises through fixed-fraction release (k_release) from that larger pool. Copper that ceruloplasmin would have carried is returned to the hepatocyte in this model, not to the NCC pool.
+      - So the test checks that low Cp and high NCC occur together under ATP7B loss. It does not check that one causes the other.
+    - **The rest of the passage.** Brain damage, oxidative stress and Kayser-Fleischer rings are not in the model, and they are other claims.
+
+    **Rough size.** The component's own hand estimate is an NCC rise of about 8.8x at 3650 days. That estimate was made before k_hepatic_uptake was changed from 2.067 to 4.0, so the size is uncertain. The direction is not.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.15890062456281198
+  perturbed: 0.7591183749260749
+  ratio: 4.7773152372097965
+  direction: increased
+observed:
+  statement: In Wilson disease (ATP7B deficiency), low ceruloplasmin (CP) levels cause higher levels of
+    free (non-CP-bound) copper, above 1.6 micromolar, in general circulation.
+  supports: null
+  passage: The low levels of CP cause higher values of free copper (>1.6 micromolar) in general circulation
+    which causes damage and oxidative stress also in the brain (e.g. Keiser Flescher ring).
+  span: The low levels of CP cause higher values of free copper (>1.6 micromolar) in general circulation
+  expected: increased
+  reading: '"higher values of free copper ... in general circulation" is read as Cu_plasma_NCC in the
+    perturbed (Wilson) arm rising compared with the healthy arm. "In Wilson disease (ATP7B deficiency)"
+    is read as the ATP7B_activity perturbation. "(>1.6 micromolar)" is not tested because there is no
+    plasma volume to convert mg to a concentration. "Low levels of CP cause" is not tested as a cause
+    (see mapping).'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-ncc-copper-as-clinical-free-copper
+- assume-bridge-worker-wilson-low-cp-free-copper-as-co-occurrence
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T13:48:36+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-4a3521159b
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        **Setting.** Wilson disease (ATP7B deficiency) is represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. The run is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this library (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read. The passage gives no patients, ages, genotypes, treatment or duration, so none of these is represented.
+
+        **What is lost:**
+        - **The number.** "> 1.6 micromolar" is a concentration. Cu_plasma_NCC is a mass in mg, and the model has no plasma volume. Converting would mean inventing a volume that is not in the material, so the threshold is not tested. Only the direction is compared.
+        - **The causal clause.** In copper-hepatic-systemic, non-ceruloplasmin copper does not rise because ceruloplasmin is low. Low ATP7B does lower Cp loading, and so Cu_plasma_Cp. But it also lowers biliary excretion, which now saturates, so hepatocyte copper builds up. Cu_plasma_NCC then rises through fixed-fraction release (k_release) from that larger pool. Copper that ceruloplasmin would have carried is returned to the hepatocyte in this model, not to the NCC pool.
+          - So the test checks that low Cp and high NCC occur together under ATP7B loss. It does not check that one causes the other.
+        - **The rest of the passage.** Brain damage, oxidative stress and Kayser-Fleischer rings are not in the model, and they are other claims.
+
+        **Rough size.** The component's own hand estimate is an NCC rise of about 8.8x at 3650 days. That estimate was made before k_hepatic_uptake was changed from 2.067 to 4.0, so the size is uncertain. The direction is not.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_NCC
+        expected: increased
+        tolerance: 0.1
+        reading: '"higher values of free copper ... in general circulation" is read as Cu_plasma_NCC in
+          the perturbed (Wilson) arm rising compared with the healthy arm. "In Wilson disease (ATP7B deficiency)"
+          is read as the ATP7B_activity perturbation. "(>1.6 micromolar)" is not tested because there
+          is no plasma volume to convert mg to a concentration. "Low levels of CP cause" is not tested
+          as a cause (see mapping).'
+      could_have_disagreed: |-
+        Hardly, for this direction. With k_release > 0 and biliary excretion capped in proportion to ATP7B_activity, lowering ATP7B makes hepatocyte copper grow. Fixed-fraction release then has to raise Cu_plasma_NCC, whatever the guessed values of k_release, K_bile or the residual factor. Earlier tests (for example claim-6e7daec405) already check the same direction on the same observable. Agreement here therefore adds almost nothing, and it says nothing about the claim's causal clause.
+
+        The model could have disagreed with that causal clause if it were tested on its own. Lowering only Vmax_Cp_load (low ceruloplasmin with ATP7B intact) changes only the Cp pool at steady state: the hand balance of the NCC and hepatocyte pools does not involve Cp turnover. So the model would predict Cu_plasma_NCC to be roughly unchanged. That would be a real conflict with "low CP causes higher free copper", and it would be worth running as a separate test rather than hiding it in this one. This is a hand estimate and has not been run.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-ncc-copper-as-clinical-free-copper
+      - assume-bridge-worker-wilson-low-cp-free-copper-as-co-occurrence
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-4a3521159b@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: |-
+  Hardly, for this direction. With k_release > 0 and biliary excretion capped in proportion to ATP7B_activity, lowering ATP7B makes hepatocyte copper grow. Fixed-fraction release then has to raise Cu_plasma_NCC, whatever the guessed values of k_release, K_bile or the residual factor. Earlier tests (for example claim-6e7daec405) already check the same direction on the same observable. Agreement here therefore adds almost nothing, and it says nothing about the claim's causal clause.
+
+  The model could have disagreed with that causal clause if it were tested on its own. Lowering only Vmax_Cp_load (low ceruloplasmin with ATP7B intact) changes only the Cp pool at steady state: the hand balance of the NCC and hepatocyte pools does not involve Cp turnover. So the model would predict Cu_plasma_NCC to be roughly unchanged. That would be a real conflict with "low CP causes higher free copper", and it would be worth running as a separate test rather than hiding it in this one. This is a hand estimate and has not been run.

@@ -1,0 +1,173 @@
+id: test-5c009634df
+version: 1
+compares:
+  claim: claim-c4dfc9cc91@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-iron-gated-hepatic-release
+      parameter: k_bile
+      factor: 0.2
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The PBC patients (human, chronic cholestatic liver disease; the source's ages, disease stage, duration and treatment were not read) are mapped to the healthy adult model. In the perturbed arm, k_bile in copper-hepatic-systemic is multiplied by 0.2 and held for 3650 days (ten years, the same run length as earlier chronic-liver tests). The healthy arm is the same model with nothing changed.
+
+    Why k_bile and not ATP7B_activity:
+    - In PBC the hepatocyte's copper transporter is intact. What fails is bile flow, through injury to the small bile ducts. That pathology comes from general knowledge, not from the material.
+    - So the perturbation should lower biliary copper output without touching ceruloplasmin loading. In the model, k_bile does this and ATP7B_activity does not.
+
+    Why 0.2:
+    - It is a guess. The source gives no measure of how much bile flow is lost.
+
+    Hand estimate, not run:
+    - With saturable bile, the biliary maximum becomes 0.057*0.2*(50 + 10) = 0.684 mg/day. That is only just above the roughly 0.57 mg/day that bile has to carry.
+    - So Cu_hepatocyte must climb a long way before bile catches up: roughly 0.684H/(50 + H) ≈ 0.55, which gives H on the order of 200 mg at steady state.
+    - It is probably not reached by 3650 days. It is still well above the healthy 10 mg.
+
+    What is lost:
+    - Liver mass and concentration units, so the >250 µg/g threshold is not used.
+    - The Wilson comparison.
+    - Variation between patients: 5 of the 13 did not exceed the threshold, and the single deterministic model stands for the 8 who did.
+    - Hepatocyte injury, cirrhosis and cholestatic retention of copper in bile ducts. Biopsy copper in PBC may partly sit outside hepatocytes, and the model has only a hepatocyte pool. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512557765973
+  perturbed: 208.393962394863
+  ratio: 20.235345757549798
+  direction: increased
+observed:
+  statement: In humans, 8 of 13 patients with primary biliary cirrhosis had liver copper content greater
+    than 250 µg/g dry weight, as high as seen in patients with hepatolenticular degeneration (Wilson disease).
+  supports: null
+  passage: Eight of 13 patients with primary biliary cirrhosis had liver copper content as high as seen
+    in patients with hepatolenticular degeneration (is greater than 250 mjg/g dry weight).
+  span: Eight of 13 patients with primary biliary cirrhosis had liver copper content as high as seen in
+    patients with hepatolenticular degeneration (is greater than 250 mjg/g dry weight).
+  expected: increased
+  reading: '"8 of 13 patients with primary biliary cirrhosis had liver copper content greater than 250
+    µg/g dry weight" is read as: liver copper in PBC is raised above normal, compared as the direction
+    of Cu_hepatocyte in the perturbed arm against the healthy arm. "As high as seen in patients with hepatolenticular
+    degeneration" and the numeric threshold are not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-saturable
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-bridge-worker-pbc-as-reduced-k-bile
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T13:49:16+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-c4dfc9cc91
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The PBC patients (human, chronic cholestatic liver disease; the source's ages, disease stage, duration and treatment were not read) are mapped to the healthy adult model. In the perturbed arm, k_bile in copper-hepatic-systemic is multiplied by 0.2 and held for 3650 days (ten years, the same run length as earlier chronic-liver tests). The healthy arm is the same model with nothing changed.
+
+        Why k_bile and not ATP7B_activity:
+        - In PBC the hepatocyte's copper transporter is intact. What fails is bile flow, through injury to the small bile ducts. That pathology comes from general knowledge, not from the material.
+        - So the perturbation should lower biliary copper output without touching ceruloplasmin loading. In the model, k_bile does this and ATP7B_activity does not.
+
+        Why 0.2:
+        - It is a guess. The source gives no measure of how much bile flow is lost.
+
+        Hand estimate, not run:
+        - With saturable bile, the biliary maximum becomes 0.057*0.2*(50 + 10) = 0.684 mg/day. That is only just above the roughly 0.57 mg/day that bile has to carry.
+        - So Cu_hepatocyte must climb a long way before bile catches up: roughly 0.684H/(50 + H) ≈ 0.55, which gives H on the order of 200 mg at steady state.
+        - It is probably not reached by 3650 days. It is still well above the healthy 10 mg.
+
+        What is lost:
+        - Liver mass and concentration units, so the >250 µg/g threshold is not used.
+        - The Wilson comparison.
+        - Variation between patients: 5 of the 13 did not exceed the threshold, and the single deterministic model stands for the 8 who did.
+        - Hepatocyte injury, cirrhosis and cholestatic retention of copper in bile ducts. Biopsy copper in PBC may partly sit outside hepatocytes, and the model has only a hepatocyte pool. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-iron-gated-hepatic-release
+          parameter: k_bile
+          factor: 0.2
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"8 of 13 patients with primary biliary cirrhosis had liver copper content greater than
+          250 µg/g dry weight" is read as: liver copper in PBC is raised above normal, compared as the
+          direction of Cu_hepatocyte in the perturbed arm against the healthy arm. "As high as seen in
+          patients with hepatolenticular degeneration" and the numeric threshold are not tested.'
+      could_have_disagreed: 'No, in practice. In every version of copper-hepatic-systemic, biliary excretion
+        is the main exit for hepatocyte copper, and intake does not depend on liver copper. So lowering
+        k_bile by any factor below 1 must raise Cu_hepatocyte. The agreement follows from choosing a bile-excretion
+        perturbation, and that choice already contains the conclusion. It is not evidence that the model
+        handles cholestasis correctly. The size of the rise could have been informative against the 250
+        µg/g threshold, but the model has no liver mass, so that comparison is not made. A test that could
+        disagree would need one of two things: a liver-mass conversion with a value_range, or a three-arm
+        comparison with the Wilson run (ATP7B_activity x0.05). Under the hand estimate, the PBC arm would
+        hold less hepatic copper than the Wilson arm. That is a possible tension with "as high as Wilson"
+        that this test does not check. The claim is tagged with assume-bridge-human-clinical-struct-cp-loading-saturable,
+        but the test does not bear on saturable ceruloplasmin loading, so that bridge is not invoked here.'
+      assumptions:
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-bridge-worker-pbc-as-reduced-k-bile
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-c4dfc9cc91@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'No, in practice. In every version of copper-hepatic-systemic, biliary excretion
+  is the main exit for hepatocyte copper, and intake does not depend on liver copper. So lowering k_bile
+  by any factor below 1 must raise Cu_hepatocyte. The agreement follows from choosing a bile-excretion
+  perturbation, and that choice already contains the conclusion. It is not evidence that the model handles
+  cholestasis correctly. The size of the rise could have been informative against the 250 µg/g threshold,
+  but the model has no liver mass, so that comparison is not made. A test that could disagree would need
+  one of two things: a liver-mass conversion with a value_range, or a three-arm comparison with the Wilson
+  run (ATP7B_activity x0.05). Under the hand estimate, the PBC arm would hold less hepatic copper than
+  the Wilson arm. That is a possible tension with "as high as Wilson" that this test does not check. The
+  claim is tagged with assume-bridge-human-clinical-struct-cp-loading-saturable, but the test does not
+  bear on saturable ceruloplasmin loading, so that bridge is not invoked here.'

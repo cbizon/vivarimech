@@ -1,0 +1,183 @@
+id: test-5fed41968b
+version: 1
+compares:
+  claim: claim-d07a9f520c@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption-enterocyte-atp7b-uptake
+      parameter: diet_Cu
+      factor: 6
+    duration_days: 42.0
+    interval_days: 1.05
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: PMID:11029965. Only the abstract sentence was read, not the full text.
+
+    How the setting maps:
+    - Subjects: healthy men, mapped to the healthy adult human model, which has no sex.
+    - Supplement: 6 mg Cu as Cu-glycine chelate, read as 6 mg/day on top of the usual diet. The abstract does not say 'per day'; that is my reading.
+    - Intake: healthy diet_Cu is 1.2 mg/day, so supplemented intake is 1.2 + 6 = 7.2 mg/day. 7.2 / 1.2 = 6.0, so diet_Cu in copper-intestinal-absorption is multiplied by 6.0.
+    - Bioavailability: chelated copper is treated like dietary copper. The model has no term for chemical form.
+    - Duration: the length of supplementation was not read. I chose 42 days; it is not from the paper. In the model, ceruloplasmin turns over at k_Cp_turnover = 0.126/day (half-life about 5.5 days). Hepatocyte copper turns over at about (0.57 + 0.34 mg/day) / 10 mg ≈ 0.09/day (time constant about 11 days). So 42 days is several time constants of both, and the result should be close to the new steady state.
+
+    What is lost:
+    - 7.2 mg/day is six times the intake range the absorption component was written for ('near 1 mg/day'). The mucosal block damps absorption, but nothing in the model was checked at this intake.
+    - The model has no apo-ceruloplasmin pool. Cp_serum is computed from ceruloplasmin-bound copper at a fixed 3.15 µg Cu per mg protein. So the model cannot have protein fall while oxidase activity rises, which is what the passage reports across its two doses.
+    - The study's comparison was probably before versus after, or against placebo. Here it is perturbed arm against healthy arm.
+    - The 3 mg arm and the oxidase-activity result are separate claims and are not tested here.
+
+    Expected model behaviour (not run): more intake raises J_absorbed, which raises Cu_hepatocyte, which raises saturable ceruloplasmin loading. So the model should give Cp_serum increased, not decreased. A disagreement is likely. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+prediction:
+  observable: Cp_serum
+  healthy: 28.974559849258938
+  perturbed: 43.035235454349355
+  ratio: 1.485276590161905
+  direction: increased
+observed:
+  statement: In healthy men, caeruloplasmin protein concentration was significantly lower after supplementation
+    with 6 mg Cu-glycine chelate (P < 0.05).
+  supports: null
+  passage: Caeruloplasmin oxidase activity was significantly higher (P < 0.05), in men after supplementation
+    with 3 mg Cu-glycine chelate, while caeruloplasmin protein concentration was significantly lower in
+    men after supplementation with 6 mg Cu-glycine chelate (P < 0.05).
+  span: while caeruloplasmin protein concentration was significantly lower in men after supplementation
+    with 6 mg Cu-glycine chelate (P < 0.05)
+  expected: decreased
+  reading: '''caeruloplasmin protein concentration was significantly lower in men after supplementation
+    with 6 mg Cu-glycine chelate'' is read as Cp_serum lower in the arm with diet_Cu x6 than in the healthy
+    arm. P < 0.05 is read as direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-bridge-oral-copper-supplement-as-diet-cu-multiplier
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-hand-plasma-concentrations-3
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T13:49:59+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-d07a9f520c
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: PMID:11029965. Only the abstract sentence was read, not the full text.
+
+        How the setting maps:
+        - Subjects: healthy men, mapped to the healthy adult human model, which has no sex.
+        - Supplement: 6 mg Cu as Cu-glycine chelate, read as 6 mg/day on top of the usual diet. The abstract does not say 'per day'; that is my reading.
+        - Intake: healthy diet_Cu is 1.2 mg/day, so supplemented intake is 1.2 + 6 = 7.2 mg/day. 7.2 / 1.2 = 6.0, so diet_Cu in copper-intestinal-absorption is multiplied by 6.0.
+        - Bioavailability: chelated copper is treated like dietary copper. The model has no term for chemical form.
+        - Duration: the length of supplementation was not read. I chose 42 days; it is not from the paper. In the model, ceruloplasmin turns over at k_Cp_turnover = 0.126/day (half-life about 5.5 days). Hepatocyte copper turns over at about (0.57 + 0.34 mg/day) / 10 mg ≈ 0.09/day (time constant about 11 days). So 42 days is several time constants of both, and the result should be close to the new steady state.
+
+        What is lost:
+        - 7.2 mg/day is six times the intake range the absorption component was written for ('near 1 mg/day'). The mucosal block damps absorption, but nothing in the model was checked at this intake.
+        - The model has no apo-ceruloplasmin pool. Cp_serum is computed from ceruloplasmin-bound copper at a fixed 3.15 µg Cu per mg protein. So the model cannot have protein fall while oxidase activity rises, which is what the passage reports across its two doses.
+        - The study's comparison was probably before versus after, or against placebo. Here it is perturbed arm against healthy arm.
+        - The 3 mg arm and the oxidase-activity result are separate claims and are not tested here.
+
+        Expected model behaviour (not run): more intake raises J_absorbed, which raises Cu_hepatocyte, which raises saturable ceruloplasmin loading. So the model should give Cp_serum increased, not decreased. A disagreement is likely. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption-enterocyte-atp7b-uptake
+          parameter: diet_Cu
+          factor: 6
+        duration_days: 42.0
+        interval_days: 1.05
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: '''caeruloplasmin protein concentration was significantly lower in men after supplementation
+          with 6 mg Cu-glycine chelate'' is read as Cp_serum lower in the arm with diet_Cu x6 than in
+          the healthy arm. P < 0.05 is read as direction only.'
+      could_have_disagreed: 'Yes, and it very likely will. Raising diet_Cu can only raise absorbed copper
+        and hepatocyte copper. Every route from there to Cu_plasma_Cp is monotone increasing: ceruloplasmin
+        loading saturates but never falls. Cp_serum is proportional to Cu_plasma_Cp. So the model''s structure
+        predicts an increase, the opposite of the claim. This test cannot be made to agree by changing
+        parameter values. Agreement would need a structural change, for example an apo-ceruloplasmin pool
+        whose synthesis or breakdown responds to copper status, or protein uncoupled from bound copper.
+        Fitting it away with a parameter would hide that gap. A conflict would be weighed against the
+        facts that this is one abstract sentence from one study, the result may be small, and the 3 mg
+        arm moved oxidase activity the other way.'
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-bridge-oral-copper-supplement-as-diet-cu-multiplier
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-hand-plasma-concentrations-3
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-d07a9f520c@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'Yes, and it very likely will. Raising diet_Cu can only raise absorbed copper and
+  hepatocyte copper. Every route from there to Cu_plasma_Cp is monotone increasing: ceruloplasmin loading
+  saturates but never falls. Cp_serum is proportional to Cu_plasma_Cp. So the model''s structure predicts
+  an increase, the opposite of the claim. This test cannot be made to agree by changing parameter values.
+  Agreement would need a structural change, for example an apo-ceruloplasmin pool whose synthesis or breakdown
+  responds to copper status, or protein uncoupled from bound copper. Fitting it away with a parameter
+  would hide that gap. A conflict would be weighed against the facts that this is one abstract sentence
+  from one study, the result may be small, and the 3 mg arm moved oxidase activity the other way.'

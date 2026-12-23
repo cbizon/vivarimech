@@ -1,0 +1,177 @@
+id: test-49ecae491b
+version: 1
+compares:
+  claim: claim-ccdd65883b@v1
+  model:
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.5
+    duration_days: 2000.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species: null
+    model: copper
+    cell_types:
+    - id: CL:0000706
+      label: choroid plexus epithelial cell
+    - id: CL:0000540
+      label: neuron
+    anatomy:
+    - id: UBERON:0000955
+      label: brain
+    - id: UBERON:0001886
+      label: choroid plexus
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    The evidence for the claim is Ctr1 heterozygous adult mice. At 16 months they look normal and have about half the brain copper of control littermates. The heterozygote is mapped onto the healthy adult human model by multiplying CTR1_activity in copper-brain-copper by 0.5, for half gene dosage. The result is compared with the unperturbed model.
+
+    Duration: the mice carry the defect from conception and were measured at 16 months, about 487 days. The model starts from the healthy adult steady state, and its brain copper time constant is 1/k_brain_efflux = 250 days. After 487 days the model would still be about 14% short of its new steady state, giving a ratio of about 0.57 rather than 0.5. Lifelong exposure is better represented by steady state, so the run lasts 2000 days (8 time constants, exp(-8) ≈ 0.0003).
+
+    What is lost:
+    - Species. The model is human-sized with guessed human rates; the data are from mice.
+    - Development. The model is adult-only, and the mice had reduced CTR1 throughout development.
+    - Whole-body dosage. Heterozygous mice have half Ctr1 everywhere, including the intestine. Here only the barrier CTR1 dial is lowered. f_uptake in copper-intestinal-absorption is left unchanged, so plasma copper is not lowered. This isolates the brain-entry step that the claim is about. A whole-body halving would lower brain copper further through lower plasma copper.
+    - Assumed equivalence. Half gene dosage is taken to mean half transport activity. The source does not show this.
+    - The word "required". The model has no route into the brain other than CTR1. "Required port" therefore cannot be told apart from "a major port" here; the model assumes it.
+
+    Hand estimate, not run: every step is linear, so Cu_brain goes from 7.945 to about 3.97 mg, a ratio of 0.50.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: CTR1_activity in copper-brain-copper x0.5. Now: CTR1_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+  informed_the_model:
+  - copper-brain-copper@v2
+prediction:
+  observable: Cu_brain
+  healthy: 7.9450312279023425
+  perturbed: 3.228042441777044
+  ratio: 0.4062970111986981
+  direction: decreased
+observed:
+  statement: CTR1 is the required port for copper entry into the brain in mice (at least into this organ).
+  supports: null
+  passage: In the brains of heterozygous adult mice, which at 16 months are phenotypically normal, copper
+    is reduced to approximately half compared with control littermates, implicating CTR1 as the required
+    port for copper entry into at least this organ.
+  span: implicating CTR1 as the required port for copper entry into at least this organ
+  expected: decreased
+  reading: '"CTR1 as the required port for copper entry into at least this organ" is read as: reducing
+    CTR1 lowers brain copper. The passage''s "reduced to approximately half" in heterozygotes sets the
+    perturbation (CTR1 x0.5). The claim statement itself gives no number, so the comparison is direction
+    only and not a ratio range. The model predicts a ratio of 0.50, which matches the passage''s "approximately
+    half".'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-b5be7ff2
+- assume-bridge-worker-ctr1-heterozygous-mouse-as-half-barrier-ctr1
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-2
+- assume-struct-hand-brain-copper-3
+run:
+  timestamp: '2026-12-23T13:48:06+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-ccdd65883b
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The evidence for the claim is Ctr1 heterozygous adult mice. At 16 months they look normal and have about half the brain copper of control littermates. The heterozygote is mapped onto the healthy adult human model by multiplying CTR1_activity in copper-brain-copper by 0.5, for half gene dosage. The result is compared with the unperturbed model.
+
+        Duration: the mice carry the defect from conception and were measured at 16 months, about 487 days. The model starts from the healthy adult steady state, and its brain copper time constant is 1/k_brain_efflux = 250 days. After 487 days the model would still be about 14% short of its new steady state, giving a ratio of about 0.57 rather than 0.5. Lifelong exposure is better represented by steady state, so the run lasts 2000 days (8 time constants, exp(-8) ≈ 0.0003).
+
+        What is lost:
+        - Species. The model is human-sized with guessed human rates; the data are from mice.
+        - Development. The model is adult-only, and the mice had reduced CTR1 throughout development.
+        - Whole-body dosage. Heterozygous mice have half Ctr1 everywhere, including the intestine. Here only the barrier CTR1 dial is lowered. f_uptake in copper-intestinal-absorption is left unchanged, so plasma copper is not lowered. This isolates the brain-entry step that the claim is about. A whole-body halving would lower brain copper further through lower plasma copper.
+        - Assumed equivalence. Half gene dosage is taken to mean half transport activity. The source does not show this.
+        - The word "required". The model has no route into the brain other than CTR1. "Required port" therefore cannot be told apart from "a major port" here; the model assumes it.
+
+        Hand estimate, not run: every step is linear, so Cu_brain goes from 7.945 to about 3.97 mg, a ratio of 0.50.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: CTR1_activity in copper-brain-copper x0.5. Now: CTR1_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: CTR1_germline
+          factor: 0.5
+        duration_days: 2000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_brain
+        expected: decreased
+        tolerance: 0.1
+        reading: '"CTR1 as the required port for copper entry into at least this organ" is read as: reducing
+          CTR1 lowers brain copper. The passage''s "reduced to approximately half" in heterozygotes sets
+          the perturbation (CTR1 x0.5). The claim statement itself gives no number, so the comparison
+          is direction only and not a ratio range. The model predicts a ratio of 0.50, which matches the
+          passage''s "approximately half".'
+      could_have_disagreed: No. In copper-brain-copper, CTR1 on barrier cells is the only way copper enters
+        the brain (assume-struct-hand-brain-copper-1), and every step is linear (assume-struct-hand-brain-copper-2).
+        So any CTR1_activity below 1 lowers Cu_brain, and halving it halves brain copper exactly at steady
+        state. The component's own description says that "about half" in the heterozygous mouse could
+        not have disagreed. Agreement here repeats how the component was built and is not evidence that
+        CTR1 is the required port. A claim that could tell the routes apart would be one showing that
+        some brain copper remains when CTR1 is absent (a second route), or that brain copper falls by
+        less than half in heterozygotes (regulation or saturation). This model can represent neither.
+      assumptions:
+      - assume-bridge-model-organism-b5be7ff2
+      - assume-bridge-worker-ctr1-heterozygous-mouse-as-half-barrier-ctr1
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-2
+      - assume-struct-hand-brain-copper-3
+    claim: claim-ccdd65883b@v1
+    components:
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: No. In copper-brain-copper, CTR1 on barrier cells is the only way copper enters
+  the brain (assume-struct-hand-brain-copper-1), and every step is linear (assume-struct-hand-brain-copper-2).
+  So any CTR1_activity below 1 lowers Cu_brain, and halving it halves brain copper exactly at steady state.
+  The component's own description says that "about half" in the heterozygous mouse could not have disagreed.
+  Agreement here repeats how the component was built and is not evidence that CTR1 is the required port.
+  A claim that could tell the routes apart would be one showing that some brain copper remains when CTR1
+  is absent (a second route), or that brain copper falls by less than half in heterozygotes (regulation
+  or saturation). This model can represent neither.
