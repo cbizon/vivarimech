@@ -1,0 +1,111 @@
+id: test-30928706bf
+version: 1
+compares:
+  claim: claim-a3dada5a30@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: null
+      label: Wilson Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Not mapped. The Wilson part of the setting could be represented with ATP7B_germline in copper-gene-function at x0.05 (assume-bridge-wilson-as-residual-atp7b). Neither treatment could be. What would be lost:
+    - the drug's mechanism and dose (15 mg every other day, titrated up to 60 mg daily)
+    - the makeup of the standard-of-care arm
+    - the ANCOVA-adjusted, baseline-referenced AUEC measure
+    - the cohort definitions, which the passage does not give
+prediction: null
+observed:
+  statement: In Wilson disease, Cohort 2 patients treated with ALXN1840 for 48 weeks had a least-squares
+    mean daily dNCC AUEC0-48W of 4.76 µmol*hr/L (SE 0.319, n=33), compared with 0.96 (SE 0.487, n=14)
+    on standard-of-care therapy.
+  supports: null
+  passage: 'ClinicalTrials.gov NCT03403205, primary outcome: Daily Mean Area Under The Effect-time Curve
+    (AUEC) of Directly Measured Non-ceruloplasmin-bound Copper (dNCC) From 0 to 48 Weeks (dNCC AUEC0-48W),
+    measured at Baseline to Week 48, in micromoles (µmol)*hours (hr)/liter (L). dNCC is the directly quantified
+    copper not bound to ceruloplasmin, obtained by inductively coupled plasma mass spectrometry after
+    immunocapture and removal of ceruloplasmin. Baseline was defined as last non-missing value on or before
+    first study drug administration. Least square (LS) mean and standard error (SE) was calculated using
+    analysis of covariance (ANCOVA). In the Cohort 1: ALXN1840 arm (n=104): least-squares mean 2.50 (SE
+    0.150) micromoles (µmol)*hours (hr)/liter (L). In the Cohort 1: SoC Therapy arm (n=56): least-squares
+    mean 0.87 (SE 0.204) micromoles (µmol)*hours (hr)/liter (L). In the Cohort 2: ALXN1840 arm (n=33):
+    least-squares mean 4.76 (SE 0.319) micromoles (µmol)*hours (hr)/liter (L). In the Cohort 2: SoC Therapy
+    arm (n=14): least-squares mean 0.96 (SE 0.487) micromoles (µmol)*hours (hr)/liter (L). Comparison
+    of arms: LS Mean Difference 1.64 (standard error of mean 0.254), 95% CI 1.14 to 2.13, p < 0.0001.
+    Comparison of arms: LS Mean Difference 3.79 (standard error of mean 0.584), 95% CI 2.65 to 4.94, p
+    < 0.0001.'
+  span: 'In the Cohort 2: ALXN1840 arm (n=33): least-squares mean 4.76 (SE 0.319) micromoles (µmol)*hours
+    (hr)/liter (L). In the Cohort 2: SoC Therapy arm (n=14): least-squares mean 0.96 (SE 0.487)'
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-data-ctgov-posted-results
+run:
+  timestamp: '2026-12-23T05:04:13+00:00'
+  code_version:
+    commit: 32f4f9a582a6c5cc43ea8d98b589b5b09afef441
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-a3dada5a30
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Not mapped. The Wilson part of the setting could be represented with ATP7B_germline in copper-gene-function at x0.05 (assume-bridge-wilson-as-residual-atp7b). Neither treatment could be. What would be lost:
+        - the drug's mechanism and dose (15 mg every other day, titrated up to 60 mg daily)
+        - the makeup of the standard-of-care arm
+        - the ANCOVA-adjusted, baseline-referenced AUEC measure
+        - the cohort definitions, which the passage does not give
+      uninformative_because: |-
+        The claim compares two treated groups of Wilson disease patients: one on ALXN1840, one on standard-of-care therapy. The model has no component for either treatment.
+        - No component, parameter or pool stands for ALXN1840 (bis-choline tetrathiomolybdate) or for a copper chelator such as penicillamine or trientine.
+        - There is no pool for drug-bound copper. If the drug raises measured dNCC by binding copper into a circulating complex, which is general knowledge and not stated in the material, the model has nowhere to put that copper.
+        - Zinc appears only as gut zinc in copper-intestinal-zinc-absorption. The passage does not say which standard-of-care drugs the 14 Cohort 2 patients took, so even the zinc part of standard care cannot be specified.
+        - A test here compares one perturbed arm against an untreated healthy arm. The trial compares two treatments in patients who both have the disease. Writing either drug as a multiplier on an existing parameter would make up a mechanism to fit a number. For example, lowering k_hepatic_uptake to raise Cu_plasma_NCC would do that. That would hide a structural gap rather than test anything.
+
+        Cu_serum_NCC_molar is in the right units, µmol/L. But the claim's quantity is a time-averaged area under the effect curve over 48 weeks, in µmol·hr/L, and it most likely measures change from baseline. That is a treatment response the model cannot produce without a drug component.
+    claim: claim-a3dada5a30@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The claim compares two treated groups of Wilson disease patients: one on ALXN1840, one on standard-of-care therapy. The model has no component for either treatment.
+  - No component, parameter or pool stands for ALXN1840 (bis-choline tetrathiomolybdate) or for a copper chelator such as penicillamine or trientine.
+  - There is no pool for drug-bound copper. If the drug raises measured dNCC by binding copper into a circulating complex, which is general knowledge and not stated in the material, the model has nowhere to put that copper.
+  - Zinc appears only as gut zinc in copper-intestinal-zinc-absorption. The passage does not say which standard-of-care drugs the 14 Cohort 2 patients took, so even the zinc part of standard care cannot be specified.
+  - A test here compares one perturbed arm against an untreated healthy arm. The trial compares two treatments in patients who both have the disease. Writing either drug as a multiplier on an existing parameter would make up a mechanism to fit a number. For example, lowering k_hepatic_uptake to raise Cu_plasma_NCC would do that. That would hide a structural gap rather than test anything.
+
+  Cu_serum_NCC_molar is in the right units, µmol/L. But the claim's quantity is a time-averaged area under the effect curve over 48 weeks, in µmol·hr/L, and it most likely measures change from baseline. That is a treatment response the model cannot produce without a drug component.
