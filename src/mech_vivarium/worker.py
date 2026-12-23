@@ -492,6 +492,13 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     if bad_inputs:
         raise ValueError(f"new_inputs must be written by another component in the library and be parameters of the "
                          f"proposed model: {bad_inputs}")
+    # An alternative may write more than its base does, never less.
+    new_outputs = [port for port in proposal.get("new_outputs") or [] if port["name"] not in {p["name"] for p in base["outputs"]}]
+    unreadable = [port["name"] for port in new_outputs if port["name"] not in ids["readable"]]
+    taken = [port["name"] for port in new_outputs if port["name"] in written_elsewhere]
+    if unreadable or taken:
+        raise ValueError(f"new_outputs must be readable in the proposed model and written by nothing else: "
+                         f"not readable {unreadable}, already written {taken}")
     kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
     added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
              and p["name"] not in {k["name"] for k in kept}]
@@ -503,13 +510,15 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     directory.mkdir(parents=True)
     (directory / "v1.ant").write_text(text)
     component = {
-        **{key: base[key] for key in ("outputs", "context")},
+        "context": base["context"], "outputs": [*base["outputs"], *new_outputs],
         "inputs": [*base["inputs"], *[{"name": name, "units": written_elsewhere[name]["units"],
                                        "description": "Read from the model."} for name in new_inputs]],
         "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
         "description": f"Alternative to {base['id']} written {by}: {proposal['name']}. {proposal['reason']}",
         "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": author,
-        "written_for": sorted({test["compares"]["claim"] for test in blamed_tests(root, assumption["id"])}),
+        # Claims it was written with in view: those blamed on the assumption it drops, and any the proposal names.
+        "written_for": sorted({*(test["compares"]["claim"] for test in blamed_tests(root, assumption["id"])),
+                               *(records.ref(records.read(root, "claims", claim_id)) for claim_id in proposal.get("written_for") or [])}),
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "parameters": [*kept, *[{**p, "basis": f"Written {by}. {p['basis']}"} for p in added]],
         "evidence": [], "created": datetime.date.today().isoformat(),

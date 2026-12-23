@@ -112,6 +112,14 @@ READS = {
          "replace": {"k_urine": "k_urine * urinary_clearance_factor"}, "parameters": {}},
         {"from": "copper-oestrogen-status", "inputs": {"Cp_synthesis_factor": "ceruloplasmin synthesis relative to an adult man; 1 in men"},
          "replace": {"Vmax_Cp_load": "Vmax_Cp_load * Cp_synthesis_factor"}, "parameters": {}},
+        # The kidney filters copper that is loosely held in plasma. Albumin holds a limited amount tightly, so the
+        # loosely held share, and with it urinary clearance, rises as non-ceruloplasmin copper rises. The factor is
+        # 1 at healthy non-ceruloplasmin copper, so k_urine keeps its meaning.
+        {"inputs": {},
+         "replace": {"k_urine": "k_urine * (Cu_plasma_NCC / (K_albumin_Cu + Cu_plasma_NCC)) * ((K_albumin_Cu + Cu_NCC_healthy) / Cu_NCC_healthy)"},
+         # "healthy:<name>" is the model's own value of <name> with nothing perturbed. An alternative written
+         # around a different healthy state gets its own, so the factor is 1 for it too.
+         "parameters": {"K_albumin_Cu": 1.0, "Cu_NCC_healthy": "healthy:Cu_plasma_NCC"}},
     ],
     "copper-intestinal-absorption": [
         {"inputs": {"ATP7A_function": "body-wide ATP7A function; 1 is normal", "CTR1_function": "body-wide CTR1 function; 1 is normal"},
@@ -135,8 +143,13 @@ def reading_gene_function(text: str, steps: list[dict]) -> str:
             lines.append(code + mark + comment)
             if declares and declares.group(1) == next(iter(rule["replace"])):
                 indent = re.match(r"\s*", code).group(0)
-                lines += [f"{indent}{name} = 1.0;  // input from {rule.get('from', GENES)}: {meaning}" for name, meaning in rule["inputs"].items()]
+                lines += [f"{indent}{name} = {rule.get('defaults', {}).get(name, 1.0)};  // input from {rule.get('from', GENES)}: {meaning}"
+                          for name, meaning in rule["inputs"].items()]
                 lines += [f"{indent}{name} = {value};  // added with the gene dial" for name, value in rule["parameters"].items()]
+        if rule.get("add"):  # whole reactions the step brings, placed before the model's rules
+            at = next(i for i, line in enumerate(lines) if ":=" in line)
+            indent = re.match(r"\s*", lines[at]).group(0)
+            lines[at:at] = [f"{indent}{added}" for added in rule["add"]] + [""]
         text = "\n".join(lines) + "\n"
     return text
 
@@ -155,24 +168,26 @@ def update_alternatives(root, model: list[str]) -> list[dict]:
         base_id = alternative.get("alternative_to")
         if base_id not in READS or alternative.get("adopted_as"):
             continue
-        has = {port["name"] for port in alternative["inputs"]}
+        has = {port["name"] for port in alternative["inputs"]} | {p["name"] for p in alternative["parameters"]}
         source = composite.model_path(root, alternative).read_text()
         # A step applies only where the alternative still has the parameter the step acts through.
         # One that replaced that part of the model with its own structure is left as it is.
-        steps = [step for step in READS[base_id] if not set(step["inputs"]) <= has
+        steps = [step for step in READS[base_id] if not {*step["inputs"], *step["parameters"]} <= has
                  and re.search(rf"^\s*{next(iter(step['replace']))}\s*=[^=]", source, re.MULTILINE)]
         if not steps:
             continue
         rule = {"inputs": {name: meaning for step in steps for name, meaning in step["inputs"].items() if name not in has},
                 "parameters": {name for step in steps for name in step["parameters"]}}
         base = records.read(root, "components", base_id)
-        text = reading_gene_function(source, steps)
         swapped = [alternative["id"] if component_id == base_id else component_id for component_id in model]
 
         def healthy():
             return composite.run(root, [records.read(root, "components", cid) for cid in swapped], duration=3650.0, interval=60.0)["healthy"]
 
         before = healthy()
+        steps = [{**step, "parameters": {name: before[value.removeprefix("healthy:")] if isinstance(value, str) else value
+                                         for name, value in step["parameters"].items()}} for step in steps]
+        text = reading_gene_function(source, steps)
         new = _write_component(
             root, alternative, text,
             inputs=[*alternative["inputs"], *[{"name": name, "units": "relative", "description": "Read from the model."}
@@ -182,7 +197,9 @@ def update_alternatives(root, model: list[str]) -> list[dict]:
             evidence=[*(alternative.get("evidence") or []),
                       f"Changed on {datetime.date.today().isoformat()} to read {', '.join(rule['inputs'])}, as {records.ref(base)} does."])
         after = healthy()
-        moved = {name: (before[name], after[name]) for name in before if abs(after[name] - before[name]) > 1e-6 * max(abs(before[name]), 1e-9)}
+        # A step that scales a rate by a factor built around the model's healthy value leaves an alternative whose
+        # own healthy state is slightly different very slightly moved; anything more is a real change.
+        moved = {name: (before[name], after[name]) for name in before if abs(after[name] - before[name]) > 0.02 * max(abs(before[name]), 1e-9)}
         if moved:
             raise ValueError(f"{records.ref(new)} does not sit where {records.ref(alternative)} sat with nothing perturbed: {moved}")
         sync_parameter_assumptions(root, new["id"])

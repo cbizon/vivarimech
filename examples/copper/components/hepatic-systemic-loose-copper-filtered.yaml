@@ -1,0 +1,73 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-hepatic-systemic
+name: loosely held copper filtered
+differs_by:
+  id: assume-struct-urinary-copper-fixed-share-of-plasma-copper
+  claim: The kidney clears a fixed share of non-ceruloplasmin plasma copper each day, however much there is.
+  alternative: The kidney filters copper that is loosely held in plasma. Albumin holds a limited amount tightly,
+    so the loosely held share rises with non-ceruloplasmin copper, and urinary clearance per unit of plasma copper
+    rises with it.
+  standing: Never stated until now; it is how the liver component was written. Recorded by hand so the version with
+    saturable tight binding can be compared against it.
+  applies_to:
+  - copper-hepatic-systemic
+reason: 'Same as copper-hepatic-systemic v7 except for urinary loss. The loosely held share of non-ceruloplasmin
+  copper is NCC/(K_albumin_Cu + NCC), and urinary loss is k_urine times that share times NCC, scaled so that at
+  healthy non-ceruloplasmin copper it equals the old rate. Healthy values do not change. As non-ceruloplasmin copper
+  rises, clearance per unit rises towards (K_albumin_Cu + healthy)/healthy = 7.3 times the healthy rate.
+
+  WHY. With a fixed 10% a day, the urinary copper measured in Wilson disease, several hundred microgram a day, needs
+  plasma non-ceruloplasmin copper several times higher than is measured. The library also holds a claim that the
+  rise in urinary copper is carried by a small copper carrier.
+
+  BY HAND. Urinary copper of 0.55 mg/day in Wilson disease then needs about 1.3 mg of non-ceruloplasmin copper,
+  about 440 microgram/L, where the fixed share needs 5.5 mg.'
+new_inputs: []
+new_parameters:
+- name: K_albumin_Cu
+  units: mg
+  basis: 'Guess: 1 mg in plasma, about 330 microgram/L. Chosen so that urinary copper of several hundred microgram
+    a day goes with non-ceruloplasmin copper of a few hundred microgram/L, as in Wilson disease. No source checked.'
+- name: Cu_NCC_healthy
+  units: mg
+  basis: Not a free value. It is the model's healthy non-ceruloplasmin plasma copper and makes the factor 1 in health.
+assumption:
+  claim: Urinary copper is filtered from the loosely held share of non-ceruloplasmin copper, which is NCC/(K_albumin_Cu
+    + NCC) of it.
+  alternative: Clearance per unit of plasma copper is constant, or rises for another reason such as tubular damage.
+    Then urinary copper would be proportional to non-ceruloplasmin copper across health, carriers and patients.
+  standing: Untested. Paired urinary copper and non-ceruloplasmin copper in the same patients, treated and untreated,
+    bear on it.
+model: "// Normal plasma and hepatocyte copper handling, reading body-wide ATP7B function. Amounts in mg, time in\
+  \ days.\n// Ceruloplasmin loading saturates in hepatocyte copper, and biliary excretion also saturates, with a\n\
+  // maximum proportional to ATP7B function.\nmodel copper_hepatic_systemic_loose_copper_filtered()\n  compartment\
+  \ plasma = 1;\n  compartment hepatocyte = 1;\n  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.29995404; \
+  \    // non-ceruloplasmin-bound, healthy steady state\n  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.69842358;\
+  \       // ceruloplasmin-bound, healthy steady state\n  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10.00008063;\
+  \ // healthy steady state\n\n  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day\n  ATP7B_function\
+  \ = 1.0;      // input from copper-gene-function: body-wide ATP7B function; 1 is normal\n  k_hepatic_uptake =\
+  \ 4;  // plasma NCC -> hepatocyte, /day\n  CTR1_function = 1.0;  // input from copper-gene-function: body-wide\
+  \ CTR1 function; 1 is normal\n  CTR1_hepatic_uptake_dependence = 0.5;  // share of hepatic copper uptake that\
+  \ depends on CTR1 (guess)\n  k_release = 0.005;         // hepatocyte -> plasma NCC, /day\n  k_urine = 0.1;  \
+  \           // urinary loss of plasma NCC, /day\n  K_albumin_Cu = 1.0;  // non-ceruloplasmin copper at which half\
+  \ of it is loosely held, mg (guess)\n  Cu_NCC_healthy = 0.15890062456281195;  // healthy non-ceruloplasmin plasma\
+  \ copper; makes the factor 1 in health, mg\n  urinary_clearance_factor = 1.0;  // input from copper-chelation:\
+  \ urinary clearance of plasma copper relative to untreated; 1 with no chelator\n  k_bile = 0.057;            //\
+  \ ATP7B-dependent biliary excretion per mg at healthy hepatocyte copper, /day\n  K_bile = 50;               //\
+  \ hepatocyte copper at which biliary excretion is half its maximum, mg (guess)\n  Cu_hep_ref = 10.00008063;  //\
+  \ healthy hepatocyte copper; makes bile equal k_bile*ATP7B_activity*Cu_hepatocyte in health, mg\n  Vmax_Cp_load\
+  \ = 0.68;       // maximal ATP7B-dependent ceruloplasmin loading, mg/day\n  Cp_synthesis_factor = 1.0;  // input\
+  \ from copper-oestrogen-status: ceruloplasmin synthesis relative to an adult man; 1 in men\n  K_Cp_load = 10;\
+  \            // hepatocyte copper at half-maximal loading, mg\n  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism,\
+  \ copper back to hepatocyte, /day\n  ATP7B_activity = 1.0;      // local ATP7B function in hepatocytes, relative;\
+  \ 1 is normal\n\n  absorb: -> Cu_plasma_NCC; J_absorbed;\n  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake\
+  \ * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function)) * Cu_plasma_NCC;\n  release: Cu_hepatocyte -> Cu_plasma_NCC;\
+  \ k_release * Cu_hepatocyte;\n  urine: Cu_plasma_NCC -> ; k_urine * (Cu_plasma_NCC / (K_albumin_Cu + Cu_plasma_NCC))\
+  \ * ((K_albumin_Cu + Cu_NCC_healthy) / Cu_NCC_healthy) * urinary_clearance_factor * Cu_plasma_NCC;\n  bile: Cu_hepatocyte\
+  \ -> ; k_bile * ATP7B_activity * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);\n\
+  \  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load * Cp_synthesis_factor * ATP7B_activity * ATP7B_function\
+  \ * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);\n  Cp_turnover: Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover\
+  \ * Cu_plasma_Cp;\n\n  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;\n  J_biliary := k_bile * ATP7B_activity\
+  \ * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);\n  J_urinary := k_urine\
+  \ * (Cu_plasma_NCC / (K_albumin_Cu + Cu_plasma_NCC)) * ((K_albumin_Cu + Cu_NCC_healthy) / Cu_NCC_healthy) * urinary_clearance_factor\
+  \ * Cu_plasma_NCC;\nend\n"

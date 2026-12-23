@@ -1,0 +1,185 @@
+id: test-8048ff030a
+version: 4
+compares:
+  claim: claim-201fb18684@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v9
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v2
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: null
+      label: Wilson Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: ClinicalTrials.gov NCT04422431, posted baseline liver copper in the ALXN1840 arm (n=29) of human Wilson disease participants. Only the registry line was read. The registry gives no ages, disease duration, prior treatment or biopsy method.
+
+    Mapping:
+    - Wilson disease is ATP7B_germline in copper-gene-function ×0.05, set once body-wide. This is the same mapping as earlier Wilson tests (assume-bridge-wilson-as-residual-atp7b).
+    - The duration is 3650 days. It is carried over from those tests by convention and is not taken from the trial.
+    - The trial's baseline value is read against the perturbed arm's Cu_liver_dry at the end of the run.
+
+    Units: the registry reports micrograms per gram and does not say dry or wet. I take it as dry weight, the usual clinical convention for biopsy copper (new assumption). That makes it directly comparable with Cu_liver_dry. No conversion is needed: 511.2 microgram/g = 511.2 microgram/g dry weight.
+
+    What is lost:
+    - "Baseline" means before ALXN1840. Participants may already have been on chelators or zinc. The model represents untreated disease, which sets an upper value; treated patients would be lower (new assumption).
+    - The cohort spread is reduced to one deterministic subject.
+    - Hepatic copper heterogeneity, fibrosis changing the dry fraction, and hepatocyte injury are not represented.
+prediction:
+  observable: Cu_liver_dry
+  healthy: 23.674741512092623
+  perturbed: 458.3149255178449
+  ratio: 19.358814341594652
+observed:
+  statement: In the trial NCT04422431 of participants with Wilson disease (human), baseline liver copper
+    concentration in the ALXN1840 arm (n=29) had a mean of 511.2 micrograms per gram with a standard deviation
+    of 361.85.
+  supports: null
+  passage: 'ClinicalTrials.gov NCT04422431, baseline: Liver Cu Concentration, in micrograms (μg)/gram
+    (g). In the ALXN1840 arm (n=29): mean 511.2 (SD 361.85) micrograms (μg)/gram (g).'
+  span: 'In the ALXN1840 arm (n=29): mean 511.2 (SD 361.85) micrograms (μg)/gram (g).'
+  expected:
+    low: 149.35
+    high: 873.05
+  reading: '"baseline liver copper concentration ... had a mean of 511.2 micrograms per gram with a standard
+    deviation of 361.85" is read as the perturbed (Wilson) arm''s Cu_liver_dry falling within mean ± 1
+    SD: 511.2 − 361.85 = 149.35 and 511.2 + 361.85 = 873.05 microgram/g dry weight. Choosing ±1 SD as
+    the bound for one deterministic subject is my choice; the claim gives no bound.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 149.35
+  high: 873.05
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-ctgov-liver-copper-dry-weight
+- assume-bridge-worker-trial-baseline-as-untreated-wilson
+- assume-data-ctgov-posted-results
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-tissue-concentrations-1
+- assume-struct-no-hepatocyte-injury
+run:
+  timestamp: '2026-12-23T18:10:40+00:00'
+  code_version:
+    commit: 3d18ff4c7767d38c4e7b7d5bd707e8b29ba6e466
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v9
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-201fb18684
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      mapping: |-
+        Source: ClinicalTrials.gov NCT04422431, posted baseline liver copper in the ALXN1840 arm (n=29) of human Wilson disease participants. Only the registry line was read. The registry gives no ages, disease duration, prior treatment or biopsy method.
+
+        Mapping:
+        - Wilson disease is ATP7B_germline in copper-gene-function ×0.05, set once body-wide. This is the same mapping as earlier Wilson tests (assume-bridge-wilson-as-residual-atp7b).
+        - The duration is 3650 days. It is carried over from those tests by convention and is not taken from the trial.
+        - The trial's baseline value is read against the perturbed arm's Cu_liver_dry at the end of the run.
+
+        Units: the registry reports micrograms per gram and does not say dry or wet. I take it as dry weight, the usual clinical convention for biopsy copper (new assumption). That makes it directly comparable with Cu_liver_dry. No conversion is needed: 511.2 microgram/g = 511.2 microgram/g dry weight.
+
+        What is lost:
+        - "Baseline" means before ALXN1840. Participants may already have been on chelators or zinc. The model represents untreated disease, which sets an upper value; treated patients would be lower (new assumption).
+        - The cohort spread is reduced to one deterministic subject.
+        - Hepatic copper heterogeneity, fibrosis changing the dry fraction, and hepatocyte injury are not represented.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: Cu_liver_dry
+        arm: perturbed
+        low: 149.35
+        high: 873.05
+        reading: '"baseline liver copper concentration ... had a mean of 511.2 micrograms per gram with
+          a standard deviation of 361.85" is read as the perturbed (Wilson) arm''s Cu_liver_dry falling
+          within mean ± 1 SD: 511.2 − 361.85 = 149.35 and 511.2 + 361.85 = 873.05 microgram/g dry weight.
+          Choosing ±1 SD as the bound for one deterministic subject is my choice; the claim gives no bound.'
+      could_have_disagreed: |-
+        Yes, and it probably will. The tissue-concentrations component's note gives about 2,900 microgram/g dry weight at 10 years with ATP7B at 5%, more than three times the upper bound. Failure would point to structure:
+        - the liver stores copper without limit or injury (assume-struct-no-hepatocyte-injury);
+        - bile has a hard ceiling (assume-hypothesis-2aa8b65012-3);
+        - release is a fixed fraction (assume-hypothesis-966166c9c2-3);
+        - or the uncertain treatment status at baseline.
+        The answer is to look at those, not to shorten the run or adjust the 5% residual until the value lands inside the range.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-ctgov-liver-copper-dry-weight
+      - assume-bridge-worker-trial-baseline-as-untreated-wilson
+      - assume-data-ctgov-posted-results
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-tissue-concentrations-1
+      - assume-struct-no-hepatocyte-injury
+    claim: claim-201fb18684@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v9
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v2
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+could_have_disagreed: |-
+  Yes, and it probably will. The tissue-concentrations component's note gives about 2,900 microgram/g dry weight at 10 years with ATP7B at 5%, more than three times the upper bound. Failure would point to structure:
+  - the liver stores copper without limit or injury (assume-struct-no-hepatocyte-injury);
+  - bile has a hard ceiling (assume-hypothesis-2aa8b65012-3);
+  - release is a fixed fraction (assume-hypothesis-966166c9c2-3);
+  - or the uncertain treatment status at baseline.
+  The answer is to look at those, not to shorten the run or adjust the 5% residual until the value lands inside the range.
