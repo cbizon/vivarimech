@@ -61,7 +61,7 @@ svg text { fill: var(--ink2); font-size: 10px; }
 .legend { flex-wrap: wrap; } .legend i.dot { width: 10px; height: 10px; border-radius: 50%; } .legend i.sw { width: 14px; height: 10px; border-radius: 2px; }
 .diagram .nname { fill: var(--ink); font-size: 13px; font-weight: 600; } .diagram .nsub { fill: var(--ink2); font-size: 11px; }
 .diagram .elabel { font-size: 10.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; } .diagram .chip, svg .chip { fill: var(--ink); font-size: 11px; font-weight: 600; } .diagram .terminal { font-size: 12px; font-style: italic; }
-.diagram .lane { font-size: 11px; font-weight: 600; fill: var(--ink2); letter-spacing: .03em; } .diagram .lanenote { font-weight: 400; font-style: italic; letter-spacing: 0; } .diagram .elabel.reads { font-style: italic; }
+.diagram .lane { font-size: 11px; font-weight: 600; fill: var(--ink2); letter-spacing: .03em; } .diagram .lanenote { font-weight: 400; font-style: italic; letter-spacing: 0; } .diagram .amount { font-style: normal; font-size: 10.5px; fill: var(--ink); } .diagram .elabel.reads { font-style: italic; }
 .diagram a:hover rect { stroke-width: 2.2; } .diagram g:hover path:first-child { stroke-width: 2.6; }
 svg .mlabel { font-size: 11px; } svg .mhead { font-size: 12px; font-weight: 600; fill: var(--ink); } svg .glyphin { fill: #fff; font-size: 8px; font-weight: 700; pointer-events: none; }
 #evmap .dim { opacity: .12; } #evmap path { transition: opacity .1s; }
@@ -666,9 +666,9 @@ function modelGraph(refs) {
     if (joined.has(p.ref + "|" + rx.id)) continue;
     let from = rx.reactants[0], to = rx.products[0];
     const name = fluxLabel(p.ref, rx.id), tip = fluxTip(p.ref, rx.id, rx.rate);
-    if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: name, tip, ref: p.ref}; }
-    if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: name, tip, ref: p.ref}; }
-    edges.push({from, to, label: name, tip, rate: rx.rate, params: rx.parameters, ref: p.ref});
+    if (!from) { from = "src:" + rx.id; nodes[from] = {id: from, kind: "terminal", label: name, tip, ref: p.ref, reaction: rx.id}; }
+    if (!to) { to = "sink:" + rx.id; nodes[to] = {id: to, kind: "terminal", label: name, tip, ref: p.ref, reaction: rx.id}; }
+    edges.push({from, to, label: name, tip, rate: rx.rate, params: rx.parameters, ref: p.ref, reaction: rx.id});
   }
   // A flux in one component that is driven by something another component writes. The quantity
   // passed may be a pool, or a signal computed from pools (iron status from the iron store), so
@@ -784,6 +784,11 @@ function modelDiagram(refs, scenario) {
   // A body-wide dial acts through the quantity it is passed on as: follow "X := dial" to the fluxes that read X.
   for (const ref of refs) for (const [name, expression] of Object.entries(D.structure[ref].rules)) if (expression in perturbed) perturbed[name] = perturbed[expression];
   const end = (arm, name) => scenario?.series[arm][name]?.at(-1);
+  // What a flux carries, read through the output its definition names: healthy, and in this scenario if it differs.
+  const fluxValue = (ref, reaction) => { const d = fluxDef(ref, reaction); if (!d || !scenario) return "";
+    const h = end("healthy", d.readable_as), p = end("perturbed", d.readable_as); if (h == null) return "";
+    const units = d.units.length <= 10 ? d.units : "per day";  // a long unit is spelled out on hover and in the table
+    return Math.abs(p - h) <= 0.005 * Math.max(Math.abs(h), 1e-12) ? `${fmt(h)} ${units}` : `${fmt(h)} → ${fmt(p)} ${units}`; };
   const pairs = new Set(g.edges.map(e => e.from + ">" + e.to));
   const clip = (from, to, [hw, hh]) => { const dx = to.x - from.x, dy = to.y - from.y, k = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return {x: from.x + dx * k, y: from.y + dy * k}; };
   let svg = "";
@@ -807,7 +812,8 @@ function modelDiagram(refs, scenario) {
       mid = b.kind === "terminal" ? {x: b.x, y: b.y + 22} : a.kind === "terminal" ? {x: b.x - 70 - 34, y: b.y} : {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
     const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed) || (e.reads ? null : Object.keys(perturbed).find(p => new RegExp(`\\b${p}\\b`).test(e.rate)));
     const chip = hit ? `${hit.replace(/_(activity|function)$/, "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
-    svg += `<g ${tipAttr(e.tip ? `${e.tip}${e.joins ? ` (passed between components as ${e.joins})` : ""}` : `${e.label}: rate = ${e.rate}`)}>
+    const carried = e.reaction ? fluxValue(e.ref, e.reaction) : "";
+    svg += `<g ${tipAttr(e.tip ? `${carried ? carried + ". " : ""}${e.tip}${e.joins ? ` (passed between components as ${e.joins})` : ""}` : `${e.label}: rate = ${e.rate}`)}>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : e.reads ? 1 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : e.reads ? 'stroke-dasharray="2 3"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
       ${terminal || e.within ? "" : e.reads ? `<text x="${mid.x + (side < 0 ? -7 : 7)}" y="${mid.y + 3}" text-anchor="${side < 0 ? "end" : "start"}" class="elabel reads">${esc(e.label.replace(/_/g, " "))}</text>` : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label.replace(/_/g, " "))}</text>`}
@@ -818,7 +824,8 @@ function modelDiagram(refs, scenario) {
     if (n.kind === "terminal") {
       // An input is named above its arrow, ending at the pool, so a long name runs left into the margin and not into the pool.
       const src = n.id.startsWith("src:");
-      svg += `<text x="${src ? n.x + 72 : n.x}" y="${src ? n.y - 9 : n.y + 4}" text-anchor="${src ? "end" : "middle"}" class="terminal" ${tipAttr(n.tip || n.label)}>${src ? "in: " : "out: "}${esc(n.label.replace(/_/g, " "))}</text>`;
+      const amount = fluxValue(n.ref, n.reaction);
+      svg += `<text x="${src ? n.x + 72 : n.x}" y="${src ? n.y - 9 : n.y + 4}" text-anchor="${src ? "end" : "middle"}" class="terminal" ${tipAttr(n.tip || n.label)}>${src ? "in: " : "out: "}${esc(n.label.replace(/_/g, " "))}${amount ? `<tspan class="amount" x="${src ? n.x + 72 : n.x}" dy="${src ? 22 : 13}">${esc(amount)}</tspan>` : ""}</text>`;
       continue;
     }
     if (n.kind === "value") {
@@ -839,10 +846,20 @@ function modelDiagram(refs, scenario) {
       <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="nname">${esc(n.id.replace(/_/g, " "))}</text>
       <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" class="nsub">${esc(second)}</text></a>`;
   }
+  let balance = "";
+  if (scenario) {
+    const rows = g.parts.flatMap(p => Object.values(FLUX_DEFS[p.comp.id] || {}).map(d => ({d, comp: p.comp, h: end("healthy", d.readable_as), p: end("perturbed", d.readable_as)}))).filter(r => r.h != null);
+    const out = {};
+    for (const r of rows) if (r.d.leaves_body) (out[r.d.leaves_body] ||= []).push(r);
+    const share = (v, total) => total > 0 ? `${Math.round(100 * v / total)}%` : "";
+    balance = Object.entries(out).map(([substance, rs]) => { const th = rs.reduce((s, r) => s + r.h, 0), tp = rs.reduce((s, r) => s + r.p, 0);
+      return `<h3>Where ${esc(substance)} leaves the body</h3>${table(["Route", "Healthy", "Share", "In this scenario", "Share"], [...rs.sort((a, b) => b.h - a.h).map(r => [`<b>${esc(r.d.label)}</b>`, `${fmt(r.h)} ${esc(r.d.units)}`, share(r.h, th), `${fmt(r.p)} ${esc(r.d.units)}`, share(r.p, tp)]), ["<i>all routes</i>", `${fmt(th)} ${esc(rs[0].d.units)}`, "", `${fmt(tp)} ${esc(rs[0].d.units)}`, ""]])}`; }).join("")
+      + `<details><summary>Every flux, healthy and in this scenario</summary>${table(["Flux", "Component", "From, to", "Healthy", "In this scenario", "Change"], rows.map(r => [`<b>${esc(r.d.label)}</b> <span class="id">${esc(r.d.readable_as)}</span>`, esc(r.comp.name.split(",")[0]), `${esc(r.d.from)} → ${esc(r.d.to)}`, `${fmt(r.h)} ${esc(r.d.units)}`, `${fmt(r.p)} ${esc(r.d.units)}`, r.h ? `${fmt(r.p / r.h)}×` : (r.p ? "from none" : "")]))}</details>`;
+  }
   const key = scenario ? `<div class="legend"><span><i class="sw" style="background:#257de0;opacity:.4"></i>lower than healthy</span><span><i class="sw" style="background:#dc3c3d;opacity:.4"></i>higher than healthy</span><span><i style="background:var(--critical);height:0;border-top:2px dashed var(--critical)"></i>flux the perturbation acts on</span><span><i style="background:none;height:0;border-top:1px dotted var(--ink2)"></i>one pool drives a flux elsewhere</span><span><i class="sw" style="background:none;border:1px dashed var(--ink2);border-radius:6px"></i>a value, not a pool</span></div>` : "";
   return `${key}<div class="scroll"><svg viewBox="0 0 ${size.width} ${size.height}" style="min-width:${Math.min(size.width, 760)}px;max-width:${size.width}px" class="diagram" role="img" aria-label="Diagram of the model: copper pools as boxes and fluxes as arrows">
     <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink2)"/></marker>
-    <marker id="arrowHit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--critical)"/></marker></defs>${svg}</svg></div>`;
+    <marker id="arrowHit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--critical)"/></marker></defs>${svg}</svg></div>${balance}`;
 }
 const scenarioSelect = () => D.scenarios.length ? `<div class="filters"><label>Show the model under <select id="scenario">${D.scenarios.map((s, i) => `<option value="${i}">${esc(s.label)}</option>`).join("")}</select></label></div>` : "";
 function drawModelDiagram() {
