@@ -1,0 +1,107 @@
+id: test-1a43ad5624
+version: 1
+compares:
+  claim: claim-b4200d024c@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: null
+      label: Wilson Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The setting is adult human Wilson disease patients (Cohort 1, n=60) on
+    oral ALXN1840, 15 mg every other day titrated up to 60 mg daily, for 48 weeks (336 days). In the model,
+    Wilson disease could be represented as ATP7B_germline ×0.05 in copper-gene-function (assume-bridge-wilson-as-residual-atp7b).
+    The observable is cNCC: the formula in the passage matches Cu_serum_NCC_molar in copper-plasma-concentrations,
+    which uses Cu_per_Cp = 3.15. What cannot be mapped is the treatment. No parameter stands for ALXN1840.
+    The baseline is the patients'' own pre-treatment state, not a healthy person. The reported quantity
+    is cNCCcorrected, a molybdenum-based correction for drug-bound copper. Any of these would have to
+    be invented to run a test.'
+prediction: null
+observed:
+  statement: In Wilson disease patients in Cohort 1 of trial NCT03403205, plasma calculated non-ceruloplasmin-bound
+    copper (cNCC, or cNCCcorrected for ALXN1840-treated participants) changed from baseline to Week 48
+    by a mean of -7.7% (SD 263.20) with ALXN1840 (n=60).
+  supports: null
+  passage: 'ClinicalTrials.gov NCT03403205, secondary outcome: Percent Change From Baseline in cNCC or
+    cNCCcorrected in Plasma at Week 48, measured at Baseline, Week 48, in percent change. cNCC \[µmol/L\]
+    = Plasma Total Cu \[µg/L\]-(3.15\*ceruloplasmin \[mg/L\])/63.5 \[µg/µmol\] For ALXN1840-treated participants,
+    cNCC in plasma was corrected for amount of Cu bound to the ALXN1840 TPC using square root-based cNCC
+    correction method: cNCCcorrected = (√cNCC- 0.993)2√Mo, where Mo = molybdenum. In calculation of cNCC
+    and cNCCcorrected following rules apply: - For plasma total Cu concentration values \<LLOQ, cNCC was
+    considered missing (LLOQ = 20 ng/mL); - Serum ceruloplasmin concentration values \<LLOQ are set to
+    0 (LLOQ = 22.5 mg/L); - Plasma total Mo concentration values \<LLOQ are In the Cohort 1: ALXN1840
+    arm (n=60): mean -7.7 (SD 263.20) percent change. In the Cohort 1: SoC Therapy arm (n=28): mean 104.6
+    (SD 292.11) percent change. In the Cohort 2: ALXN1840 arm (n=26): mean -64.0 (SD 42.88) percent change.
+    In the Cohort 2: SoC Therapy arm (n=10): mean -44.3 (SD 68.82) percent change.'
+  span: 'In the Cohort 1: ALXN1840 arm (n=60): mean -7.7 (SD 263.20) percent change.'
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-data-ctgov-posted-results
+run:
+  timestamp: '2026-12-23T05:09:28+00:00'
+  code_version:
+    commit: d2c8a24fcc69639558eb8ba178d8667f110bb7d1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-b4200d024c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: 'No mapping was made. The setting is adult human Wilson disease patients (Cohort 1, n=60)
+        on oral ALXN1840, 15 mg every other day titrated up to 60 mg daily, for 48 weeks (336 days). In
+        the model, Wilson disease could be represented as ATP7B_germline ×0.05 in copper-gene-function
+        (assume-bridge-wilson-as-residual-atp7b). The observable is cNCC: the formula in the passage matches
+        Cu_serum_NCC_molar in copper-plasma-concentrations, which uses Cu_per_Cp = 3.15. What cannot be
+        mapped is the treatment. No parameter stands for ALXN1840. The baseline is the patients'' own
+        pre-treatment state, not a healthy person. The reported quantity is cNCCcorrected, a molybdenum-based
+        correction for drug-bound copper. Any of these would have to be invented to run a test.'
+      uninformative_because: |-
+        The claim reports how plasma non-ceruloplasmin copper changed within Wilson disease patients over 48 weeks of ALXN1840 (bis-choline tetrathiomolybdate). The model cannot represent that. It has no component for the drug: no tetrathiomolybdate, no copper–molybdenum–albumin tripartite complex, and no chelator or decoppering therapy of any kind. It also has no molybdenum, which the reported cNCCcorrected depends on. The correction removes drug-bound copper from the measurement, so it is an assay artefact the model has no counterpart for.
+
+        A test here compares a healthy arm with an arm changed only by parameter multipliers. The claim instead compares treated Wilson patients at Week 48 with the same patients at their own baseline, which is neither healthy nor untreated, since the passage does not say whether Cohort 1 was treatment-naive. The only way to run this would be to stand in for the drug with a guessed multiplier, for example on f_uptake or k_bile. No component or assumption supports that choice, and the result would come from the guess, not from the model.
+
+        The number itself also gives little to test against. A mean of −7.7% with an SD of 263% in n=60 does not separate from zero, and the passage does not say whether the drug lowered cNCC.
+    claim: claim-b4200d024c@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The claim reports how plasma non-ceruloplasmin copper changed within Wilson disease patients over 48 weeks of ALXN1840 (bis-choline tetrathiomolybdate). The model cannot represent that. It has no component for the drug: no tetrathiomolybdate, no copper–molybdenum–albumin tripartite complex, and no chelator or decoppering therapy of any kind. It also has no molybdenum, which the reported cNCCcorrected depends on. The correction removes drug-bound copper from the measurement, so it is an assay artefact the model has no counterpart for.
+
+  A test here compares a healthy arm with an arm changed only by parameter multipliers. The claim instead compares treated Wilson patients at Week 48 with the same patients at their own baseline, which is neither healthy nor untreated, since the passage does not say whether Cohort 1 was treatment-naive. The only way to run this would be to stand in for the drug with a guessed multiplier, for example on f_uptake or k_bile. No component or assumption supports that choice, and the result would come from the guess, not from the model.
+
+  The number itself also gives little to test against. A mean of −7.7% with an SD of 263% in n=60 does not separate from zero, and the passage does not say whether the drug lowered cNCC.
