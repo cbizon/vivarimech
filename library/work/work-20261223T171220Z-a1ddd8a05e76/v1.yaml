@@ -1,0 +1,30 @@
+id: work-20261223T171220Z-a1ddd8a05e76
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-284596b1c5@v1
+  score: -2
+  why: A claim found untestable against a model that has grown since.
+fingerprint: a1ddd8a05e76
+actions: []
+notes: |-
+  Still not testable against the wider model. The claim is about a radiotracer: the share of one 64Cu dose found in the liver 6 h after a single IV or oral bolus, and when that share peaks. The model holds only total copper masses (Cu_hepatocyte, Cu_plasma_NCC and so on). It has no tracer or labelled pool, so it cannot track what fraction of the liver's copper came from the dose, and it has no observable in %AD. The test harness also cannot deliver a dose. The two arms can differ only by multipliers on parameters that stay constant through the run. That rules out a bolus at t=0, so neither the IV case nor the oral case can be posed, and nothing in a mass-only run could show a peak at 6 h. Setting a high diet_Cu for 0.25 day and reading the change in Cu_hepatocyte would not fix this. It would treat a microgram tracer as a continuous intake, and the oral route would pass through an enterocyte pool tuned over days, so the test would measure the model's own setup rather than the claim.
+
+  The claim still matters to the model. Here is a hand estimate, not a run. Put an IV tracer into Cu_plasma_NCC with k_hepatic_uptake = 4.0/day and k_urine = 0.1/day. The liver's share at 6 h would be 4/4.1 × (1 − e^(−4.1×0.25)) ≈ 0.976 × 0.641 ≈ 0.63, or about 63 %AD. The liver's share would then keep climbing toward about 97 %AD, because tracer leaves the hepatocyte pool slowly: k_bile 0.057/day, k_release 0.005/day, and Cp loading ≈ 0.034/day. The source reports a peak of 47 %AD at 6 h, which implies the tracer leaves the liver within hours. If a tracer pathway is added, the model would likely disagree with this claim. The gap is most likely in the model's structure, not in a parameter, so it should not be closed by tuning k_hepatic_uptake. This estimate is my own and has not been run or checked.
+llm:
+  calls: 1
+  cost_usd: 0.3507434
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T17:12:20+00:00'
+  code_version:
+    commit: d64cc44b0d71a748a60db43099c3839eee80f7bc
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
