@@ -1,0 +1,20 @@
+id: resolution-test-966166c9c2-1-7dba80
+version: 1
+tests:
+- test-966166c9c2@v2
+decision: cause_identified
+status: accepted
+reason: |-
+  The model gets roughly the right urinary number through a mechanism that is probably wrong. In the Wilson arm, J_urinary is about k_urine × (0.6 + k_release × Cu_hepatocyte)/4.1. Almost all of the rise comes from k_release (an unconstrained guess, 0.005/day) multiplied by a hepatocyte pool of about 1000 to 1300 mg. That pool is roughly 100 times the healthy value and still rising, because the model stores copper without injury or limit. The same Wilson perturbation already fails the hepatic-copper range test test-1219feeb51.
+
+  If urinary copper in real patients tracks hepatocyte injury and necrotic release rather than passive release from an unbounded pool, then closeness to the cohort mean here is coincidence. It would also move with run length in a way patients may not show. No available alternative fixes this:
+  - The saturable-release alternative drops J_urinary to about 0.05 mg/day. That breaks the ≥0.1 mg/day tests (test-12db039d54, test-1eaea64639, test-e3adb2da77).
+  - The limited-storage alternative raises release further and moves J_urinary away from the band.
+  This records the cause and leaves the conflict open.
+  Decision: Accept the cause. The conflict stays open. The model's near-agreement with the cohort urinary copper comes from k_release multiplied by a hepatocyte copper pool that has no injury and no limit. That pool is about 123x healthy and still rising at day 3650. It already fails the hepatic-copper range tests (test-1219feeb51, test-eed21bee9a, test-c879047d38). So J_urinary depends on run length because of a structural defect, not a harmless mapping choice. The assumptions named (assume-struct-no-hepatocyte-injury, assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release, assume-hypothesis-2aa8b65012-2) are what is wrong. The idea that real urinary copper follows hepatocyte injury and necrotic release is a hypothesis the material does not show. Candidate 0 (explanation) fairly notes that the band is the worker's choice and the miss is about 1.5%. But it treats the model as right to stand, and the failing hepatic tests contradict that. Candidate 2 (k_release 0.005 to 0.004) is rejected. It tunes an unconstrained guess to a band the source never gave. It hides the unbounded-pool problem. Its regression shows two new disagreements (test-b86d6b0573 and test-ef0aefe0f8, J_urinary 'increased' ratio dropping from 1.119 to 1.097) for one gain. Because the model sits so close to a worker-chosen band, agreement with this test would have taught little either way.
+assumptions:
+- assume-struct-no-hepatocyte-injury
+- assume-hypothesis-2aa8b65012-2
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+new_versions: []
+created: '2026-12-22'
