@@ -1,0 +1,52 @@
+id: work-20261223T004029Z-f643910f46a9
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-f2616a1afd@v1
+  score: 11
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-biliary-copper-recirculation'', ''copper-hepatic-systemic-body-wide-gene-function'',
+    ''copper-hepatic-systemic-ctr1-dependent-hepatic-uptake'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-apo-cp-limited-loading'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: f643910f46a9
+actions:
+- wrote: test
+  ref: test-efb5cf0211@v1
+  outcome: uninformative
+notes: |-
+  The model has the right observable (J_absorbed in copper-intestinal-absorption) and a route from iron to copper uptake (Cu_uptake_iron_factor multiplying f_uptake). That route is written only for iron deficiency. copper-iron-status-signal says it applies "from healthy iron status down to iron deficiency (Fe_status between 0 and about 1)" and "does not apply to iron overload." The claim is about iron excess, so it falls outside what the model represents.
+
+  The model also cannot be pushed into this setting safely:
+  - The factor is 1 + g_Cu_uptake*(1 - Fe_status), with g_Cu_uptake = 1. Iron intake is open-loop (assume-struct-worker-iron-status-signal-4), so at steady state Fe_status equals the diet_Fe multiplier.
+  - At the paper's 5×, 10× and 20× intakes the factor would be 1 - 4 = -3, 1 - 9 = -8 and 1 - 19 = -18. Copper uptake would be negative.
+  - Any intake above 2× gives a factor of zero or below.
+  - A run would show J_absorbed "decreased" only because uptake turned non-physical. That agreement would be an artefact and teaches nothing.
+
+  Avoiding the problem with a small multiplier (for example diet_Fe ×1.5), or with a run short enough that Fe_store hardly moves, would hide a structural gap behind parameter choices. Fe_store has a 1000-day time constant, and the study's duration was not read.
+
+  Even with a valid form, any Fe_status > 1 lowers the factor, so the direction is set by construction. Two things are needed before this claim can test anything:
+  - a bounded, non-negative iron-excess term with a reason behind its shape;
+  - iron-store kinetics on a rat timescale.
+llm:
+  calls: 1
+  cost_usd: 0.3318274
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T00:40:29+00:00'
+  code_version:
+    commit: 55dc91790dff556e1405295948368ada53560163
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
