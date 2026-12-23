@@ -1,0 +1,48 @@
+id: work-20261223T003143Z-08fac0f97493
+version: 1
+item:
+  category: 4
+  kind: claim
+  target: claim-8282b7adee@v1
+  score: 11
+  why: 'Untested. Context matches [''copper-hepatic-systemic'', ''copper-hepatic-systemic-apo-cp-limited-loading'',
+    ''copper-hepatic-systemic-biliary-copper-recirculation'', ''copper-hepatic-systemic-body-wide-gene-function'',
+    ''copper-hepatic-systemic-ctr1-dependent-hepatic-uptake'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release'']; shared across diseases: [''copper-hepatic-systemic'',
+    ''copper-hepatic-systemic-apo-cp-limited-loading'', ''copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading'',
+    ''copper-hepatic-systemic-iron-gated-ceruloplasmin-loading'', ''copper-hepatic-systemic-limited-storage'',
+    ''copper-hepatic-systemic-saturable-biliary-excretion'', ''copper-hepatic-systemic-saturable-cp'',
+    ''copper-hepatic-systemic-saturable-hepatic-release''].'
+fingerprint: 08fac0f97493
+actions:
+- wrote: test
+  ref: test-f604b0bd6b@v1
+  outcome: uninformative
+notes: |-
+  The claim concerns how much of an injected dose of non-ceruloplasmin-bound 64Cu tracer different organs take up. The model has no tracer and no output for the fraction of a dose a tissue takes up. Its only tissue-uptake outputs are fluxes and pools of total copper: hepatic uptake folded into Cu_hepatocyte, and J_brain_uptake. In the model, iron deficiency acts only at the gut, through Cu_uptake_iron_factor on f_uptake (assume-struct-worker-iron-scaled-uptake-intestinal-absorption). That raises absorption, so Cu_plasma_NCC, Cu_hepatocyte and J_brain_uptake all go up.
+
+  Reading any of those total-copper outputs as "tissue uptake of 64Cu" would be a mapping error. The model would then disagree with the claim because of how the test was set up, not because of its biology. Fractional tracer uptake depends on the uptake rate constants and the competing clearances: k_hepatic_uptake, k_barrier_uptake and k_urine. None of these reads iron status (assume-struct-worker-iron-status-signal-2). So with a tracer added, the model would give "unchanged" by construction, and agreeing would teach nothing.
+
+  Other problems:
+  - Most organs in the study (the abstract says "all the organs examined") are not in the model.
+  - The iron store has a 1000-day time constant. A rat study lasting weeks hardly moves Fe_status in this model.
+
+  A useful test would need a tracer layer: a labelled non-ceruloplasmin plasma pool spread across tissues by the existing rate constants. It would also need some route, not yet in the model, by which iron status could change those rate constants.
+llm:
+  calls: 1
+  cost_usd: 0.3185954
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T00:31:43+00:00'
+  code_version:
+    commit: 192235a5968d28d70908fd0b1faa755c774c7e39
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
