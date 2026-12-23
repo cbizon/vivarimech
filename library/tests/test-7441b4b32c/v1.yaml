@@ -1,0 +1,110 @@
+id: test-7441b4b32c
+version: 1
+compares:
+  claim: claim-ded2fc1f5f@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: null
+      label: Wilson's Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    No mapping was made. The source setting is adult Wilson patients given VTX-801, with ceruloplasmin activity measured at baseline and again about 1 year later. It would need:
+    - a diseased baseline arm;
+    - a diseased-plus-gene-transfer arm;
+    - a dose-to-ATP7B conversion;
+    - a ceruloplasmin enzyme activity observable.
+
+    The model has none of these. The two-arm healthy-vs-perturbed design cannot express a change from baseline within diseased patients.
+prediction: null
+observed:
+  statement: In adults with Wilson's disease treated with VTX-801 at 1.5E13 VG/kg (n=2), mean change from
+    baseline in serum ceruloplasmin activity was -27.40 nmol Fe2+/min/mL (SD 39.174).
+  supports: null
+  passage: 'ClinicalTrials.gov NCT04537377, secondary outcome: Serum Ceruloplasmin Activity (Enzymatic
+    Assay), measured at through primary completion visit, an average of 1 year, in nmol Fe2+/min/mL. Serum
+    ceruloplasmin will be summarized descriptively for all patients by dose cohort and planned visit,
+    for absolute values and changes from baseline. In the VTX-801 5E12 VG/kg arm (n=2), Absolut value:
+    mean 10.75 (SD 0.495) nmol Fe2+/min/mL. In the VTX-801 1.5E13 VG/kg arm (n=2), Absolut value: mean
+    42.80 (SD 46.810) nmol Fe2+/min/mL. In the VTX-801 5E12 VG/kg arm (n=2), CFB: mean 1.05 (SD 1.344)
+    nmol Fe2+/min/mL. In the VTX-801 1.5E13 VG/kg arm (n=2), CFB: mean -27.40 (SD 39.174) nmol Fe2+/min/mL.'
+  span: 'In the VTX-801 1.5E13 VG/kg arm (n=2), CFB: mean -27.40 (SD 39.174) nmol Fe2+/min/mL.'
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-data-ctgov-posted-results
+run:
+  timestamp: '2026-12-23T05:21:35+00:00'
+  code_version:
+    commit: ca3afa1d5e689794b44f354cc30c92d409c5f6da
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-ded2fc1f5f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        No mapping was made. The source setting is adult Wilson patients given VTX-801, with ceruloplasmin activity measured at baseline and again about 1 year later. It would need:
+        - a diseased baseline arm;
+        - a diseased-plus-gene-transfer arm;
+        - a dose-to-ATP7B conversion;
+        - a ceruloplasmin enzyme activity observable.
+
+        The model has none of these. The two-arm healthy-vs-perturbed design cannot express a change from baseline within diseased patients.
+      uninformative_because: |-
+        The claim is a change from baseline inside Wilson disease patients after AAV gene therapy (VTX-801 at 1.5E13 VG/kg, n=2): mean -27.40 nmol Fe2+/min/mL, SD 39.174. The model cannot test this, for four reasons.
+
+        1. **Wrong comparison.** The claim compares the same patients before and after gene transfer. Both time points are diseased. A test can only compare an unperturbed healthy arm against one perturbed arm. To express before vs after, both arms would need the Wilson perturbation (assume-bridge-wilson-as-residual-atp7b), with partial ATP7B restoration in the second. The test format does not allow that.
+
+        2. **Nothing for the treatment to act on.** The model has no AAV transduction, no vector dose-response and no fraction of transduced hepatocytes. So 1.5E13 VG/kg cannot be turned into a multiplier on ATP7B_germline or ATP7B_activity without inventing a number. The trial's concurrent standard-of-care therapy (chelators or zinc) is also absent from the material and the model.
+
+        3. **Wrong observable.** The claim measures ceruloplasmin oxidase activity in nmol Fe2+/min/mL. The model has Cu_plasma_Cp (mg) and Cp_serum (mg/dL protein), but no enzyme activity. Converting between them would need a specific activity per mg of holo-ceruloplasmin, which the material does not give.
+
+        4. **No direction to test.** With n=2, the SD (39.2) is larger than the mean change (-27.4). Even a correctly mapped direction test would compare against a result that does not separate from zero. This rules out a test even if the first three problems were solved.
+    claim: claim-ded2fc1f5f@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The claim is a change from baseline inside Wilson disease patients after AAV gene therapy (VTX-801 at 1.5E13 VG/kg, n=2): mean -27.40 nmol Fe2+/min/mL, SD 39.174. The model cannot test this, for four reasons.
+
+  1. **Wrong comparison.** The claim compares the same patients before and after gene transfer. Both time points are diseased. A test can only compare an unperturbed healthy arm against one perturbed arm. To express before vs after, both arms would need the Wilson perturbation (assume-bridge-wilson-as-residual-atp7b), with partial ATP7B restoration in the second. The test format does not allow that.
+
+  2. **Nothing for the treatment to act on.** The model has no AAV transduction, no vector dose-response and no fraction of transduced hepatocytes. So 1.5E13 VG/kg cannot be turned into a multiplier on ATP7B_germline or ATP7B_activity without inventing a number. The trial's concurrent standard-of-care therapy (chelators or zinc) is also absent from the material and the model.
+
+  3. **Wrong observable.** The claim measures ceruloplasmin oxidase activity in nmol Fe2+/min/mL. The model has Cu_plasma_Cp (mg) and Cp_serum (mg/dL protein), but no enzyme activity. Converting between them would need a specific activity per mg of holo-ceruloplasmin, which the material does not give.
+
+  4. **No direction to test.** With n=2, the SD (39.2) is larger than the mean change (-27.4). Even a correctly mapped direction test would compare against a result that does not separate from zero. This rules out a test even if the first three problems were solved.
