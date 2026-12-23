@@ -1,0 +1,213 @@
+id: test-566895d756
+version: 3
+compares:
+  claim: claim-26dc165d0b@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    **Setting.** The asymptomatic elder sister is heterozygous for ATP7B p.Gly1149Arg, with no clinical or biochemical signs of Wilson disease. She is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic at 0.5, held for 3650 days. It is compared with the same model unperturbed.
+    - 0.5 means one normal allele and one non-functional allele, with no dominant-negative effect and no compensation. This is a worker choice. The source gives no residual activity, and the carrier's age and how long she has been a carrier are not represented.
+    - 3650 days follows the convention of earlier Wilson tests from this source. It is not the sister's age.
+
+    **Observable.** Clinical serum copper is a concentration. Cu_plasma_total is a mass in mg, and the model has no plasma volume, so only the direction carries over (assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper).
+
+    **Value conversion is not possible.**
+    - The span gives 114.6 "mg/dL" against a normal range of 70–150. A serum copper of 114.6 mg/dL is about 1000 times physiological. The paper's own note gives normal as 63–140 µg/dL, so the unit is almost certainly a typo for µg/dL.
+    - Even read as µg/dL, it cannot be turned into a mass without a plasma volume. So value_range is not used.
+
+    **What is lost.**
+    - Variation between people. One individual stands in for "carrier".
+    - The specific variant.
+    - The sister's ceruloplasmin and urinary copper. These are separate claims in the same passage.
+
+    **Hand estimate (not run).** It uses the component's described equations at the old healthy state. k_hepatic_uptake has since changed to 4.0, which shifts the healthy NCC pool, so this is rough.
+    - At ATP7B 0.5, the biliary maximum is 0.057*0.5*60 = 1.71 mg/day.
+    - Bile carries about 0.57 mg/day when Cu_hepatocyte/(50+Cu_hepatocyte) ≈ 1/3, so Cu_hepatocyte ≈ 25 mg.
+    - Ceruloplasmin loading is then 0.68*0.5*25/35 ≈ 0.24 mg/day, against 0.34 in health. So Cu_plasma_Cp falls to about 0.7 of healthy.
+    - Cu_plasma_NCC rises a little but is small.
+    - Cu_plasma_total ratio ≈ 0.75. That would count as "decreased", which disagrees with the claim.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - His elder sister was clinically asymptomatic.
+  - Ophthalmological examination under slit limp was negative for the K-F ring.
+  - 'Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1 mg/dL; lab normal
+    range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range: <70 μg/24 hours)
+    were within normal limit.'
+  - The asymptomatic elder sister with no clinical and biochemical evidence of WD had only the NM_000053:c.3445G>A;p.Gly1149Arg
+    variant in heterozygous state confirming the unaffected carrier state in her.
+  - The parents wanted to know the children’s underlying genetic carrier status, so exome sequencing was
+    performed.
+  - 'However, total serum copper in WD is usually below normal due to the decreased ceruloplasmin and,
+    thereby, the reduced bound copper component of the total serum copper. (Normal: 63–140 μg/dl)'
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.8969965300193277
+  perturbed: 2.1227486925561623
+  ratio: 0.7327411926661852
+  direction: decreased
+observed:
+  statement: In a patient in a Wilson's disease (ATP7B) report (a heterozygous carrier sister), serum
+    copper was 114.6, within the lab normal range of 70–150.
+  supports: null
+  passage: 'Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1 mg/dL;
+    lab normal range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range: <70
+    μg/24 hours) were within normal limit.'
+  span: 'Her serum copper (114.6 mg/dL; lab normal range: 70–150)'
+  expected: unchanged
+  reading: '"serum copper was 114.6, within the lab normal range of 70–150" in a heterozygous carrier
+    is read as total plasma copper unchanged in the half-ATP7B arm relative to the healthy arm. The number
+    itself is not compared: its unit (mg/dL) is evidently a typo, and the model has no plasma volume.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-9708463d
+- assume-bridge-worker-heterozygous-atp7b-carrier-as-half-activity
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:05:21+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-26dc165d0b
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        **Setting.** The asymptomatic elder sister is heterozygous for ATP7B p.Gly1149Arg, with no clinical or biochemical signs of Wilson disease. She is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic at 0.5, held for 3650 days. It is compared with the same model unperturbed.
+        - 0.5 means one normal allele and one non-functional allele, with no dominant-negative effect and no compensation. This is a worker choice. The source gives no residual activity, and the carrier's age and how long she has been a carrier are not represented.
+        - 3650 days follows the convention of earlier Wilson tests from this source. It is not the sister's age.
+
+        **Observable.** Clinical serum copper is a concentration. Cu_plasma_total is a mass in mg, and the model has no plasma volume, so only the direction carries over (assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper).
+
+        **Value conversion is not possible.**
+        - The span gives 114.6 "mg/dL" against a normal range of 70–150. A serum copper of 114.6 mg/dL is about 1000 times physiological. The paper's own note gives normal as 63–140 µg/dL, so the unit is almost certainly a typo for µg/dL.
+        - Even read as µg/dL, it cannot be turned into a mass without a plasma volume. So value_range is not used.
+
+        **What is lost.**
+        - Variation between people. One individual stands in for "carrier".
+        - The specific variant.
+        - The sister's ceruloplasmin and urinary copper. These are separate claims in the same passage.
+
+        **Hand estimate (not run).** It uses the component's described equations at the old healthy state. k_hepatic_uptake has since changed to 4.0, which shifts the healthy NCC pool, so this is rough.
+        - At ATP7B 0.5, the biliary maximum is 0.057*0.5*60 = 1.71 mg/day.
+        - Bile carries about 0.57 mg/day when Cu_hepatocyte/(50+Cu_hepatocyte) ≈ 1/3, so Cu_hepatocyte ≈ 25 mg.
+        - Ceruloplasmin loading is then 0.68*0.5*25/35 ≈ 0.24 mg/day, against 0.34 in health. So Cu_plasma_Cp falls to about 0.7 of healthy.
+        - Cu_plasma_NCC rises a little but is small.
+        - Cu_plasma_total ratio ≈ 0.75. That would count as "decreased", which disagrees with the claim.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - His elder sister was clinically asymptomatic.
+      - Ophthalmological examination under slit limp was negative for the K-F ring.
+      - 'Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1 mg/dL; lab
+        normal range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range: <70
+        μg/24 hours) were within normal limit.'
+      - The asymptomatic elder sister with no clinical and biochemical evidence of WD had only the NM_000053:c.3445G>A;p.Gly1149Arg
+        variant in heterozygous state confirming the unaffected carrier state in her.
+      - The parents wanted to know the children’s underlying genetic carrier status, so exome sequencing
+        was performed.
+      - 'However, total serum copper in WD is usually below normal due to the decreased ceruloplasmin
+        and, thereby, the reduced bound copper component of the total serum copper. (Normal: 63–140 μg/dl)'
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"serum copper was 114.6, within the lab normal range of 70–150" in a heterozygous carrier
+          is read as total plasma copper unchanged in the half-ATP7B arm relative to the healthy arm.
+          The number itself is not compared: its unit (mg/dL) is evidently a typo, and the model has no
+          plasma volume.'
+      could_have_disagreed: 'Yes. With saturable ceruloplasmin loading that is proportional to ATP7B_activity,
+        halving ATP7B lowers ceruloplasmin-bound copper even after hepatocyte copper rises. A hand estimate
+        gives a Cu_plasma_total ratio of about 0.75, which is a disagreement at the usual tolerance. A
+        disagreement would mean one of two things: the model has too little ATP7B reserve, through Vmax_Cp_load
+        (a guessed twofold ceiling) and K_Cp_load, or the 50%-activity carrier mapping is wrong. The test
+        cannot tell these apart. An agreement would rest heavily on those guessed saturation parameters.
+        Agreement or disagreement from a single person within a wide normal range (70–150 spans about
+        twofold) is weak evidence either way. The "unchanged" tolerance of the test is narrower than the
+        clinical range.'
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-9708463d
+      - assume-bridge-worker-heterozygous-atp7b-carrier-as-half-activity
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-26dc165d0b@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v7
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes. With saturable ceruloplasmin loading that is proportional to ATP7B_activity,
+  halving ATP7B lowers ceruloplasmin-bound copper even after hepatocyte copper rises. A hand estimate
+  gives a Cu_plasma_total ratio of about 0.75, which is a disagreement at the usual tolerance. A disagreement
+  would mean one of two things: the model has too little ATP7B reserve, through Vmax_Cp_load (a guessed
+  twofold ceiling) and K_Cp_load, or the 50%-activity carrier mapping is wrong. The test cannot tell these
+  apart. An agreement would rest heavily on those guessed saturation parameters. Agreement or disagreement
+  from a single person within a wide normal range (70–150 spans about twofold) is weak evidence either
+  way. The "unchanged" tolerance of the test is narrower than the clinical range.'

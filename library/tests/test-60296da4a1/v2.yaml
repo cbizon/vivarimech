@@ -1,0 +1,182 @@
+id: test-60296da4a1
+version: 2
+compares:
+  claim: claim-f970997a5e@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption-saturable-luminal-uptake
+      parameter: f_uptake
+      factor: 0.5
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    The source studies Sprague Dawley rat dams that were fed a moderate copper diet with iron in excess of requirements. The title says the excess iron impairs intestinal copper absorption, which leaves the dams copper deficient. The full text was not read, so the diet's copper and iron content, the dams' age, the timing of gestation and lactation, and the 64Cu dosing are not known. None of them could be carried into the model.
+
+    How it is mapped:
+    - Healthy arm: the unperturbed adult human copper model at default intake (diet_Cu = 1.2 mg/day). This stands for a copper-replete animal on the same diet.
+    - Perturbed arm: f_uptake in copper-intestinal-absorption multiplied by 0.5. This stands for iron impairing copper uptake at the gut. The local gut parameter is used, not a gene dial, because the defect is dietary and acts on the intestine alone.
+    - The 0.5 factor is my choice. The source gives no size for the impairment. In this model any factor below 1 gives the same direction.
+    - The iron-status component is not used. It is built only for iron deficiency, and its stated range excludes iron overload.
+    - Duration is 365 days, so that the hepatic pool reaches steady state. The model's rate constants are human-scale, so the length of the rat study would not be meaningful here.
+
+    Hand estimate, not run: with the mucosal block (K_block = Cu_ent_ref = 0.1 mg), halving f_uptake gives r^2 + r - 1 = 0, so r ≈ 0.62. J_absorbed falls to about 0.62 of healthy. J_biliary falls by a similar share or a little more, because bile drains hepatocyte copper and that pool shrinks.
+
+    What is lost:
+    - Rat physiology.
+    - Pregnancy and lactation. Copper drained into milk is not represented, though it is a major outflow in a nursing dam.
+    - The 64Cu tracer and whole-body retention.
+    - Any direct effect of iron on liver copper handling.
+    - The meaning of "extremely low", which the model cannot judge without a reference quantity. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_biliary
+  healthy: 0.584109936728207
+  perturbed: 0.2921136404432704
+  ratio: 0.5001004469800592
+  direction: decreased
+observed:
+  statement: In Sprague Dawley rat dams fed a moderate copper diet, copper loss in bile is expected to
+    be extremely low, so biliary excretion is unlikely to have meaningfully influenced whole-body 64Cu
+    levels.
+  supports: null
+  passage: Furthermore, although biliary excretion could also have influenced whole-body 64Cu levels,
+    copper loss in bile would be expected to be extremely low (since dams were fed a moderate copper diet
+    and were copper deficient).
+  span: copper loss in bile would be expected to be extremely low (since dams were fed a moderate copper
+    diet and were copper deficient)
+  expected: decreased
+  reading: 'The words "copper loss in bile would be expected to be extremely low (since dams were fed
+    a moderate copper diet and were copper deficient)" are read as: biliary copper excretion is lower
+    in copper-deficient dams than in copper-replete ones. "Extremely" is not tested, because the claim
+    gives no number and no reference flux. The clause "unlikely to have meaningfully influenced whole-body
+    64Cu levels" is not tested, because the model has no tracer.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-iron-excess-copper-deficiency-as-reduced-f-uptake
+- assume-hypothesis-6f9c8eed30-1
+- assume-struct-worker-iron-status-signal-2
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:27:22+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-f970997a5e
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The source studies Sprague Dawley rat dams that were fed a moderate copper diet with iron in excess of requirements. The title says the excess iron impairs intestinal copper absorption, which leaves the dams copper deficient. The full text was not read, so the diet's copper and iron content, the dams' age, the timing of gestation and lactation, and the 64Cu dosing are not known. None of them could be carried into the model.
+
+        How it is mapped:
+        - Healthy arm: the unperturbed adult human copper model at default intake (diet_Cu = 1.2 mg/day). This stands for a copper-replete animal on the same diet.
+        - Perturbed arm: f_uptake in copper-intestinal-absorption multiplied by 0.5. This stands for iron impairing copper uptake at the gut. The local gut parameter is used, not a gene dial, because the defect is dietary and acts on the intestine alone.
+        - The 0.5 factor is my choice. The source gives no size for the impairment. In this model any factor below 1 gives the same direction.
+        - The iron-status component is not used. It is built only for iron deficiency, and its stated range excludes iron overload.
+        - Duration is 365 days, so that the hepatic pool reaches steady state. The model's rate constants are human-scale, so the length of the rat study would not be meaningful here.
+
+        Hand estimate, not run: with the mucosal block (K_block = Cu_ent_ref = 0.1 mg), halving f_uptake gives r^2 + r - 1 = 0, so r ≈ 0.62. J_absorbed falls to about 0.62 of healthy. J_biliary falls by a similar share or a little more, because bile drains hepatocyte copper and that pool shrinks.
+
+        What is lost:
+        - Rat physiology.
+        - Pregnancy and lactation. Copper drained into milk is not represented, though it is a major outflow in a nursing dam.
+        - The 64Cu tracer and whole-body retention.
+        - Any direct effect of iron on liver copper handling.
+        - The meaning of "extremely low", which the model cannot judge without a reference quantity. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption-saturable-luminal-uptake
+          parameter: f_uptake
+          factor: 0.5
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: 'The words "copper loss in bile would be expected to be extremely low (since dams were
+          fed a moderate copper diet and were copper deficient)" are read as: biliary copper excretion
+          is lower in copper-deficient dams than in copper-replete ones. "Extremely" is not tested, because
+          the claim gives no number and no reference flux. The clause "unlikely to have meaningfully influenced
+          whole-body 64Cu levels" is not tested, because the model has no tracer.'
+      could_have_disagreed: 'No. In this model, every copper outflow from the liver rises with hepatocyte
+        copper: bile (saturable), release and ceruloplasmin loading. Absorbed copper is the only input,
+        and biliary copper is not reabsorbed. So lowering absorption by any amount lowers hepatocyte copper,
+        and with it J_biliary, at steady state. The test agrees by construction. The one part of the claim
+        that could have discriminated, how large bile loss is compared with whole-body tracer, cannot
+        be represented.'
+      assumptions:
+      - assume-bridge-worker-iron-excess-copper-deficiency-as-reduced-f-uptake
+      - assume-hypothesis-6f9c8eed30-1
+      - assume-struct-worker-iron-status-signal-2
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-f970997a5e@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'No. In this model, every copper outflow from the liver rises with hepatocyte copper:
+  bile (saturable), release and ceruloplasmin loading. Absorbed copper is the only input, and biliary
+  copper is not reabsorbed. So lowering absorption by any amount lowers hepatocyte copper, and with it
+  J_biliary, at steady state. The test agrees by construction. The one part of the claim that could have
+  discriminated, how large bile loss is compared with whole-body tracer, cannot be represented.'

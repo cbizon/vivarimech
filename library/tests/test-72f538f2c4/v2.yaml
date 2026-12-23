@@ -1,0 +1,222 @@
+id: test-72f538f2c4
+version: 2
+compares:
+  claim: claim-53b8c7bf7c@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The 215 controls carry no ATP7B variants. They are mapped to the single unperturbed healthy adult model. No parameter is changed, and the value is read from the healthy arm. The model starts at its healthy steady state, so the 365-day duration only confirms that nothing drifts. It does not represent anything in the study.
+
+    Unit conversion, using the bridge:
+    - The paper defines REC as CuEXC divided by total serum copper.
+    - The bridge reads REC as Cu_plasma_NCC / Cu_plasma_total, with the healthy Cu_plasma_total equal to 2.99838 mg.
+    - Lower bound: 2.60% × 2.99838 mg = 0.026 × 2.99838 = 0.07796 mg.
+    - Upper bound: 9.48% × 2.99838 mg = 0.0948 × 2.99838 = 0.28425 mg.
+
+    Hand calculation from the component description (not run):
+    - Healthy Cu_plasma_NCC = 0.29995 mg.
+    - Model REC = 0.29995 / 2.99838 = 10.0%.
+    - This is just above the 97.5th percentile (9.48%), so the test is expected to disagree, by about 5% of the upper bound.
+
+    What is lost in this mapping:
+    - Variation between people. The 2.5th and 97.5th percentiles are used as the spread between individuals, and the model stands for one subject.
+    - Age and sex. The control group has a mean age of 26 years and includes 72 children and 126 women. The paper also stratifies by sex and age, but the model represents neither.
+    - Serum versus plasma.
+    - How the assay works. CuEXC is copper that EDTA can exchange after 1 h of incubation followed by ultrafiltration. The model's NCC pool is all copper not bound to ceruloplasmin, which is not necessarily the same fraction.
+    - The change of assay during the study, from electrothermal atomic absorption to ICP-MS.
+
+    The model has no plasma volume. That does not matter here because REC is a ratio. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - The method used for determining CuEXC was as previously described.10 The ultrafiltration step, used
+    to isolate the NCC fraction, was rigorously standardized.
+  - Serum samples were diluted 1:1 with EDTA (3 g/L) and incubated for exactly 1 h at room temperature
+    before ultrafiltration using Amicon Ultra-4 units (Millipore, Molsheim, France).
+  - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+    using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000® and
+    Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+  - The REC was calculated as the ratio of CuEXC to total serum Cu levels.
+  - Median Cu values in the control group were reported, along with the calculated reference interval
+    (2.5–97.5 percentiles) stratified by sex, age group, and genetic status.
+  - The median REC value was 5.1% with a calculated reference interval of 2.6–9.5%.
+  - Of the total cohort (778), 359 individuals (46%) were healthy HTZ carriers (mean age 27 years, 182
+    women, 161 children) and 215 (28%) were controls who did not carry any ATP7B variant (mean age 26
+    years, 126 women, 72 children) (Table 1).
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.15890062198603613
+  perturbed: 0.15890062198603613
+  ratio: 1.0
+observed:
+  statement: In 215 healthy control subjects, the central 95% reference interval of the copper measure
+    in Table 2 (relative exchangeable copper per the citing note) ran from the 2.5th percentile of 2.60
+    to the 97.5th percentile of 9.48.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Controls :: No. = 215; Mean = 5.47; Median = 5.10; Minimum = 2.20; Maximum = 19.10; 2.5% percentile
+    = 2.60; 97.5% percentile = 9.48; p value (vs. controls) = —'
+  span: 2.5% percentile = 2.60; 97.5% percentile = 9.48
+  expected:
+    low: 0.07796
+    high: 0.28425
+  reading: '"In 215 healthy control subjects, the central 95% reference interval ... ran from the 2.5th
+    percentile of 2.60 to the 97.5th percentile of 9.48." The interval is read as REC in percent (the
+    paper''s conditions give 2.6–9.5%). It is turned into bounds on the healthy Cu_plasma_NCC by multiplying
+    by the healthy Cu_plasma_total of 2.99838 mg: 0.026 × 2.99838 = 0.07796 mg and 0.0948 × 2.99838 =
+    0.28425 mg.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.07796
+  high: 0.28425
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total
+run:
+  timestamp: '2026-12-23T15:28:07+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-53b8c7bf7c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The 215 controls carry no ATP7B variants. They are mapped to the single unperturbed healthy adult model. No parameter is changed, and the value is read from the healthy arm. The model starts at its healthy steady state, so the 365-day duration only confirms that nothing drifts. It does not represent anything in the study.
+
+        Unit conversion, using the bridge:
+        - The paper defines REC as CuEXC divided by total serum copper.
+        - The bridge reads REC as Cu_plasma_NCC / Cu_plasma_total, with the healthy Cu_plasma_total equal to 2.99838 mg.
+        - Lower bound: 2.60% × 2.99838 mg = 0.026 × 2.99838 = 0.07796 mg.
+        - Upper bound: 9.48% × 2.99838 mg = 0.0948 × 2.99838 = 0.28425 mg.
+
+        Hand calculation from the component description (not run):
+        - Healthy Cu_plasma_NCC = 0.29995 mg.
+        - Model REC = 0.29995 / 2.99838 = 10.0%.
+        - This is just above the 97.5th percentile (9.48%), so the test is expected to disagree, by about 5% of the upper bound.
+
+        What is lost in this mapping:
+        - Variation between people. The 2.5th and 97.5th percentiles are used as the spread between individuals, and the model stands for one subject.
+        - Age and sex. The control group has a mean age of 26 years and includes 72 children and 126 women. The paper also stratifies by sex and age, but the model represents neither.
+        - Serum versus plasma.
+        - How the assay works. CuEXC is copper that EDTA can exchange after 1 h of incubation followed by ultrafiltration. The model's NCC pool is all copper not bound to ceruloplasmin, which is not necessarily the same fraction.
+        - The change of assay during the study, from electrothermal atomic absorption to ICP-MS.
+
+        The model has no plasma volume. That does not matter here because REC is a ratio. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - The method used for determining CuEXC was as previously described.10 The ultrafiltration step,
+        used to isolate the NCC fraction, was rigorously standardized.
+      - Serum samples were diluted 1:1 with EDTA (3 g/L) and incubated for exactly 1 h at room temperature
+        before ultrafiltration using Amicon Ultra-4 units (Millipore, Molsheim, France).
+      - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+        using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000®
+        and Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+      - The REC was calculated as the ratio of CuEXC to total serum Cu levels.
+      - Median Cu values in the control group were reported, along with the calculated reference interval
+        (2.5–97.5 percentiles) stratified by sex, age group, and genetic status.
+      - The median REC value was 5.1% with a calculated reference interval of 2.6–9.5%.
+      - Of the total cohort (778), 359 individuals (46%) were healthy HTZ carriers (mean age 27 years,
+        182 women, 161 children) and 215 (28%) were controls who did not carry any ATP7B variant (mean
+        age 26 years, 126 women, 72 children) (Table 1).
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_plasma_NCC
+        arm: healthy
+        low: 0.07796
+        high: 0.28425
+        reading: '"In 215 healthy control subjects, the central 95% reference interval ... ran from the
+          2.5th percentile of 2.60 to the 97.5th percentile of 9.48." The interval is read as REC in percent
+          (the paper''s conditions give 2.6–9.5%). It is turned into bounds on the healthy Cu_plasma_NCC
+          by multiplying by the healthy Cu_plasma_total of 2.99838 mg: 0.026 × 2.99838 = 0.07796 mg and
+          0.0948 × 2.99838 = 0.28425 mg.'
+      could_have_disagreed: |-
+        Yes. By hand calculation it is expected to disagree. The healthy split between NCC copper and ceruloplasmin-bound copper comes from hand-set rates: k_hepatic_uptake, k_release, k_urine, Vmax_Cp_load, K_Cp_load and k_Cp_turnover. None of them was fitted to REC. Those rates give NCC/total = 0.29995/2.99838, which is about 10.0%. That is just above the controls' 97.5th percentile of 9.48%, and about twice the median of 5.1%.
+
+        The margin is small (about 5%), so a modest change to any of those guessed rates would move the result inside the interval. If the result disagrees, read it as evidence that the model's healthy plasma NCC fraction is too large. Do not tune one rate to fix it, because the split depends on several unsourced values together.
+
+        This test probably repeats the test of claim-03d3df457b. The bridge used here was written for that claim with what look like the same percentile bounds, but I have not confirmed that both claims come from the same paper. If they do, this result is not independent of that one.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+      - assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total
+    claim: claim-53b8c7bf7c@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-regulated-ncc-clearance@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes. By hand calculation it is expected to disagree. The healthy split between NCC copper and ceruloplasmin-bound copper comes from hand-set rates: k_hepatic_uptake, k_release, k_urine, Vmax_Cp_load, K_Cp_load and k_Cp_turnover. None of them was fitted to REC. Those rates give NCC/total = 0.29995/2.99838, which is about 10.0%. That is just above the controls' 97.5th percentile of 9.48%, and about twice the median of 5.1%.
+
+  The margin is small (about 5%), so a modest change to any of those guessed rates would move the result inside the interval. If the result disagrees, read it as evidence that the model's healthy plasma NCC fraction is too large. Do not tune one rate to fix it, because the split depends on several unsourced values together.
+
+  This test probably repeats the test of claim-03d3df457b. The bridge used here was written for that claim with what look like the same percentile bounds, but I have not confirmed that both claims come from the same paper. If they do, this result is not independent of that one.

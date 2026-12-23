@@ -173,6 +173,27 @@ def execute(root, inputs: dict, changes=()) -> dict:
     }
 
 
+def _execute_job(job):
+    root, inputs, changes = job
+    return execute(root, inputs, changes)
+
+
+def execute_many(root, jobs: list[tuple[dict, tuple]]) -> list[dict]:
+    """``execute`` for each ``(inputs, changes)``, in order, across the machine's cores.
+
+    Runs are independent and only read the library, so they are done in parallel. Each worker
+    process loads the simulation libraries once. A handful of runs is done in this process.
+    """
+    if len(jobs) < 8:
+        return [execute(root, inputs, changes) for inputs, changes in jobs]
+    import concurrent.futures
+    import multiprocessing
+    import os
+    workers = max(1, min(len(jobs) // 4, (os.cpu_count() or 2) - 2))
+    with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+        return list(pool.map(_execute_job, [(str(root), inputs, changes) for inputs, changes in jobs], chunksize=8))
+
+
 METHODS = {
     "direction": "Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond "
                  "1 +/- tolerance is increased or decreased; within it is unchanged.",
@@ -248,8 +269,17 @@ def test_id(root, claim: dict, spec: dict) -> str:
     return index[key]
 
 
-def run_test(root, spec: dict) -> dict:
-    """Run a spec and append the result as a test record."""
+def inputs_for(root, spec: dict) -> tuple[list[dict], dict]:
+    """The components a spec runs against, and the inputs that pin the run."""
+    # The model is what the spec names, plus whatever those components read from.
+    components = composite.with_providers(root, [records.read(root, "components", cid) for cid in spec["model"]])
+    claim = records.read(root, "claims", spec["claim"])
+    return components, {"spec": spec, "claim": records.ref(claim), "components": [records.ref(c) for c in components]}
+
+
+def run_test(root, spec: dict, result: dict | None = None) -> dict:
+    """Run a spec and append the result as a test record. ``result`` is the outcome of
+    ``execute`` on this spec's inputs if it was already computed, as when many are run at once."""
     unknown = spec.keys() - {"claim", "model", "conditions", "mapping", "comparison", "uninformative_because",
                              "could_have_disagreed", "assumptions", "source_details"}
     if unknown:
@@ -258,11 +288,9 @@ def run_test(root, spec: dict) -> dict:
         raise ValueError("a spec needs exactly one of comparison or uninformative_because")
 
     claim = records.read(root, "claims", spec["claim"])
-    # The model is what the spec names, plus whatever those components read from.
-    components = composite.with_providers(root, [records.read(root, "components", cid) for cid in spec["model"]])
+    components, inputs = inputs_for(root, spec)
     comparison = spec.get("comparison")
-    inputs = {"spec": spec, "claim": records.ref(claim), "components": [records.ref(c) for c in components]}
-    result = execute(root, inputs)
+    result = result or execute(root, inputs)
 
     record = {
         "id": test_id(root, claim, spec),

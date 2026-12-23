@@ -1,0 +1,207 @@
+id: test-c256e0db86
+version: 2
+compares:
+  claim: claim-781af218d1@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: one adult human, an asymptomatic heterozygous ATP7B carrier (the patient's elder sister). She has no Kayser-Fleischer ring and normal serum copper and urinary copper. Serum ceruloplasmin was measured once, by immunoassay.
+
+    The carrier is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 0.5 for 3650 days (new assumption assume-bridge-worker-heterozygous-atp7b-carrier-as-half-activity). The run is compared with the same model unperturbed. Ten years matches earlier Wilson tests from this source and is long enough for the hepatocyte pool to settle near steady state. The sister's age and how long she has carried the variant are not given and are not represented.
+
+    Units: the claim gives 23.1 mg/dL within a lab range of 15–30 mg/dL. The model has no ceruloplasmin protein, no apo-ceruloplasmin and no plasma volume. Only a ratio can carry over. If a healthy non-carrier and the carrier both lie within 15–30 mg/dL, the carrier/healthy ratio lies between 15/30 = 0.5 and 30/15 = 2.0. If the healthy person is placed at the range midpoint (22.5), the bounds would be 0.67–1.33. That is tighter, but it assumes where the healthy reference sits, which the material does not give, so the wider bounds are used.
+
+    Hand estimate, not run, using copper-hepatic-systemic v4 with ATP7B 0.5:
+    - Biliary maximum = 0.057*0.5*(50+10) = 1.71 mg/day, well above the ~0.57 mg/day that bile has to carry.
+    - Solving 1.71*H/(50+H) ≈ 0.57 gives H ≈ 25 mg of hepatocyte copper.
+    - Ceruloplasmin loading = 0.68*0.5*25/35 ≈ 0.243 mg/day, against 0.34 in health.
+    - So Cu_plasma_Cp ratio ≈ 0.71.
+
+    What is lost:
+    - The immunoassay measures holo- plus apo-ceruloplasmin, while the model holds only copper bound to ceruloplasmin. Measured protein should fall less than the model's quantity.
+    - There is one individual and no spread between patients.
+    - The specific variant (Gly1149Arg) and any dominant-negative or residual-function effect are not represented.
+    - The paper quotes a different normal range elsewhere (30–50 mg/dL). The lab range given with the value (15–30) is used.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - His elder sister was clinically asymptomatic.
+  - Ophthalmological examination under slit limp was negative for the K-F ring.
+  - 'Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1 mg/dL; lab normal
+    range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range: <70 μg/24 hours)
+    were within normal limit.'
+  - The asymptomatic elder sister with no clinical and biochemical evidence of WD had only the NM_000053:c.3445G>A;p.Gly1149Arg
+    variant in heterozygous state confirming the unaffected carrier state in her.
+  - It is determined using immunoassays, which measure holoceruloplasmin (copper-bound) and apoceruloplasmin
+    (copper-free).
+  - Its level in serum is often low in patients with WD (Normal range of 30–50 mg/dL, which may vary between
+    labs) [20].
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.73809590898179
+  perturbed: 1.9449286085757833
+  ratio: 0.7103215786546498
+observed:
+  statement: In the same patient, serum ceruloplasmin was 23.1 mg/dL, within the lab normal range of 15–30
+    mg/dL.
+  supports: null
+  passage: 'Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1 mg/dL;
+    lab normal range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range: <70
+    μg/24 hours) were within normal limit.'
+  span: 'serum ceruloplasmin (23.1 mg/dL; lab normal range: 15–30)'
+  expected:
+    low: 0.5
+    high: 2
+  reading: '"serum ceruloplasmin (23.1 mg/dL; lab normal range: 15–30)" in a heterozygous carrier, read
+    as: the carrier''s ceruloplasmin lies within the same normal range as a healthy person''s. With both
+    values in 15–30 mg/dL, the ratio is bounded by 15/30 = 0.5 and 30/15 = 2.0. The exact value 23.1 is
+    not used, because the model''s healthy value has no mg/dL equivalent.'
+method:
+  kind: ratio_range
+  low: 0.5
+  high: 2
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-9708463d
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-worker-heterozygous-atp7b-carrier-as-half-activity
+- assume-bridge-worker-worker-lab-normal-range-as-cp-ratio-bounds
+- assume-struct-cp-loading-saturable
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:31:18+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-781af218d1
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Setting: one adult human, an asymptomatic heterozygous ATP7B carrier (the patient's elder sister). She has no Kayser-Fleischer ring and normal serum copper and urinary copper. Serum ceruloplasmin was measured once, by immunoassay.
+
+        The carrier is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 0.5 for 3650 days (new assumption assume-bridge-worker-heterozygous-atp7b-carrier-as-half-activity). The run is compared with the same model unperturbed. Ten years matches earlier Wilson tests from this source and is long enough for the hepatocyte pool to settle near steady state. The sister's age and how long she has carried the variant are not given and are not represented.
+
+        Units: the claim gives 23.1 mg/dL within a lab range of 15–30 mg/dL. The model has no ceruloplasmin protein, no apo-ceruloplasmin and no plasma volume. Only a ratio can carry over. If a healthy non-carrier and the carrier both lie within 15–30 mg/dL, the carrier/healthy ratio lies between 15/30 = 0.5 and 30/15 = 2.0. If the healthy person is placed at the range midpoint (22.5), the bounds would be 0.67–1.33. That is tighter, but it assumes where the healthy reference sits, which the material does not give, so the wider bounds are used.
+
+        Hand estimate, not run, using copper-hepatic-systemic v4 with ATP7B 0.5:
+        - Biliary maximum = 0.057*0.5*(50+10) = 1.71 mg/day, well above the ~0.57 mg/day that bile has to carry.
+        - Solving 1.71*H/(50+H) ≈ 0.57 gives H ≈ 25 mg of hepatocyte copper.
+        - Ceruloplasmin loading = 0.68*0.5*25/35 ≈ 0.243 mg/day, against 0.34 in health.
+        - So Cu_plasma_Cp ratio ≈ 0.71.
+
+        What is lost:
+        - The immunoassay measures holo- plus apo-ceruloplasmin, while the model holds only copper bound to ceruloplasmin. Measured protein should fall less than the model's quantity.
+        - There is one individual and no spread between patients.
+        - The specific variant (Gly1149Arg) and any dominant-negative or residual-function effect are not represented.
+        - The paper quotes a different normal range elsewhere (30–50 mg/dL). The lab range given with the value (15–30) is used.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - His elder sister was clinically asymptomatic.
+      - Ophthalmological examination under slit limp was negative for the K-F ring.
+      - 'Her serum copper (114.6 mg/dL; lab normal range: 70–150), serum ceruloplasmin (23.1 mg/dL; lab
+        normal range: 15–30), and 24-hours urinary copper was high (17 μg/24 hours; normal range: <70
+        μg/24 hours) were within normal limit.'
+      - The asymptomatic elder sister with no clinical and biochemical evidence of WD had only the NM_000053:c.3445G>A;p.Gly1149Arg
+        variant in heterozygous state confirming the unaffected carrier state in her.
+      - It is determined using immunoassays, which measure holoceruloplasmin (copper-bound) and apoceruloplasmin
+        (copper-free).
+      - Its level in serum is often low in patients with WD (Normal range of 30–50 mg/dL, which may vary
+        between labs) [20].
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_plasma_Cp
+        low: 0.5
+        high: 2
+        reading: '"serum ceruloplasmin (23.1 mg/dL; lab normal range: 15–30)" in a heterozygous carrier,
+          read as: the carrier''s ceruloplasmin lies within the same normal range as a healthy person''s.
+          With both values in 15–30 mg/dL, the ratio is bounded by 15/30 = 0.5 and 30/15 = 2.0. The exact
+          value 23.1 is not used, because the model''s healthy value has no mg/dL equivalent.'
+      could_have_disagreed: 'Yes, but only in one direction and only weakly. Loading has a maximum proportional
+        to ATP7B_activity, so cutting ATP7B lowers Cu_plasma_Cp. Hand estimate at 0.5: ratio ≈ 0.71, inside
+        the bounds. The test would fail if the carrier factor were set somewhat below 0.5, or if loading
+        saturated more sharply than the guessed Vmax_Cp_load and K_Cp_load allow. It cannot fail on the
+        upper bound, because no setting of ATP7B below 1 raises Cu_plasma_Cp. So agreement shows mainly
+        that, in this model, losing half of ATP7B does not halve ceruloplasmin copper. The result depends
+        on the guessed 0.5 carrier factor and the guessed loading constants. It is also lenient, because
+        the clinical assay counts apo-ceruloplasmin, which the model does not have.'
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-9708463d
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-worker-heterozygous-atp7b-carrier-as-half-activity
+      - assume-bridge-worker-worker-lab-normal-range-as-cp-ratio-bounds
+      - assume-struct-cp-loading-saturable
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-781af218d1@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes, but only in one direction and only weakly. Loading has a maximum proportional
+  to ATP7B_activity, so cutting ATP7B lowers Cu_plasma_Cp. Hand estimate at 0.5: ratio ≈ 0.71, inside
+  the bounds. The test would fail if the carrier factor were set somewhat below 0.5, or if loading saturated
+  more sharply than the guessed Vmax_Cp_load and K_Cp_load allow. It cannot fail on the upper bound, because
+  no setting of ATP7B below 1 raises Cu_plasma_Cp. So agreement shows mainly that, in this model, losing
+  half of ATP7B does not halve ceruloplasmin copper. The result depends on the guessed 0.5 carrier factor
+  and the guessed loading constants. It is also lenient, because the clinical assay counts apo-ceruloplasmin,
+  which the model does not have.'

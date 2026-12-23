@@ -1,0 +1,160 @@
+id: test-0184804211
+version: 2
+compares:
+  claim: claim-aa1b0406ce@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Wilson disease patients imaged by radiocopper PET (human, clinical; the review's full text was not read, so the tracer, dose, imaging times and number of patients are unknown) are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. The unperturbed model stands for controls. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The 3650 days stands for long-standing disease before imaging, not for the length of the PET study.
+
+    What is lost:
+    - There is no tracer. The PET observation lasts hours to days, against a model that is not run as a pulse-chase. "Persisted over time" is not simulated and is not tested.
+    - "Relative" retention, meaning liver activity compared with other organs or with the gut and bile, cannot be represented, because the model has no gut lumen, bile-duct or peripheral-tissue compartments.
+    - Tracer retention is read as hepatocyte copper mass. By hand estimate from the component description, at 3650 days Cu_hepatocyte is about 1000 mg against 10 mg (about 100x). Hepatic uptake follows Cu_plasma_NCC, which rises about 8.8x, so the fractional exit rate from the hepatocyte falls by roughly 10x. That is the quantity that actually corresponds to tracer retention. It is not an output and has not been run.
+    - Patient age, genotype, treatment status and disease stage are not represented.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512557765973
+  perturbed: 993.0279944894552
+  ratio: 96.42440973095924
+  direction: increased
+observed:
+  statement: In Wilson disease patients, radioactive copper is relatively retained in the liver, and this
+    retention persists over time on PET imaging.
+  supports: null
+  passage: By visual examination of PET images, the severely impaired hepatobiliary excretion of copper
+    was shown in WD patients, together with the relative retention of radioactivity in the liver that
+    persisted over time.
+  span: the relative retention of radioactivity in the liver that persisted over time
+  expected: increased
+  reading: '"the relative retention of radioactivity in the liver" is read as more copper held in the
+    hepatocyte pool in the perturbed arm than in the healthy arm. "that persisted over time" is not represented,
+    because the model has no tracer and is not run on the imaging timescale.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-pet-tracer-hepatic-retention-as-hepatocyte-copper
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:23:44+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-aa1b0406ce
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Wilson disease patients imaged by radiocopper PET (human, clinical; the review's full text was not read, so the tracer, dose, imaging times and number of patients are unknown) are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. The unperturbed model stands for controls. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The 3650 days stands for long-standing disease before imaging, not for the length of the PET study.
+
+        What is lost:
+        - There is no tracer. The PET observation lasts hours to days, against a model that is not run as a pulse-chase. "Persisted over time" is not simulated and is not tested.
+        - "Relative" retention, meaning liver activity compared with other organs or with the gut and bile, cannot be represented, because the model has no gut lumen, bile-duct or peripheral-tissue compartments.
+        - Tracer retention is read as hepatocyte copper mass. By hand estimate from the component description, at 3650 days Cu_hepatocyte is about 1000 mg against 10 mg (about 100x). Hepatic uptake follows Cu_plasma_NCC, which rises about 8.8x, so the fractional exit rate from the hepatocyte falls by roughly 10x. That is the quantity that actually corresponds to tracer retention. It is not an output and has not been run.
+        - Patient age, genotype, treatment status and disease stage are not represented.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"the relative retention of radioactivity in the liver" is read as more copper held in
+          the hepatocyte pool in the perturbed arm than in the healthy arm. "that persisted over time"
+          is not represented, because the model has no tracer and is not run on the imaging timescale.'
+      could_have_disagreed: Practically no. In copper-hepatic-systemic, any ATP7B_activity factor well
+        below 1 lowers both bile and ceruloplasmin loading, and the hepatocyte has no storage limit (assume-struct-no-hepatocyte-injury).
+        Cu_hepatocyte must therefore rise, whatever the residual activity or duration. Earlier Wilson
+        hepatic-accumulation tests already cover this direction. Agreement here repeats that result and
+        does not show that the model reproduces tracer kinetics. A test that could disagree would need
+        a tracer pool, or an output for the fractional hepatocyte exit rate, with liver activity read
+        at imaging times in hours.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-pet-tracer-hepatic-retention-as-hepatocyte-copper
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-aa1b0406ce@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Practically no. In copper-hepatic-systemic, any ATP7B_activity factor well below
+  1 lowers both bile and ceruloplasmin loading, and the hepatocyte has no storage limit (assume-struct-no-hepatocyte-injury).
+  Cu_hepatocyte must therefore rise, whatever the residual activity or duration. Earlier Wilson hepatic-accumulation
+  tests already cover this direction. Agreement here repeats that result and does not show that the model
+  reproduces tracer kinetics. A test that could disagree would need a tracer pool, or an output for the
+  fractional hepatocyte exit rate, with liver activity read at imaging times in hours.

@@ -1,0 +1,188 @@
+id: test-5ba575952d
+version: 2
+compares:
+  claim: claim-f7b19bef0b@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The Chinese Wilson disease cohort (PMID:35220961; patients with Leipzig score ≥ 4 seen at one neurology department, 2016–2019) is mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. It is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source, including claim-9a87870486, which tested the same kind of cohort-threshold statement on ceruloplasmin.
+
+    The single deterministic model stands for the typical patient who met the criterion.
+
+    What is lost:
+    - The 28 of 303 hepatic patients (9.2%) who did not have ceruloplasmin below 0.1 g/l. The model has no variation between patients.
+    - The hepatic-versus-neurologic split. The model has no presentation subtypes. The same run would serve for the neurologic (95.9%), asymptomatic, other and sibling rows, so this test cannot say anything specific to the hepatic subtype.
+    - Genotype, age, disease duration and treatment status. None of these is given in the span or represented.
+    - The threshold itself. Clinical ceruloplasmin is a protein concentration in g/l. Cu_plasma_Cp is a copper mass in mg, with no apo-ceruloplasmin pool and no plasma volume, so 0.1 g/l cannot be converted to model units. A healthy reference ceruloplasmin concentration is not in the material, so a ratio bound cannot be derived either.
+
+    The earlier hand estimate for this perturbation was a Cu_plasma_Cp ratio of about 0.10. It is not used as a bound.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - Consecutive patients who sought diagnosis and treatment for WD between August 31, 2016 and September
+    2, 2019 at the Department of Neurology of the First Affiliated Hospital of Anhui University of Chinese
+    Medicine were recruited.
+  - Clinical diagnosis of WD was based on the Leipzig score [8, 20], and only patients who had a Leipzig
+    score ≥ 4 were included for ATP7B variant analysis (Fig. 1).
+  - Based on the inclusion and exclusion criteria, 1366 patients (1302 index patients and 64 siblings)
+    were enrolled for ATP7B sequencing (Fig. 1).
+  - Of the 1302 index patients, 307 (23.58%) presented with hepatic symptoms, 737 (56.61%) presented with
+    neurologic symptoms, 15 (1.15%) presented with osseomuscular symptoms, and 5 (0.38%) presented with
+    renal symptoms.
+  - The patients presenting with active clinical hepatic symptoms (jaundice, anorexia, nausea, coagulopathy,
+    ascites, etc.) were classified as having a hepatic subtype, and the patients who presented with neurological
+    features (dystonia, tremor, gait abnormality, swallowing difficulty, dysarthria, salivation, mental
+    illness, etc.) with or without hepatic features were classified as having a neurological subtype [8].
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959097544864
+  perturbed: 0.2678893203861486
+  ratio: 0.09783781474994757
+  direction: decreased
+observed:
+  statement: In a Chinese cohort of Wilson's disease patients (ATP7B), 275 of 303 patients with the hepatic
+    presentation (90.8%) had serum ceruloplasmin below 0.1 g/l.
+  supports: null
+  passage: 'Table 1 (Diagnostic findings in patients with WD (n = 1366)) :: CPL < 0.1 g/l (%) :: Hepatic
+    (n = 307) = 275/303 (90.8); Neurologic (n = 737) = 698/728 (95.9); Asymptomatic (n = 238) = 208/227
+    (91.6); Others (n = 20) = 19/20 (95.0); Siblings (n = 64) = 58/60 (96.7)'
+  span: Hepatic (n = 307) = 275/303 (90.8)
+  expected: decreased
+  reading: '"275 of 303 patients with the hepatic presentation (90.8%) had serum ceruloplasmin below 0.1
+    g/l" is read as: in the typical Wilson patient, serum ceruloplasmin is low compared with health. In
+    the model this means Cu_plasma_Cp is lower in the perturbed arm than in the healthy arm. The percentage,
+    the 0.1 g/l threshold and the restriction to the hepatic subtype are not part of the comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-struct-cp-loading-saturable
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-23T15:27:11+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-f7b19bef0b
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The Chinese Wilson disease cohort (PMID:35220961; patients with Leipzig score ≥ 4 seen at one neurology department, 2016–2019) is mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. It is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source, including claim-9a87870486, which tested the same kind of cohort-threshold statement on ceruloplasmin.
+
+        The single deterministic model stands for the typical patient who met the criterion.
+
+        What is lost:
+        - The 28 of 303 hepatic patients (9.2%) who did not have ceruloplasmin below 0.1 g/l. The model has no variation between patients.
+        - The hepatic-versus-neurologic split. The model has no presentation subtypes. The same run would serve for the neurologic (95.9%), asymptomatic, other and sibling rows, so this test cannot say anything specific to the hepatic subtype.
+        - Genotype, age, disease duration and treatment status. None of these is given in the span or represented.
+        - The threshold itself. Clinical ceruloplasmin is a protein concentration in g/l. Cu_plasma_Cp is a copper mass in mg, with no apo-ceruloplasmin pool and no plasma volume, so 0.1 g/l cannot be converted to model units. A healthy reference ceruloplasmin concentration is not in the material, so a ratio bound cannot be derived either.
+
+        The earlier hand estimate for this perturbation was a Cu_plasma_Cp ratio of about 0.10. It is not used as a bound.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - Consecutive patients who sought diagnosis and treatment for WD between August 31, 2016 and September
+        2, 2019 at the Department of Neurology of the First Affiliated Hospital of Anhui University of
+        Chinese Medicine were recruited.
+      - Clinical diagnosis of WD was based on the Leipzig score [8, 20], and only patients who had a Leipzig
+        score ≥ 4 were included for ATP7B variant analysis (Fig. 1).
+      - Based on the inclusion and exclusion criteria, 1366 patients (1302 index patients and 64 siblings)
+        were enrolled for ATP7B sequencing (Fig. 1).
+      - Of the 1302 index patients, 307 (23.58%) presented with hepatic symptoms, 737 (56.61%) presented
+        with neurologic symptoms, 15 (1.15%) presented with osseomuscular symptoms, and 5 (0.38%) presented
+        with renal symptoms.
+      - The patients presenting with active clinical hepatic symptoms (jaundice, anorexia, nausea, coagulopathy,
+        ascites, etc.) were classified as having a hepatic subtype, and the patients who presented with
+        neurological features (dystonia, tremor, gait abnormality, swallowing difficulty, dysarthria,
+        salivation, mental illness, etc.) with or without hepatic features were classified as having a
+        neurological subtype [8].
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '"275 of 303 patients with the hepatic presentation (90.8%) had serum ceruloplasmin below
+          0.1 g/l" is read as: in the typical Wilson patient, serum ceruloplasmin is low compared with
+          health. In the model this means Cu_plasma_Cp is lower in the perturbed arm than in the healthy
+          arm. The percentage, the 0.1 g/l threshold and the restriction to the hepatic subtype are not
+          part of the comparison.'
+      could_have_disagreed: |-
+        Barely. In copper-hepatic-systemic, ceruloplasmin loading saturates in hepatocyte copper, and its maximum is proportional to ATP7B_activity (assume-struct-cp-loading-saturable, assume-struct-single-atp7b-activity). So with ATP7B at 5%, Cu_plasma_Cp is capped at a small fraction of its healthy value whatever happens to hepatocyte copper. The decrease follows from the structure for any factor well below 1. It was written in partly to produce this kind of result. Only the old linear-loading structure (assume-struct-cp-loading-linear) could have let accumulating hepatocyte copper push Cu_plasma_Cp back toward normal, and that structure is no longer in the component.
+
+        The test also cannot tell the hepatic subtype from any other, because the model has no subtypes. Agreement therefore adds little beyond the earlier test of claim-9a87870486. It does not support the model's ceruloplasmin mechanism, which in real patients involves faster breakdown of apo-ceruloplasmin, and the model does not represent that.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-struct-cp-loading-saturable
+      - assume-struct-single-atp7b-activity
+    claim: claim-f7b19bef0b@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-regulated-ncc-clearance@v2
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Barely. In copper-hepatic-systemic, ceruloplasmin loading saturates in hepatocyte copper, and its maximum is proportional to ATP7B_activity (assume-struct-cp-loading-saturable, assume-struct-single-atp7b-activity). So with ATP7B at 5%, Cu_plasma_Cp is capped at a small fraction of its healthy value whatever happens to hepatocyte copper. The decrease follows from the structure for any factor well below 1. It was written in partly to produce this kind of result. Only the old linear-loading structure (assume-struct-cp-loading-linear) could have let accumulating hepatocyte copper push Cu_plasma_Cp back toward normal, and that structure is no longer in the component.
+
+  The test also cannot tell the hepatic subtype from any other, because the model has no subtypes. Agreement therefore adds little beyond the earlier test of claim-9a87870486. It does not support the model's ceruloplasmin mechanism, which in real patients involves faster breakdown of apo-ceruloplasmin, and the model does not represent that.

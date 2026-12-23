@@ -1,0 +1,183 @@
+id: test-3a6d207f80
+version: 2
+compares:
+  claim: claim-a9c4c3e7bd@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is compared with the same model unperturbed. It is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b), and the single model stands for the typical patient ("most WD patients"). The source is a review sentence about liver biopsy as a diagnostic test. It gives no ages, genotypes, disease durations or treatment status, so none of these is represented, and the 3650 days is a convention from earlier tests, not a duration taken from the source.
+
+    Unit conversion: the claim is in µg copper per g dry liver, while Cu_hepatocyte is a mass in mg and the model has no liver mass. The absolute values therefore cannot be converted. Only the ratio is used: if patients are above 250 µg/g and normal liver is below 50 µg/g, then patient/normal > 250/50 = 5. This treats the model's mass ratio as the concentration ratio, which holds only if dry liver mass is the same in both arms (new assumption below). Fibrosis, cirrhosis and other changes in liver mass in Wilson disease are not represented, and the model has no hepatocyte injury (assume-struct-no-hepatocyte-injury).
+
+    What is lost:
+    - The minority of patients below 250 µg/g. The model has no variation between patients.
+    - The uneven copper distribution within the liver that limits how well a biopsy samples it.
+    - The passage's point about staging and grading liver injury, which is not in the model.
+
+    Hand estimate from the copper-hepatic-systemic v4 description, not run: Cu_hepatocyte goes from about 10 mg to about 1000 mg at 3650 days, a ratio of about 100.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - Measurement of copper concentration in liver biopsy specimens is also one of the methods of diagnosis
+    and is still considered the gold standard.
+  - 'Its main advantage lies in measuring quantitative copper levels, as most WD patients have >250 µg/g
+    (Normal: <50 µg/g) of dry weight and looking simultaneously at the stage and grade of liver injury.'
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512584680259
+  perturbed: 1270.227877354582
+  ratio: 123.34090645712594
+observed:
+  statement: Most Wilson's disease patients have hepatic copper above 250 µg/g dry weight, whereas normal
+    is below 50 µg/g dry weight.
+  supports: null
+  passage: 'Measurement of copper concentration in liver biopsy specimens is also one of the methods of
+    diagnosis and is still considered the gold standard. However, this is an invasive procedure. Its main
+    advantage lies in measuring quantitative copper levels, as most WD patients have >250 µg/g (Normal:
+    <50 µg/g) of dry weight and looking simultaneously at the stage and grade of liver injury.'
+  span: 'most WD patients have >250 µg/g (Normal: <50 µg/g) of dry weight'
+  expected:
+    low: 5
+    high: null
+  reading: '"most WD patients have >250 µg/g (Normal: <50 µg/g) of dry weight" is read as a perturbed/healthy
+    Cu_hepatocyte ratio of at least 250/50 = 5. Only a lower bound is used, because the claim gives a
+    floor for patients and a ceiling for normal liver, and neither gives an upper bound on the ratio.'
+method:
+  kind: ratio_range
+  low: 5
+  high: null
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-9708463d
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-bridge-worker-hepatocyte-copper-ratio-as-biopsy-concentration-ratio
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:05:08+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-a9c4c3e7bd
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is compared with the same model unperturbed. It is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b), and the single model stands for the typical patient ("most WD patients"). The source is a review sentence about liver biopsy as a diagnostic test. It gives no ages, genotypes, disease durations or treatment status, so none of these is represented, and the 3650 days is a convention from earlier tests, not a duration taken from the source.
+
+        Unit conversion: the claim is in µg copper per g dry liver, while Cu_hepatocyte is a mass in mg and the model has no liver mass. The absolute values therefore cannot be converted. Only the ratio is used: if patients are above 250 µg/g and normal liver is below 50 µg/g, then patient/normal > 250/50 = 5. This treats the model's mass ratio as the concentration ratio, which holds only if dry liver mass is the same in both arms (new assumption below). Fibrosis, cirrhosis and other changes in liver mass in Wilson disease are not represented, and the model has no hepatocyte injury (assume-struct-no-hepatocyte-injury).
+
+        What is lost:
+        - The minority of patients below 250 µg/g. The model has no variation between patients.
+        - The uneven copper distribution within the liver that limits how well a biopsy samples it.
+        - The passage's point about staging and grading liver injury, which is not in the model.
+
+        Hand estimate from the copper-hepatic-systemic v4 description, not run: Cu_hepatocyte goes from about 10 mg to about 1000 mg at 3650 days, a ratio of about 100.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - Measurement of copper concentration in liver biopsy specimens is also one of the methods of diagnosis
+        and is still considered the gold standard.
+      - 'Its main advantage lies in measuring quantitative copper levels, as most WD patients have >250
+        µg/g (Normal: <50 µg/g) of dry weight and looking simultaneously at the stage and grade of liver
+        injury.'
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_hepatocyte
+        low: 5
+        high: null
+        reading: '"most WD patients have >250 µg/g (Normal: <50 µg/g) of dry weight" is read as a perturbed/healthy
+          Cu_hepatocyte ratio of at least 250/50 = 5. Only a lower bound is used, because the claim gives
+          a floor for patients and a ceiling for normal liver, and neither gives an upper bound on the
+          ratio.'
+      could_have_disagreed: 'Only weakly. The ratio goes up as ATP7B_activity goes down and as the run
+        gets longer. A residual activity well above 5%, or a much shorter run, could leave the ratio below
+        5, so the test is not true by construction. But at the chosen settings, the v4 hand estimate of
+        about 100x clears the bound by a wide margin. Even the earlier linear-bile component gave about
+        18.6x (186 mg against 10 mg), which also clears it. So agreement says little beyond the fact that
+        the 5% residual and ten-year run are strong enough. The more important gap is that the claim sets
+        no upper bound. A ratio of about 100 may overshoot what is seen clinically, and this test cannot
+        catch an overshoot. The model also lacks two things that could bring the clinical ratio down:
+        hepatocyte injury and a storage limit.'
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-9708463d
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-bridge-worker-hepatocyte-copper-ratio-as-biopsy-concentration-ratio
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-a9c4c3e7bd@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v7
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Only weakly. The ratio goes up as ATP7B_activity goes down and as the run gets
+  longer. A residual activity well above 5%, or a much shorter run, could leave the ratio below 5, so
+  the test is not true by construction. But at the chosen settings, the v4 hand estimate of about 100x
+  clears the bound by a wide margin. Even the earlier linear-bile component gave about 18.6x (186 mg against
+  10 mg), which also clears it. So agreement says little beyond the fact that the 5% residual and ten-year
+  run are strong enough. The more important gap is that the claim sets no upper bound. A ratio of about
+  100 may overshoot what is seen clinically, and this test cannot catch an overshoot. The model also lacks
+  two things that could bring the clinical ratio down: hepatocyte injury and a storage limit.'

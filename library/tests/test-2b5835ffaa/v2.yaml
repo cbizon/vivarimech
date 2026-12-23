@@ -1,0 +1,168 @@
+id: test-2b5835ffaa
+version: 2
+compares:
+  claim: claim-9e40d948a7@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-limited-storage@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The healthy adults studied by intestinal perfusion are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed and J_biliary is read in the healthy arm. The model starts at its healthy steady state. A 365-day run is long enough to confirm the value is steady and does not affect it.
+
+    Unit conversion: the passage gives 25 ± 13 µg/kg-day and, alongside it, 1.7 ± 0.8 mg/day. The pair implies about 68 kg of body weight (1.7 mg / 25 µg/kg ≈ 68 kg), which is the weight used in assume-bridge-worker-worker-perfusion-bile-copper-as-healthy-j-biliary-range. Mean ± 1 SD in mg/day is 1.7 − 0.8 = 0.9 to 1.7 + 0.8 = 2.5 mg/day. Converting from per-kg gives the same band: (25 − 13) × 68 = 0.816 and (25 + 13) × 68 = 2.584 mg/day. The paper's own mg/day figures (0.9–2.5) are used.
+
+    What is lost:
+    - The study's copper intake, the perfusion protocol (marker, perfusion length, which bile was collected), individual body weights and how the 19 studies were spread across subjects are unknown, because the full text was not read.
+    - The model's diet_Cu stays at its default of 1.2 mg/day. It could not be set to the study's intake.
+    - The model has no bile duct, no intestinal lumen and no reabsorption of biliary copper. So its J_biliary at steady state equals net absorption minus urinary loss (0.6 − 0.030 ≈ 0.570 mg/day).
+    - Perfusion measures copper entering the duodenum in bile. If any of that copper is normally reabsorbed lower down, the measured output can exceed net absorption, and the model cannot represent that.
+
+    Hand estimate, not run: the healthy J_biliary is 0.570 mg/day (from the calibration in copper-hepatic-systemic), so the test is expected to disagree. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-limited-storage in place of copper-hepatic-systemic.
+prediction:
+  observable: J_biliary
+  healthy: 0.4786522310633202
+  perturbed: 0.4786522310633202
+  ratio: 1.0
+observed:
+  statement: In healthy humans, mean biliary copper output measured by intestinal perfusion was 25 ± 13
+    (SD) microgram per kg per day (about 1.7 ± 0.8 mg per day) across 19 perfusion studies.
+  supports: null
+  passage: A mean bile copper output of 25 +/- 13 microng per kg-day (1.7 mg +/- 0.8) (mean +/- SD) was
+    obtained in 19 perfusion studies; the range was 9.0 to 53.0 microng per kg-day.
+  span: A mean bile copper output of 25 +/- 13 microng per kg-day (1.7 mg +/- 0.8) (mean +/- SD) was obtained
+    in 19 perfusion studies
+  expected:
+    low: 0.9
+    high: 2.5
+  reading: '"mean bile copper output of 25 +/- 13 microng per kg-day (1.7 mg +/- 0.8) (mean +/- SD)" in
+    healthy humans is read as the healthy arm''s steady-state J_biliary lying within mean ± 1 SD. Using
+    the paper''s mg/day figures, that is 1.7 − 0.8 = 0.9 to 1.7 + 0.8 = 2.5 mg/day. Converting the per-kg
+    figures at 68 kg gives 0.82–2.58 mg/day, essentially the same. The SD is used as the spread between
+    individuals or studies. It is not a tolerance chosen by the worker. The separate 9.0–53.0 µg/kg-day
+    range in the passage belongs to another claim and is not used here.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.9
+  high: 2.5
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-worker-worker-perfusion-bile-copper-as-healthy-j-biliary-range
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:25:18+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-limited-storage@v4
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-9e40d948a7
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-limited-storage
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The healthy adults studied by intestinal perfusion are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed and J_biliary is read in the healthy arm. The model starts at its healthy steady state. A 365-day run is long enough to confirm the value is steady and does not affect it.
+
+        Unit conversion: the passage gives 25 ± 13 µg/kg-day and, alongside it, 1.7 ± 0.8 mg/day. The pair implies about 68 kg of body weight (1.7 mg / 25 µg/kg ≈ 68 kg), which is the weight used in assume-bridge-worker-worker-perfusion-bile-copper-as-healthy-j-biliary-range. Mean ± 1 SD in mg/day is 1.7 − 0.8 = 0.9 to 1.7 + 0.8 = 2.5 mg/day. Converting from per-kg gives the same band: (25 − 13) × 68 = 0.816 and (25 + 13) × 68 = 2.584 mg/day. The paper's own mg/day figures (0.9–2.5) are used.
+
+        What is lost:
+        - The study's copper intake, the perfusion protocol (marker, perfusion length, which bile was collected), individual body weights and how the 19 studies were spread across subjects are unknown, because the full text was not read.
+        - The model's diet_Cu stays at its default of 1.2 mg/day. It could not be set to the study's intake.
+        - The model has no bile duct, no intestinal lumen and no reabsorption of biliary copper. So its J_biliary at steady state equals net absorption minus urinary loss (0.6 − 0.030 ≈ 0.570 mg/day).
+        - Perfusion measures copper entering the duodenum in bile. If any of that copper is normally reabsorbed lower down, the measured output can exceed net absorption, and the model cannot represent that.
+
+        Hand estimate, not run: the healthy J_biliary is 0.570 mg/day (from the calibration in copper-hepatic-systemic), so the test is expected to disagree. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-limited-storage in place of copper-hepatic-systemic.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: J_biliary
+        arm: healthy
+        low: 0.9
+        high: 2.5
+        reading: '"mean bile copper output of 25 +/- 13 microng per kg-day (1.7 mg +/- 0.8) (mean +/-
+          SD)" in healthy humans is read as the healthy arm''s steady-state J_biliary lying within mean
+          ± 1 SD. Using the paper''s mg/day figures, that is 1.7 − 0.8 = 0.9 to 1.7 + 0.8 = 2.5 mg/day.
+          Converting the per-kg figures at 68 kg gives 0.82–2.58 mg/day, essentially the same. The SD
+          is used as the spread between individuals or studies. It is not a tolerance chosen by the worker.
+          The separate 9.0–53.0 µg/kg-day range in the passage belongs to another claim and is not used
+          here.'
+      could_have_disagreed: 'Yes, and it very likely does. At steady state the model''s J_biliary is fixed
+        by mass balance: J_absorbed (0.6 mg/day) minus J_urinary (about 0.03 mg/day), giving about 0.570
+        mg/day. That is below the 0.9 mg/day lower bound, and also below the bottom of the paper''s individual
+        range (9 µg/kg-day × 68 kg ≈ 0.61 mg/day). No value of k_bile or K_bile changes this, because
+        they change the hepatocyte pool and not the steady flux. Only raising net absorption (diet_Cu,
+        f_uptake, k_ATP7A_export) or adding reabsorption of biliary copper would move it. A disagreement
+        here therefore points at structure: the model lacks enterohepatic recirculation (assume-struct-worker-mucosal-copper-block-intestinal-absorption
+        states biliary copper is not reabsorbed), or its net absorption is set too low. Raising absorption
+        parameters just to pass this test would hide that structural question and would also disturb the
+        absorption tests that currently agree.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+      - assume-bridge-worker-worker-perfusion-bile-copper-as-healthy-j-biliary-range
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-9e40d948a7@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-limited-storage@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes, and it very likely does. At steady state the model''s J_biliary is fixed by
+  mass balance: J_absorbed (0.6 mg/day) minus J_urinary (about 0.03 mg/day), giving about 0.570 mg/day.
+  That is below the 0.9 mg/day lower bound, and also below the bottom of the paper''s individual range
+  (9 µg/kg-day × 68 kg ≈ 0.61 mg/day). No value of k_bile or K_bile changes this, because they change
+  the hepatocyte pool and not the steady flux. Only raising net absorption (diet_Cu, f_uptake, k_ATP7A_export)
+  or adding reabsorption of biliary copper would move it. A disagreement here therefore points at structure:
+  the model lacks enterohepatic recirculation (assume-struct-worker-mucosal-copper-block-intestinal-absorption
+  states biliary copper is not reabsorbed), or its net absorption is set too low. Raising absorption parameters
+  just to pass this test would hide that structural question and would also disturb the absorption tests
+  that currently agree.'

@@ -92,6 +92,28 @@ def queue(root) -> list[dict]:
                           "why": "A cause was identified for an open conflict and nothing fixes it yet. Its reasoning "
                                  "holds hypotheses about what the model is missing; none has been drawn out."})
 
+    # What the model lacks. Claims that could not be tested are sorted by the one thing each waits
+    # on; a need is then ranked by how many claims it would make testable, alongside the conflicts.
+    untestable_claims = {test["compares"]["claim"].rpartition("@v")[0]: test for test in records.latest(root, "tests")
+                         if test["outcome"] == "uninformative"}
+    sorted_claims = set()
+    for need in records.latest(root, "needs"):
+        sorted_claims |= set(need["claims"])
+        waiting = [claim for claim in need["claims"] if claim in untestable_claims]
+        if need["kind"] != "out_of_scope" and waiting:
+            items.append({"category": 1, "kind": "need", "target": records.ref(need), "score": len(waiting),
+                          "why": f"{len(waiting)} claims cannot be tested for lack of {need['name']}: {need['description']}"})
+    all_models = records.latest(root, "models")
+    first = min(all_models, key=lambda m: (records.read(root, "models", m["id"], 1)["created"], m["id"]))["id"] if all_models else None
+    for model in all_models:
+        tagged = [claim for claim, test in untestable_claims.items() if claim not in sorted_claims
+                  and (test["context"]["source_context"].get("model") or first) == model["id"]]
+        if tagged:
+            # Its target carries the count, so the item comes back as more claims turn out untestable.
+            items.append({"category": 1, "kind": "sort", "target": f"{model['id']}@v{len(tagged)}", "score": 0.6,
+                          "why": f"{len(tagged)} claims that could not be tested against {model['id']} have not been "
+                                 "sorted by what the model lacks."})
+
     views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
         view = views[assumption["id"]]

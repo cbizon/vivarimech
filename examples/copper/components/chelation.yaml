@@ -1,0 +1,34 @@
+# A component written by hand. Add it with: mech add-component examples/copper/components/chelation.yaml --model copper
+name: chelation
+adds: >-
+  Chelator treatment as a multiplier on urinary clearance of plasma non-ceruloplasmin copper.
+claims: []
+description: |-
+  Copper chelators (penicillamine, trientine) as one number: how many times faster plasma non-ceruloplasmin copper
+  is cleared into urine than without the drug.
+  It does not model the drug's dose, absorption or kinetics, its effect on tissue copper directly, or drugs that act
+  another way (zinc, tetrathiomolybdate).
+reason: |-
+  WHY IT IS NEEDED
+  - The trial results in the library are from treated Wilson disease patients: urinary copper and non-ceruloplasmin
+    copper on penicillamine or trientine. The model had nothing that stands for the treatment, so none could be tested.
+  HOW TO USE IT
+  - No treatment: chelator_clearance is 1 and nothing changes.
+  - On a chelator: multiply chelator_clearance. The factor is not known in advance; a test has to say what it used
+    and why, and urinary copper and non-ceruloplasmin copper then have to come out right together.
+model: |
+  // Chelator treatment as a multiplier on urinary copper clearance. Written by hand.
+  model copper_chelation()
+    chelator_clearance = 1.0;  // urinary clearance of plasma non-ceruloplasmin copper relative to untreated; 1 with no chelator
+    urinary_clearance_factor := chelator_clearance;
+  end
+inputs: []
+outputs:
+- {name: urinary_clearance_factor, units: relative, description: Urinary clearance of plasma non-ceruloplasmin copper relative to untreated; 1 with no chelator}
+parameters:
+- {name: chelator_clearance, units: relative, basis: "Dial for chelator treatment. 1 is no treatment by definition."}
+assumptions:
+- claim: A chelator acts only by raising urinary clearance of plasma non-ceruloplasmin copper, by a constant factor for as long as it is given.
+  alternative: Chelators also pull copper out of tissue directly or change its distribution, and their effect falls as body copper falls. Then urinary copper early in treatment would be higher, and later lower, than a constant factor gives.
+  standing: Untested. A stated simplification.
+condition: A person on or off chelator treatment; constant over the run.

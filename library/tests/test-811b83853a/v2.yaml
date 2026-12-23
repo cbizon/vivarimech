@@ -1,0 +1,176 @@
+id: test-811b83853a
+version: 2
+compares:
+  claim: claim-52f3373673@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-brain-copper
+      parameter: CTR1_activity
+      factor: 0.05
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species: null
+    model: copper
+    genes:
+    - id: hgnc:11016
+      label: SLC31A1
+    biological_processes:
+    - id: GO:0098705
+      label: copper ion import across plasma membrane
+    molecular_functions:
+    - id: GO:0015089
+      label: high-affinity copper ion transmembrane transporter activity
+    cellular_components:
+    - id: GO:0005886
+      label: plasma membrane
+    evidence_source: IN_VITRO
+  mapping: |-
+    The source studies CTR1 (SLC31A1) knockout clones of a neuroblastoma cell line in culture (PMID:39878654). Only one sentence was read, so the cell line, clone number, culture copper and timing are unknown. The model has no neuroblastoma cell or cultured-cell compartment. The nearest stand-in is the brain in copper-brain-copper. There, CTR1 acts only at the barrier cells, which take copper from non-ceruloplasmin plasma copper. DBH_activity is set by ATP7A_activity and by brain copper through a saturating term with K_DBH = 4 mg.
+
+    The knockout is represented as CTR1_activity in copper-brain-copper multiplied by 0.05 and held for 365 days. The result is compared with the unperturbed model. A knockout is a null; 0.05 is used rather than 0 to match the residual-activity convention of earlier tests, and any factor below 1 gives the same direction. The 365 days are not from the paper. Brain copper turns over with a time constant of 1/k_brain_efflux = 250 days, and a cultured clone's steady state is set by its own copper turnover, so the run is long enough to come close to the new steady state.
+
+    Hand estimate, not run:
+    - Brain copper heads for 0.05x. At 365 days, Cu_brain ≈ (0.05 + 0.95·e^(-1.46)) × 7.945 ≈ 0.27 × 7.945 ≈ 2.15 mg.
+    - DBH_activity ≈ (2.15/6.15)/(7.945/11.945) ≈ 0.35/0.665 ≈ 0.53.
+
+    What is lost:
+    - Cell-autonomous CTR1 loss in the neurons themselves. In the model, CTR1 sits at the barrier, and neurons have no CTR1 of their own.
+    - The Golgi/secretory compartment. ATP7A loading is a scalar dial.
+    - The difference between enzyme abundance (protein) and enzyme activity.
+    - The species and cell-line context.
+    - The copper-resistance phenotype mentioned in the same sentence, which is a separate claim. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+  informed_the_model:
+  - copper-brain-copper@v2
+prediction:
+  observable: DBH_activity
+  healthy: 1.0000000071346362
+  perturbed: 0.5270358904270338
+  ratio: 0.5270358866668244
+  direction: decreased
+observed:
+  statement: CTR1 (SLC31A1) knockout clones (neuroblastoma cells) show reduced abundance of the copper-dependent
+    Golgi enzyme dopamine-β-hydroxylase.
+  supports: null
+  passage: CTR1 KO clones were characterized by their increased resistance to copper (Supplemental Figure
+    S1B) and reduced abundance of the copper-dependent Golgi enzyme dopamine-β-hydroxylase
+  span: reduced abundance of the copper-dependent Golgi enzyme dopamine-β-hydroxylase
+  expected: decreased
+  reading: '"CTR1 KO clones ... reduced abundance of the copper-dependent Golgi enzyme dopamine-β-hydroxylase"
+    is read as DBH_activity being lower in the perturbed arm (CTR1_activity x0.05) than in the healthy
+    arm. "Abundance" (protein level) is read as activity, and only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-in-vitro-4f5841ca
+- assume-bridge-worker-ctr1-ko-neuroblastoma-as-barrier-ctr1-dbh-activity
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-2
+- assume-struct-hand-brain-copper-5
+run:
+  timestamp: '2026-12-23T15:28:38+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-52f3373673
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      mapping: |-
+        The source studies CTR1 (SLC31A1) knockout clones of a neuroblastoma cell line in culture (PMID:39878654). Only one sentence was read, so the cell line, clone number, culture copper and timing are unknown. The model has no neuroblastoma cell or cultured-cell compartment. The nearest stand-in is the brain in copper-brain-copper. There, CTR1 acts only at the barrier cells, which take copper from non-ceruloplasmin plasma copper. DBH_activity is set by ATP7A_activity and by brain copper through a saturating term with K_DBH = 4 mg.
+
+        The knockout is represented as CTR1_activity in copper-brain-copper multiplied by 0.05 and held for 365 days. The result is compared with the unperturbed model. A knockout is a null; 0.05 is used rather than 0 to match the residual-activity convention of earlier tests, and any factor below 1 gives the same direction. The 365 days are not from the paper. Brain copper turns over with a time constant of 1/k_brain_efflux = 250 days, and a cultured clone's steady state is set by its own copper turnover, so the run is long enough to come close to the new steady state.
+
+        Hand estimate, not run:
+        - Brain copper heads for 0.05x. At 365 days, Cu_brain ≈ (0.05 + 0.95·e^(-1.46)) × 7.945 ≈ 0.27 × 7.945 ≈ 2.15 mg.
+        - DBH_activity ≈ (2.15/6.15)/(7.945/11.945) ≈ 0.35/0.665 ≈ 0.53.
+
+        What is lost:
+        - Cell-autonomous CTR1 loss in the neurons themselves. In the model, CTR1 sits at the barrier, and neurons have no CTR1 of their own.
+        - The Golgi/secretory compartment. ATP7A loading is a scalar dial.
+        - The difference between enzyme abundance (protein) and enzyme activity.
+        - The species and cell-line context.
+        - The copper-resistance phenotype mentioned in the same sentence, which is a separate claim. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-brain-copper
+          parameter: CTR1_activity
+          factor: 0.05
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: DBH_activity
+        expected: decreased
+        tolerance: 0.1
+        reading: '"CTR1 KO clones ... reduced abundance of the copper-dependent Golgi enzyme dopamine-β-hydroxylase"
+          is read as DBH_activity being lower in the perturbed arm (CTR1_activity x0.05) than in the healthy
+          arm. "Abundance" (protein level) is read as activity, and only the direction is compared.'
+      could_have_disagreed: Practically no. In copper-brain-copper every step from barrier uptake to brain
+        copper is linear, so any CTR1_activity below 1 lowers Cu_brain. DBH_activity rises steadily with
+        Cu_brain (a saturating term) when ATP7A_activity is fixed. So the direction is fixed by construction
+        (assume-struct-hand-brain-copper-1, -2, -5); the component's own text says so. The only way the
+        test could fail is a run so short that brain copper had barely moved, and 365 days avoids that.
+        Agreement says nothing about whether CTR1 loss in neurons lowers DBH by starving the secretory
+        pathway of copper (the claim's mechanism). It also says nothing about whether DBH protein, rather
+        than activity, falls.
+      assumptions:
+      - assume-bridge-in-vitro-4f5841ca
+      - assume-bridge-worker-ctr1-ko-neuroblastoma-as-barrier-ctr1-dbh-activity
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-2
+      - assume-struct-hand-brain-copper-5
+    claim: claim-52f3373673@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Practically no. In copper-brain-copper every step from barrier uptake to brain copper
+  is linear, so any CTR1_activity below 1 lowers Cu_brain. DBH_activity rises steadily with Cu_brain (a
+  saturating term) when ATP7A_activity is fixed. So the direction is fixed by construction (assume-struct-hand-brain-copper-1,
+  -2, -5); the component's own text says so. The only way the test could fail is a run so short that brain
+  copper had barely moved, and 365 days avoids that. Agreement says nothing about whether CTR1 loss in
+  neurons lowers DBH by starving the secretory pathway of copper (the claim's mechanism). It also says
+  nothing about whether DBH protein, rather than activity, falls.

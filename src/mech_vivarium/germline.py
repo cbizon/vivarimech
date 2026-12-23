@@ -111,6 +111,10 @@ READS = {
         {"inputs": {"CTR1_function": "body-wide CTR1 function; 1 is normal"},
          "replace": {"k_hepatic_uptake": "k_hepatic_uptake * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function))"},
          "parameters": {"CTR1_hepatic_uptake_dependence": 0.5}},
+        {"from": "copper-chelation", "inputs": {"urinary_clearance_factor": "urinary clearance of plasma copper relative to untreated; 1 with no chelator"},
+         "replace": {"k_urine": "k_urine * urinary_clearance_factor"}, "parameters": {}},
+        {"from": "copper-oestrogen-status", "inputs": {"Cp_synthesis_factor": "ceruloplasmin synthesis relative to an adult man; 1 in men"},
+         "replace": {"Vmax_Cp_load": "Vmax_Cp_load * Cp_synthesis_factor"}, "parameters": {}},
     ],
     "copper-intestinal-absorption": [
         {"inputs": {"ATP7A_function": "body-wide ATP7A function; 1 is normal", "CTR1_function": "body-wide CTR1 function; 1 is normal"},
@@ -134,7 +138,7 @@ def reading_gene_function(text: str, steps: list[dict]) -> str:
             lines.append(code + mark + comment)
             if declares and declares.group(1) == next(iter(rule["replace"])):
                 indent = re.match(r"\s*", code).group(0)
-                lines += [f"{indent}{name} = 1.0;  // input from {GENES}: {meaning}" for name, meaning in rule["inputs"].items()]
+                lines += [f"{indent}{name} = 1.0;  // input from {rule.get('from', GENES)}: {meaning}" for name, meaning in rule["inputs"].items()]
                 lines += [f"{indent}{name} = {value};  // added with the gene dial" for name, value in rule["parameters"].items()]
         text = "\n".join(lines) + "\n"
     return text
@@ -155,13 +159,17 @@ def update_alternatives(root, model: list[str]) -> list[dict]:
         if base_id not in READS or alternative.get("adopted_as"):
             continue
         has = {port["name"] for port in alternative["inputs"]}
-        steps = [step for step in READS[base_id] if not set(step["inputs"]) <= has]
+        source = composite.model_path(root, alternative).read_text()
+        # A step applies only where the alternative still has the parameter the step acts through.
+        # One that replaced that part of the model with its own structure is left as it is.
+        steps = [step for step in READS[base_id] if not set(step["inputs"]) <= has
+                 and re.search(rf"^\s*{next(iter(step['replace']))}\s*=[^=]", source, re.MULTILINE)]
         if not steps:
             continue
         rule = {"inputs": {name: meaning for step in steps for name, meaning in step["inputs"].items() if name not in has},
                 "parameters": {name for step in steps for name in step["parameters"]}}
         base = records.read(root, "components", base_id)
-        text = reading_gene_function(composite.model_path(root, alternative).read_text(), steps)
+        text = reading_gene_function(source, steps)
         swapped = [alternative["id"] if component_id == base_id else component_id for component_id in model]
 
         def healthy():
@@ -175,7 +183,7 @@ def update_alternatives(root, model: list[str]) -> list[dict]:
             parameters=[*alternative["parameters"], *[p for p in base["parameters"] if p["name"] in rule["parameters"]
                                                       and p["name"] not in {q["name"] for q in alternative["parameters"]}]],
             evidence=[*(alternative.get("evidence") or []),
-                      f"Changed on {datetime.date.today().isoformat()} to read body-wide gene function, as {records.ref(base)} does."])
+                      f"Changed on {datetime.date.today().isoformat()} to read {', '.join(rule['inputs'])}, as {records.ref(base)} does."])
         after = healthy()
         moved = {name: (before[name], after[name]) for name in before if abs(after[name] - before[name]) > 1e-6 * max(abs(before[name]), 1e-9)}
         if moved:

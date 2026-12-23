@@ -45,6 +45,12 @@ FIELDS = {
         {"id", "version", "name", "resource", "url", "file", "sha256", "bytes", "retrieved", "description", "columns", "created"},
         {"terms"},
     ),
+    # A need is one thing the model lacks, with the claims that cannot be tested for lack of it.
+    # kind "out_of_scope" holds claims no model of this kind could test.
+    "needs": (
+        {"id", "version", "name", "kind", "description", "claims", "model", "created"},
+        set(),
+    ),
     "claims": (
         {"id", "version", "statement", "kind", "source", "about", "context", "data", "depth",
          "strength", "assumptions", "created"},

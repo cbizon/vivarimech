@@ -11,7 +11,7 @@ from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
-from mech_vivarium.runner import fold_duplicates, refine_coupling, replay, run_test
+from mech_vivarium.runner import execute_many, fold_duplicates, refine_coupling, run_test
 
 
 def print_report(report: dict):
@@ -96,7 +96,7 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis", "sort", "need"],
                      help="only take items of these kinds")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
@@ -163,11 +163,11 @@ def main(argv=None):
             print(f"{records.ref(test)}  {test['outcome']:22s} {ratio:>9s}  {path.name}")
     elif args.command == "replay":
         tests = [records.read(root, "tests", t) for t in args.tests] or records.latest(root, "tests")
-        for test in tests:
-            result = replay(root, test)
+        results = execute_many(root, [(test["run"]["inputs"], ()) for test in tests])
+        for test, result in zip(tests, results):
             print(f"{records.ref(test)}  stored {test['outcome']}, now {result['outcome']}"
-                  f"{'' if result['reproduces'] else '  DOES NOT REPRODUCE'}")
-        if not all(replay(root, test)["reproduces"] for test in tests):
+                  f"{'' if result['outcome'] == test['outcome'] else '  DOES NOT REPRODUCE'}")
+        if any(result["outcome"] != test["outcome"] for test, result in zip(tests, results)):
             raise SystemExit(1)
     elif args.command == "regress":
         report = regress(root, yaml.safe_load(args.proposal.read_text()))

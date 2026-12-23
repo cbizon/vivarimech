@@ -1,0 +1,138 @@
+id: test-b9dd192c2b
+version: 4
+compares:
+  claim: claim-4dd22cc810@v1
+  model:
+  - copper-intestinal-absorption-iron-scaled-uptake@v2
+  - copper-hepatic-systemic-apo-cp-limited-loading@v4
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-iron-status-signal@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-apo-cp-limited-loading
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Atp7b-/- mice are mapped to the healthy adult human model with ATP7B_activity held at 5% of normal for ten years, compared with the same model unperturbed. This matches the Wilson mapping used in earlier tests of this kind. Several things are lost:
+    - A knockout is a null, not 5% residual activity. Any factor well below 1 gives the same direction in this model, so 5% was kept for consistency with earlier tests rather than adding a new knockout mapping.
+    - The source is in mice. The model is human-sized, has human rate constants and has no mouse-specific copper handling.
+    - The age of the mice and the length of exposure were not read and are not represented. Ten years is a convention from earlier tests, not a mouse lifespan.
+    - The span says only "copper accumulation" and does not name a tissue. It is read as hepatic copper, because the same sentence goes on to hepatic iron and the knockout is known as a liver model. This reading is an interpretation, not something the span states.
+    - Iron and ceruloplasmin oxidase activity, the subject of the passage's other parts and of the hypothesis the claim was cited for, are not in the model. Run against copper-intestinal-absorption-iron-scaled-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.000080633364806
+  perturbed: 1030.9363644804746
+  ratio: 103.09280517607058
+  direction: increased
+observed:
+  statement: Atp7b knockout (Atp7b-/-) mice, a model of Wilson disease, accumulate copper (P < 0.001).
+  supports: null
+  passage: Atp7b(-/-) mice displayed copper accumulation (P < 0.001), slightly elevated hepatic iron content
+    (P = NS), and a low serum ceruloplasmin oxidase activity
+  span: Atp7b(-/-) mice displayed copper accumulation (P < 0.001)
+  expected: increased
+  reading: '"Atp7b(-/-) mice displayed copper accumulation (P < 0.001)" is read as higher hepatocyte copper
+    in the perturbed arm than in the healthy arm at the end of the run. The P value carries no magnitude
+    and is not used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-2e845b9c
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-struct-absorption-unregulated
+- assume-struct-biliary-excretion-linear
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-23T15:30:57+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v4
+  - copper-intestinal-absorption-iron-scaled-uptake@v2
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-4dd22cc810
+      model:
+      - copper-intestinal-absorption-iron-scaled-uptake
+      - copper-hepatic-systemic-apo-cp-limited-loading
+      mapping: |-
+        Atp7b-/- mice are mapped to the healthy adult human model with ATP7B_activity held at 5% of normal for ten years, compared with the same model unperturbed. This matches the Wilson mapping used in earlier tests of this kind. Several things are lost:
+        - A knockout is a null, not 5% residual activity. Any factor well below 1 gives the same direction in this model, so 5% was kept for consistency with earlier tests rather than adding a new knockout mapping.
+        - The source is in mice. The model is human-sized, has human rate constants and has no mouse-specific copper handling.
+        - The age of the mice and the length of exposure were not read and are not represented. Ten years is a convention from earlier tests, not a mouse lifespan.
+        - The span says only "copper accumulation" and does not name a tissue. It is read as hepatic copper, because the same sentence goes on to hepatic iron and the knockout is known as a liver model. This reading is an interpretation, not something the span states.
+        - Iron and ceruloplasmin oxidase activity, the subject of the passage's other parts and of the hypothesis the claim was cited for, are not in the model. Run against copper-intestinal-absorption-iron-scaled-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-apo-cp-limited-loading
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"Atp7b(-/-) mice displayed copper accumulation (P < 0.001)" is read as higher hepatocyte
+          copper in the perturbed arm than in the healthy arm at the end of the run. The P value carries
+          no magnitude and is not used.'
+      could_have_disagreed: Effectively no. In copper-hepatic-systemic, intake is fixed and does not respond
+        to body copper status (assume-struct-absorption-unregulated). Two of the three ways copper leaves
+        the hepatocyte, biliary excretion and ceruloplasmin loading, scale directly with ATP7B_activity.
+        The third, release, is a small fixed fractional rate. Cutting ATP7B therefore has to raise Cu_hepatocyte
+        at any duration and any factor below 1. Agreement confirms the model's structure is wired as intended.
+        It adds no evidence that this structure is right for Wilson disease or for the mouse.
+      assumptions:
+      - assume-bridge-model-organism-2e845b9c
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-struct-absorption-unregulated
+      - assume-struct-biliary-excretion-linear
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-4dd22cc810@v1
+    components:
+    - copper-intestinal-absorption-iron-scaled-uptake@v2
+    - copper-hepatic-systemic-apo-cp-limited-loading@v4
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-iron-status-signal@v1
+    - copper-chelation@v1
+could_have_disagreed: Effectively no. In copper-hepatic-systemic, intake is fixed and does not respond
+  to body copper status (assume-struct-absorption-unregulated). Two of the three ways copper leaves the
+  hepatocyte, biliary excretion and ceruloplasmin loading, scale directly with ATP7B_activity. The third,
+  release, is a small fixed fractional rate. Cutting ATP7B therefore has to raise Cu_hepatocyte at any
+  duration and any factor below 1. Agreement confirms the model's structure is wired as intended. It adds
+  no evidence that this structure is right for Wilson disease or for the mouse.

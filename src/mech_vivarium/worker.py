@@ -802,6 +802,18 @@ def work_widen(root, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
     if not proposals:
         return [], f"Nothing worth adding: {plan['note']}", usage
     chosen = proposals[0]
+    actions, notes, used = write_addition(root, model, chosen, by_claim, ask)
+    others = "; ".join(f"{p['name']} ({len(p['claims'])} claims)" for p in proposals[1:])
+    return actions, f"{chosen['why']}\nOther additions considered: {others or 'none'}.\n{notes}", [*usage, *used]
+
+
+def write_addition(root, model, chosen: dict, by_claim: dict, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Write the component ``chosen`` describes, add it to the model, and test the claims it was for.
+
+    ``chosen`` is ``{"name", "adds", "reads", "claims", "why"}``; ``by_claim`` maps a claim id to
+    its untestable test.
+    """
+    ids, usage = current_model(root, model), []
     claims = [records.read(root, "claims", claim_id) for claim_id in chosen["claims"] if claim_id in by_claim]
     proposal, used = decide_component(root, chosen, claims, ids, ask=ask)
     usage.append(used)
@@ -823,8 +835,85 @@ def work_widen(root, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
         old = by_claim[claim["id"]]
         if new and records.read_ref(root, "tests", new[-1])["id"] != old["id"]:
             records.append(root, "tests", {**records.read(root, "tests", old["id"]), "replaced_by": new[-1:]})
-    others = "; ".join(f"{p['name']} ({len(p['claims'])} claims)" for p in proposals[1:])
-    return actions, f"{chosen['why']}\nOther additions considered: {others or 'none'}.\n{proposal['reason']}", usage
+    return actions, proposal["reason"], usage
+
+
+# --- what the model lacks ----------------------------------------------------
+
+NEEDS_TASK = """These claims could not be tested because the model lacks something. Sort each claim by the ONE
+thing whose absence stops it being tested, so that claims waiting on the same thing can be counted
+together and the most-wanted addition built first.
+
+For each claim give "need": the id of a listed need if that is what it waits on, or a new need.
+A new need has:
+- name: two to four words, the thing itself ("chelator treatment", "kidney copper handling",
+  "tracer dose", "liver injury from copper"). Reuse a listed need whenever it fits; make a new
+  one only when none does.
+- kind: "treatment" (a drug or intervention), "tissue" (a compartment or cell type), "mechanism"
+  (a process or regulation in a tissue the model has), "readout" (a measured quantity the model
+  could compute from what it has, in other units or as a derived value), "tracer" (labelled doses
+  and their kinetics), or "out_of_scope".
+- description: one or two sentences on what would have to be added and what it would let the
+  model say.
+Use kind "out_of_scope" for a claim that no model of how the body handles a substance could test:
+who gets a disease, how it is inherited or diagnosed, study design, clinical practice, a symptom
+with no stated link to a quantity. Give out-of-scope claims one need per reason, not one each.
+Use only claim ids from the list."""
+
+NEEDS_SCHEMA = _object(["sorted", "note"], sorted={"type": "array", "items": _object(
+    ["claim", "need", "name", "kind", "description"], claim=STRING, need=STRING, name=STRING,
+    kind={"enum": ["treatment", "tissue", "mechanism", "readout", "tracer", "out_of_scope", ""]}, description=STRING)}, note=STRING)
+NEEDS_BATCH = 50
+
+
+def unsorted_claims(root, model_id: str) -> list[dict]:
+    """Untestable tests of a model whose claim has not been sorted into a need."""
+    sorted_already = {claim for need in records.latest(root, "needs") for claim in need["claims"]}
+    return [test for test in untestable(root, model_id) if test["compares"]["claim"].rpartition("@v")[0] not in sorted_already]
+
+
+def sort_needs(root, model_id: str, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Sort one batch of untestable claims by what the model lacks for each."""
+    batch = unsorted_claims(root, model_id)[:NEEDS_BATCH]
+    known = {need["id"]: need for need in records.latest(root, "needs") if need["model"] == model_id}
+    prompt = NEEDS_TASK + "\n\n" + _dump(
+        model_components=[{"id": c["id"], "name": c["name"], "writes": [p["name"] for p in c["outputs"]]}
+                          for c in model_components(root, current_model(root, model_id))],
+        needs=[{"id": n["id"], "name": n["name"], "kind": n["kind"], "description": n["description"]} for n in known.values()],
+        claims=[{"id": t["compares"]["claim"].rpartition("@v")[0], "statement": t["observed"]["statement"],
+                 "why_not": (t.get("uninformative_because") or "")[:300]} for t in batch])
+    decision, used = ask(SYSTEM, prompt, NEEDS_SCHEMA, effort="medium")
+    wanted = {t["compares"]["claim"].rpartition("@v")[0] for t in batch}
+    grouped: dict[str, dict] = {}
+    for item in decision["sorted"]:
+        if item["claim"] not in wanted:
+            continue
+        if item["need"] in known:
+            need_id, fields = item["need"], known[item["need"]]
+        elif item["name"] and item["kind"]:
+            need_id = f"need-{model_id}-" + re.sub(r"[^a-z0-9]+", "-", item["name"].lower()).strip("-")
+            fields = known.get(need_id) or {"name": item["name"], "kind": item["kind"], "description": item["description"], "claims": []}
+        else:
+            continue
+        grouped.setdefault(need_id, {**fields, "new": []})["new"].append(item["claim"])
+        wanted.discard(item["claim"])
+    actions = []
+    for need_id, group in grouped.items():
+        written = records.append(root, "needs", {
+            "id": need_id, "name": group["name"], "kind": group["kind"], "description": group["description"],
+            "claims": sorted({*group["claims"], *group["new"]}), "model": model_id, "created": datetime.date.today().isoformat()})
+        actions.append({"wrote": "need", "ref": records.ref(written), "claims": len(written["claims"])})
+    return actions, decision["note"], [used]
+
+
+def work_need(root, need: dict, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Write the component a need describes and test the claims that were waiting on it."""
+    by_claim = {t["compares"]["claim"].rpartition("@v")[0]: t for t in untestable(root, need["model"])}
+    chosen = {"name": need["name"], "adds": need["description"], "reads": [], "why": need["description"],
+              "claims": [claim for claim in need["claims"] if claim in by_claim][:40]}
+    if not chosen["claims"]:
+        return [], "None of its claims is still untestable.", []
+    return write_addition(root, model, chosen, by_claim, ask)
 
 
 # --- reviewing a test against its claim --------------------------------------
@@ -1347,8 +1436,10 @@ def belongs(root, item: dict, model_id: str) -> bool:
     def tagged(context):
         return context.get("model") == model_id if context.get("model") else first
 
-    if item["kind"] == "widen":
+    if item["kind"] in ("widen", "sort"):
         return item["target"].rpartition("@v")[0] == model_id
+    if item["kind"] == "need":
+        return records.read_ref(root, "needs", item["target"])["model"] == model_id
     if item["kind"] == "hypothesis":
         resolution = records.read_ref(root, "resolutions", item["target"])
         return tagged(records.read_ref(root, "tests", resolution["tests"][0])["context"]["source_context"])
@@ -1444,6 +1535,12 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             actions = apply_resolution(root, test, evaluated, decided["choice"], decided["reason"])
         elif item["kind"] == "assumption":
             actions, notes, used = seek_data(root, records.read_ref(root, "assumptions", item["target"]), ask)
+            usage.extend(used)
+        elif item["kind"] == "sort":
+            actions, notes, used = sort_needs(root, item["target"].rpartition("@v")[0], ask)
+            usage.extend(used)
+        elif item["kind"] == "need":
+            actions, notes, used = work_need(root, records.read_ref(root, "needs", item["target"]), original_model, ask)
             usage.extend(used)
         elif item["kind"] == "hypothesis":
             actions, notes, used = work_hypotheses(root, records.read_ref(root, "resolutions", item["target"]), model, ask)

@@ -1,0 +1,189 @@
+id: test-4d02d43afc
+version: 2
+compares:
+  claim: claim-661453cff3@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption-status-regulated-uptake
+      parameter: diet_Cu
+      factor: 3.5
+    duration_days: 42.0
+    interval_days: 1.05
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: PMID:11029965. Only one abstract sentence was read. The subjects are healthy men given 3 mg copper as Cu-glycine chelate on top of their usual diet, compared with the same men before supplementation.
+
+    How this is mapped onto the healthy adult human model:
+    - Intake. The model's healthy diet_Cu is 1.2 mg/day. Adding 3 mg/day gives 1.2 + 3 = 4.2 mg/day, so diet_Cu is multiplied by 4.2/1.2 = 3.5. The supplement is treated as ordinary dietary copper: same uptake fraction, same mucosal block, no separate route for the glycine chelate.
+    - Duration: 42 days. The paper's supplementation period was not read, so 42 days is a worker choice, not the study's figure. It is about 7.6 ceruloplasmin half-lives (k_Cp_turnover 0.126/day). It is about 2–3 time constants of the roughly 10 mg hepatocyte pool, which drains at about 0.6 mg/day, so tau is about 17 days. So most of the change should have happened by the end of the run.
+    - Comparison: perturbed arm against the unperturbed model. This stands in for the before/after comparison within the same subjects.
+    - Observable: ceruloplasmin oxidase activity is read as Cu_plasma_Cp (copper bound to ceruloplasmin), on the grounds that oxidase activity depends on copper-loaded holo-ceruloplasmin.
+
+    What is lost:
+    - The model has no apo-ceruloplasmin pool and no enzyme kinetics, so activity and bound copper are taken to move together.
+    - There is no variation between subjects and no sex difference. The model is not specific to men.
+    - No baseline copper status of the subjects is represented.
+    - Chelate bioavailability is not represented.
+    - Statistical significance (P < 0.05) has no counterpart. Only direction is compared.
+    - 4.2 mg/day is outside the absorption component's stated range ("intake near 1 mg/day"), and outside the range where its guessed K_block was checked.
+
+    Hand estimate, not run:
+    - The mucosal block relation r^2 + r - 2D = 0 with D = 3.5 gives r = (-1 + √29)/2 ≈ 2.19, so J_absorbed rises about 2.2x.
+    - Hepatocyte copper should then rise, and saturable ceruloplasmin loading (Vmax_Cp_load 0.68, K_Cp_load 10 mg) should raise Cu_plasma_Cp by less than that, perhaps 1.2–1.4x.
+
+    The other half of the passage (ceruloplasmin protein lower after 6 mg) is a separate claim and is not tested here. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.73809590589546
+  perturbed: 3.476449792593369
+  ratio: 1.2696596145913448
+  direction: increased
+observed:
+  statement: In healthy men, caeruloplasmin oxidase activity was significantly higher after supplementation
+    with 3 mg copper as Cu-glycine chelate (P < 0.05).
+  supports: null
+  passage: Caeruloplasmin oxidase activity was significantly higher (P < 0.05), in men after supplementation
+    with 3 mg Cu-glycine chelate, while caeruloplasmin protein concentration was significantly lower in
+    men after supplementation with 6 mg Cu-glycine chelate (P < 0.05).
+  span: Caeruloplasmin oxidase activity was significantly higher (P < 0.05), in men after supplementation
+    with 3 mg Cu-glycine chelate
+  expected: increased
+  reading: '"Caeruloplasmin oxidase activity was significantly higher ... in men after supplementation
+    with 3 mg Cu-glycine chelate" is read as: ceruloplasmin-bound plasma copper (Cu_plasma_Cp) is higher
+    in the arm with intake raised by 3 mg/day than in the healthy arm. "Significantly (P < 0.05)" is read
+    only as a direction; no size is given.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-worker-copper-supplement-as-added-diet-cu
+- assume-bridge-worker-worker-cp-oxidase-activity-as-cp-bound-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-23T15:26:38+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-661453cff3
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: PMID:11029965. Only one abstract sentence was read. The subjects are healthy men given 3 mg copper as Cu-glycine chelate on top of their usual diet, compared with the same men before supplementation.
+
+        How this is mapped onto the healthy adult human model:
+        - Intake. The model's healthy diet_Cu is 1.2 mg/day. Adding 3 mg/day gives 1.2 + 3 = 4.2 mg/day, so diet_Cu is multiplied by 4.2/1.2 = 3.5. The supplement is treated as ordinary dietary copper: same uptake fraction, same mucosal block, no separate route for the glycine chelate.
+        - Duration: 42 days. The paper's supplementation period was not read, so 42 days is a worker choice, not the study's figure. It is about 7.6 ceruloplasmin half-lives (k_Cp_turnover 0.126/day). It is about 2–3 time constants of the roughly 10 mg hepatocyte pool, which drains at about 0.6 mg/day, so tau is about 17 days. So most of the change should have happened by the end of the run.
+        - Comparison: perturbed arm against the unperturbed model. This stands in for the before/after comparison within the same subjects.
+        - Observable: ceruloplasmin oxidase activity is read as Cu_plasma_Cp (copper bound to ceruloplasmin), on the grounds that oxidase activity depends on copper-loaded holo-ceruloplasmin.
+
+        What is lost:
+        - The model has no apo-ceruloplasmin pool and no enzyme kinetics, so activity and bound copper are taken to move together.
+        - There is no variation between subjects and no sex difference. The model is not specific to men.
+        - No baseline copper status of the subjects is represented.
+        - Chelate bioavailability is not represented.
+        - Statistical significance (P < 0.05) has no counterpart. Only direction is compared.
+        - 4.2 mg/day is outside the absorption component's stated range ("intake near 1 mg/day"), and outside the range where its guessed K_block was checked.
+
+        Hand estimate, not run:
+        - The mucosal block relation r^2 + r - 2D = 0 with D = 3.5 gives r = (-1 + √29)/2 ≈ 2.19, so J_absorbed rises about 2.2x.
+        - Hepatocyte copper should then rise, and saturable ceruloplasmin loading (Vmax_Cp_load 0.68, K_Cp_load 10 mg) should raise Cu_plasma_Cp by less than that, perhaps 1.2–1.4x.
+
+        The other half of the passage (ceruloplasmin protein lower after 6 mg) is a separate claim and is not tested here. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption-status-regulated-uptake
+          parameter: diet_Cu
+          factor: 3.5
+        duration_days: 42.0
+        interval_days: 1.05
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: increased
+        tolerance: 0.1
+        reading: '"Caeruloplasmin oxidase activity was significantly higher ... in men after supplementation
+          with 3 mg Cu-glycine chelate" is read as: ceruloplasmin-bound plasma copper (Cu_plasma_Cp) is
+          higher in the arm with intake raised by 3 mg/day than in the healthy arm. "Significantly (P
+          < 0.05)" is read only as a direction; no size is given.'
+      could_have_disagreed: |-
+        Effectively no.
+
+        In this model, raising diet_Cu raises J_absorbed, even with the mucosal block. That raises Cu_hepatocyte. Ceruloplasmin loading is a saturable function of hepatocyte copper that only ever increases, so Cu_plasma_Cp must rise for any factor above 1. Nothing in the model regulates ceruloplasmin synthesis or loading by copper status, so "unchanged" (homeostatic buffering) or "decreased" cannot come out. Agreement therefore says almost nothing about the mechanism.
+
+        The test would carry information only if the claim gave a size to compare against the roughly 1.2–1.4x hand estimate. It does not. The companion observation in the same passage (ceruloplasmin protein lower at 6 mg) is something this model cannot produce, because Cp_serum is proportional to Cu_plasma_Cp. That claim, not this one, is where the model can fail.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-worker-copper-supplement-as-added-diet-cu
+      - assume-bridge-worker-worker-cp-oxidase-activity-as-cp-bound-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-661453cff3@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Effectively no.
+
+  In this model, raising diet_Cu raises J_absorbed, even with the mucosal block. That raises Cu_hepatocyte. Ceruloplasmin loading is a saturable function of hepatocyte copper that only ever increases, so Cu_plasma_Cp must rise for any factor above 1. Nothing in the model regulates ceruloplasmin synthesis or loading by copper status, so "unchanged" (homeostatic buffering) or "decreased" cannot come out. Agreement therefore says almost nothing about the mechanism.
+
+  The test would carry information only if the claim gave a size to compare against the roughly 1.2–1.4x hand estimate. It does not. The companion observation in the same passage (ceruloplasmin protein lower at 6 mg) is something this model cannot produce, because Cp_serum is proportional to Cu_plasma_Cp. That claim, not this one, is where the model can fail.

@@ -1740,3 +1740,26 @@ def test_an_older_tissue_model_is_made_to_read_the_gene_dial():
     changed = germline.reading_gene_function(text, germline.READS["copper-hepatic-systemic"][:1])
     assert "  ATP7B_activity = 1.0;  // dial\n  ATP7B_function = 1.0;" in changed
     assert "bile: H -> ; k * ATP7B_activity * ATP7B_function * H;" in changed
+
+
+def test_untestable_claims_are_sorted_by_what_the_model_lacks(root):
+    from mech_vivarium.queue import queue
+    copper_model(root)
+    run_test(root, {**spec("wilson-hepatic-iron"), "claim": UNTESTED})
+    other = run_test(root, spec("wilson-hepatic-iron"))["compares"]["claim"].rpartition("@v")[0]
+    assert {t["compares"]["claim"].rpartition("@v")[0] for t in worker.unsorted_claims(root, "copper")} >= {UNTESTED, other}
+
+    def ask(system, prompt, schema, **_):
+        assert UNTESTED in prompt and "out_of_scope" in prompt
+        return {"note": "", "sorted": [
+            {"claim": UNTESTED, "need": "", "name": "Liver iron", "kind": "mechanism", "description": "Iron in the liver."},
+            {"claim": other, "need": "", "name": "Liver iron", "kind": "mechanism", "description": "Iron in the liver."},
+            {"claim": "claim-not-in-the-batch", "need": "", "name": "X", "kind": "tissue", "description": "x"}]}, {"model": "none", "cost_usd": 0.0}
+
+    actions, _, _ = worker.sort_needs(root, "copper", ask)
+    assert actions == [{"wrote": "need", "ref": "need-copper-liver-iron@v1", "claims": 2}]
+    need = records.read(root, "needs", "need-copper-liver-iron")
+    assert need["claims"] == sorted([UNTESTED, other]) and need["kind"] == "mechanism"
+    items = [i for i in queue(root) if i["kind"] == "need"]
+    assert [(i["category"], i["target"], i["score"]) for i in items] == [(1, "need-copper-liver-iron@v1", 2)]
+    assert not {UNTESTED, other} & {t["compares"]["claim"].rpartition("@v")[0] for t in worker.unsorted_claims(root, "copper")}

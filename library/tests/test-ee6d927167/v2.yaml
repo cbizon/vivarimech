@@ -1,0 +1,203 @@
+id: test-ee6d927167
+version: 2
+compares:
+  claim: claim-5be4b98163@v1
+  model:
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    disease:
+      id: MONDO:0010651
+      label: Menkes disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0002306
+      label: epithelial cell of proximal tubule
+    - id: CL:0000540
+      label: neuron
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    - id: UBERON:0002113
+      label: kidney
+    - id: UBERON:0000955
+      label: brain
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    biological_processes:
+    - id: GO:0006825
+      label: copper ion transport
+    molecular_functions:
+    - id: GO:0140581
+      label: P-type monovalent copper transporter activity
+    cellular_components:
+    - id: GO:0005794
+      label: Golgi apparatus
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Menkes disease patients, who are infants, are represented as the healthy adult model with ATP7A_activity held at 5% of normal for 180 days. This is done in two places:
+    - copper-intestinal-absorption, following assume-bridge-menkes-as-residual-atp7a and the earlier Menkes test from this source (claim-633fd438cd).
+    - copper-brain-copper. Its parameter note says a Menkes claim has to lower both ATP7A dials. Its ATP7A dial stands for ATP7A at the brain barrier and in neurons (assume-struct-hand-brain-copper-6).
+
+    The perturbed run is compared with the same model unperturbed.
+
+    The source's own conditions are not available: the paper's full text was not read, and the span gives no numbers, ages or genotypes. The 5% residual and the 180 days are carried over from the existing bridge. They are not taken from the source.
+
+    What is lost:
+    - The model is adult-sized and has no development. The neonatal window and the developing brain, which the cited pathophysiology stresses, are not represented.
+    - There are no brain regions, no cell types and no separate neuronal copper. Cu_brain is one lumped mass in mg, not a tissue concentration.
+    - The 180-day run is shorter than the brain's time constant of about 250 days. The run is therefore read before steady state.
+
+    Hand estimate from the component's notes, not run: barrier ATP7A loss alone brings Cu_brain to about 0.6x by 180 days. The fall in Cu_plasma_NCC caused by intestinal ATP7A loss lowers it further.
+
+    The passage's other part, low blood copper, is a separate claim and is not tested here.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05, ATP7A_activity in copper-brain-copper x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+  informed_the_model:
+  - copper-brain-copper@v2
+prediction:
+  observable: Cu_brain
+  healthy: 7.945031112775256
+  perturbed: 4.011127883496993
+  ratio: 0.5048599340344028
+  direction: decreased
+observed:
+  statement: Menkes disease is linked to a biochemical phenotype of copper deficiency in the brain.
+  supports: null
+  passage: Both conditions are linked to a biochemical phenotype (low copper levels in the blood and a
+    copper deficiency in the brain) that denotes abnormal copper metabolism.
+  span: a copper deficiency in the brain
+  expected: decreased
+  reading: '"a copper deficiency in the brain" in Menkes disease is read as brain copper (Cu_brain) lower
+    in the perturbed arm than in the healthy arm. The claim gives no size, so the comparison is by direction
+    only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-a119be63
+- assume-bridge-human-clinical-b01cf63d
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-menkes-as-residual-atp7a-gut-and-brain
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-2
+- assume-struct-hand-brain-copper-6
+run:
+  timestamp: '2026-12-23T15:33:01+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-5be4b98163
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Menkes disease patients, who are infants, are represented as the healthy adult model with ATP7A_activity held at 5% of normal for 180 days. This is done in two places:
+        - copper-intestinal-absorption, following assume-bridge-menkes-as-residual-atp7a and the earlier Menkes test from this source (claim-633fd438cd).
+        - copper-brain-copper. Its parameter note says a Menkes claim has to lower both ATP7A dials. Its ATP7A dial stands for ATP7A at the brain barrier and in neurons (assume-struct-hand-brain-copper-6).
+
+        The perturbed run is compared with the same model unperturbed.
+
+        The source's own conditions are not available: the paper's full text was not read, and the span gives no numbers, ages or genotypes. The 5% residual and the 180 days are carried over from the existing bridge. They are not taken from the source.
+
+        What is lost:
+        - The model is adult-sized and has no development. The neonatal window and the developing brain, which the cited pathophysiology stresses, are not represented.
+        - There are no brain regions, no cell types and no separate neuronal copper. Cu_brain is one lumped mass in mg, not a tissue concentration.
+        - The 180-day run is shorter than the brain's time constant of about 250 days. The run is therefore read before steady state.
+
+        Hand estimate from the component's notes, not run: barrier ATP7A loss alone brings Cu_brain to about 0.6x by 180 days. The fall in Cu_plasma_NCC caused by intestinal ATP7A loss lowers it further.
+
+        The passage's other part, low blood copper, is a separate claim and is not tested here.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05, ATP7A_activity in copper-brain-copper x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cu_brain
+        expected: decreased
+        tolerance: 0.1
+        reading: '"a copper deficiency in the brain" in Menkes disease is read as brain copper (Cu_brain)
+          lower in the perturbed arm than in the healthy arm. The claim gives no size, so the comparison
+          is by direction only.'
+      could_have_disagreed: No. Every step in copper-brain-copper is linear, and copper reaches the brain
+        only through ATP7A export from barrier cells (assume-struct-hand-brain-copper-1, -2). Lowering
+        ATP7A_activity there must lower J_brain_uptake, and so Cu_brain, for any factor below 1. Lowering
+        intestinal ATP7A can only lower Cu_plasma_NCC, which pushes brain copper the same way. The component
+        was written to make this claim testable, and its own notes say direction claims about ATP7A defects
+        agree by construction. Agreement therefore restates the structure. It is not evidence that the
+        barrier mechanism is right. Only a claim about size or timing could fail.
+      assumptions:
+      - assume-bridge-human-clinical-a119be63
+      - assume-bridge-human-clinical-b01cf63d
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-menkes-as-residual-atp7a-gut-and-brain
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-2
+      - assume-struct-hand-brain-copper-6
+    claim: claim-5be4b98163@v1
+    components:
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: No. Every step in copper-brain-copper is linear, and copper reaches the brain only
+  through ATP7A export from barrier cells (assume-struct-hand-brain-copper-1, -2). Lowering ATP7A_activity
+  there must lower J_brain_uptake, and so Cu_brain, for any factor below 1. Lowering intestinal ATP7A
+  can only lower Cu_plasma_NCC, which pushes brain copper the same way. The component was written to make
+  this claim testable, and its own notes say direction claims about ATP7A defects agree by construction.
+  Agreement therefore restates the structure. It is not evidence that the barrier mechanism is right.
+  Only a claim about size or timing could fail.

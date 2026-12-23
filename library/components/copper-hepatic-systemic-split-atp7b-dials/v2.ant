@@ -1,0 +1,42 @@
+// Normal plasma and hepatocyte copper handling, reading body-wide ATP7B function. Amounts in mg, time in days.
+// Ceruloplasmin loading saturates in hepatocyte copper, and biliary excretion also saturates, with a
+// maximum proportional to ATP7B function. The biliary and ceruloplasmin-loading functions of ATP7B each
+// have their own local dial as well as the shared ATP7B_activity and ATP7B_function.
+model copper_hepatic_systemic_split_atp7b()
+  compartment plasma = 1;
+  compartment hepatocyte = 1;
+  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.15890062;     // non-ceruloplasmin-bound, healthy steady state
+  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.73809591;       // ceruloplasmin-bound, healthy steady state
+  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10.29851256; // healthy steady state
+
+  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day
+  ATP7B_function = 1.0;      // input from copper-gene-function: body-wide ATP7B function; 1 is normal
+  k_hepatic_uptake = 4;      // plasma NCC -> hepatocyte, /day
+  CTR1_function = 1.0;       // input from copper-gene-function: body-wide CTR1 function; 1 is normal
+  CTR1_hepatic_uptake_dependence = 0.5;  // share of hepatic copper uptake that depends on CTR1 (guess)
+  k_release = 0.005;         // hepatocyte -> plasma NCC, /day
+  k_urine = 0.1;             // urinary loss of plasma NCC, /day
+  urinary_clearance_factor = 1.0;  // input from copper-chelation: urinary clearance of plasma copper relative to untreated; 1 with no chelator
+  k_bile = 0.057;            // ATP7B-dependent biliary excretion per mg at healthy hepatocyte copper, /day
+  K_bile = 50;               // hepatocyte copper at which biliary excretion is half its maximum, mg (guess)
+  Cu_hep_ref = 10.00008063;  // reference hepatocyte copper in the bile saturation factor, mg
+  Vmax_Cp_load = 0.68;       // maximal ATP7B-dependent ceruloplasmin loading, mg/day
+  Cp_synthesis_factor = 1.0;  // input from copper-oestrogen-status: ceruloplasmin synthesis relative to an adult man; 1 in men
+  K_Cp_load = 10;            // hepatocyte copper at half-maximal loading, mg
+  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism, copper back to hepatocyte, /day
+  ATP7B_activity = 1.0;      // local ATP7B function in hepatocytes, both functions, relative; 1 is normal
+  ATP7B_bile_activity = 1.0; // local dial for the biliary-excretion function of ATP7B only, relative; 1 is normal
+  ATP7B_Cp_activity = 1.0;   // local dial for the ceruloplasmin-loading function of ATP7B only, relative; 1 is normal
+
+  absorb: -> Cu_plasma_NCC; J_absorbed;
+  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function)) * Cu_plasma_NCC;
+  release: Cu_hepatocyte -> Cu_plasma_NCC; k_release * Cu_hepatocyte;
+  urine: Cu_plasma_NCC -> ; k_urine * urinary_clearance_factor * Cu_plasma_NCC;
+  bile: Cu_hepatocyte -> ; k_bile * ATP7B_activity * ATP7B_bile_activity * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);
+  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load * Cp_synthesis_factor * ATP7B_activity * ATP7B_Cp_activity * ATP7B_function * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);
+  Cp_turnover: Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover * Cu_plasma_Cp;
+
+  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;
+  J_biliary := k_bile * ATP7B_activity * ATP7B_bile_activity * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);
+  J_urinary := k_urine * urinary_clearance_factor * Cu_plasma_NCC;
+end

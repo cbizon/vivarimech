@@ -1,0 +1,166 @@
+id: test-c5df0c224c
+version: 2
+compares:
+  claim: claim-96b62bc0f2@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy human control subjects (PMID:40980162; only the abstract sentence was read) are mapped to the unperturbed healthy adult model. Nothing is perturbed, so both arms are the same and only the healthy arm is read. The run lasts 365 days so the pools settle from their starting values. With k_hepatic_uptake = 4.0, the hand-solved steady state is:
+    - Mass balance: 0.6 = 0.1*NCC + 0.057*H, and hepatocyte balance gives 4.0*NCC ≈ 0.062*H.
+    - So H ≈ 64.5*NCC, giving NCC ≈ 0.6/3.777 ≈ 0.159 mg and H ≈ 10.25 mg.
+    - This matches the 0.1589 mg healthy value quoted in copper-brain-copper.
+
+    Converting the claim to model units uses Cu = 63.55 g/mol and an assumed plasma volume of 3.0 L:
+    - Low bound: 0.50 µmol/L × 3.0 L × 63.55 µg/µmol = 95.3 µg = 0.0953 mg.
+    - High bound: 1.38 µmol/L × 3.0 L × 63.55 µg/µmol = 263.1 µg = 0.263 mg.
+    - The model's 0.159 mg corresponds to 0.159/(3.0 × 0.06355) ≈ 0.83 µmol/L.
+
+    What is lost:
+    - The model has no plasma volume. The 3.0 L figure is a general-knowledge guess with no source.
+    - The model has no albumin or other carrier, and no EDTA-exchange assay. CuEXC is an assay-defined fraction and need not equal all non-ceruloplasmin copper.
+    - The claim says "blood". CuEXC is normally measured in serum or plasma, and here it is read as plasma.
+    - A reference range describes spread across a population. The deterministic model gives one value, which is tested as lying inside the range.
+    - The control group's size, age and sex were not read. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.15890062198603613
+  perturbed: 0.15890062198603613
+  ratio: 1.0
+observed:
+  statement: In human control subjects (used to refine reference ranges in a Wilson disease biomarker
+    study), the reference range for exchangeable copper (CuEXC) in blood is 0.50-1.38 μmol/L.
+  supports: null
+  passage: Reference ranges for CuEXC (0.50-1.38 μmol/L) and for REC (2.6-9.5%) were refined using control
+    group data.
+  span: Reference ranges for CuEXC (0.50-1.38 μmol/L)
+  expected:
+    low: 0.0953
+    high: 0.263
+  reading: '"Reference ranges for CuEXC (0.50-1.38 µmol/L)" refined using control group data is read as:
+    the healthy model''s non-ceruloplasmin plasma copper should fall within that range. Converted to mass
+    with a 3.0 L plasma volume and 63.55 g/mol: 0.50 × 3.0 × 0.06355 = 0.0953 mg and 1.38 × 3.0 × 0.06355
+    = 0.263 mg.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.0953
+  high: 0.263
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+- assume-bridge-worker-ncc-mass-as-exchangeable-copper-concentration
+run:
+  timestamp: '2026-12-23T15:31:25+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-96b62bc0f2
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      mapping: |-
+        Healthy human control subjects (PMID:40980162; only the abstract sentence was read) are mapped to the unperturbed healthy adult model. Nothing is perturbed, so both arms are the same and only the healthy arm is read. The run lasts 365 days so the pools settle from their starting values. With k_hepatic_uptake = 4.0, the hand-solved steady state is:
+        - Mass balance: 0.6 = 0.1*NCC + 0.057*H, and hepatocyte balance gives 4.0*NCC ≈ 0.062*H.
+        - So H ≈ 64.5*NCC, giving NCC ≈ 0.6/3.777 ≈ 0.159 mg and H ≈ 10.25 mg.
+        - This matches the 0.1589 mg healthy value quoted in copper-brain-copper.
+
+        Converting the claim to model units uses Cu = 63.55 g/mol and an assumed plasma volume of 3.0 L:
+        - Low bound: 0.50 µmol/L × 3.0 L × 63.55 µg/µmol = 95.3 µg = 0.0953 mg.
+        - High bound: 1.38 µmol/L × 3.0 L × 63.55 µg/µmol = 263.1 µg = 0.263 mg.
+        - The model's 0.159 mg corresponds to 0.159/(3.0 × 0.06355) ≈ 0.83 µmol/L.
+
+        What is lost:
+        - The model has no plasma volume. The 3.0 L figure is a general-knowledge guess with no source.
+        - The model has no albumin or other carrier, and no EDTA-exchange assay. CuEXC is an assay-defined fraction and need not equal all non-ceruloplasmin copper.
+        - The claim says "blood". CuEXC is normally measured in serum or plasma, and here it is read as plasma.
+        - A reference range describes spread across a population. The deterministic model gives one value, which is tested as lying inside the range.
+        - The control group's size, age and sex were not read. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_plasma_NCC
+        arm: healthy
+        low: 0.0953
+        high: 0.263
+        reading: '"Reference ranges for CuEXC (0.50-1.38 µmol/L)" refined using control group data is
+          read as: the healthy model''s non-ceruloplasmin plasma copper should fall within that range.
+          Converted to mass with a 3.0 L plasma volume and 63.55 g/mol: 0.50 × 3.0 × 0.06355 = 0.0953
+          mg and 1.38 × 3.0 × 0.06355 = 0.263 mg.'
+      could_have_disagreed: |-
+        Only weakly. Two things make this test easy to pass:
+        - **Plasma volume:** the conversion depends on the assumed volume. The model's 0.159 mg falls inside the range for any plasma volume from about 1.8 L (0.159/(1.38 × 0.06355)) to about 5.0 L (0.159/(0.50 × 0.06355)), which covers any plausible adult value.
+        - **Fitted parameter:** k_hepatic_uptake, which mainly sets the steady-state NCC pool, was changed today by a proposal named for exchangeable copper. If that proposal used this claim or this source, agreement is a refit and not a test.
+
+        Before reading agreement as evidence, check the source behind that proposal. Under the previous value (2.067), NCC was about 0.30 mg, which is about 1.57 µmol/L at 3 L. That is above the range, so the old parameter would have failed this test. The test can therefore tell parameter values apart. It does not test any mechanism.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+      - assume-bridge-worker-ncc-mass-as-exchangeable-copper-concentration
+    claim: claim-96b62bc0f2@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic-regulated-ncc-clearance@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Only weakly. Two things make this test easy to pass:
+  - **Plasma volume:** the conversion depends on the assumed volume. The model's 0.159 mg falls inside the range for any plasma volume from about 1.8 L (0.159/(1.38 × 0.06355)) to about 5.0 L (0.159/(0.50 × 0.06355)), which covers any plausible adult value.
+  - **Fitted parameter:** k_hepatic_uptake, which mainly sets the steady-state NCC pool, was changed today by a proposal named for exchangeable copper. If that proposal used this claim or this source, agreement is a refit and not a test.
+
+  Before reading agreement as evidence, check the source behind that proposal. Under the previous value (2.067), NCC was about 0.30 mg, which is about 1.57 µmol/L at 3 L. That is above the range, so the old parameter would have failed this test. The test can therefore tell parameter values apart. It does not test any mechanism.

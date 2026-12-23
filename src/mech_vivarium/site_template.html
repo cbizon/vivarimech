@@ -111,6 +111,7 @@ function label(rec) {
   switch (KIND_OF[rec.id]) {
     case "components": return rec.name;
     case "datasets": return rec.name;
+    case "needs": return rec.name;
     case "assumptions": return cut(rec.claim, 90);
     case "claims": return cut(rec.statement, 90);
     case "passages": return "“" + cut(rec.text, 88) + "”";
@@ -357,6 +358,13 @@ const PAGES = {
     const worked = D.queue.filter(i => i.worked);
     let html = `<h1>Next steps</h1><p class="sub">Open work, ordered by how much it could change the library. The worker takes the first item not already worked in its current state.</p>`;
     html += lanes();
+    const needs = all("needs").map(n => ({n, waiting: n.claims.filter(id => testsOfClaim(id).every(t => t.outcome === "uninformative")).length})).sort((a, b) => b.waiting - a.waiting);
+    if (needs.length) {
+      const top = Math.max(...needs.map(x => x.waiting), 1), build = needs.filter(x => x.n.kind !== "out_of_scope"), out = needs.filter(x => x.n.kind === "out_of_scope");
+      html += `<h2>What the model lacks</h2><p class="muted">Claims that could not be tested, sorted by the one thing each waits on. The longest bar is the addition that would reach the most claims.</p>
+      ${table(["Missing", "Kind", "Claims waiting", ""], build.map(x => [link(refOf(x.n)), esc(x.n.kind), x.waiting, `<div style="background:var(--series-1);height:10px;border-radius:3px;width:${Math.max(2, 260 * x.waiting / top)}px"></div>`]))}
+      ${out.length ? `<p class="muted">${out.reduce((s, x) => s + x.waiting, 0)} further claims are outside what a model of this kind can say: ${out.map(x => link(refOf(x.n))).join("; ")}.</p>` : ""}`;
+    }
     html += pendingQueue.length ? `<div class="card"><b>Next:</b> ${esc(pendingQueue[0].kind)} ${link(pendingQueue[0].target)}<br><span class="muted">${linkify(pendingQueue[0].why)}</span></div>` : '<div class="card">Nothing is pending.</div>';
     for (const category of [1, 2, 3, 4, 5]) {
       const items = pendingQueue.filter(i => i.category === category);
@@ -470,6 +478,13 @@ const DETAIL = {
     <h2>What it was cited for</h2>${gen(c.about)}
     <h2>Context</h2>${terms(c.context)}
     <h2>Assumptions it carries</h2>${c.assumptions.length ? c.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}${raw(c)}`;
+  },
+  needs: n => {
+    const waiting = n.claims.filter(id => testsOfClaim(id).every(t => t.outcome === "uninformative"));
+    return `<h1>${esc(n.name)}</h1><p class="sub"><span class="id">${refOf(n)}</span> · ${n.kind === "out_of_scope" ? "claims outside what this model can say" : `something the model lacks: a ${esc(n.kind)}`}</p>${versionsBar(n)}
+    <p class="prose">${esc(n.description)}</p>
+    <div class="card"><b>${waiting.length}</b> of its ${n.claims.length} claims ${n.kind === "out_of_scope" ? "are set aside" : "still cannot be tested"}.</div>
+    <h2>Claims</h2>${table(["Claim", "Tests"], n.claims.map(id => [link(id), claimTests(get(id))]))}${raw(n)}`;
   },
   datasets: d => {
     const drawn = PASSAGES.filter(q => q.attachments.some(a => (a.dataset || []).some(r => parseRef(r).id === d.id)));
@@ -982,7 +997,7 @@ function route() {
     const versions = R[first][second] || [];
     const rec = third ? versions[+third.slice(1) - 1] : versions.at(-1);
     html = rec ? DETAIL[first](rec) : `<h1>Not found</h1><p>No ${esc(first)} record ${esc(second)}.</p>`;
-    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
+    section = {components: "model", models: "model", requests: "sources", passages: "sources", datasets: "sources", needs: "next", work: "activity", changes: "activity", resolutions: "activity", regressions: "activity"}[first] || first;
   } else html = (PAGES[first] || PAGES[""])();
   document.getElementById("main").innerHTML = html;
   document.getElementById("nav").innerHTML = NAV.map(([key, name]) => `<a href="#/${key}" class="${key === (PAGES[section] ? section : "") ? "on" : ""}">${name}</a>`).join("");
