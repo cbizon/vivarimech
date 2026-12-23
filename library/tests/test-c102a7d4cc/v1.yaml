@@ -1,0 +1,109 @@
+id: test-c102a7d4cc
+version: 1
+compares:
+  claim: claim-c2c4e5bcaa@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    disease:
+      id: null
+      label: Wilson Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The setting is Wilson disease patients treated with ALXN1840 for 48 weeks,
+    with change from baseline in liver copper (μg/g) measured by biopsy. The model has no representation
+    of the drug, no liver mass to turn Cu_hepatocyte into a concentration, and no way to put the untreated
+    Wilson baseline in the healthy arm. The usual Wilson mapping (assume-bridge-wilson-as-residual-atp7b,
+    with ATP7B_germline ×0.05) would only reproduce the disease and say nothing about the treatment effect
+    the claim reports.
+prediction: null
+observed:
+  statement: In patients with Wilson disease treated with ALXN1840 (n=29), the mean change from baseline
+    in liver copper concentration at Week 48, measured on liver biopsy, was 92.8 μg/g (SE 56.34), with
+    missing Week 48 data imputed by multiple imputation from baseline values.
+  supports: null
+  passage: 'ClinicalTrials.gov NCT04422431, primary outcome: Change From Baseline in Liver Cu Concentration
+    at Week 48 (Treatment Period), measured at Baseline, Week 48 (Treatment Period), in μg/g. Liver biopsy
+    samples were taken for the assessment of liver Cu concentration. Multiple imputation was used to impute
+    missing data at Week 48 due to any reason based on Baseline values. In the ALXN1840 arm (n=29): mean
+    92.8 (SE 56.34) μg/g.'
+  span: 'In the ALXN1840 arm (n=29): mean 92.8 (SE 56.34) μg/g.'
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-data-ctgov-posted-results
+run:
+  timestamp: '2026-12-23T05:12:29+00:00'
+  code_version:
+    commit: c1cd508e993cab740d6b2a09ea4b74fc9fe4f610
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-c2c4e5bcaa
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: No mapping was made. The setting is Wilson disease patients treated with ALXN1840 for 48
+        weeks, with change from baseline in liver copper (μg/g) measured by biopsy. The model has no representation
+        of the drug, no liver mass to turn Cu_hepatocyte into a concentration, and no way to put the untreated
+        Wilson baseline in the healthy arm. The usual Wilson mapping (assume-bridge-wilson-as-residual-atp7b,
+        with ATP7B_germline ×0.05) would only reproduce the disease and say nothing about the treatment
+        effect the claim reports.
+      uninformative_because: |-
+        The claim is about how a drug changed liver copper over time within treated Wilson disease patients: mean change from baseline at Week 48 on ALXN1840 (bis-choline tetrathiomolybdate) was +92.8 μg/g (SE 56.34), with no comparator arm. The model cannot test this, for four reasons.
+
+        1. **No drug in the model.** The model has nothing that stands for tetrathiomolybdate: no copper–molybdate–albumin complex, no drug-bound copper pool in plasma or liver, and no drug-driven biliary route. To represent the drug, I would have to pick an existing parameter (for example k_bile, k_release or k_hepatic_uptake), a direction and a size, none of which the material supports. The trial result shows why this matters. Liver copper on treatment rose a little rather than falling, which is commonly attributed to drug–copper complexes being retained in the liver. Matching that by choosing a parameter direction would be a parameter change standing in for a missing structure.
+
+        2. **The test design does not fit the claim.** A test compares an unperturbed healthy arm with a perturbed arm. The claim compares the same treated Wilson patients at baseline and at Week 48. Both of those time points would need ATP7B already reduced, so the healthy arm cannot stand for the claim's baseline.
+
+        3. **Units cannot be converted.** The quantity is a concentration in μg per g of liver. The model's Cu_hepatocyte is a mass in mg, with no liver mass. The existing bridge, assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper, covers direction only.
+
+        4. **No clear direction to test.** The mean change is +92.8 μg/g with SE 56.34. That is about 1.6 SE from zero, so the passage does not establish a direction either way. The multiple imputation from baseline values would also pull missing Week 48 values towards no change.
+
+        Testing this claim would need a component that represents the drug's action on copper before any test could be written.
+    claim: claim-c2c4e5bcaa@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The claim is about how a drug changed liver copper over time within treated Wilson disease patients: mean change from baseline at Week 48 on ALXN1840 (bis-choline tetrathiomolybdate) was +92.8 μg/g (SE 56.34), with no comparator arm. The model cannot test this, for four reasons.
+
+  1. **No drug in the model.** The model has nothing that stands for tetrathiomolybdate: no copper–molybdate–albumin complex, no drug-bound copper pool in plasma or liver, and no drug-driven biliary route. To represent the drug, I would have to pick an existing parameter (for example k_bile, k_release or k_hepatic_uptake), a direction and a size, none of which the material supports. The trial result shows why this matters. Liver copper on treatment rose a little rather than falling, which is commonly attributed to drug–copper complexes being retained in the liver. Matching that by choosing a parameter direction would be a parameter change standing in for a missing structure.
+
+  2. **The test design does not fit the claim.** A test compares an unperturbed healthy arm with a perturbed arm. The claim compares the same treated Wilson patients at baseline and at Week 48. Both of those time points would need ATP7B already reduced, so the healthy arm cannot stand for the claim's baseline.
+
+  3. **Units cannot be converted.** The quantity is a concentration in μg per g of liver. The model's Cu_hepatocyte is a mass in mg, with no liver mass. The existing bridge, assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper, covers direction only.
+
+  4. **No clear direction to test.** The mean change is +92.8 μg/g with SE 56.34. That is about 1.6 SE from zero, so the passage does not establish a direction either way. The multiple imputation from baseline values would also pull missing Week 48 values towards no change.
+
+  Testing this claim would need a component that represents the drug's action on copper before any test could be written.
