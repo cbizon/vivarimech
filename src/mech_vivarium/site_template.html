@@ -663,10 +663,16 @@ function modelGraph(refs) {
   const leaves = (start, rules) => { const seen = new Set(), out = new Set(), queue = [...start];
     while (queue.length) { const n = queue.pop(); if (seen.has(n)) continue; seen.add(n); if (rules[n]) queue.push(...names(rules[n])); else out.add(n); }
     return out; };
-  const drawn = new Set();
+  const drawn = new Set(), within = {};
   for (const b of parts) for (const rx of b.st.reactions) {
     const target = rx.products[0] || rx.reactants[0];
     for (const input of leaves(names(rx.rate), b.st.rules)) {
+      // A pool of the same component that sets the rate of a flux it is not part of: liver copper killing
+      // hepatocytes, hepatocytes setting how fast the liver takes copper up. One link per pair of pools, naming the fluxes.
+      if (b.st.species.some(sp => sp.id === input) && target && input !== target && !rx.reactants.includes(input) && !rx.products.includes(input)) {
+        (within[input + ">" + target] ||= {from: input, to: target, fluxes: [], comp: b.comp, ref: b.ref}).fluxes.push(rx.id);
+        continue;
+      }
       if (!b.st.inputs.includes(input) || (joined.has(b.ref + "|" + rx.id) && rx.rate === input)) continue;
       const writer = parts.find(a => a !== b && (a.st.species.some(sp => sp.id === input) || a.st.rules[input]));
       if (!writer) continue;
@@ -678,6 +684,10 @@ function modelGraph(refs) {
         edges.push({from: pool, to: target, label: input, rate: `${rx.id} in ${b.comp.name} reads ${input}, which ${writer.comp.name} writes${pool === input ? "" : ` from ${pool}`}`, params: [], ref: b.ref, reads: true});
       }
     }
+  }
+  for (const link of Object.values(within)) {
+    const shown = link.fluxes.slice(0, 2).join(", ") + (link.fluxes.length > 2 ? ` and ${link.fluxes.length - 2} more` : "");
+    edges.push({from: link.from, to: link.to, label: shown, rate: `${link.from} sets the rate of ${link.fluxes.join(", ")} in ${link.comp.name}`, params: [], ref: link.ref, reads: true, within: true});
   }
   return {nodes, edges, parts};
 }
@@ -691,11 +701,14 @@ function layoutGraph(g) {
   const find = id => group[id] === id ? id : (group[id] = find(group[id]));
   for (const e of flux) if (g.nodes[e.from].kind === "species" && g.nodes[e.to].kind === "species") group[find(e.from)] = find(e.to);
   const lanes = {}; species.forEach(id => (lanes[find(id)] ||= []).push(id));
-  const ordered = Object.values(lanes).sort((a, b) => b.length - a.length);
+  // Lanes of one component sit together, in the order the model lists its components; within a component, longest first.
+  const place = Object.fromEntries(g.parts.map((p, i) => [p.ref, i]));
+  const ordered = Object.values(lanes).sort((a, b) => place[g.nodes[a[0]].ref] - place[g.nodes[b[0]].ref] || b.length - a.length);
   const out = {}; flux.forEach(e => (out[e.from] ||= []).push(e.to));
   const colW = 240, left = 250, laneGap = 34;
   let y = 58, width = 0;
   g.lanes = [];
+  const named = [];
   for (const lane of ordered) {
     const inLane = new Set(lane), depth = {};
     let frontier = flux.filter(e => e.from.startsWith("src:") && inLane.has(e.to)).map(e => e.to);
@@ -709,7 +722,10 @@ function layoutGraph(g) {
     const columns = [];
     for (const id of lane) (columns[depth[id] ?? 0] ||= []).push(id);
     const rows = Math.max(...columns.map(c => c ? c.length : 0)), rowH = 118, top = y;
-    columns.forEach((column, d) => (column || []).forEach((id, r) => Object.assign(g.nodes[id], {x: left + d * colW, y: top + r * rowH, lane: g.lanes.length})));
+    // A further lane of a component already drawn starts under the pool it is linked to, so the link is short.
+    const anchor = g.edges.filter(e => e.within).map(e => inLane.has(e.from) ? g.nodes[e.to] : inLane.has(e.to) ? g.nodes[e.from] : null).find(n => n && n.x != null && !inLane.has(n.id));
+    const shift = anchor ? anchor.x - left : 0;
+    columns.forEach((column, d) => (column || []).forEach((id, r) => Object.assign(g.nodes[id], {x: left + shift + d * colW, y: top + r * rowH, lane: g.lanes.length})));
     const drops = {};
     for (const e of flux) {
       // An input whose flux carries a transporter pill sits further out, to leave room for the pill.
@@ -717,7 +733,11 @@ function layoutGraph(g) {
       if (e.to.startsWith("sink:") && inLane.has(e.from)) { const n = drops[e.from] = (drops[e.from] || 0) + 1; Object.assign(g.nodes[e.to], {x: g.nodes[e.from].x + 40 + (n - 1) * 96, y: g.nodes[e.from].y + 66}); }
     }
     const comps = [...new Set(lane.map(id => g.nodes[id].comp.name.split(",")[0]))];
-    g.lanes.push({y: top - 40, label: comps.join("  ·  ")});
+    const seen = named.some(name => comps.includes(name));
+    named.push(...comps);
+    // A further lane of a component sits under that component's pools and needs no heading of its own.
+    g.lanes.push({y: top - 40, label: seen ? "" : comps.join("  ·  ")});
+    width = Math.max(width, left + shift + (columns.length - 1) * colW + 190);
     y = top + (rows - 1) * rowH + 66 + 46 + laneGap;
     width = Math.max(width, left + (columns.length - 1) * colW + 190);
   }
@@ -766,14 +786,14 @@ function modelDiagram(refs, scenario) {
       c = {x: side < 0 ? Math.min(a.x, b.x) - 70 - reach : Math.max(a.x, b.x) + 70 + reach, y: (a.y + b.y) / 2};
     }
     const p0 = clip(a, c, half(a)), p1 = clip(b, c, half(b).map(v => v + 4)),
-      terminal = a.kind === "terminal" || b.kind === "terminal", u = side > 0 ? 0.2 : 0.5,  // a far link is named near where it starts, clear of the lanes it crosses
+      terminal = a.kind === "terminal" || b.kind === "terminal", u = 0.5,
       mid = b.kind === "terminal" ? {x: b.x, y: b.y + 22} : a.kind === "terminal" ? {x: b.x - 70 - 34, y: b.y} : {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
     const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed) || (e.reads ? null : Object.keys(perturbed).find(p => new RegExp(`\\b${p}\\b`).test(e.rate)));
     const chip = hit ? `${hit.replace(/_(activity|function)$/, "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
     svg += `<g ${tipAttr(`${e.label}: rate = ${e.rate}${e.joins ? ` (passed between components as ${e.joins})` : ""}`)}>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="${hit ? "var(--critical)" : "var(--ink2)"}" stroke-width="${hit ? 2 : e.reads ? 1 : 1.5}" ${hit ? 'stroke-dasharray="5 4"' : e.reads ? 'stroke-dasharray="2 3"' : ""} marker-end="url(#arrow${hit ? "Hit" : ""})"/>
       <path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" fill="none" stroke="transparent" stroke-width="14"/>
-      ${terminal ? "" : e.reads ? `<text x="${mid.x + (side < 0 ? -7 : 7)}" y="${mid.y + 3}" text-anchor="${side < 0 ? "end" : "start"}" class="elabel reads">${esc(e.label.replace(/_/g, " "))}</text>` : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label.replace(/_/g, " "))}</text>`}
+      ${terminal || e.within ? "" : e.reads ? `<text x="${mid.x + (side < 0 ? -7 : 7)}" y="${mid.y + 3}" text-anchor="${side < 0 ? "end" : "start"}" class="elabel reads">${esc(e.label.replace(/_/g, " "))}</text>` : `<text x="${mid.x}" y="${mid.y - (chip ? 13 : 5)}" text-anchor="middle" class="elabel">${esc(e.label.replace(/_/g, " "))}</text>`}
       ${chip ? `<rect x="${mid.x - chip.length * 3.4 - 6}" y="${mid.y - 9}" width="${chip.length * 6.8 + 12}" height="18" rx="9" fill="var(--surface)" stroke="${hit ? "var(--critical)" : "var(--ink)"}"/><text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" class="chip">${esc(chip)}</text>` : ""}</g>`;
   }
   for (const lane of g.lanes || []) svg += `<text x="14" y="${lane.y + 4}" class="lane">${esc(lane.label)}</text>`;
