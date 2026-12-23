@@ -1,0 +1,163 @@
+id: test-2089b56665
+version: 1
+compares:
+  claim: claim-25c001b73e@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption-status-regulated-uptake
+      parameter: diet_Cu
+      factor: 0.317
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: young men on a controlled low-copper diet, studied with the stable isotope 65Cu (PMID:9625096). Only the abstract's conclusion sentence was used. The paper was not read, so its intake, phase lengths, number of subjects and measured excretion values are unknown.
+
+    Model: reuse assume-bridge-worker-low-copper-intake-as-scaled-diet-cu, already used for another claim from this study. The low-copper diet (about 0.38 mg/day, taken from that assumption's source note, not from the paper) is diet_Cu x 0.38/1.2 ≈ 0.317 from the 1.2 mg/day default. The unperturbed model stands for the higher-copper reference. Duration is 180 days, a worker choice. The healthy hepatocyte pool clears at about 0.057/day by bile, a time constant of roughly 18 days, so 180 days is close to steady state. The study's own phase length is unknown.
+
+    Endogenous copper excretion is read as J_biliary (new assumption below). Hand estimate, not run:
+    - Intestine (mucosal block): solving 7.2C² + 0.72C - 0.0456 = 0 gives Cu_enterocyte ≈ 0.044 mg. J_absorbed ≈ 6 × 0.044 = 0.264 mg/day (ratio about 0.44). Fractional absorption rises from 50% to about 69%.
+    - Liver: at steady state, J_biliary ≈ J_absorbed - J_urinary ≈ 0.264 - 0.013 ≈ 0.25 mg/day, against 0.57 healthy. That is a ratio of about 0.44. Cu_hepatocyte falls to about 4 mg.
+
+    What is lost:
+    - Endogenous fecal copper in balance studies includes pancreatic and intestinal secretions as well as bile. The model has only bile.
+    - The model has no regulation of excretion by copper status. Its per-mg biliary clearance, k_bile × (K_bile + Cu_hep_ref)/(K_bile + Cu_hepatocyte), rises slightly (about 10%) as liver copper falls. That is the opposite of a copper-conserving response.
+    - "Major" (excretion compared with absorption as the controller of stores) is not compared. In the model, the absorption side carries the only regulation (the mucosal block).
+    - Body copper stores are represented only by the hepatocyte pool. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099354660308
+  perturbed: 0.31421795532943997
+  ratio: 0.5379431785880202
+  direction: decreased
+observed:
+  statement: In young men consuming low dietary copper, endogenous copper excretion is a major point of
+    regulation of the body's copper stores (Homo sapiens).
+  supports: null
+  passage: The results suggest that endogenous copper excretion is a major point of regulation of the
+    body's copper stores.
+  span: endogenous copper excretion is a major point of regulation of the body's copper stores
+  expected: decreased
+  reading: The words 'endogenous copper excretion' in young men 'consuming low dietary copper' were read
+    as biliary copper excretion falling under low intake compared with the reference diet. 'Is a major
+    point of regulation of the body's copper stores' could not be turned into a comparison. The model
+    has no regulated excretion term, and a single observable cannot rank excretion against absorption
+    as a controller. So that part is not tested.
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+- assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux
+- assume-bridge-worker-low-copper-intake-as-scaled-diet-cu
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T10:56:27+00:00'
+  code_version:
+    commit: 8e52f10fac2dc0f9445e8e96b0a4b408181349cb
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-25c001b73e
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: young men on a controlled low-copper diet, studied with the stable isotope 65Cu (PMID:9625096). Only the abstract's conclusion sentence was used. The paper was not read, so its intake, phase lengths, number of subjects and measured excretion values are unknown.
+
+        Model: reuse assume-bridge-worker-low-copper-intake-as-scaled-diet-cu, already used for another claim from this study. The low-copper diet (about 0.38 mg/day, taken from that assumption's source note, not from the paper) is diet_Cu x 0.38/1.2 ≈ 0.317 from the 1.2 mg/day default. The unperturbed model stands for the higher-copper reference. Duration is 180 days, a worker choice. The healthy hepatocyte pool clears at about 0.057/day by bile, a time constant of roughly 18 days, so 180 days is close to steady state. The study's own phase length is unknown.
+
+        Endogenous copper excretion is read as J_biliary (new assumption below). Hand estimate, not run:
+        - Intestine (mucosal block): solving 7.2C² + 0.72C - 0.0456 = 0 gives Cu_enterocyte ≈ 0.044 mg. J_absorbed ≈ 6 × 0.044 = 0.264 mg/day (ratio about 0.44). Fractional absorption rises from 50% to about 69%.
+        - Liver: at steady state, J_biliary ≈ J_absorbed - J_urinary ≈ 0.264 - 0.013 ≈ 0.25 mg/day, against 0.57 healthy. That is a ratio of about 0.44. Cu_hepatocyte falls to about 4 mg.
+
+        What is lost:
+        - Endogenous fecal copper in balance studies includes pancreatic and intestinal secretions as well as bile. The model has only bile.
+        - The model has no regulation of excretion by copper status. Its per-mg biliary clearance, k_bile × (K_bile + Cu_hep_ref)/(K_bile + Cu_hepatocyte), rises slightly (about 10%) as liver copper falls. That is the opposite of a copper-conserving response.
+        - "Major" (excretion compared with absorption as the controller of stores) is not compared. In the model, the absorption side carries the only regulation (the mucosal block).
+        - Body copper stores are represented only by the hepatocyte pool. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption-status-regulated-uptake
+          parameter: diet_Cu
+          factor: 0.317
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: The words 'endogenous copper excretion' in young men 'consuming low dietary copper' were
+          read as biliary copper excretion falling under low intake compared with the reference diet.
+          'Is a major point of regulation of the body's copper stores' could not be turned into a comparison.
+          The model has no regulated excretion term, and a single observable cannot rank excretion against
+          absorption as a controller. So that part is not tested.
+      could_have_disagreed: 'No. At steady state, J_biliary = J_absorbed - J_urinary. Lowering diet_Cu
+        lowers J_absorbed for any parameter values: the mucosal block damps the fall but cannot reverse
+        it. Every route out of the liver is monotone in hepatocyte copper, so J_biliary must fall. The
+        expected ratio of about 0.44 depends on guessed values (K_block and the pool sizes), but the direction
+        does not. Agreement says nothing about whether excretion is regulated. In the model it is not,
+        and its per-mg biliary clearance moves slightly the wrong way. A claim giving the size of the
+        fall in endogenous losses next to the rise in fractional absorption, or a per-mg clearance comparison,
+        could tell the two apart. The abstract sentence gives neither.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+      - assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux
+      - assume-bridge-worker-low-copper-intake-as-scaled-diet-cu
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-25c001b73e@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'No. At steady state, J_biliary = J_absorbed - J_urinary. Lowering diet_Cu lowers
+  J_absorbed for any parameter values: the mucosal block damps the fall but cannot reverse it. Every route
+  out of the liver is monotone in hepatocyte copper, so J_biliary must fall. The expected ratio of about
+  0.44 depends on guessed values (K_block and the pool sizes), but the direction does not. Agreement says
+  nothing about whether excretion is regulated. In the model it is not, and its per-mg biliary clearance
+  moves slightly the wrong way. A claim giving the size of the fall in endogenous losses next to the rise
+  in fractional absorption, or a per-mg clearance comparison, could tell the two apart. The abstract sentence
+  gives neither.'

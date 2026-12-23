@@ -1,0 +1,185 @@
+id: test-f53fbd2a76
+version: 1
+compares:
+  claim: claim-ff5f033f0a@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 1461.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The patient is a 4-year-old girl weighing 16 kg, born to consanguineous parents, with a homozygous ATP7B mutation found by whole-exome sequencing (PMID:43034601; only the abstract was read). She is mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal (assume-bridge-wilson-as-residual-atp7b). The result is compared with the same model unperturbed.
+
+    Duration: the paper gives the patient's age, so the run length is set to her lifetime rather than the 10-year convention used in earlier Wilson tests: 4 years × 365.25 days/year = 1461 days. This treats ATP7B loss as present from birth, which fits an inherited homozygous mutation. The model starts from a healthy adult steady state, not from a newborn.
+
+    What is lost:
+    - Size and age. The model is adult-sized, with adult intake (diet_Cu = 1.2 mg/day) and adult pool sizes. The patient's 16 kg body, her actual copper intake and childhood growth are not represented. The material gives no intake for her, so diet_Cu is left at its default instead of being scaled to an assumed child intake.
+    - Residual activity. The variant is not named in the material, so its residual ATP7B function is unknown. 5% is the existing convention, not a value from the paper.
+    - Units. The paper reports 1605 µg/g dry weight. The model's Cu_hepatocyte is a mass in mg, and the model has no liver mass or dry-weight fraction, so the number cannot be converted. The material gives only a diagnostic threshold (>250 µg/g dry weight is highly suggestive of WD), not a healthy reference value, so no ratio can be formed either. Under assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper the comparison is direction only.
+    - Histology. The biopsy showed chronic active hepatitis, steatosis and vacuolated hepatocyte nuclei. None of this is in the model, which has no hepatocyte injury (assume-struct-no-hepatocyte-injury).
+
+    Rough hand estimate, not run: starting from about 10 mg, Cu_hepatocyte rises by a few tenths of a mg per day under the saturable-bile structure. That puts it at several hundred mg by 1461 days, a large fold rise, but still short of steady state. This estimate uses the component description's arithmetic. That arithmetic predates the change of k_hepatic_uptake to 4.0, so treat it as order-of-magnitude only.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+  source_details:
+  - A 4‐year‐old girl, weighing 16 kg, born to consanguineous parents, was referred to the pediatric gastroenterology
+    department for evaluation of persistently elevated liver enzyme levels.
+  - Hepatic copper concentration was 1605 μg/g.
+  - Whole‐exome sequencing identified a homozygous mutation in the ATP7B gene, with both parents confirmed
+    as carriers.
+  - The liver biopsy revealed a chronic active hepatitis pattern with interface activity, steatosis, and
+    vacuolization of hepatocyte nuclei, consistent with WD.
+  - Hepatic copper quantification obtained through liver biopsy is a well‐established diagnostic method,
+    with levels exceeding 250 µg/g dry weight considered highly suggestive of WD [4].
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512563244874
+  perturbed: 493.983169126362
+  ratio: 47.96645788338164
+  direction: increased
+observed:
+  statement: In a patient with Wilson's disease (homozygous ATP7B mutation), hepatic copper content was
+    markedly elevated, at 1605 μg/g dry weight on quantitative analysis.
+  supports: null
+  passage: quantitative analysis revealed markedly elevated hepatic copper content (1605 μg/g dry weight)
+  span: quantitative analysis revealed markedly elevated hepatic copper content (1605 μg/g dry weight)
+  expected: increased
+  reading: '''markedly elevated hepatic copper content'' in a patient with a homozygous ATP7B mutation
+    is read as Cu_hepatocyte higher in the reduced-ATP7B arm than in the healthy arm. The number ''1605
+    µg/g dry weight'' is not used: it is a concentration per dry liver mass, the model has no liver mass,
+    and the material gives no healthy reference to form a ratio. ''Markedly'' is not tested beyond direction.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-in-vitro-eef5064f
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-bridge-worker-pediatric-wilson-case-as-adult-model-run-for-patient-age
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T13:30:03+00:00'
+  code_version:
+    commit: f41899174204e091ca1840ca9aabbffc3844d7d6
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-ff5f033f0a
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The patient is a 4-year-old girl weighing 16 kg, born to consanguineous parents, with a homozygous ATP7B mutation found by whole-exome sequencing (PMID:43034601; only the abstract was read). She is mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal (assume-bridge-wilson-as-residual-atp7b). The result is compared with the same model unperturbed.
+
+        Duration: the paper gives the patient's age, so the run length is set to her lifetime rather than the 10-year convention used in earlier Wilson tests: 4 years × 365.25 days/year = 1461 days. This treats ATP7B loss as present from birth, which fits an inherited homozygous mutation. The model starts from a healthy adult steady state, not from a newborn.
+
+        What is lost:
+        - Size and age. The model is adult-sized, with adult intake (diet_Cu = 1.2 mg/day) and adult pool sizes. The patient's 16 kg body, her actual copper intake and childhood growth are not represented. The material gives no intake for her, so diet_Cu is left at its default instead of being scaled to an assumed child intake.
+        - Residual activity. The variant is not named in the material, so its residual ATP7B function is unknown. 5% is the existing convention, not a value from the paper.
+        - Units. The paper reports 1605 µg/g dry weight. The model's Cu_hepatocyte is a mass in mg, and the model has no liver mass or dry-weight fraction, so the number cannot be converted. The material gives only a diagnostic threshold (>250 µg/g dry weight is highly suggestive of WD), not a healthy reference value, so no ratio can be formed either. Under assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper the comparison is direction only.
+        - Histology. The biopsy showed chronic active hepatitis, steatosis and vacuolated hepatocyte nuclei. None of this is in the model, which has no hepatocyte injury (assume-struct-no-hepatocyte-injury).
+
+        Rough hand estimate, not run: starting from about 10 mg, Cu_hepatocyte rises by a few tenths of a mg per day under the saturable-bile structure. That puts it at several hundred mg by 1461 days, a large fold rise, but still short of steady state. This estimate uses the component description's arithmetic. That arithmetic predates the change of k_hepatic_uptake to 4.0, so treat it as order-of-magnitude only.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      source_details:
+      - A 4‐year‐old girl, weighing 16 kg, born to consanguineous parents, was referred to the pediatric
+        gastroenterology department for evaluation of persistently elevated liver enzyme levels.
+      - Hepatic copper concentration was 1605 μg/g.
+      - Whole‐exome sequencing identified a homozygous mutation in the ATP7B gene, with both parents confirmed
+        as carriers.
+      - The liver biopsy revealed a chronic active hepatitis pattern with interface activity, steatosis,
+        and vacuolization of hepatocyte nuclei, consistent with WD.
+      - Hepatic copper quantification obtained through liver biopsy is a well‐established diagnostic method,
+        with levels exceeding 250 µg/g dry weight considered highly suggestive of WD [4].
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 1461.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '''markedly elevated hepatic copper content'' in a patient with a homozygous ATP7B mutation
+          is read as Cu_hepatocyte higher in the reduced-ATP7B arm than in the healthy arm. The number
+          ''1605 µg/g dry weight'' is not used: it is a concentration per dry liver mass, the model has
+          no liver mass, and the material gives no healthy reference to form a ratio. ''Markedly'' is
+          not tested beyond direction.'
+      could_have_disagreed: No, not realistically. In copper-hepatic-systemic (v4), the biliary excretion
+        maximum is proportional to ATP7B_activity. Intestinal absorption does not depend on hepatic copper,
+        and hepatocytes store copper without limit. Any ATP7B factor below 1 therefore makes Cu_hepatocyte
+        rise for any run length, so this agreement restates how the model is built. It is not evidence
+        for it. The claim's actual number (1605 µg/g, about 6 times the 250 µg/g diagnostic threshold)
+        could have constrained the model's size of accumulation. But the model has no liver mass or tissue
+        concentration to compare it against, so that information is unused. A tissue-concentration output
+        (Cu_hepatocyte divided by a liver dry mass) would be needed before this case report could challenge
+        the model.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-in-vitro-eef5064f
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-bridge-worker-pediatric-wilson-case-as-adult-model-run-for-patient-age
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-ff5f033f0a@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-regulated-ncc-clearance@v1
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: No, not realistically. In copper-hepatic-systemic (v4), the biliary excretion maximum
+  is proportional to ATP7B_activity. Intestinal absorption does not depend on hepatic copper, and hepatocytes
+  store copper without limit. Any ATP7B factor below 1 therefore makes Cu_hepatocyte rise for any run
+  length, so this agreement restates how the model is built. It is not evidence for it. The claim's actual
+  number (1605 µg/g, about 6 times the 250 µg/g diagnostic threshold) could have constrained the model's
+  size of accumulation. But the model has no liver mass or tissue concentration to compare it against,
+  so that information is unused. A tissue-concentration output (Cu_hepatocyte divided by a liver dry mass)
+  would be needed before this case report could challenge the model.

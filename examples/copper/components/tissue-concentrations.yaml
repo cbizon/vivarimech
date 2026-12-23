@@ -1,0 +1,57 @@
+# A component written by hand. Add it with: mech add-component examples/copper/components/tissue-concentrations.yaml --model copper
+name: tissue concentrations
+adds: >-
+  Liver and brain copper as concentrations per gram, and urinary and biliary copper in microgram per day.
+claims: []
+description: |-
+  Turns the model's liver and brain copper masses and its urinary and biliary fluxes into the units they are
+  measured in. It adds no pool and no flux, so it changes nothing else in the model.
+reason: |-
+  WHY IT IS NEEDED
+  - Liver copper is reported per gram of dry liver, brain copper per gram of wet tissue, urinary copper as
+    microgram per 24 hours. The model holds mg and mg/day, so a measured value could only be compared as a ratio.
+  VALUES IN HEALTH
+  - Liver, dry: 10.2985 mg / (1500 g x 0.29) = 23.7 microgram/g dry weight. Reference values are below about 50.
+  - Liver, wet: 10.2985 mg / 1500 g = 6.9 microgram/g.
+  - Brain: 7.945 mg / 1400 g = 5.7 microgram/g wet weight.
+  - Urine: 0.01589 mg/day = 15.9 microgram per 24 hours. Biliary: 584 microgram per day.
+  WHAT THIS EXPOSES
+  - The hepatocyte pool is treated as all the copper in the liver. In Wilson disease at 10 years the model gives
+    about 123 times healthy, which is about 2,900 microgram/g dry weight. Measured values in patients are mostly
+    in the hundreds to low thousands.
+model: |
+  // Tissue copper concentrations and excretion in measured units. Written by hand.
+  model copper_tissue_concentrations()
+    Cu_hepatocyte = 10.298512557765973;  // input: hepatocyte copper, mg
+    Cu_brain = 7.945031;                  // input: brain copper, mg
+    J_urinary = 0.015890062456281197;     // input: urinary copper, mg/day
+    J_biliary = 0.584109935462418;        // input: biliary copper, mg/day
+    liver_mass = 1500;          // wet liver mass, g
+    liver_dry_fraction = 0.29;  // dry weight as a share of wet liver weight
+    brain_mass = 1400;          // wet brain mass, g
+
+    Cu_liver_dry := 1000 * Cu_hepatocyte / (liver_mass * liver_dry_fraction);
+    Cu_liver_wet := 1000 * Cu_hepatocyte / liver_mass;
+    Cu_brain_wet := 1000 * Cu_brain / brain_mass;
+    Cu_urine_24h := 1000 * J_urinary;
+    Cu_bile_24h := 1000 * J_biliary;
+  end
+inputs: [Cu_hepatocyte, Cu_brain, J_urinary, J_biliary]
+outputs:
+- {name: Cu_liver_dry, units: microgram/g dry weight, description: Liver copper concentration per gram of dry liver}
+- {name: Cu_liver_wet, units: microgram/g wet weight, description: Liver copper concentration per gram of wet liver}
+- {name: Cu_brain_wet, units: microgram/g wet weight, description: Brain copper concentration per gram of wet tissue}
+- {name: Cu_urine_24h, units: microgram/day, description: Urinary copper excretion over 24 hours}
+- {name: Cu_bile_24h, units: microgram/day, description: Biliary copper excretion over 24 hours}
+parameters:
+- {name: liver_mass, units: g, basis: "About 1.5 kg in an adult, from general knowledge. No source checked."}
+- {name: liver_dry_fraction, units: fraction, basis: "About 0.29, from general knowledge. No source checked. Fibrosis and fat change it."}
+- {name: brain_mass, units: g, basis: "About 1.4 kg in an adult, from general knowledge. No source checked."}
+assumptions:
+- claim: All copper in the liver is in the model's hepatocyte pool, spread evenly through a liver of fixed mass and dry fraction.
+  alternative: Copper is unevenly distributed, as in a cirrhotic liver, and a biopsy samples one place. A measured concentration would then scatter widely around the model's value.
+  standing: Untested. Liver mass and dry fraction are from general knowledge.
+- claim: Brain copper is spread evenly through a brain of fixed mass.
+  alternative: Copper differs several-fold between brain regions, so a regional measurement cannot be compared with the whole-brain value.
+  standing: A stated simplification.
+condition: Adult human.

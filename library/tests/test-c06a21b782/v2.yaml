@@ -1,0 +1,192 @@
+id: test-c06a21b782
+version: 2
+compares:
+  claim: claim-3aac65a046@v1
+  model:
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.05
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    cell_types:
+    - id: CL:0000706
+      label: choroid plexus epithelial cell
+    - id: CL:0000540
+      label: neuron
+    anatomy:
+    - id: UBERON:0000955
+      label: brain
+    - id: UBERON:0001886
+      label: choroid plexus
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The patients carry SLC31A1 (CTR1) variants and have developmental and epileptic encephalopathy. The span says 2 of 2 patients tested had low CSF copper. According to the cited pathophysiology, these were the index twins. The full text was not read, so the genotype, residual CTR1 function, age at sampling and measured CSF values are unknown.
+
+    The patients are mapped onto the healthy adult human model, with CTR1 lowered to 5% of normal and held there for 365 days. The perturbed arm is compared with the unperturbed model. A germline variant affects CTR1 everywhere, so two parameters are lowered together:
+    - CTR1_activity in copper-brain-copper ×0.05 (barrier entry, including the choroid plexus).
+    - f_uptake in copper-intestinal-absorption ×0.05. This reuses the existing severe-CTR1 mapping for the gut.
+
+    The 5% residual is a choice. The material gives no residual activity.
+
+    Why 365 days: brain copper turns over with a time constant of 1/k_brain_efflux = 250 days. Under the barrier change alone, the brain pool heads toward 0.05x. At 365 days it is about 0.05 + 0.95·exp(−365/250) ≈ 0.05 + 0.95·0.232 ≈ 0.27x. This is a hand estimate, not a run. Cu_CSF is proportional to Cu_brain, so CSF copper should be at a similar ratio. The lower intestinal uptake lowers plasma non-ceruloplasmin copper, which can only push brain copper lower still.
+
+    What is lost:
+    - The patients are infants or children with a developing brain. The model is adult-sized and has no development.
+    - The model has no seizures and no neurodegeneration.
+    - It has no separate choroid plexus and capillary routes. One dial covers both.
+    - The clinical CSF measurement and its reference range are not represented.
+    - The count "2/2 (100%)" counts patients. It does not give a size, so it is not used as a number.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: CTR1_activity in copper-brain-copper x0.05, f_uptake in copper-intestinal-absorption x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+  informed_the_model:
+  - copper-brain-copper@v2
+prediction:
+  observable: Cu_CSF
+  healthy: 15.890062337239035
+  perturbed: 3.8312311040775877
+  ratio: 0.24110862643370096
+  direction: decreased
+observed:
+  statement: Patients with SLC31A1-related neurodegeneration and seizures due to copper transport defect
+    (developmental and epileptic encephalopathy) have decreased cerebrospinal fluid copper concentration;
+    this was found in 2 of 2 patients tested (100%).
+  supports: null
+  passage: Decreased CSF copper concentration | HP:0034823 | NA | 2/2 | NA | 2/2 | 100
+  span: Decreased CSF copper concentration | HP:0034823 | NA | 2/2 | NA | 2/2 | 100
+  expected: decreased
+  reading: '''have decreased cerebrospinal fluid copper concentration'' (HP:0034823, ''Decreased CSF copper
+    concentration'') is read as Cu_CSF lower in the perturbed arm than in the healthy arm. ''2/2 ... 100''
+    is the number of patients with the finding, not the size of the decrease, so it is not turned into
+    a ratio or value bound.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-84673a41
+- assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+- assume-bridge-worker-slc31a1-dee-as-reduced-ctr1-gut-and-barrier
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-2
+- assume-struct-hand-brain-copper-4
+run:
+  timestamp: '2026-12-23T15:31:13+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-3aac65a046
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The patients carry SLC31A1 (CTR1) variants and have developmental and epileptic encephalopathy. The span says 2 of 2 patients tested had low CSF copper. According to the cited pathophysiology, these were the index twins. The full text was not read, so the genotype, residual CTR1 function, age at sampling and measured CSF values are unknown.
+
+        The patients are mapped onto the healthy adult human model, with CTR1 lowered to 5% of normal and held there for 365 days. The perturbed arm is compared with the unperturbed model. A germline variant affects CTR1 everywhere, so two parameters are lowered together:
+        - CTR1_activity in copper-brain-copper ×0.05 (barrier entry, including the choroid plexus).
+        - f_uptake in copper-intestinal-absorption ×0.05. This reuses the existing severe-CTR1 mapping for the gut.
+
+        The 5% residual is a choice. The material gives no residual activity.
+
+        Why 365 days: brain copper turns over with a time constant of 1/k_brain_efflux = 250 days. Under the barrier change alone, the brain pool heads toward 0.05x. At 365 days it is about 0.05 + 0.95·exp(−365/250) ≈ 0.05 + 0.95·0.232 ≈ 0.27x. This is a hand estimate, not a run. Cu_CSF is proportional to Cu_brain, so CSF copper should be at a similar ratio. The lower intestinal uptake lowers plasma non-ceruloplasmin copper, which can only push brain copper lower still.
+
+        What is lost:
+        - The patients are infants or children with a developing brain. The model is adult-sized and has no development.
+        - The model has no seizures and no neurodegeneration.
+        - It has no separate choroid plexus and capillary routes. One dial covers both.
+        - The clinical CSF measurement and its reference range are not represented.
+        - The count "2/2 (100%)" counts patients. It does not give a size, so it is not used as a number.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: CTR1_activity in copper-brain-copper x0.05, f_uptake in copper-intestinal-absorption x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: CTR1_germline
+          factor: 0.05
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_CSF
+        expected: decreased
+        tolerance: 0.1
+        reading: '''have decreased cerebrospinal fluid copper concentration'' (HP:0034823, ''Decreased
+          CSF copper concentration'') is read as Cu_CSF lower in the perturbed arm than in the healthy
+          arm. ''2/2 ... 100'' is the number of patients with the finding, not the size of the decrease,
+          so it is not turned into a ratio or value bound.'
+      could_have_disagreed: On direction, no. In copper-brain-copper, CTR1_activity multiplies barrier
+        uptake. Every later step is linear and in series, and Cu_CSF is proportional to brain efflux.
+        So any factor below 1 lowers Cu_CSF; at steady state it falls in proportion to the factor. Lowering
+        f_uptake can only lower plasma non-ceruloplasmin copper, so it cannot reverse the sign. The component's
+        own notes say direction claims about CTR1 agree by construction. Agreement therefore restates
+        the structure (assume-struct-hand-brain-copper-1, -2 and -4) and is not evidence for it. Only
+        a claim that gave a size or a time course for low CSF copper could have failed here, and this
+        one gives neither.
+      assumptions:
+      - assume-bridge-human-clinical-84673a41
+      - assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+      - assume-bridge-worker-slc31a1-dee-as-reduced-ctr1-gut-and-barrier
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-2
+      - assume-struct-hand-brain-copper-4
+    claim: claim-3aac65a046@v1
+    components:
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: On direction, no. In copper-brain-copper, CTR1_activity multiplies barrier uptake.
+  Every later step is linear and in series, and Cu_CSF is proportional to brain efflux. So any factor
+  below 1 lowers Cu_CSF; at steady state it falls in proportion to the factor. Lowering f_uptake can only
+  lower plasma non-ceruloplasmin copper, so it cannot reverse the sign. The component's own notes say
+  direction claims about CTR1 agree by construction. Agreement therefore restates the structure (assume-struct-hand-brain-copper-1,
+  -2 and -4) and is not evidence for it. Only a claim that gave a size or a time course for low CSF copper
+  could have failed here, and this one gives neither.

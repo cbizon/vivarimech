@@ -1,0 +1,39 @@
+# A component written by hand. Add it with: mech add-component examples/copper/components/oestrogen-status.yaml --model copper
+name: oestrogen status
+adds: >-
+  The effect of oestrogen on ceruloplasmin synthesis, as a multiplier relative to an adult man.
+claims: []
+description: |-
+  Ceruloplasmin synthesis relative to an adult man, as one number. Oestrogen raises ceruloplasmin synthesis, so the
+  number is above 1 in women, higher with oral contraceptives, and higher again in pregnancy.
+  It does not model hormone levels or the menstrual cycle, and it has no effect other than on ceruloplasmin.
+reason: |-
+  WHY IT IS NEEDED
+  - NHANES shows serum copper of 107 microgram/dL in men, 131 in non-pregnant women and 211 in pregnant women.
+    The model had one adult with no sex, and gave 96.6 for everyone.
+  HOW TO USE IT
+  - A man: oestrogen_Cp_synthesis is 1.
+  - A woman, or pregnancy: multiply oestrogen_Cp_synthesis. A test has to say what factor it used. The check is
+    whether one factor gives the right serum copper while leaving non-ceruloplasmin copper and urinary copper
+    where they are measured to be.
+  WHAT THIS MAKES TRUE BY CONSTRUCTION
+  - That women have higher serum copper than men once the factor is above 1. Only sizes can fail.
+model: |
+  // Oestrogen's effect on ceruloplasmin synthesis, relative to an adult man. Written by hand.
+  model copper_oestrogen_status()
+    oestrogen_Cp_synthesis = 1.0;  // ceruloplasmin synthesis relative to an adult man; 1 in men
+    Cp_synthesis_factor := oestrogen_Cp_synthesis;
+  end
+inputs: []
+outputs:
+- {name: Cp_synthesis_factor, units: relative, description: Ceruloplasmin synthesis relative to an adult man; 1 in men}
+parameters:
+- {name: oestrogen_Cp_synthesis, units: relative, basis: "Dial for oestrogen's effect on ceruloplasmin synthesis. 1 is an adult man by definition."}
+assumptions:
+- claim: The difference in serum copper between men, women and pregnant women comes from oestrogen raising ceruloplasmin synthesis, and from nothing else.
+  alternative: Part of the difference comes from inflammation, absorption, plasma volume or copper stores. Then no single ceruloplasmin factor would reproduce serum copper together with the other measurements.
+  standing: Untested.
+- claim: More ceruloplasmin synthesis means proportionally more capacity to load copper onto it in the liver (it multiplies Vmax_Cp_load).
+  alternative: Extra ceruloplasmin is secreted without copper when copper supply does not keep up. Then serum copper would rise less than ceruloplasmin protein.
+  standing: Untested.
+condition: An adult; constant over the run.

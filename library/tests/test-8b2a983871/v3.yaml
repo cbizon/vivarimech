@@ -1,0 +1,167 @@
+id: test-8b2a983871
+version: 3
+compares:
+  claim: claim-c27f46940e@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.05
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    **Source:** one congenital, fatal human case of a homozygous SLC31A1 variant (p.Leu79Pro, per the DisMech description). I only have one sentence from the case report, and the full text was not read. The patient's age, duration of illness, copper values and units are not available to me.
+
+    **Model setup:** the patient is represented as the healthy adult model with f_uptake in copper-intestinal-absorption multiplied by 0.05 and held for 365 days. This reuses the existing severe-CTR1 bridge. All other parameters are unchanged. "Serum copper" is read as Cu_plasma_total, compared by direction only.
+
+    **Hand estimate, not run.** With the mucosal block, uptake is 0.6·0.05·1.2·(0.2/(0.1+C)) = 0.0072/(0.1+C). Losses are 7.2·C. So C² + 0.1C − 0.001 = 0, giving C ≈ 0.0092 mg. J_absorbed ≈ 6·0.0092 ≈ 0.055 mg/day, about 9% of the healthy 0.6. Lower supply to the liver lowers hepatocyte copper. That in turn lowers both ceruloplasmin-bound and non-ceruloplasmin-bound plasma copper. The hepatic outflow rates (about 0.06/day or faster at low copper) mean 365 days should be close to steady state.
+
+    **What is lost:**
+    - **Age.** The patient was an infant (congenital, fatal), but the model is an adult at steady state.
+    - **CTR1 outside the gut.** In the model, CTR1 acts only at the brush border. CTR1 in the liver, brain and other tissues is not represented.
+    - **Units.** The model has no plasma volume, so concentrations and magnitudes do not carry over.
+    - **Residual activity.** The 0.05 residual is a worker choice; the source gives none.
+    - **Other patients.** The DisMech note says serum copper was normal in other CTR1 patients. The model cannot explain which alleles give low serum copper, except through the size of the factor.
+    - **Ceruloplasmin.** Low ceruloplasmin is in the same sentence but is a separate claim, not tested here. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.866923940827611
+  perturbed: 0.40645848393171224
+  ratio: 0.141775119368663
+  direction: decreased
+observed:
+  statement: In a patient with neurodegeneration and seizures due to copper transport defect (SLC31A1/CTR1
+    deficiency), serum copper concentration was very low.
+  supports: null
+  passage: Laboratory investigations revealed very low serum concentrations of copper and ceruloplasmin.
+  span: very low serum concentrations of copper
+  expected: decreased
+  reading: '"very low serum concentrations of copper" is read as Cu_plasma_total being lower in the perturbed
+    arm than in the healthy arm. "Very low" gives no number, so only the direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-a330486a
+- assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-23T15:29:03+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-c27f46940e
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      - copper-iron-status-signal
+      mapping: |-
+        **Source:** one congenital, fatal human case of a homozygous SLC31A1 variant (p.Leu79Pro, per the DisMech description). I only have one sentence from the case report, and the full text was not read. The patient's age, duration of illness, copper values and units are not available to me.
+
+        **Model setup:** the patient is represented as the healthy adult model with f_uptake in copper-intestinal-absorption multiplied by 0.05 and held for 365 days. This reuses the existing severe-CTR1 bridge. All other parameters are unchanged. "Serum copper" is read as Cu_plasma_total, compared by direction only.
+
+        **Hand estimate, not run.** With the mucosal block, uptake is 0.6·0.05·1.2·(0.2/(0.1+C)) = 0.0072/(0.1+C). Losses are 7.2·C. So C² + 0.1C − 0.001 = 0, giving C ≈ 0.0092 mg. J_absorbed ≈ 6·0.0092 ≈ 0.055 mg/day, about 9% of the healthy 0.6. Lower supply to the liver lowers hepatocyte copper. That in turn lowers both ceruloplasmin-bound and non-ceruloplasmin-bound plasma copper. The hepatic outflow rates (about 0.06/day or faster at low copper) mean 365 days should be close to steady state.
+
+        **What is lost:**
+        - **Age.** The patient was an infant (congenital, fatal), but the model is an adult at steady state.
+        - **CTR1 outside the gut.** In the model, CTR1 acts only at the brush border. CTR1 in the liver, brain and other tissues is not represented.
+        - **Units.** The model has no plasma volume, so concentrations and magnitudes do not carry over.
+        - **Residual activity.** The 0.05 residual is a worker choice; the source gives none.
+        - **Other patients.** The DisMech note says serum copper was normal in other CTR1 patients. The model cannot explain which alleles give low serum copper, except through the size of the factor.
+        - **Ceruloplasmin.** Low ceruloplasmin is in the same sentence but is a separate claim, not tested here. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: CTR1_germline
+          factor: 0.05
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: '"very low serum concentrations of copper" is read as Cu_plasma_total being lower in
+          the perturbed arm than in the healthy arm. "Very low" gives no number, so only the direction
+          is tested.'
+      could_have_disagreed: In practice, no. The model has a single uptake route, and every hepatic and
+        plasma flux increases with its supply (bile and ceruloplasmin loading saturate, but they still
+        increase). So any f_uptake factor below 1 lowers J_absorbed, hepatocyte copper and both plasma
+        fractions. The mucosal block weakens the fall but cannot reverse it. Agreement follows from the
+        perturbation alone and says nothing new about CTR1 or about systemic copper handling. A sharper
+        test would need the clinical observation that serum copper was normal in other CTR1 patients.
+        The model could only reproduce that with a residual uptake close to 1, which it has no way to
+        tie to particular variants.
+      assumptions:
+      - assume-bridge-human-clinical-a330486a
+      - assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-c27f46940e@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: In practice, no. The model has a single uptake route, and every hepatic and plasma
+  flux increases with its supply (bile and ceruloplasmin loading saturate, but they still increase). So
+  any f_uptake factor below 1 lowers J_absorbed, hepatocyte copper and both plasma fractions. The mucosal
+  block weakens the fall but cannot reverse it. Agreement follows from the perturbation alone and says
+  nothing new about CTR1 or about systemic copper handling. A sharper test would need the clinical observation
+  that serum copper was normal in other CTR1 patients. The model could only reproduce that with a residual
+  uptake close to 1, which it has no way to tie to particular variants.
+retired: A stored run against an alternative component (copper-hepatic-systemic-split-atp7b-dials, copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake).
+  Alternatives are now compared with the model in comparison records, which are computed, not stored as
+  tests.

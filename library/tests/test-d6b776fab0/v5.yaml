@@ -1,0 +1,229 @@
+id: test-d6b776fab0
+version: 5
+compares:
+  claim: claim-133f9599a5@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v9
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0002306
+      label: epithelial cell of proximal tubule
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    - id: UBERON:0002113
+      label: kidney
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: 14 Korean children with Menkes disease, 13 boys and 1 girl, reviewed retrospectively. The initial serum copper was available for 11 of them. It is mapped onto the healthy adult human model with ATP7A_germline in copper-gene-function multiplied by 0.05 and held for 180 days, then compared with the unperturbed model. The 5% residual and the 180 days are the conventions in assume-bridge-menkes-as-residual-atp7a, used in the earlier Menkes test (claim-633fd438cd). They are not taken from this paper, which gives no residual activity and no age at the first measurement in the material. Menkes disease is an inherited ATP7A defect, so it is set once, body-wide, in copper-gene-function. It reaches intestinal export in copper-intestinal-absorption and barrier export in copper-brain-copper. Neither tissue dial is touched.
+
+    Units: the paper reports µg/dL, and Cu_serum is in microgram/dL, so no conversion is needed. The model gets Cu_serum as Cu_plasma_total (mg) / V_plasma (3 L) × 100. In health that gives 2.897 mg / 3 L = 96.6 µg/dL, inside the paper's normal range of 65–140.
+
+    Hand estimate, not run:
+    - Gut: with export at 0.05 × 6 = 0.3/day plus shedding at 1.2/day, and the mucosal block (K_block = Cu_ent_ref = 0.1 mg), Cu_enterocyte solves 1.5·C = 0.144/(0.1 + C). That gives C ≈ 0.26 mg and J_absorbed ≈ 0.08 mg/day, against 0.6 mg/day in health.
+    - Liver: the liver clears copper with a time constant of about 10–20 days, so 180 days is close to steady state. Hepatocyte copper falls to about 1 mg.
+    - Plasma: saturable ceruloplasmin loading puts Cu_plasma_Cp near 0.5 mg. Total plasma copper is about 0.55 mg, which is about 18–19 µg/dL. This depends on how ceruloplasmin turnover copper is returned, which I estimated roughly.
+
+    What is lost:
+    - The patients are infants and young children. The model has adult pools and an adult 3 L plasma volume, and has no developmental change in serum copper or ceruloplasmin.
+    - Patients differ from one another. The model is a single deterministic patient compared against the cohort's range.
+    - The paper does not give genotype or residual ATP7A activity.
+    - The girl (patient 14) had normal serum copper. The top of the range, 66 µg/dL, is probably her value, so the upper bound is looser than it would be for the boys alone.
+    - Treatment status at the first measurement is not stated, but "initial" is read as before copper treatment.
+  source_details:
+  - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University Children's
+    Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea between 2005
+    and 2017 were included in this study.
+  - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by retrospective
+    review of the medical records.
+  - Among the 14 patients, 13 were boys and one (patient 14) was a girl.
+  - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL (ranges,
+    7–66 μg/dL; normal, 65–140 μg/dL).
+  - The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+    except the girl patient, who had normal initial serum copper and ceruloplasmin levels (Table 1).
+prediction:
+  observable: Cu_serum
+  healthy: 96.56529934761998
+  perturbed: 19.82536522605452
+  ratio: 0.20530527384051597
+observed:
+  statement: In patients with Menkes disease (ATP7A deficiency), the median initial serum copper level
+    was 17.5 μg/dL (range 7–66 μg/dL), well below the normal range of 65–140 μg/dL.
+  supports: null
+  passage: The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL
+    (ranges, 7–66 μg/dL; normal, 65–140 μg/dL).
+  span: with a median value of 17.5 μg/dL (ranges, 7–66 μg/dL; normal, 65–140 μg/dL)
+  expected:
+    low: 7
+    high: 66
+  reading: '"median value of 17.5 µg/dL (ranges, 7–66 µg/dL; normal, 65–140 µg/dL)". The patient range,
+    7–66 µg/dL, is read as the band the model''s single Menkes patient must fall in. No conversion is
+    needed because Cu_serum is already in microgram/dL. The median, 17.5, is noted but not used as a bound.
+    The normal range, 65–140, is a separate check on the healthy arm (96.6 µg/dL) and is not the comparison
+    here.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 7
+  high: 66
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+- assume-bridge-human-clinical-bridge-in-vitro-21557217
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-menkes-infant-serum-copper-as-adult-model-concentration
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-body-wide-gene-function-brain-copper
+- assume-struct-hand-body-wide-gene-function-intestinal-absorption
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-gene-function-2
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-23T18:10:48+00:00'
+  code_version:
+    commit: 3d18ff4c7767d38c4e7b7d5bd707e8b29ba6e466
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v9
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-133f9599a5
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Setting: 14 Korean children with Menkes disease, 13 boys and 1 girl, reviewed retrospectively. The initial serum copper was available for 11 of them. It is mapped onto the healthy adult human model with ATP7A_germline in copper-gene-function multiplied by 0.05 and held for 180 days, then compared with the unperturbed model. The 5% residual and the 180 days are the conventions in assume-bridge-menkes-as-residual-atp7a, used in the earlier Menkes test (claim-633fd438cd). They are not taken from this paper, which gives no residual activity and no age at the first measurement in the material. Menkes disease is an inherited ATP7A defect, so it is set once, body-wide, in copper-gene-function. It reaches intestinal export in copper-intestinal-absorption and barrier export in copper-brain-copper. Neither tissue dial is touched.
+
+        Units: the paper reports µg/dL, and Cu_serum is in microgram/dL, so no conversion is needed. The model gets Cu_serum as Cu_plasma_total (mg) / V_plasma (3 L) × 100. In health that gives 2.897 mg / 3 L = 96.6 µg/dL, inside the paper's normal range of 65–140.
+
+        Hand estimate, not run:
+        - Gut: with export at 0.05 × 6 = 0.3/day plus shedding at 1.2/day, and the mucosal block (K_block = Cu_ent_ref = 0.1 mg), Cu_enterocyte solves 1.5·C = 0.144/(0.1 + C). That gives C ≈ 0.26 mg and J_absorbed ≈ 0.08 mg/day, against 0.6 mg/day in health.
+        - Liver: the liver clears copper with a time constant of about 10–20 days, so 180 days is close to steady state. Hepatocyte copper falls to about 1 mg.
+        - Plasma: saturable ceruloplasmin loading puts Cu_plasma_Cp near 0.5 mg. Total plasma copper is about 0.55 mg, which is about 18–19 µg/dL. This depends on how ceruloplasmin turnover copper is returned, which I estimated roughly.
+
+        What is lost:
+        - The patients are infants and young children. The model has adult pools and an adult 3 L plasma volume, and has no developmental change in serum copper or ceruloplasmin.
+        - Patients differ from one another. The model is a single deterministic patient compared against the cohort's range.
+        - The paper does not give genotype or residual ATP7A activity.
+        - The girl (patient 14) had normal serum copper. The top of the range, 66 µg/dL, is probably her value, so the upper bound is looser than it would be for the boys alone.
+        - Treatment status at the first measurement is not stated, but "initial" is read as before copper treatment.
+      source_details:
+      - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University
+        Children's Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea
+        between 2005 and 2017 were included in this study.
+      - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by
+        retrospective review of the medical records.
+      - Among the 14 patients, 13 were boys and one (patient 14) was a girl.
+      - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL
+        (ranges, 7–66 μg/dL; normal, 65–140 μg/dL).
+      - The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+        except the girl patient, who had normal initial serum copper and ceruloplasmin levels (Table 1).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: perturbed
+        low: 7
+        high: 66
+        reading: '"median value of 17.5 µg/dL (ranges, 7–66 µg/dL; normal, 65–140 µg/dL)". The patient
+          range, 7–66 µg/dL, is read as the band the model''s single Menkes patient must fall in. No conversion
+          is needed because Cu_serum is already in microgram/dL. The median, 17.5, is noted but not used
+          as a bound. The normal range, 65–140, is a separate check on the healthy arm (96.6 µg/dL) and
+          is not the comparison here.'
+      could_have_disagreed: |-
+        Yes, in principle. The comparison is a value band, not a direction, so the model could land above 66 µg/dL if the ATP7A loss did not lower plasma copper enough. My hand estimate, not run, is about 19 µg/dL, which would agree.
+
+        How strongly that counts is limited by three things:
+        - The value depends almost entirely on the guessed 5% residual, with no source behind it. Because absorption is damped by the mucosal block, the result depends on that guess in a nonlinear way. A residual of a few tenths could put the model above 66.
+        - The residual was not tuned to this claim, so agreeing is not circular. It does show, though, that the healthy plasma calibration (V_plasma 3 L, hand-set copper pools) and the Menkes bridge together give a plausible magnitude, not that the mechanism is right.
+        - The band is wide (7–66) and probably includes a heterozygous girl at the top, which makes it easier to pass.
+
+        A low result inside the band would not tell the model's mechanism (failed intestinal export emptying the liver and ceruloplasmin) apart from other causes.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+      - assume-bridge-human-clinical-bridge-in-vitro-21557217
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-menkes-infant-serum-copper-as-adult-model-concentration
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-body-wide-gene-function-brain-copper
+      - assume-struct-hand-body-wide-gene-function-intestinal-absorption
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-gene-function-2
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-133f9599a5@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v9
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v2
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, in principle. The comparison is a value band, not a direction, so the model could land above 66 µg/dL if the ATP7A loss did not lower plasma copper enough. My hand estimate, not run, is about 19 µg/dL, which would agree.
+
+  How strongly that counts is limited by three things:
+  - The value depends almost entirely on the guessed 5% residual, with no source behind it. Because absorption is damped by the mucosal block, the result depends on that guess in a nonlinear way. A residual of a few tenths could put the model above 66.
+  - The residual was not tuned to this claim, so agreeing is not circular. It does show, though, that the healthy plasma calibration (V_plasma 3 L, hand-set copper pools) and the Menkes bridge together give a plausible magnitude, not that the mechanism is right.
+  - The band is wide (7–66) and probably includes a heterozygous girl at the top, which makes it easier to pass.
+
+  A low result inside the band would not tell the model's mechanism (failed intestinal export emptying the liver and ceruloplasmin) apart from other causes.

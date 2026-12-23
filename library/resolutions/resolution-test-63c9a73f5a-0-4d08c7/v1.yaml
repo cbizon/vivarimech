@@ -1,0 +1,51 @@
+id: resolution-test-63c9a73f5a-0-4d08c7
+version: 1
+tests:
+- test-63c9a73f5a@v4
+decision: changes_model
+status: candidate
+reason: |-
+  WHAT CHANGES
+  - There is one change. Cp_turnover becomes k_Cp_turnover * (1 + g_Cp_turnover*(1 - Fe_status)) * Cu_plasma_Cp.
+  - Fe_status is read from copper-iron-status-signal. Its healthy value is 1.
+  - Every other pool, flux and parameter is unchanged, including Cu_hep_ref = 10.00008063.
+  - The three pools now start at the model's healthy values (Cu_plasma_NCC 0.15890062, Cu_plasma_Cp 2.73809591, Cu_hepatocyte 10.29851256), as the instructions require. The base component's starting values (0.29995, 2.69842, 10.00008) were left over from before k_hepatic_uptake was changed from 2.067 to 4. They were not its steady state.
+
+  CALIBRATION (nothing perturbed)
+  - Fe_status = 1, so the turnover factor is 1 + g*(1 - 1) = 1. Every rate expression is then the same as in the base component.
+  - Steady state check:
+    - Cp_load = 0.68*10.29851/(10 + 10.29851) = 0.34500 mg/day.
+    - Cu_plasma_Cp = 0.34500/0.126 = 2.73810 mg.
+    - Cu_plasma_NCC = (0.6 + 0.005*10.29851)/(4 + 0.1) = 0.65149/4.1 = 0.15890 mg.
+    - Total = 2.89700 mg.
+  - These match the healthy values. g_Cp_turnover has no effect in health.
+
+  WHAT IT PREDICTS FOR THE MISFIT (test-63c9a73f5a, diet_Fe x0.5, read at 5000 days)
+  - Fe_store relaxes with a 1000-day time constant. After 5000 days, Fe_status ≈ 0.5 + 0.5*e^-5 = 0.5034.
+  - The copper-uptake factor is 1.4966. Enterocyte copper E then solves E^2 + 0.1E - 0.029932 = 0, which gives E = 0.13009 mg and J_absorbed = 0.7805 mg/day.
+  - Ceruloplasmin turnover only moves copper around a loop: hepatocyte to Cp and back to hepatocyte. So at steady state, Cu_hepatocyte and Cu_plasma_NCC are still set by excretion balance alone:
+    - 0.97561*A = 0.000122*H + 3.42*H/(50 + H), with A = 0.7805.
+    - This gives H ≈ 14.28 mg and NCC = (0.7805 + 0.0714)/4.1 = 0.2078 mg. This alternative does not change either value.
+  - Cp_load = 0.68*14.28/24.28 = 0.3999 mg/day. So Cu_plasma_Cp = 3.174/T, where T = 1 + 0.4966*g.
+    - Base (T = 1): total = 3.174 + 0.208 = 3.382. This matches the reported 3.3816 (ratio 1.167).
+    - With g = 1: T = 1.4966, Cu_plasma_Cp = 2.121, total = 2.329, ratio ≈ 0.80. That is "decreased".
+  - Threshold: if the tolerance means a ratio below 0.9, Cp must be < 2.607 - 0.208 = 2.400. That needs T > 1.323, so g_Cp_turnover > about 0.65.
+    - Below that value the model still disagrees.
+    - So the outcome depends on g_Cp_turnover being larger than about two-thirds of g_Cu_uptake. Both are guesses.
+    - The direction is not forced by structure. Agreement at g = 1 is a fit, not evidence.
+
+  WHAT IT SHOULD NOT BREAK
+  - Fe_status = 1 in every test that does not perturb iron. All ATP7B, k_bile, diet_Cu and zinc tests are unchanged.
+  - test-04196a6290 (J_absorbed up) only reads the gut and is unchanged.
+  - test-0eabbc5fbd (Cu_hepatocyte up at diet_Fe x0.2) is unchanged at steady state, because the turnover loop does not set H. The ratio stays about 1.61. Only the transient differs.
+
+  WHAT IT MIGHT BREAK OR LEAVE OPEN
+  - In iron deficiency it lowers Cu_plasma_Cp, so it also lowers Cp_serum (about 23% lower at Fe_status 0.5 with g = 1). The material has no claim on ceruloplasmin in iron deficiency.
+    - From general knowledge, not checked: some rodent work reports higher serum copper or ceruloplasmin in iron deficiency. If such claims enter the library, this alternative will conflict with them.
+    - The human claim behind this misfit and the rodent claims the iron component was built for may simply differ by species.
+  - The factor is linear in Fe_status. It would become negative above Fe_status = 2 (with g = 1). Iron overload is outside the iron component's stated range anyway.
+  - It does not test the competing explanation, that iron deficiency lowers ceruloplasmin loading. In this model the two have nearly the same effect on Cu_plasma_total. Only measured ceruloplasmin half-life or synthesis in iron-depleted people could separate them.
+assumptions: []
+new_versions: []
+regression: proposal-worker-test-63c9a73f5a-ce8693@v1
+created: '2026-12-23'

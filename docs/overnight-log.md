@@ -424,3 +424,116 @@ Numbers at the end of this section are from the library at commit 7a0f5a1c.
 
 State after it: copper model 814 tests (197 agree, 36 disagree, 581 could not be run); 34 open
 conflicts; 1,283 claims; 806 assumptions; 8 undecided alternatives.
+
+## Third run, 2026-12-23
+
+### Direction
+
+- The library is not to be limited to flux models. Claims a flux model cannot test are sorted by
+  the kind of model that would test them: a population of simulated people, a drug's own kinetics,
+  a knowledge lookup. A symptom or score is tested through the mechanism that leads to it, not
+  through a fitted link between a level and an outcome.
+- One more related disease: aceruloplasminemia, which needs the copper and iron models coupled.
+
+### What changed
+
+- **Needs.** Untestable claims are sorted by the one thing each waits on, and a need is ranked in
+  the queue by how many claims it would reach. The worker's sorting step was declined by its
+  model's safeguards, so the 27 copper needs were written by hand with matching rules. Largest:
+  liver injury (86 claims), tracer kinetics (64), neurological injury (59), drug kinetics (54).
+- **Alternatives are compared, not stored as runs.** 6,549 stored runs against alternatives were
+  retired; 4,713 of them were unintended combinations of two or three alternatives. One comparison
+  record per alternative lists only the tests where it and the model differ.
+- **Speed.** Simulations run in parallel; model conversion and model resolution are cached. A
+  regression of about 1,000 tests takes about 20 seconds.
+- **Chelation, oestrogen status, tissue concentrations** added to the copper model.
+- **Copper and iron coupled.** A ceruloplasmin gene, ferroxidase activity from ceruloplasmin-bound
+  copper, and the imported mouse iron model reading that activity for its tissue iron export.
+- **Loosely held copper is what the kidney filters.** Tight binding saturates, so urinary
+  clearance per unit of plasma copper rises with plasma copper. Regressed with no test changed.
+- **Liver injury**, inside the liver component: copper per hepatocyte, cell death above the
+  healthy level, release of the dead cells' copper, regeneration, scar, ALT. Regressed on top of
+  the change above: none newly disagrees, three newly agree.
+
+### What went wrong on the way
+
+- A first liver-injury draft was a separate component. Injury and liver copper feed back within
+  days and separate components exchange values once a step, so every liver collapsed, a healthy
+  carrier's included. It now sits inside the liver component.
+- With injury alone, the regression showed five tests newly disagreeing: total serum copper rose
+  in Wilson disease where it is measured low, because released copper piled up in plasma. It was
+  not adopted until the urinary mechanism had gone in first.
+- A recording of the injury alternative was rejected at validation: toxicity was measured against
+  a stale healthy value and scar crept up in health.
+- Bringing older alternatives along shifted two of them, written around a different healthy
+  plasma copper. The reference is now each alternative's own healthy value.
+- Sharing one pool of processes across comparisons did little; the cost was in the runs.
+
+### Untreated Wilson disease as the model now gives it (ATP7B at 5 percent, 10 years)
+
+Liver copper 459 microgram/g dry weight, serum copper 48 microgram/dL, non-ceruloplasmin copper
+431 microgram/L, urinary copper 532 microgram/24 h, ceruloplasmin 1.5 mg/dL, hepatocytes 53
+percent of normal, scar 30 percent, ALT 48 U/L. On a chelator (clearance x30): liver 197,
+non-ceruloplasmin copper 54, urine 501. Most parameters behind these are guesses, and the injury
+threshold was set with the library's liver copper values in view.
+
+### Worked by hand after the worker's model declined (2026-12-23, evening)
+
+- After liver injury went in, the worker model's safeguards declined 92 of 125 items, against 3 of
+  135 earlier the same day. The likely trigger is the liver component's own text, which every
+  decision includes; that was not confirmed, and nothing was reworded to get round it.
+- The 80 declined re-checks and the aceruloplasminemia claims were decided by hand and recorded
+  in `examples/copper/hand/`, through `mech decide-by-hand`, which writes the tests and a work
+  record saying a person decided.
+  - 21 tests written: 18 agree, 3 disagree.
+  - 70 claims still cannot be tested, each with its reason. The reasons: steps inside the injury
+    chain that the model skips; clinical and histological scores; treatments the model lacks;
+    other diseases; and claims the test form cannot express, because a test compares one
+    perturbed arm with the healthy arm at one time. Treated against untreated, the same patient
+    at two times, and correlations across patients all fall there.
+- Aceruloplasminemia through the coupled models: low transferrin-bound iron, liver iron up 4.8
+  times, red-cell iron down to 0.55. A patient with no anaemia disagrees: the model gives anaemia
+  to every patient.
+- Chelated Wilson disease: urinary copper 501 against 415 to 606 on penicillamine (agrees; set by
+  mass balance, not by the chelator factor) and against 183 to 366 on trientine (disagrees; the
+  model cannot tell the two drugs apart).
+- Women's serum copper re-mapped with the oestrogen factor. The mean, median and quartiles agree,
+  by construction. By third of copper intake the model gives 98, 123 and 147 microgram/dL where
+  NHANES gives a flat 128 to 136: with sex accounted for, the model's serum copper still follows
+  intake and people's does not.
+- Three conflicts with no recorded cause were given one by hand.
+
+### Two parameter sets, sex as a setting, and the injury chain (2026-12-23, night)
+
+- **A test compares two sets of settings.** The first arm was always the model as written. It
+  can now have its own settings (`reference`) and be read at its own time
+  (`reference_duration_days`): a treated against an untreated patient, the same patient at two
+  times, a woman against a woman. Records still call the arms "healthy" and "perturbed".
+- **A setting can set a value** as well as multiply one, so a switch that is 0 can be turned on.
+- **Sex and pregnancy are settings of the person** (`female`, `pregnant`). The model holds what
+  they change: ceruloplasmin synthesis (1.4 times in a woman, fitted to the NHANES mean; 2.5 in
+  pregnancy, from general knowledge) and plasma volume (1.45 times in pregnancy). Body size is
+  not represented. The women's tests now start from a woman; results are as before.
+- **The injury chain is spelled out** in the liver component: metallothionein buffers copper up
+  to a capacity; what it cannot hold reaches mitochondria; mitochondrial copper raises oxidative
+  stress; oxidative stress kills hepatocytes. Unbuffered copper, mitochondrial copper load and
+  oxidative stress can be read. Disease values are within a few percent of the curve it replaced.
+- Eight tests written by hand, all agree. Four are steps of the chain and agree by
+  construction. Four needed the new test form: liver copper falls between 3 and 10 years in the
+  same patient (603 to 456); serum copper rises between 1 and 3 years (23 to 53); a treated
+  patient excretes more copper than an untreated one at 1 year (414 against 86); a treated
+  patient has more hepatocytes left at 10 years (94% against 53%).
+
+What went wrong:
+
+- The first recording of the chain was rejected at validation: a smooth switch let scar go
+  slightly negative in health.
+- The second was adopted and then stalled the solver while alternatives were being compared: the
+  switch sat exactly at the healthy value and flipped back and forth when another component
+  nudged liver copper by a rounding error. Adoption stopped before writing its change record.
+  The record was written by hand, and a further version moved the switch 1% above the healthy
+  value. That margin is numerical, not biology.
+- A solver failure while comparing an alternative is now recorded as "could not be run" and no
+  longer stops an adoption.
+- A direction against a reference value of exactly zero, such as scar in a healthy liver, used to
+  be an error. It is now judged plainly: anything above nothing is an increase.

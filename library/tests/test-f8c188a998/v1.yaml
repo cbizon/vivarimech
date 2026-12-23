@@ -1,0 +1,171 @@
+id: test-f8c188a998
+version: 1
+compares:
+  claim: claim-b394254a7d@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-plasma-concentrations
+      parameter: V_plasma
+      factor: 1.45
+    duration_days: 280.0
+    interval_days: 7.0
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: the NHANES 2011-2016 per-person files, unweighted, for pregnant women aged 20 to 44 (n=55). Pregnancy stage, gestational age and body size are not given. The pregnant group is mapped to the healthy adult human model with V_plasma in copper-plasma-concentrations multiplied by 1.45. Nothing else is changed. The 1.45 (about a 45% plasma volume expansion by late pregnancy) comes from general knowledge. It is not in the material, and no source was checked. The healthy arm is the unperturbed model (V_plasma = 3 L).
+
+    Units: the claim is in microgram/dL, the same units as Cu_serum, so no conversion is needed. Hand estimate, not run: the healthy arm gives 2.8970 mg / 3 L = 96.6 microgram/dL. The perturbed arm gives 2.8970 mg / (3 × 1.45 = 4.35 L) = 0.666 mg/L = 66.6 microgram/dL.
+
+    Duration: 280 days, about the length of a pregnancy. V_plasma only divides the plasma masses and feeds nothing back, so the duration does not change the result.
+
+    What is lost:
+    - The model has no estrogen, no hormonal regulation of ceruloplasmin synthesis or secretion, no placenta, no fetus and no change in copper intake or absorption during pregnancy.
+    - It has no variation between people. The claim describes a distribution, and the model is one deterministic individual.
+    - The model is labelled a generic adult, not specifically a woman aged 20 to 44.
+    - The non-pregnant figures in the same passage are a separate claim. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_serum
+  healthy: 96.56655100068953
+  perturbed: 66.59762137978589
+  ratio: 0.6896551724137933
+observed:
+  statement: In NHANES 2011-2016, among pregnant women aged 20 to 44 (n=55, unweighted), serum copper
+    had mean 211.2 microgram/dL (SD 51.1), median 215.7, 25th to 75th percentile 177.9 to 249.4, and 2.5th
+    to 97.5th percentile 115.8 to 297.0 microgram/dL.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, women aged 20 to 44 (n=1143). In those who were pregnant (n=55),
+    serum copper was mean 211.2 microgram/dL (SD 51.1), median 215.7, 25th to 75th percentile 177.9 to
+    249.4, 2.5th to 97.5th percentile 115.8 to 297.0 microgram/dL. In those who were not pregnant (n=1088),
+    serum copper was mean 132.0 microgram/dL (SD 36.0), median 125.2, 25th to 75th percentile 107.4 to
+    149.2, 2.5th to 97.5th percentile 81.2 to 226.8 microgram/dL.
+  span: In those who were pregnant (n=55), serum copper was mean 211.2 microgram/dL (SD 51.1), median
+    215.7, 25th to 75th percentile 177.9 to 249.4, 2.5th to 97.5th percentile 115.8 to 297.0 microgram/dL.
+  expected:
+    low: 115.8
+    high: 297
+  reading: 'The words read were "among pregnant women ... serum copper had ... 2.5th to 97.5th percentile
+    115.8 to 297.0 microgram/dL". The perturbed (pregnant) arm''s Cu_serum should fall inside the central
+    95% of the reported distribution. The wide band is used, not the mean (211.2) or the interquartile
+    range (177.9 to 249.4), because a single deterministic model stands for one typical individual. No
+    unit conversion is needed: Cu_serum is already in microgram/dL. The hand estimate is 66.6 microgram/dL,
+    so the test is expected to disagree.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 115.8
+  high: 297
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-pregnancy-as-plasma-volume-expansion
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-hand-plasma-concentrations-3
+run:
+  timestamp: '2026-12-23T13:48:09+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-b394254a7d
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: the NHANES 2011-2016 per-person files, unweighted, for pregnant women aged 20 to 44 (n=55). Pregnancy stage, gestational age and body size are not given. The pregnant group is mapped to the healthy adult human model with V_plasma in copper-plasma-concentrations multiplied by 1.45. Nothing else is changed. The 1.45 (about a 45% plasma volume expansion by late pregnancy) comes from general knowledge. It is not in the material, and no source was checked. The healthy arm is the unperturbed model (V_plasma = 3 L).
+
+        Units: the claim is in microgram/dL, the same units as Cu_serum, so no conversion is needed. Hand estimate, not run: the healthy arm gives 2.8970 mg / 3 L = 96.6 microgram/dL. The perturbed arm gives 2.8970 mg / (3 × 1.45 = 4.35 L) = 0.666 mg/L = 66.6 microgram/dL.
+
+        Duration: 280 days, about the length of a pregnancy. V_plasma only divides the plasma masses and feeds nothing back, so the duration does not change the result.
+
+        What is lost:
+        - The model has no estrogen, no hormonal regulation of ceruloplasmin synthesis or secretion, no placenta, no fetus and no change in copper intake or absorption during pregnancy.
+        - It has no variation between people. The claim describes a distribution, and the model is one deterministic individual.
+        - The model is labelled a generic adult, not specifically a woman aged 20 to 44.
+        - The non-pregnant figures in the same passage are a separate claim. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-plasma-concentrations
+          parameter: V_plasma
+          factor: 1.45
+        duration_days: 280.0
+        interval_days: 7.0
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: perturbed
+        low: 115.8
+        high: 297
+        reading: 'The words read were "among pregnant women ... serum copper had ... 2.5th to 97.5th percentile
+          115.8 to 297.0 microgram/dL". The perturbed (pregnant) arm''s Cu_serum should fall inside the
+          central 95% of the reported distribution. The wide band is used, not the mean (211.2) or the
+          interquartile range (177.9 to 249.4), because a single deterministic model stands for one typical
+          individual. No unit conversion is needed: Cu_serum is already in microgram/dL. The hand estimate
+          is 66.6 microgram/dL, so the test is expected to disagree.'
+      could_have_disagreed: 'Yes, and it is expected to. The disagreement does not depend on the guessed
+        1.45 factor. Any volume expansion lowers Cu_serum, and even with no expansion the model gives
+        96.6 microgram/dL, below the 115.8 lower bound. So the conflict is structural: the model has nothing
+        that raises ceruloplasmin-bound copper in pregnancy. The conflict should stay open. It should
+        not be closed by raising Vmax_Cp_load, by shrinking V_plasma, or by inflating the plasma copper
+        masses, because those changes would hide the missing hormonal mechanism. Agreement could only
+        come from adding a pregnancy or estrogen input to ceruloplasmin loading, and that would be a structural
+        change to review on purpose. The healthy model also sits below the non-pregnant figures in the
+        same passage (mean 132.0). That points to a separate gap in the hand-set healthy plasma copper
+        masses, and the sibling claim should examine it.'
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-plasma-volume-expansion
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-hand-plasma-concentrations-3
+    claim: claim-b394254a7d@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'Yes, and it is expected to. The disagreement does not depend on the guessed 1.45
+  factor. Any volume expansion lowers Cu_serum, and even with no expansion the model gives 96.6 microgram/dL,
+  below the 115.8 lower bound. So the conflict is structural: the model has nothing that raises ceruloplasmin-bound
+  copper in pregnancy. The conflict should stay open. It should not be closed by raising Vmax_Cp_load,
+  by shrinking V_plasma, or by inflating the plasma copper masses, because those changes would hide the
+  missing hormonal mechanism. Agreement could only come from adding a pregnancy or estrogen input to ceruloplasmin
+  loading, and that would be a structural change to review on purpose. The healthy model also sits below
+  the non-pregnant figures in the same passage (mean 132.0). That points to a separate gap in the hand-set
+  healthy plasma copper masses, and the sibling claim should examine it.'

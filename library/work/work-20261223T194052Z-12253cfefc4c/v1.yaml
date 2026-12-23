@@ -1,0 +1,53 @@
+id: work-20261223T194052Z-12253cfefc4c
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-18f4ef96f0@v5
+  score: 0
+  why: Decided by hand.
+fingerprint: 12253cfefc4c
+actions:
+- wrote: test
+  ref: test-ca5c5fcbee@v1
+  outcome: disagrees_unresolved
+notes: |-
+  Decided by hand. Women in the lowest third of NHANES 2011-2016 copper intake are mapped to the healthy adult model with dietary copper set to the group's median intake. Everything else is left unchanged. The run lasts long enough to reach steady state.
+
+  Intake conversion:
+  - The group's median is 0.61 mg/day, and the model's default diet_Cu is 1.2 mg/day.
+  - The factor on diet_Cu in copper-intestinal-absorption is therefore 0.61 / 1.2 = 0.5083.
+  - The healthy arm stays at 1.2 mg/day. That is roughly the middle third's intake (median 0.99 mg/day), not a matched control group. Only the perturbed arm's value is compared.
+
+  Duration:
+  - 730 days. The slow pool is hepatocyte copper (about 10 mg, turning over at roughly 0.6 mg/day), so a period of weeks to months is needed to settle. Ceruloplasmin turns over with a half-life of about 5.5 days. Two years is a convention to reach steady state. It does not come from the survey, which is cross-sectional.
+
+  What is lost:
+  - Sex. The model is a generic 70 kg adult with V_plasma = 3 L. Women usually have a smaller plasma volume, which would raise the model's concentration for the same mass. V_plasma was not changed, because the material gives no value for women.
+  - Estrogen effects. Oral contraceptives, hormone therapy and estrogen in general raise serum ceruloplasmin and copper in women. None of this is in the model, and the survey group mixes users and non-users.
+  - Measurement and averaging. Intake comes from one 24-hour recall of food and beverages, with no supplements. The statistics are unweighted.
+  - Population spread. The model is one deterministic person, while the claim describes a population distribution.
+  - Inflammation, age, body size and the other things that move serum copper in a population.
+
+  Hand estimate, not run:
+  - The healthy Cu_serum is 96.6 microgram/dL.
+  - The mucosal block gives r^2 + r - 2D = 0. With D = 0.508, r ≈ 0.63, so J_absorbed falls to about 0.63 of healthy.
+  - Non-ceruloplasmin copper and hepatocyte copper should fall with it. Ceruloplasmin loading is saturable, so ceruloplasmin-bound copper should fall less than in proportion.
+  - I expect Cu_serum somewhere around 75 to 90 microgram/dL. That is below the claim's 25th percentile (115.6), so the test is expected to disagree.
+
+  Re-mapped by hand on 2026-12-23. The earlier test ran these women as the model's adult, which is a man. Ceruloplasmin synthesis is now multiplied by 1.4 for a non-pregnant woman. That factor was chosen so that the model's serum copper is near the NHANES mean for women, 131 microgram/dL, so tests of the women's mean, median and quartiles are not independent of it. The thirds of copper intake are: they ask whether one factor still fits as intake changes.
+llm:
+  calls: 0
+  cost_usd: 0
+  models: []
+run:
+  timestamp: '2026-12-23T19:40:52+00:00'
+  code_version:
+    commit: 6385b5f6f7a1d9e4a1dc41a8dde14be26491bcfe
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

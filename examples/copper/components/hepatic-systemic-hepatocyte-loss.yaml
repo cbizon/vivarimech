@@ -1,0 +1,142 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-hepatic-systemic
+name: copper-driven hepatocyte loss
+differs_by:
+  id: assume-struct-liver-unharmed-by-copper
+  claim: 'The liver handles copper the same however much copper it holds: no hepatocytes are lost and none release
+    their copper.'
+  alternative: Copper above a hepatocyte's buffering capacity kills it. Dying hepatocytes release their copper into
+    plasma, part of each loss becomes scar, and the liver's uptake, biliary excretion and ceruloplasmin loading
+    fall with the hepatocytes lost.
+  standing: Never stated until now; it is how the liver component was written. Recorded by hand so that the version
+    with liver injury can be compared against it.
+  applies_to:
+  - copper-hepatic-systemic
+written_for:
+- claim-8d980412a5
+- claim-c51c7eca5e
+- claim-665556ae89
+reason: 'Same as copper-hepatic-systemic v7 with the chain from liver copper to liver disease added inside it.
+
+  - Copper per hepatocyte is liver copper divided by the hepatocytes left.
+
+  - Above the healthy level, copper kills hepatocytes at a rate that rises as the square of copper per cell and
+  levels off.
+
+  - Dead hepatocytes release their copper into non-ceruloplasmin plasma copper.
+
+  - Lost hepatocytes regrow into space that is not scar; a share of each loss becomes scar, which resolves slowly.
+
+  - Hepatic uptake, biliary excretion and ceruloplasmin loading are multiplied by hepatocyte mass.
+
+  - Serum ALT rises with the rate of hepatocyte death.
+
+  In health the loss rate is exactly 0, hepatocyte mass is 1 and scar is 0, so nothing changes.
+
+  WHY INSIDE THE LIVER COMPONENT. A first draft kept injury as its own component. Injury and liver copper feed back
+  on each other within days, and separate components exchange values only once per step, which is up to 90 days
+  in a long run. The draft collapsed every liver, a healthy carrier''s included. Solved as one system the feedback
+  is handled by the integrator.
+
+  WHERE THE THRESHOLD CAME FROM. K_Cu_toxic is 435 mg, which is 1,000 microgram per gram dry weight. The library
+  holds liver copper of about 750 in Wilson disease patients and under 50 as normal; a first guess of 350 gave cirrhosis
+  within a year. Tests of the claims those numbers come from are not independent of this component.'
+new_inputs: []
+new_outputs:
+- name: hepatocyte_mass
+  units: relative
+  description: Viable hepatocytes relative to a normal liver; 1 in health
+- name: liver_fibrosis
+  units: fraction
+  description: Share of the liver that is scar; 0 in health
+- name: hepatocyte_loss_rate
+  units: 1/day
+  description: Fraction of hepatocytes killed by copper each day; 0 in health
+- name: ALT_serum
+  units: U/L
+  description: Serum alanine aminotransferase
+new_parameters:
+- name: Cu_hep_healthy
+  units: mg
+  basis: Not a free value. It is the model's healthy hepatocyte copper; toxicity is counted only above it, so the
+    healthy liver is unchanged. A first recording used the older reference value Cu_hep_ref (10.00 mg) and was rejected
+    at validation because scar crept up in health.
+- name: K_Cu_toxic
+  units: mg
+  basis: 435 mg in a whole liver, which is 1,000 microgram per gram dry weight. Set with the library's liver copper
+    values for Wilson disease in view (about 750 in patients, under 50 normal). A guess within that range.
+- name: k_Cu_death
+  units: 1/day
+  basis: 'Guess: at most 2% of hepatocytes a day. No source.'
+- name: k_regeneration
+  units: 1/day
+  basis: Guess from general knowledge that a liver regrows over a few weeks. No source checked.
+- name: f_scar
+  units: fraction
+  basis: 'Guess: 5% of copper-driven loss becomes scar. A first guess of 50% scarred most of the liver at any sustained
+    injury. No source.'
+- name: k_scar_resolution
+  units: 1/day
+  basis: 'Guess: scar resolves over years. No source.'
+- name: k_turnover
+  units: 1/day
+  basis: From general knowledge that a hepatocyte lives 200 to 300 days. No source checked.
+- name: ALT_healthy
+  units: U/L
+  basis: A mid-normal serum ALT, from general knowledge. No source checked.
+assumption:
+  claim: Copper kills hepatocytes at a rate set by copper per hepatocyte alone; the dead release all their copper
+    into plasma; scar forms in proportion to loss; and the liver's copper handling scales with the hepatocytes left.
+  alternative: Injury depends on duration, on where in the cell copper sits, or on a second hit; released copper
+    stays in the liver; remaining hepatocytes make up for those lost. Then people with the same liver copper would
+    differ widely in injury, and injury would not limit liver copper.
+  standing: Untested. Liver copper, non-ceruloplasmin copper, urinary copper, ALT and fibrosis in untreated Wilson
+    disease bear on it together.
+model: "// Normal plasma and hepatocyte copper handling, reading body-wide ATP7B function. Amounts in mg, time in\
+  \ days.\n// Ceruloplasmin loading saturates in hepatocyte copper, and biliary excretion also saturates, with a\n\
+  // maximum proportional to ATP7B function.\nmodel copper_hepatic_systemic_with_injury()\n  compartment plasma\
+  \ = 1;\n  compartment hepatocyte = 1;\n  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.29995404;     // non-ceruloplasmin-bound,\
+  \ healthy steady state\n  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.69842358;       // ceruloplasmin-bound,\
+  \ healthy steady state\n  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10.00008063; // healthy steady\
+  \ state\n  species hepatocyte_mass in hepatocyte; hepatocyte_mass = 1.0;  // viable hepatocytes relative to a\
+  \ normal liver\n  species liver_fibrosis in hepatocyte; liver_fibrosis = 0.0;    // share of the liver that is\
+  \ scar\n\n  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day\n  ATP7B_function = 1.0;\
+  \      // input from copper-gene-function: body-wide ATP7B function; 1 is normal\n  k_hepatic_uptake = 4;  //\
+  \ plasma NCC -> hepatocyte, /day\n  CTR1_function = 1.0;  // input from copper-gene-function: body-wide CTR1 function;\
+  \ 1 is normal\n  CTR1_hepatic_uptake_dependence = 0.5;  // share of hepatic copper uptake that depends on CTR1\
+  \ (guess)\n  k_release = 0.005;         // hepatocyte -> plasma NCC, /day\n  k_urine = 0.1;             // urinary\
+  \ loss of plasma NCC, /day\n  urinary_clearance_factor = 1.0;  // input from copper-chelation: urinary clearance\
+  \ of plasma copper relative to untreated; 1 with no chelator\n  k_bile = 0.057;            // ATP7B-dependent\
+  \ biliary excretion per mg at healthy hepatocyte copper, /day\n  K_bile = 50;               // hepatocyte copper\
+  \ at which biliary excretion is half its maximum, mg (guess)\n  Cu_hep_ref = 10.00008063;  // healthy hepatocyte\
+  \ copper; makes bile equal k_bile*ATP7B_activity*Cu_hepatocyte in health, mg\n  Vmax_Cp_load = 0.68;       //\
+  \ maximal ATP7B-dependent ceruloplasmin loading, mg/day\n  Cp_synthesis_factor = 1.0;  // input from copper-oestrogen-status:\
+  \ ceruloplasmin synthesis relative to an adult man; 1 in men\n  K_Cp_load = 10;            // hepatocyte copper\
+  \ at half-maximal loading, mg\n  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism, copper back to hepatocyte,\
+  \ /day\n  ATP7B_activity = 1.0;      // local ATP7B function in hepatocytes, relative; 1 is normal\n\n  absorb:\
+  \ -> Cu_plasma_NCC; J_absorbed;\n  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake * hepatocyte_mass\
+  \ * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function)) * Cu_plasma_NCC;\n  release: Cu_hepatocyte -> Cu_plasma_NCC;\
+  \ k_release * Cu_hepatocyte;\n  urine: Cu_plasma_NCC -> ; k_urine * urinary_clearance_factor * Cu_plasma_NCC;\n\
+  \  bile: Cu_hepatocyte -> ; k_bile * hepatocyte_mass * ATP7B_activity * ATP7B_function * Cu_hepatocyte * (K_bile\
+  \ + Cu_hep_ref) / (K_bile + Cu_hepatocyte);\n  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load * hepatocyte_mass\
+  \ * Cp_synthesis_factor * ATP7B_activity * ATP7B_function * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);\n  Cp_turnover:\
+  \ Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover * Cu_plasma_Cp;\n\n  // Liver injury from copper. Copper per hepatocyte\
+  \ above the healthy level kills hepatocytes; the dead release their\n  // copper into plasma; lost hepatocytes\
+  \ regrow into space that is not scar; part of each loss becomes scar.\n  Cu_hep_healthy = 10.298512557765973;\
+  \  // healthy hepatocyte copper; toxicity counts only above this, mg\n  K_Cu_toxic = 435;        // copper per\
+  \ unit of hepatocyte mass at which copper-driven death is half its maximum, mg\n  k_Cu_death = 0.02;       //\
+  \ maximal copper-driven hepatocyte death, /day\n  k_regeneration = 0.05;   // regeneration of hepatocytes into\
+  \ free space, /day\n  f_scar = 0.05;           // share of copper-driven hepatocyte loss that becomes scar\n \
+  \ k_scar_resolution = 0.0005;  // resolution of scar, /day\n  k_turnover = 0.005;      // normal hepatocyte turnover,\
+  \ /day; sets how much ALT a given death rate gives\n  ALT_healthy = 25;        // serum ALT with normal turnover\
+  \ only, U/L\n  Cu_per_cell := Cu_hepatocyte / hepatocyte_mass;\n  toxicity := Cu_per_cell^2 / (K_Cu_toxic^2 +\
+  \ Cu_per_cell^2);\n  toxicity_healthy := Cu_hep_healthy^2 / (K_Cu_toxic^2 + Cu_hep_healthy^2);\n  hepatocyte_loss_rate\
+  \ := k_Cu_death * piecewise(toxicity - toxicity_healthy, toxicity > toxicity_healthy, 0);\n  copper_death: hepatocyte_mass\
+  \ -> ; hepatocyte_loss_rate * hepatocyte_mass;\n  injury_release: Cu_hepatocyte -> Cu_plasma_NCC; hepatocyte_loss_rate\
+  \ * Cu_hepatocyte;\n  regeneration: -> hepatocyte_mass; k_regeneration * hepatocyte_mass * piecewise(1 - liver_fibrosis\
+  \ - hepatocyte_mass, 1 - liver_fibrosis - hepatocyte_mass > 0, 0);\n  scarring: -> liver_fibrosis; f_scar * hepatocyte_loss_rate\
+  \ * hepatocyte_mass * (1 - liver_fibrosis);\n  scar_resolution: liver_fibrosis -> ; k_scar_resolution * liver_fibrosis;\n\
+  \  ALT_serum := ALT_healthy * (1 + hepatocyte_loss_rate * hepatocyte_mass / k_turnover);\n  Cu_plasma_total :=\
+  \ Cu_plasma_NCC + Cu_plasma_Cp;\n  J_biliary := k_bile * hepatocyte_mass * ATP7B_activity * ATP7B_function * Cu_hepatocyte\
+  \ * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);\n  J_urinary := k_urine * urinary_clearance_factor * Cu_plasma_NCC;\n\
+  end\n"

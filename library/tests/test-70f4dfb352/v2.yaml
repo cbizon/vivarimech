@@ -1,0 +1,170 @@
+id: test-70f4dfb352
+version: 2
+compares:
+  claim: claim-bafd50a941@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Wilson disease patients are mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days (ten years). The perturbed arm is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read, so no age, genotype, disease stage, treatment status or radiocopper protocol is used.
+
+    What is lost:
+    - The radiocopper test itself. In the clinic this is a ratio of blood radioactivity at a later time to an earlier time after an oral 64Cu dose, and it reflects the reappearance of label as ceruloplasmin. The model has no isotope labelling and no early/late sampling, so the ratio cannot be computed. The test reads only the steady-state ceruloplasmin-bound copper pool.
+    - Incorporation is a rate, but the model writes no loading-flux output. At steady state Cu_plasma_Cp equals the loading flux divided by k_Cp_turnover, which is unchanged by the perturbation. A fall in Cu_plasma_Cp therefore means a fall in loading in this model.
+    - The model has no apo-ceruloplasmin pool and no plasma volume.
+
+    Hand estimate, not run, using the saturable-biliary version:
+    - Cu_hepatocyte is about 1000 mg at 3650 days.
+    - Loading is 0.68*0.05*1000/(10 + 1000), about 0.034 mg/day.
+    - Cu_plasma_Cp is 0.034/0.126, about 0.27 mg, against 2.70 mg healthy, a ratio of about 0.10.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.73809590898179
+  perturbed: 0.2677300232783321
+  ratio: 0.0977796367176533
+  direction: decreased
+observed:
+  statement: In Wilson disease, copper is defectively incorporated into ceruloplasmin, which contributes
+    to the low blood radiocopper ratio.
+  supports: null
+  passage: This blood radioactivity ratio was characteristically low among WD patients compared to unaffected
+    individuals in part because copper was defectively incorporated into Cp in WD, and in addition the
+    liver had a high content of copper.
+  span: copper was defectively incorporated into Cp in WD
+  expected: decreased
+  reading: '"copper was defectively incorporated into Cp in WD" is read as less copper loaded onto ceruloplasmin
+    in the perturbed (Wilson) arm, observed as lower steady-state ceruloplasmin-bound plasma copper. The
+    words "contributes to the low blood radiocopper ratio" are not part of the comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-d6ddc3aa
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cp-incorporation-as-steady-state-cp-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:05:34+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-bafd50a941
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Wilson disease patients are mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days (ten years). The perturbed arm is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The paper's full text was not read, so no age, genotype, disease stage, treatment status or radiocopper protocol is used.
+
+        What is lost:
+        - The radiocopper test itself. In the clinic this is a ratio of blood radioactivity at a later time to an earlier time after an oral 64Cu dose, and it reflects the reappearance of label as ceruloplasmin. The model has no isotope labelling and no early/late sampling, so the ratio cannot be computed. The test reads only the steady-state ceruloplasmin-bound copper pool.
+        - Incorporation is a rate, but the model writes no loading-flux output. At steady state Cu_plasma_Cp equals the loading flux divided by k_Cp_turnover, which is unchanged by the perturbation. A fall in Cu_plasma_Cp therefore means a fall in loading in this model.
+        - The model has no apo-ceruloplasmin pool and no plasma volume.
+
+        Hand estimate, not run, using the saturable-biliary version:
+        - Cu_hepatocyte is about 1000 mg at 3650 days.
+        - Loading is 0.68*0.05*1000/(10 + 1000), about 0.034 mg/day.
+        - Cu_plasma_Cp is 0.034/0.126, about 0.27 mg, against 2.70 mg healthy, a ratio of about 0.10.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '"copper was defectively incorporated into Cp in WD" is read as less copper loaded onto
+          ceruloplasmin in the perturbed (Wilson) arm, observed as lower steady-state ceruloplasmin-bound
+          plasma copper. The words "contributes to the low blood radiocopper ratio" are not part of the
+          comparison.'
+      could_have_disagreed: No, not in practice. In copper-hepatic-systemic, ceruloplasmin loading is
+        Vmax_Cp_load*ATP7B_activity*H/(K_Cp_load + H). It saturates in hepatocyte copper, so its maximum
+        is proportional to ATP7B_activity (assume-struct-cp-loading-saturable, assume-struct-single-atp7b-activity).
+        At 5% activity, loading cannot exceed 0.034 mg/day, a tenth of the healthy 0.34 mg/day, however
+        much copper builds up in the liver. Cu_plasma_Cp must therefore fall to at most about 10% of healthy
+        at any duration. Agreement restates the structural choice that ATP7B gates ceruloplasmin loading.
+        It is not independent evidence for it. The earlier linear-loading structure (assume-struct-cp-loading-linear)
+        could have disagreed, because liver copper build-up pushed loading back toward normal. That alternative
+        was dropped after an earlier Wilson ceruloplasmin misfit. The same direction has already been
+        tested from this source (claim-9a87870486, claim-42f542c4a8), so this test adds no new constraint.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-model-organism-d6ddc3aa
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-cp-incorporation-as-steady-state-cp-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-bafd50a941@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v7
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: No, not in practice. In copper-hepatic-systemic, ceruloplasmin loading is Vmax_Cp_load*ATP7B_activity*H/(K_Cp_load
+  + H). It saturates in hepatocyte copper, so its maximum is proportional to ATP7B_activity (assume-struct-cp-loading-saturable,
+  assume-struct-single-atp7b-activity). At 5% activity, loading cannot exceed 0.034 mg/day, a tenth of
+  the healthy 0.34 mg/day, however much copper builds up in the liver. Cu_plasma_Cp must therefore fall
+  to at most about 10% of healthy at any duration. Agreement restates the structural choice that ATP7B
+  gates ceruloplasmin loading. It is not independent evidence for it. The earlier linear-loading structure
+  (assume-struct-cp-loading-linear) could have disagreed, because liver copper build-up pushed loading
+  back toward normal. That alternative was dropped after an earlier Wilson ceruloplasmin misfit. The same
+  direction has already been tested from this source (claim-9a87870486, claim-42f542c4a8), so this test
+  adds no new constraint.

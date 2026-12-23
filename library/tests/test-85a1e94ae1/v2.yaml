@@ -1,0 +1,182 @@
+id: test-85a1e94ae1
+version: 2
+compares:
+  claim: claim-642b9d0d97@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption-saturable-luminal-uptake
+      parameter: diet_Cu
+      factor: 0.3167
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    Setting. The source (PMID:9587136; only one abstract sentence was read) concerns human whole-body copper metabolism, with healthy adults on controlled diets. It maps onto the healthy adult human model, with no gene perturbed. The ATP7B tag in the claim's context comes from the assumption search, not from the paper, so it is not used.
+
+    Intake. The model's default diet_Cu is 1.2 mg/day. To match the claim's 0.38 mg/day, diet_Cu in copper-intestinal-absorption is multiplied by 0.38 / 1.2 = 0.3167. This is close to the x0.317 used in test-fdeece4598, which may be the same low-copper diet.
+
+    Duration. The study's diet period was not read. The run is 365 days, which is long enough for the hepatocyte pool to reach its new steady state. The pool's time constant is roughly 10 mg / 0.6 mg/day, about 17 days. Plasma ceruloplasmin turns over with a half-life of about 5.5 days. Because the model has no slow store that could buffer a short study, the direction does not depend on the duration.
+
+    Hand estimate, not run. For the mucosal block, r^2 + r − 2D = 0 with D = 0.3167 gives r = (−1 + √3.533)/2 ≈ 0.44. So J_absorbed ≈ 0.44 × 0.6 ≈ 0.26 mg/day, and fractional absorption rises from 50% to about 69%: the model's regulation works in the right direction. Hepatic, biliary and plasma pools are close to linear below the healthy state, so Cu_hepatocyte should settle near 0.44 × 10 ≈ 4.4 mg.
+
+    What is lost:
+    - The paper's balance measurements: intake minus fecal and urinary loss, and any negative balance. The model has no tracer kinetics and does not report a cumulative balance.
+    - The status markers a human study would use (ceruloplasmin, enzyme activities).
+    - Differences between subjects.
+    - Any reduction in endogenous excretion beyond the first-order fall in bile. The model has no biliary regulation other than its dependence on hepatocyte copper.
+    - The claim's normative word 'sufficient' has no threshold in the material. It is reduced to a direction. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512584679948
+  perturbed: 3.383671289139089
+  ratio: 0.3285592226369305
+  direction: decreased
+observed:
+  statement: In humans, homeostatic regulation of copper (e.g., excretion) is not sufficient when dietary
+    copper intake is very low (0.38 mg/d).
+  supports: null
+  passage: Regulation is not sufficient with very low amounts of dietary copper (0.38 mg/d) and appears
+    to be delayed when copper intake is high.
+  span: Regulation is not sufficient with very low amounts of dietary copper (0.38 mg/d)
+  expected: decreased
+  reading: '''Regulation is not sufficient with very low amounts of dietary copper (0.38 mg/d)'' is read
+    as: at 0.38 mg/d intake, the adaptive responses (higher fractional absorption, lower excretion) fail
+    to keep body copper at its healthy level, so the body copper store, Cu_hepatocyte, falls in the perturbed
+    arm compared with the healthy arm. The words ''e.g., excretion'' in the statement are not tested separately.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-insufficient-regulation-as-falling-hepatic-copper
+- assume-hypothesis-0754f6d21b-1
+- assume-hypothesis-6f9c8eed30-1
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:28:48+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-642b9d0d97
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Setting. The source (PMID:9587136; only one abstract sentence was read) concerns human whole-body copper metabolism, with healthy adults on controlled diets. It maps onto the healthy adult human model, with no gene perturbed. The ATP7B tag in the claim's context comes from the assumption search, not from the paper, so it is not used.
+
+        Intake. The model's default diet_Cu is 1.2 mg/day. To match the claim's 0.38 mg/day, diet_Cu in copper-intestinal-absorption is multiplied by 0.38 / 1.2 = 0.3167. This is close to the x0.317 used in test-fdeece4598, which may be the same low-copper diet.
+
+        Duration. The study's diet period was not read. The run is 365 days, which is long enough for the hepatocyte pool to reach its new steady state. The pool's time constant is roughly 10 mg / 0.6 mg/day, about 17 days. Plasma ceruloplasmin turns over with a half-life of about 5.5 days. Because the model has no slow store that could buffer a short study, the direction does not depend on the duration.
+
+        Hand estimate, not run. For the mucosal block, r^2 + r − 2D = 0 with D = 0.3167 gives r = (−1 + √3.533)/2 ≈ 0.44. So J_absorbed ≈ 0.44 × 0.6 ≈ 0.26 mg/day, and fractional absorption rises from 50% to about 69%: the model's regulation works in the right direction. Hepatic, biliary and plasma pools are close to linear below the healthy state, so Cu_hepatocyte should settle near 0.44 × 10 ≈ 4.4 mg.
+
+        What is lost:
+        - The paper's balance measurements: intake minus fecal and urinary loss, and any negative balance. The model has no tracer kinetics and does not report a cumulative balance.
+        - The status markers a human study would use (ceruloplasmin, enzyme activities).
+        - Differences between subjects.
+        - Any reduction in endogenous excretion beyond the first-order fall in bile. The model has no biliary regulation other than its dependence on hepatocyte copper.
+        - The claim's normative word 'sufficient' has no threshold in the material. It is reduced to a direction. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption-saturable-luminal-uptake
+          parameter: diet_Cu
+          factor: 0.3167
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: decreased
+        tolerance: 0.1
+        reading: '''Regulation is not sufficient with very low amounts of dietary copper (0.38 mg/d)''
+          is read as: at 0.38 mg/d intake, the adaptive responses (higher fractional absorption, lower
+          excretion) fail to keep body copper at its healthy level, so the body copper store, Cu_hepatocyte,
+          falls in the perturbed arm compared with the healthy arm. The words ''e.g., excretion'' in the
+          statement are not tested separately.'
+      could_have_disagreed: 'In practice, no. The model has no mechanism that could restore body copper
+        fully when intake drops. The mucosal block only damps the fall in absorption (r ≈ 0.44 rather
+        than 0.32). Biliary excretion falls only because hepatocyte copper falls, which can lower the
+        store but cannot hold it. No set-point loop reads body copper status. So any intake multiplier
+        below 1 lowers Cu_hepatocyte, whatever the values of K_block or K_bile, and agreement teaches
+        almost nothing. A model that did have full homeostatic control, such as status-regulated absorption
+        or biliary excretion with a set point, could have disagreed. So the claim would become informative
+        only against such an alternative, or if the paper''s numbers were read: the balance, how big the
+        fall in status was, and the intake at which regulation stops working. The 0.38 mg/d threshold
+        itself is not tested. The model shows the same direction at any reduced intake, including intakes
+        where the paper reports that regulation was sufficient.'
+      assumptions:
+      - assume-bridge-worker-bridge-insufficient-regulation-as-falling-hepatic-copper
+      - assume-hypothesis-0754f6d21b-1
+      - assume-hypothesis-6f9c8eed30-1
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-642b9d0d97@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'In practice, no. The model has no mechanism that could restore body copper fully
+  when intake drops. The mucosal block only damps the fall in absorption (r ≈ 0.44 rather than 0.32).
+  Biliary excretion falls only because hepatocyte copper falls, which can lower the store but cannot hold
+  it. No set-point loop reads body copper status. So any intake multiplier below 1 lowers Cu_hepatocyte,
+  whatever the values of K_block or K_bile, and agreement teaches almost nothing. A model that did have
+  full homeostatic control, such as status-regulated absorption or biliary excretion with a set point,
+  could have disagreed. So the claim would become informative only against such an alternative, or if
+  the paper''s numbers were read: the balance, how big the fall in status was, and the intake at which
+  regulation stops working. The 0.38 mg/d threshold itself is not tested. The model shows the same direction
+  at any reduced intake, including intakes where the paper reports that regulation was sufficient.'

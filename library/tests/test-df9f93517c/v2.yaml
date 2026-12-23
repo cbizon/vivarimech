@@ -1,0 +1,178 @@
+id: test-df9f93517c
+version: 2
+compares:
+  claim: claim-204e02f2ff@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic-saturable-hepatic-release@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-saturable-hepatic-release
+      parameter: k_bile
+      factor: 0.2
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: adult patients with cholestatic liver lesions, from a Russian clinical abstract. The full text was not read, so there is no cause, severity, duration or numeric value to use.
+
+    How the run is set up:
+    - Cholestasis is impaired bile flow, so it is represented as k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 365 days. The unperturbed model stands for people without cholestasis.
+    - This follows the earlier cholestasis bridge (k_bile x0.2, 365 days), which was written for infants. Here the population is adults. That suits the adult-sized model better, but it is a new bridge, so it is listed as a new assumption.
+    - "CP secretion" is read as Cu_plasma_Cp, ceruloplasmin-bound plasma copper in mg. The model has no output for the loading flux itself. At steady state, Cp loading = k_Cp_turnover × Cu_plasma_Cp, so the two move in the same direction.
+    - Cu_plasma_Cp is related to clinical ceruloplasmin through the existing direction-only bridge.
+
+    Hand estimate, not run:
+    - In copper-hepatic-systemic v3 at k_bile x0.2, the biliary maximum is 0.057×0.2×(50+10) = 0.684 mg/day. That is above the intake to be cleared (about 0.57 mg/day), so a steady state exists, but only at a much larger hepatocyte pool.
+    - Solving 0.684·H/(50+H) ≈ 0.52 gives H ≈ 160 mg, against 10 mg in health. Release and urine carry part of the load, so the true value is somewhat lower. At 365 days the pool may not have reached it.
+    - Cp loading = 0.68·H/(10+H) rises from 0.34 toward its 0.68 cap. The Cu_plasma_Cp ratio should therefore fall between 1 and 2, probably about 1.5–1.9.
+
+    What is lost:
+    - Acute-phase or inflammatory induction of ceruloplasmin synthesis, which in the clinic is likely a large part of why ceruloplasmin rises in cholestasis.
+    - Apo-ceruloplasmin and protein secretion as such.
+    - Plasma volume, hepatocyte injury, and cause and degree of cholestasis.
+    - The superoxide-scavenging enzyme activity and lipoprotein findings in the same passage. Those are other claims, and the model has nothing for them. Run against copper-hepatic-systemic-saturable-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.6984235718600185
+  perturbed: 4.835860219944777
+  ratio: 1.792105683620095
+  direction: increased
+observed:
+  statement: In patients with cholestatic liver lesions, ceruloplasmin (CP) secretion is enhanced.
+  supports: null
+  passage: Patients with cholestatic hepatic lesions exhibited inhibition of enzyme utilization of superoxide
+    radicals in plasma in line with enhancement of CP secretion.
+  span: in line with enhancement of CP secretion
+  expected: increased
+  reading: '"In patients with cholestatic liver lesions, ceruloplasmin (CP) secretion is enhanced" is
+    read as Cu_plasma_Cp higher in the k_bile x0.2 arm than in the healthy arm. "Enhanced" gives a direction
+    only; no number is stated.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+- assume-bridge-worker-adult-cholestatic-liver-lesions-as-reduced-k-bile
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:32:25+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-saturable-hepatic-release@v4
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-204e02f2ff
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic-saturable-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Setting: adult patients with cholestatic liver lesions, from a Russian clinical abstract. The full text was not read, so there is no cause, severity, duration or numeric value to use.
+
+        How the run is set up:
+        - Cholestasis is impaired bile flow, so it is represented as k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 365 days. The unperturbed model stands for people without cholestasis.
+        - This follows the earlier cholestasis bridge (k_bile x0.2, 365 days), which was written for infants. Here the population is adults. That suits the adult-sized model better, but it is a new bridge, so it is listed as a new assumption.
+        - "CP secretion" is read as Cu_plasma_Cp, ceruloplasmin-bound plasma copper in mg. The model has no output for the loading flux itself. At steady state, Cp loading = k_Cp_turnover × Cu_plasma_Cp, so the two move in the same direction.
+        - Cu_plasma_Cp is related to clinical ceruloplasmin through the existing direction-only bridge.
+
+        Hand estimate, not run:
+        - In copper-hepatic-systemic v3 at k_bile x0.2, the biliary maximum is 0.057×0.2×(50+10) = 0.684 mg/day. That is above the intake to be cleared (about 0.57 mg/day), so a steady state exists, but only at a much larger hepatocyte pool.
+        - Solving 0.684·H/(50+H) ≈ 0.52 gives H ≈ 160 mg, against 10 mg in health. Release and urine carry part of the load, so the true value is somewhat lower. At 365 days the pool may not have reached it.
+        - Cp loading = 0.68·H/(10+H) rises from 0.34 toward its 0.68 cap. The Cu_plasma_Cp ratio should therefore fall between 1 and 2, probably about 1.5–1.9.
+
+        What is lost:
+        - Acute-phase or inflammatory induction of ceruloplasmin synthesis, which in the clinic is likely a large part of why ceruloplasmin rises in cholestasis.
+        - Apo-ceruloplasmin and protein secretion as such.
+        - Plasma volume, hepatocyte injury, and cause and degree of cholestasis.
+        - The superoxide-scavenging enzyme activity and lipoprotein findings in the same passage. Those are other claims, and the model has nothing for them. Run against copper-hepatic-systemic-saturable-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-saturable-hepatic-release
+          parameter: k_bile
+          factor: 0.2
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: increased
+        tolerance: 0.1
+        reading: '"In patients with cholestatic liver lesions, ceruloplasmin (CP) secretion is enhanced"
+          is read as Cu_plasma_Cp higher in the k_bile x0.2 arm than in the healthy arm. "Enhanced" gives
+          a direction only; no number is stated.'
+      could_have_disagreed: Practically, no. If k_bile is reduced, hepatocyte copper must rise. Cp loading
+        increases steadily with hepatocyte copper, and ATP7B_activity is not changed. So Cu_plasma_Cp
+        rises for any factor below 1 and any run long enough to move the pool. The existing cholestasis
+        bridge already says this. Agreement only restates the model's structure. It is not evidence that
+        copper retention is why ceruloplasmin rises in cholestatic patients, and the model has no acute-phase
+        route that could compete with it. The test could disagree only if the claim were changed to a
+        magnitude above the 2x loading cap. The abstract gives no number, so that cannot be checked.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+      - assume-bridge-worker-adult-cholestatic-liver-lesions-as-reduced-k-bile
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-204e02f2ff@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic-saturable-hepatic-release@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Practically, no. If k_bile is reduced, hepatocyte copper must rise. Cp loading increases
+  steadily with hepatocyte copper, and ATP7B_activity is not changed. So Cu_plasma_Cp rises for any factor
+  below 1 and any run long enough to move the pool. The existing cholestasis bridge already says this.
+  Agreement only restates the model's structure. It is not evidence that copper retention is why ceruloplasmin
+  rises in cholestatic patients, and the model has no acute-phase route that could compete with it. The
+  test could disagree only if the claim were changed to a magnitude above the 2x loading cap. The abstract
+  gives no number, so that cannot be checked.

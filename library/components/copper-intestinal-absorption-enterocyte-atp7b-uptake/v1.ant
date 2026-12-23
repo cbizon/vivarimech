@@ -1,0 +1,33 @@
+// Intestinal copper absorption with mucosal block, uptake scaled by iron status, export reduced by
+// enterocyte zinc, reading body-wide ATP7A, CTR1 and ATP7B function. Amounts in mg, time in days.
+// Differs from v5 only in that uptake is also scaled by body-wide ATP7B function.
+model copper_intestinal_absorption_enterocyte_atp7b()
+  compartment enterocyte = 1;
+  species Cu_enterocyte in enterocyte; Cu_enterocyte = 0.1;
+
+  diet_Cu = 1.2;           // dietary copper intake, mg/day
+  f_uptake = 0.6;          // fraction of dietary copper taken up by enterocytes when Cu_enterocyte = Cu_ent_ref, iron status is healthy and CTR1 and ATP7B are normal
+  k_ATP7A_export = 6.0;    // basolateral export into portal blood at healthy zinc, /day
+  ATP7A_activity = 1.0;    // local ATP7A function in enterocytes, relative; 1 is normal
+  ATP7A_function = 1.0;    // input from copper-gene-function: body-wide ATP7A function; 1 is normal
+  CTR1_function = 1.0;     // input from copper-gene-function: body-wide CTR1 function; 1 is normal
+  CTR1_uptake_dependence = 1.0;  // share of enterocyte copper uptake that depends on CTR1 (guess)
+  ATP7B_function = 1.0;    // input from copper-gene-function: body-wide ATP7B function; 1 is normal
+  ATP7B_uptake_dependence = 0.25; // share of enterocyte copper uptake/retention that depends on ATP7B, fraction (guess, written to fit test-7891567cbb)
+  k_shed = 1.2;            // loss of enterocyte copper by cell shedding, /day
+  K_block = 0.1;           // enterocyte copper giving half-maximal inhibition of uptake, mg (guess)
+  Cu_ent_ref = 0.1;        // healthy enterocyte copper; normalizes inhibition to 1 at healthy state, mg
+  Cu_uptake_iron_factor = 1.0; // input from copper-iron-status-signal: multiplier on f_uptake, relative; 1 in health
+  Zn_enterocyte = 0.6944444;   // input from copper-intestinal-zinc-absorption: enterocyte zinc, mg; healthy value 5/7.2
+  K_Zn_MT = 5.0;           // enterocyte zinc at which copper export is reduced to half its zinc-free value, mg (guess)
+  Zn_ent_ref = 0.6944444;  // healthy enterocyte zinc; makes the zinc factor 1 in health, mg
+
+  J_uptake := f_uptake * (1 - CTR1_uptake_dependence * (1 - CTR1_function)) * (1 - ATP7B_uptake_dependence * (1 - ATP7B_function)) * Cu_uptake_iron_factor * diet_Cu * (K_block + Cu_ent_ref) / (K_block + Cu_enterocyte);
+
+  uptake: -> Cu_enterocyte; J_uptake;
+  export: Cu_enterocyte -> ; k_ATP7A_export * ATP7A_activity * ATP7A_function * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+  shed: Cu_enterocyte -> ; k_shed * Cu_enterocyte;
+
+  J_absorbed := k_ATP7A_export * ATP7A_activity * ATP7A_function * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+  J_fecal_gut := diet_Cu - J_uptake + k_shed * Cu_enterocyte;
+end

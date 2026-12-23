@@ -16,7 +16,8 @@ from mech_vivarium import biomodels_import, composite, llm, migrate, passages, p
 from mech_vivarium.changes import accept, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
-from mech_vivarium.queue import queue, separating_tests, state_markdown
+from mech_vivarium import compare
+from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
 from mech_vivarium.runner import coarsely_coupled, fold_duplicates, identity, refine_coupling, replay, run_test
@@ -548,12 +549,11 @@ def test_heavily_used_untested_assumptions_rank_first_within_their_category(test
     assert assumptions[0]["target"].rpartition("@v")[0] not in tested_ids
 
 
-def test_alternative_leaves_the_queue_once_a_claim_separates_it(tested):
-    against_alternative = {**spec("wilson-ceruloplasmin"), "model": [INTESTINE, SATURABLE]}
-    against_alternative["conditions"]["perturbation"][0]["component"] = SATURABLE
-    assert run_test(tested, against_alternative)["outcome"] == "agrees"
+def test_alternative_leaves_the_queue_once_it_is_compared_with_the_model(tested):
     saturable = records.read(tested, "components", SATURABLE)
-    assert [entry["claim"] for entry in separating_tests(tested, saturable)] == ["claim-dismech-1a7f417f1f@v1"]
+    assert {item["target"] for item in queue(tested) if item["category"] == 3} == {f"{SATURABLE}@v1", f"{LIMITED}@v1"}
+    compare.compare(tested, saturable)
+    assert [entry["claim"] for entry in compare.separating(tested, saturable)] == ["claim-dismech-1a7f417f1f@v1"]
     assert {item["target"] for item in queue(tested) if item["category"] == 3} == {f"{LIMITED}@v1"}
 
 
@@ -664,13 +664,17 @@ def test_worker_decision_naming_a_missing_observable_fails(root):
     assert records.latest(root, "tests") == []
 
 
-def test_worker_runs_stored_tests_against_an_alternative(tested):
-    actions = worker.run_against_alternative(tested, records.read(tested, "components", SATURABLE))
-    assert len(actions) == 3
-    flipped = [a for a in actions if a["outcome"] != a["base_outcome"]]
-    assert [(a["base_outcome"], a["outcome"]) for a in flipped] == [("disagrees_unresolved", "agrees")]
-    assert worker.run_against_alternative(tested, records.read(tested, "components", SATURABLE)) != []  # reruns add versions
-    assert {item["target"] for item in queue(tested) if item["category"] == 3} == {f"{LIMITED}@v1"}
+def test_an_alternative_is_compared_on_the_models_tests_without_storing_runs(tested):
+    saturable, before = records.read(tested, "components", SATURABLE), len(records.latest(tested, "tests"))
+    comparison = compare.compare(tested, saturable)
+    assert comparison["summary"] == {"compared": 3, "same": 2, "differs": 1, "alternative_agrees": 3, "model_agrees": 2,
+                                     "better": 1, "worse": 0, "not_runnable": 0}
+    assert [(d["model"]["outcome"], d["alternative"]["outcome"]) for d in comparison["differs"]] == [("disagrees_unresolved", "agrees")]
+    assert len(records.latest(tested, "tests")) == before  # the runs are not stored as tests
+    assert compare.is_fresh(tested, saturable, comparison) and compare.refresh(tested)[0]["id"] == f"comparison-{LIMITED}"
+    assert {item["target"] for item in queue(tested) if item["category"] == 3} == set()
+    run_test(tested, {**spec("wilson-ncc"), "claim": UNTESTED})  # a new test of the model puts both out of date
+    assert {item["target"] for item in queue(tested) if item["category"] == 3} == {f"{SATURABLE}@v1", f"{LIMITED}@v1"}
 
 
 CANDIDATES = [
@@ -761,9 +765,10 @@ def test_worked_items_are_not_taken_again_until_something_changes(tested):
 
     item = next(item for item in queue(tested) if item["kind"] == "alternative" and SATURABLE in item["target"])
     record = worker.do_item(tested, item, MODEL, ask=never)
-    assert record["llm"] == {"calls": 0, "cost_usd": 0, "models": []} and len(record["actions"]) == 3
+    assert record["llm"] == {"calls": 0, "cost_usd": 0, "models": []}
+    assert [(a["wrote"], a["compared"], a["differs"]) for a in record["actions"]] == [("comparison", 3, 1)]
     assert record["fingerprint"] == worker.fingerprint(item)
-    assert all(worker.fingerprint(i) != record["fingerprint"] for i in queue(tested))  # separated; it left the queue
+    assert all(worker.fingerprint(i) != record["fingerprint"] for i in queue(tested))  # compared; it left the queue
     top = worker.next_item(tested)
     assert top["kind"] == "conflict"
     records.append(tested, "work", {"id": "work-x", "item": top, "fingerprint": worker.fingerprint(top), "actions": [],
@@ -1342,7 +1347,7 @@ def test_a_gap_is_retested_before_the_model_is_widened_again(root):
 
 
 def test_retiring_an_alternative_does_not_make_its_runs_stale(tested):
-    worker.run_against_alternative(tested, records.read(tested, "components", LIMITED))
+    compare.compare(tested, records.read(tested, "components", LIMITED))
     assert stale_tests(tested) == []
     records.append(tested, "components", {**records.read(tested, "components", LIMITED), "adopted_as": "rejected"})
     assert stale_tests(tested) == []
@@ -1352,7 +1357,8 @@ def test_retiring_an_alternative_does_not_make_its_runs_stale(tested):
 
 
 def test_a_disagreeing_run_against_an_alternative_is_not_a_conflict(tested):
-    worker.run_against_alternative(tested, records.read(tested, "components", LIMITED))
+    for test in compare.model_tests(tested, HEPATIC):  # stored runs against an alternative, as older libraries hold
+        run_test(tested, {**compare.swapped_spec(test["run"]["inputs"]["spec"], HEPATIC, LIMITED), "mapping": "against the alternative"})
     against_alternative = [t for t in records.latest(tested, "tests") if LIMITED in str(t["compares"]["model"])]
     assert any(t["outcome"] == "disagrees_unresolved" for t in against_alternative) or len(against_alternative) == 3
     assert [c["test"] for c in conflicts(tested)] == [records.ref(conflict_test(tested))]
@@ -1416,9 +1422,8 @@ def test_a_test_of_the_smaller_model_pulls_in_what_an_alternative_reads(tested):
     reads_brain["new_inputs"] = ["Cu_brain"]
     alternative, _ = worker.build_alternative(tested, [*MODEL, brain["id"]], base, assumption, reads_brain)
 
-    actions = worker.run_against_alternative(tested, alternative)  # the stored specs name only the two components
-    rerun = records.read_ref(tested, "tests", actions[0]["ref"])
-    assert f"{brain['id']}@v1" in rerun["compares"]["model"] and f"{brain['id']}@v1" in rerun["run"]["depends_on"]
+    comparison = compare.compare(tested, alternative)  # the stored specs name only the two components
+    assert comparison["summary"]["compared"] == 4 and comparison["summary"]["not_runnable"] == 0
     report = regress(tested, {"id": "p-reads", "reason": "t", "changes": [{"replace": INTESTINE, "with": alternative["id"]}]})
     assert report["summary"]["newly_disagreeing"] == 0 and len(report["tests"]) == 4
 
@@ -1571,7 +1576,8 @@ def test_an_effect_needs_several_intervals_to_cross_between_components(root):
 
 
 def test_regression_counts_runs_against_alternatives_apart(tested):
-    worker.run_against_alternative(tested, records.read(tested, "components", LIMITED))
+    for test in compare.model_tests(tested, HEPATIC):  # stored runs against an alternative, as older libraries hold
+        run_test(tested, {**compare.swapped_spec(test["run"]["inputs"]["spec"], HEPATIC, LIMITED), "mapping": "against the alternative"})
     upstream = {"id": "p-up", "reason": "t", "changes": [{"component": INTESTINE, "parameter": "f_uptake", "value": 0.5}]}
     report = regress(tested, upstream)  # the gut feeds both the hepatic component and its alternative
     against = [entry for entry in report["tests"] if entry["against_alternative"]]
@@ -1740,3 +1746,56 @@ def test_an_older_tissue_model_is_made_to_read_the_gene_dial():
     changed = germline.reading_gene_function(text, germline.READS["copper-hepatic-systemic"][:1])
     assert "  ATP7B_activity = 1.0;  // dial\n  ATP7B_function = 1.0;" in changed
     assert "bile: H -> ; k * ATP7B_activity * ATP7B_function * H;" in changed
+
+
+def test_untestable_claims_are_sorted_by_what_the_model_lacks(root):
+    from mech_vivarium.queue import queue
+    copper_model(root)
+    run_test(root, {**spec("wilson-hepatic-iron"), "claim": UNTESTED})
+    other = run_test(root, spec("wilson-hepatic-iron"))["compares"]["claim"].rpartition("@v")[0]
+    assert {t["compares"]["claim"].rpartition("@v")[0] for t in worker.unsorted_claims(root, "copper")} >= {UNTESTED, other}
+
+    def ask(system, prompt, schema, **_):
+        assert UNTESTED in prompt and "out_of_scope" in prompt
+        return {"note": "", "sorted": [
+            {"claim": UNTESTED, "need": "", "name": "Liver iron", "kind": "mechanism", "description": "Iron in the liver."},
+            {"claim": other, "need": "", "name": "Liver iron", "kind": "mechanism", "description": "Iron in the liver."},
+            {"claim": "claim-not-in-the-batch", "need": "", "name": "X", "kind": "tissue", "description": "x"}]}, {"model": "none", "cost_usd": 0.0}
+
+    actions, _, _ = worker.sort_needs(root, "copper", ask)
+    assert actions == [{"wrote": "need", "ref": "need-copper-liver-iron@v1", "claims": 2}]
+    need = records.read(root, "needs", "need-copper-liver-iron")
+    assert need["claims"] == sorted([UNTESTED, other]) and need["kind"] == "mechanism"
+    items = [i for i in queue(root) if i["kind"] == "need"]
+    assert [(i["category"], i["target"], i["score"]) for i in items] == [(1, "need-copper-liver-iron@v1", 2)]
+    assert not {UNTESTED, other} & {t["compares"]["claim"].rpartition("@v")[0] for t in worker.unsorted_claims(root, "copper")}
+
+
+def test_a_test_compares_two_sets_of_settings(root):
+    copper_model(root)
+    wilson = {"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}
+    base = spec("wilson-hepatic-copper")
+    against_health = run_test(root, base)
+    # The same patient as the reference arm: nothing differs, so the ratio is 1.
+    same = {**base, "conditions": {**base["conditions"], "reference": [wilson]},
+            "comparison": {**base["comparison"], "expected": "unchanged"}}
+    against_self = run_test(root, same)
+    assert against_self["prediction"]["ratio"] == pytest.approx(1.0) and against_self["outcome"] == "agrees"
+    assert against_self["prediction"]["healthy"] == pytest.approx(against_health["prediction"]["perturbed"])
+    assert against_self["id"] != against_health["id"]  # a different reference is a different test
+    # The same patient earlier: both arms have the disease, the reference is read sooner.
+    later = {**base, "conditions": {**base["conditions"], "reference": [wilson], "reference_duration_days": 30.0}}
+    over_time = run_test(root, later)
+    assert over_time["prediction"]["healthy"] < over_time["prediction"]["perturbed"] and over_time["outcome"] == "agrees"
+    assert replay(root, over_time)["reproduces"]
+
+
+def test_a_setting_can_set_a_value_as_well_as_multiply(root):
+    components = [records.read(root, "components", cid) for cid in MODEL]
+    by_factor = composite.run(root, components, perturbation=[{"component": INTESTINE, "parameter": "diet_Cu", "factor": 2.0}], duration=30.0, interval=1.0)
+    by_value = composite.run(root, components, perturbation=[{"component": INTESTINE, "parameter": "diet_Cu", "value": 2.4}], duration=30.0, interval=1.0)
+    assert by_value["perturbed"]["J_absorbed"] == pytest.approx(by_factor["perturbed"]["J_absorbed"])
+    both = composite.run(root, components, reference=[{"component": INTESTINE, "parameter": "diet_Cu", "value": 2.4}],
+                         perturbation=[{"component": INTESTINE, "parameter": "diet_Cu", "value": 2.4}], duration=30.0, interval=1.0)
+    assert both["healthy"] == both["perturbed"]
+    assert composite.setting_text({"parameter": "female", "value": 1}) == "female = 1"

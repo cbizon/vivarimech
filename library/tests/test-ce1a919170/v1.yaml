@@ -1,0 +1,185 @@
+id: test-ce1a919170
+version: 1
+compares:
+  claim: claim-f28fb3d1b9@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The 20 'Others' patients come from a Chinese hospital cohort of Wilson disease patients (Leipzig score ≥ 4, ATP7B sequenced, recruited 2016–2019). They are represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days, compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source (claim-9a87870486, claim-f5842e89c2). The one deterministic model stands for the typical patient who met the criterion.
+
+    What is lost:
+    - The presentation group (joint, bone/muscle or kidney symptoms at onset). The model has no way to represent it, so the 'Others' group cannot be told apart from the hepatic, neurologic, asymptomatic or sibling groups. All five would be the same simulation.
+    - The one patient in 20 who did not meet the criterion. The model has no variation between patients.
+    - Age, genotype, disease duration and treatment status. None is given for this group in the passage, and none is represented. Ten years is a convention from earlier tests, not the patients' disease duration.
+    - The 0.1 g/l threshold. Clinical ceruloplasmin is a protein concentration. The model has only ceruloplasmin-bound copper, as a mass in mg, with no apoceruloplasmin pool and no plasma volume. Converting 0.1 g/l to mg of Cp-bound copper would need plasma volume and the copper content of ceruloplasmin. Neither is in the material, so no value_range or ratio_range is used. The comparison is direction only, and the 19/20 (95%) figure is not used.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+  source_details:
+  - Consecutive patients who sought diagnosis and treatment for WD between August 31, 2016 and September
+    2, 2019 at the Department of Neurology of the First Affiliated Hospital of Anhui University of Chinese
+    Medicine were recruited.
+  - Clinical diagnosis of WD was based on the Leipzig score [8, 20], and only patients who had a Leipzig
+    score ≥ 4 were included for ATP7B variant analysis (Fig. 1).
+  - Based on the inclusion and exclusion criteria, 1366 patients (1302 index patients and 64 siblings)
+    were enrolled for ATP7B sequencing (Fig. 1).
+  - A small proportion of patients who had arthralgia, arthritis or renal symptoms at onset were classified
+    as ‘Others’, and the siblings were analyzed separately.
+  - Of the 1302 index patients, 307 (23.58%) presented with hepatic symptoms, 737 (56.61%) presented with
+    neurologic symptoms, 15 (1.15%) presented with osseomuscular symptoms, and 5 (0.38%) presented with
+    renal symptoms.
+  - 'CPL < 0.1 g/l (%) :: Hepatic (n = 307) = 275/303 (90.8); Neurologic (n = 737) = 698/728 (95.9); Asymptomatic
+    (n = 238) = 208/227 (91.6); Others (n = 20) = 19/20 (95.0); Siblings (n = 64) = 58/60 (96.7)'
+  - SD standard deviation, CPL ceruloplasmin level, K–F rings Kayser–Fleischer rings
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959054565164
+  perturbed: 0.2651519374919094
+  ratio: 0.0968380753075562
+  direction: decreased
+observed:
+  statement: In a Chinese cohort of Wilson's disease patients (ATP7B), 19 of 20 patients in the 'Others'
+    presentation group (95.0%) had serum ceruloplasmin below 0.1 g/l.
+  supports: null
+  passage: 'Table 1 (Diagnostic findings in patients with WD (n = 1366)) :: CPL < 0.1 g/l (%) :: Hepatic
+    (n = 307) = 275/303 (90.8); Neurologic (n = 737) = 698/728 (95.9); Asymptomatic (n = 238) = 208/227
+    (91.6); Others (n = 20) = 19/20 (95.0); Siblings (n = 64) = 58/60 (96.7)'
+  span: Others (n = 20) = 19/20 (95.0)
+  expected: decreased
+  reading: '''19 of 20 patients ... (95.0%) had serum ceruloplasmin below 0.1 g/l'' is read as: the typical
+    Wilson patient in this group has low serum ceruloplasmin compared with healthy people. The model reads
+    that as Cu_plasma_Cp lower in the perturbed arm than in the healthy arm. The threshold, the fraction
+    and the ''Others'' grouping are not part of the comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-wilson-presentation-subgroup-as-whole-cohort
+- assume-struct-cp-loading-saturable
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-23T10:58:27+00:00'
+  code_version:
+    commit: 8e52f10fac2dc0f9445e8e96b0a4b408181349cb
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-f28fb3d1b9
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The 20 'Others' patients come from a Chinese hospital cohort of Wilson disease patients (Leipzig score ≥ 4, ATP7B sequenced, recruited 2016–2019). They are represented as the healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days, compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source (claim-9a87870486, claim-f5842e89c2). The one deterministic model stands for the typical patient who met the criterion.
+
+        What is lost:
+        - The presentation group (joint, bone/muscle or kidney symptoms at onset). The model has no way to represent it, so the 'Others' group cannot be told apart from the hepatic, neurologic, asymptomatic or sibling groups. All five would be the same simulation.
+        - The one patient in 20 who did not meet the criterion. The model has no variation between patients.
+        - Age, genotype, disease duration and treatment status. None is given for this group in the passage, and none is represented. Ten years is a convention from earlier tests, not the patients' disease duration.
+        - The 0.1 g/l threshold. Clinical ceruloplasmin is a protein concentration. The model has only ceruloplasmin-bound copper, as a mass in mg, with no apoceruloplasmin pool and no plasma volume. Converting 0.1 g/l to mg of Cp-bound copper would need plasma volume and the copper content of ceruloplasmin. Neither is in the material, so no value_range or ratio_range is used. The comparison is direction only, and the 19/20 (95%) figure is not used.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+      source_details:
+      - Consecutive patients who sought diagnosis and treatment for WD between August 31, 2016 and September
+        2, 2019 at the Department of Neurology of the First Affiliated Hospital of Anhui University of
+        Chinese Medicine were recruited.
+      - Clinical diagnosis of WD was based on the Leipzig score [8, 20], and only patients who had a Leipzig
+        score ≥ 4 were included for ATP7B variant analysis (Fig. 1).
+      - Based on the inclusion and exclusion criteria, 1366 patients (1302 index patients and 64 siblings)
+        were enrolled for ATP7B sequencing (Fig. 1).
+      - A small proportion of patients who had arthralgia, arthritis or renal symptoms at onset were classified
+        as ‘Others’, and the siblings were analyzed separately.
+      - Of the 1302 index patients, 307 (23.58%) presented with hepatic symptoms, 737 (56.61%) presented
+        with neurologic symptoms, 15 (1.15%) presented with osseomuscular symptoms, and 5 (0.38%) presented
+        with renal symptoms.
+      - 'CPL < 0.1 g/l (%) :: Hepatic (n = 307) = 275/303 (90.8); Neurologic (n = 737) = 698/728 (95.9);
+        Asymptomatic (n = 238) = 208/227 (91.6); Others (n = 20) = 19/20 (95.0); Siblings (n = 64) = 58/60
+        (96.7)'
+      - SD standard deviation, CPL ceruloplasmin level, K–F rings Kayser–Fleischer rings
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '''19 of 20 patients ... (95.0%) had serum ceruloplasmin below 0.1 g/l'' is read as:
+          the typical Wilson patient in this group has low serum ceruloplasmin compared with healthy people.
+          The model reads that as Cu_plasma_Cp lower in the perturbed arm than in the healthy arm. The
+          threshold, the fraction and the ''Others'' grouping are not part of the comparison.'
+      could_have_disagreed: No, not in practice. In copper-hepatic-systemic, ceruloplasmin loading saturates
+        and its maximum is proportional to ATP7B_activity (assume-struct-cp-loading-saturable). At 5%
+        activity the maximum loading is 0.68*0.05 = 0.034 mg/day, against 0.34 mg/day in health. Ceruloplasmin
+        turnover (k_Cp_turnover) is unchanged, so Cu_plasma_Cp must fall to about a tenth of healthy (the
+        component's own hand estimate is a ratio of about 0.10; not run). That holds whatever the run
+        length or the guessed parameter values. The direction follows from how the model is built. The
+        model also cannot respond to the 'Others' grouping, which is what sets this claim apart, so agreement
+        says nothing about that group. It duplicates the earlier cohort-level test (claim-9a87870486).
+      assumptions:
+      - assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-wilson-presentation-subgroup-as-whole-cohort
+      - assume-struct-cp-loading-saturable
+      - assume-struct-single-atp7b-activity
+    claim: claim-f28fb3d1b9@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v1
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: No, not in practice. In copper-hepatic-systemic, ceruloplasmin loading saturates
+  and its maximum is proportional to ATP7B_activity (assume-struct-cp-loading-saturable). At 5% activity
+  the maximum loading is 0.68*0.05 = 0.034 mg/day, against 0.34 mg/day in health. Ceruloplasmin turnover
+  (k_Cp_turnover) is unchanged, so Cu_plasma_Cp must fall to about a tenth of healthy (the component's
+  own hand estimate is a ratio of about 0.10; not run). That holds whatever the run length or the guessed
+  parameter values. The direction follows from how the model is built. The model also cannot respond to
+  the 'Others' grouping, which is what sets this claim apart, so agreement says nothing about that group.
+  It duplicates the earlier cohort-level test (claim-9a87870486).

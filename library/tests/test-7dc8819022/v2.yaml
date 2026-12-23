@@ -1,0 +1,172 @@
+id: test-7dc8819022
+version: 2
+compares:
+  claim: claim-a059a77bc0@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-iron-gated-hepatic-release
+      parameter: k_bile
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    How the source maps onto the model:
+    - Patients with primary biliary cirrhosis or other biliary tract disorders (PMID:834974; only the abstract sentence was read) become the healthy adult human model with k_bile in copper-hepatic-systemic multiplied by 0.5 and held for 3650 days. The result is compared with the same model unperturbed.
+    - The source gives no measure of how much bile flow or biliary copper excretion is lost. It also gives no disease duration, stage, treatment or cohort size. The 0.5 factor and the ten-year run length are my choices.
+    - I chose 0.5 rather than the 0.05 used for Wilson disease so the liver stays nearer the component's stated range of about 10 mg hepatocyte copper.
+
+    Rough hand estimate, not run. The healthy state may have moved since k_hepatic_uptake changed to 4.0, so treat these numbers as approximate:
+    - The bile maximum becomes 0.057×0.5×(50+10) = 1.71 mg/day.
+    - Bile must still carry about 0.55 mg/day. Solving 1.71·H/(50+H) ≈ 0.55 gives H ≈ 24 mg hepatocyte copper.
+    - Ceruloplasmin loading becomes 0.68×24/(10+24) ≈ 0.48 mg/day, against 0.34 in health. That gives a Cu_plasma_Cp ratio of about 1.4 at steady state. The loading ceiling caps the ratio at 2.
+
+    What is lost:
+    - Cholestasis is represented only as a lower bile rate. The model has no bile-duct obstruction, no hepatocyte injury, no fibrosis and no cirrhosis (assume-struct-no-hepatocyte-injury).
+    - The model has no ceruloplasmin protein pool. It cannot represent increased ceruloplasmin synthesis or an acute-phase response. Either may be the clinical cause of the rise, but this is from general knowledge, not from the material. In the model the rise can only come from extra hepatocyte copper pushing up saturable loading.
+    - Clinical ceruloplasmin is a protein concentration. The model has only a copper mass in mg, so the comparison is by direction only.
+    - The sentence's 'occasionally in chronic active hepatitis and cirrhosis' is a separate proposition and is not tested here. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959054565155
+  perturbed: 3.8898572135909135
+  ratio: 1.420643157837953
+  direction: increased
+observed:
+  statement: Liver copper concentration and serum ceruloplasmin are both increased in humans with primary
+    biliary cirrhosis and other disorders of the biliary tract.
+  supports: null
+  passage: Increased liver copper concentration and raised serum ceruloplasmin were demonstrated in primary
+    biliary cirrhosis and disorders of the biliary tract, and occasionally in chronic active hepatitis
+    and cirrhosis of the liver.
+  span: Increased liver copper concentration and raised serum ceruloplasmin were demonstrated in primary
+    biliary cirrhosis and disorders of the biliary tract
+  expected: increased
+  reading: '''raised serum ceruloplasmin ... in primary biliary cirrhosis and disorders of the biliary
+    tract'' is read as Cu_plasma_Cp higher in the reduced-k_bile arm than in the healthy arm. ''Increased
+    liver copper concentration'' is the other half of the conjunction and is not read by this comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-saturable
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-bridge-cholestatic-biliary-disease-as-reduced-k-bile
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:28:31+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-a059a77bc0
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        How the source maps onto the model:
+        - Patients with primary biliary cirrhosis or other biliary tract disorders (PMID:834974; only the abstract sentence was read) become the healthy adult human model with k_bile in copper-hepatic-systemic multiplied by 0.5 and held for 3650 days. The result is compared with the same model unperturbed.
+        - The source gives no measure of how much bile flow or biliary copper excretion is lost. It also gives no disease duration, stage, treatment or cohort size. The 0.5 factor and the ten-year run length are my choices.
+        - I chose 0.5 rather than the 0.05 used for Wilson disease so the liver stays nearer the component's stated range of about 10 mg hepatocyte copper.
+
+        Rough hand estimate, not run. The healthy state may have moved since k_hepatic_uptake changed to 4.0, so treat these numbers as approximate:
+        - The bile maximum becomes 0.057×0.5×(50+10) = 1.71 mg/day.
+        - Bile must still carry about 0.55 mg/day. Solving 1.71·H/(50+H) ≈ 0.55 gives H ≈ 24 mg hepatocyte copper.
+        - Ceruloplasmin loading becomes 0.68×24/(10+24) ≈ 0.48 mg/day, against 0.34 in health. That gives a Cu_plasma_Cp ratio of about 1.4 at steady state. The loading ceiling caps the ratio at 2.
+
+        What is lost:
+        - Cholestasis is represented only as a lower bile rate. The model has no bile-duct obstruction, no hepatocyte injury, no fibrosis and no cirrhosis (assume-struct-no-hepatocyte-injury).
+        - The model has no ceruloplasmin protein pool. It cannot represent increased ceruloplasmin synthesis or an acute-phase response. Either may be the clinical cause of the rise, but this is from general knowledge, not from the material. In the model the rise can only come from extra hepatocyte copper pushing up saturable loading.
+        - Clinical ceruloplasmin is a protein concentration. The model has only a copper mass in mg, so the comparison is by direction only.
+        - The sentence's 'occasionally in chronic active hepatitis and cirrhosis' is a separate proposition and is not tested here. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-iron-gated-hepatic-release
+          parameter: k_bile
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: increased
+        tolerance: 0.1
+        reading: '''raised serum ceruloplasmin ... in primary biliary cirrhosis and disorders of the biliary
+          tract'' is read as Cu_plasma_Cp higher in the reduced-k_bile arm than in the healthy arm. ''Increased
+          liver copper concentration'' is the other half of the conjunction and is not read by this comparison.'
+      could_have_disagreed: 'No, not in direction. Lowering k_bile can only raise steady-state Cu_hepatocyte.
+        Ceruloplasmin loading, Vmax_Cp_load·H/(K_Cp_load+H), rises steadily with H. So Cu_plasma_Cp must
+        rise for any factor below 1 and any run long enough for the liver pool to grow. The liver-copper
+        half is just as fixed. Agreement therefore says only that the model''s wiring has the right sign.
+        It does not support the clinical mechanism. The model ties ceruloplasmin to hepatic copper, while
+        the clinical rise may come from increased ceruloplasmin synthesis or an acute-phase response,
+        which the model cannot represent. The only way the test could fail is numerically: the rise could
+        fall below the comparison tolerance with a milder factor or a short run. That would be a mapping
+        choice, not a finding. A ratio_range test against the model''s 2x loading cap would be informative,
+        but the abstract gives no numbers.'
+      assumptions:
+      - assume-bridge-human-clinical-struct-cp-loading-saturable
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-bridge-cholestatic-biliary-disease-as-reduced-k-bile
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-a059a77bc0@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'No, not in direction. Lowering k_bile can only raise steady-state Cu_hepatocyte.
+  Ceruloplasmin loading, Vmax_Cp_load·H/(K_Cp_load+H), rises steadily with H. So Cu_plasma_Cp must rise
+  for any factor below 1 and any run long enough for the liver pool to grow. The liver-copper half is
+  just as fixed. Agreement therefore says only that the model''s wiring has the right sign. It does not
+  support the clinical mechanism. The model ties ceruloplasmin to hepatic copper, while the clinical rise
+  may come from increased ceruloplasmin synthesis or an acute-phase response, which the model cannot represent.
+  The only way the test could fail is numerically: the rise could fall below the comparison tolerance
+  with a milder factor or a short run. That would be a mapping choice, not a finding. A ratio_range test
+  against the model''s 2x loading cap would be informative, but the abstract gives no numbers.'

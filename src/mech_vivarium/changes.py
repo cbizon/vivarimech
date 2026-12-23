@@ -20,9 +20,9 @@ import datetime
 import hashlib
 import re
 
-from mech_vivarium import composite, records
-from mech_vivarium.regression import proposal_changes, regress
-from mech_vivarium.runner import run_metadata, run_test
+from mech_vivarium import compare, composite, records
+from mech_vivarium.regression import _describe, proposal_changes, regress
+from mech_vivarium.runner import execute_many, inputs_for, run_metadata, run_test
 
 
 def _today() -> str:
@@ -147,18 +147,39 @@ def stale_tests(root) -> list[dict]:
 def reconcile(root) -> list[dict]:
     """Re-run every stale test against the latest versions, as its next version."""
     reconciled = []
-    for test in stale_tests(root):
-        rerun = run_test(root, test["run"]["inputs"]["spec"])
+    stale = stale_tests(root)
+    # Compute every run first, in parallel; then write the records one at a time.
+    results = execute_many(root, [(inputs_for(root, test["run"]["inputs"]["spec"])[1], ()) for test in stale])
+    for test, result in zip(stale, results):
+        rerun = run_test(root, test["run"]["inputs"]["spec"], result)
         reconciled.append({"before": records.ref(test), "after": records.ref(rerun),
                            "outcome_before": test["outcome"], "outcome_after": rerun["outcome"]})
     return reconciled
+
+
+def _fresh_regression(root, proposal: dict) -> dict | None:
+    """The stored regression of this proposal, if nothing it rests on has changed since it was run.
+
+    A regression is usually run and read before a change is accepted. Running it again would give
+    the same report as long as every test it covered is still the latest version of that test, no
+    test has come to depend on the changed components since, and the components are unchanged.
+    """
+    if not records.versions(root, "regressions", proposal["id"]):
+        return None
+    report = records.read(root, "regressions", proposal["id"])
+    if report["proposal"] != proposal:
+        return None
+    latest = {records.ref(test) for test in records.latest(root, "tests")}
+    covered = {entry["test"] for entry in report["tests"]} | set(report["not_dependent"])
+    same_components = report["changes"] == [_describe(root, change) for change in proposal_changes(proposal)]
+    return report if covered == latest and same_components else None
 
 
 def accept(root, proposal: dict) -> dict:
     changes = proposal_changes(proposal)
     if stale_tests(root):
         raise RuntimeError("there are stale tests; reconcile before accepting another change")
-    report = regress(root, proposal)
+    report = _fresh_regression(root, proposal) or regress(root, proposal)
     note = f"Changed by {proposal['id']} on {_today()}."
 
     new_versions, assumptions = [], []
@@ -176,6 +197,7 @@ def accept(root, proposal: dict) -> dict:
     predicted = {entry["test"]: entry["after"]["outcome"] for entry in report["tests"]}
     reconciled = [{**entry, "as_regression_predicted": predicted.get(entry["before"]) == entry["outcome_after"]}
                   for entry in reconcile(root)]
+    compare.refresh(root)  # the model changed under every undecided alternative
     return records.append(root, "changes", {
         "id": proposal["id"],
         "proposal": proposal,

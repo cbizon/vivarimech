@@ -1,0 +1,168 @@
+id: test-6ee8f7a15c
+version: 1
+compares:
+  claim: claim-0e67f1baa6@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-iron-gated-hepatic-release
+      parameter: k_bile
+      factor: 0.1
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    Source: PMID:8615368, a review of liver copper storage and transport during development. Only one abstract sentence was read. No species, age or study conditions are available. The claim is mapped onto the healthy adult human model. Any developmental or species setting the source had in mind is lost.
+
+    "Hepatic turnover" is read as the copper flowing out of the hepatocyte pool. In the model's healthy state the outflows from Cu_hepatocyte are:
+    - bile: k_bile*Cu_hep = 0.057*10 = about 0.57 mg/day
+    - ceruloplasmin loading: about 0.34 mg/day (Vmax_Cp_load basis)
+    - release to plasma: k_release*Cu_hep = 0.005*10 = 0.05 mg/day
+
+    Bile is therefore about 0.57/0.96 = 59% of gross outflow. Ceruloplasmin copper is presumably broken down back to free plasma copper and returned to the liver, so bile is likely a larger share of net loss. The component description does not say where that copper goes. At steady state bile carries absorbed copper (about 0.6 mg/day) minus urinary loss (about 0.03 mg/day). That is by construction: k_bile was hand-set to do this.
+
+    Test: the healthy arm runs against an arm with k_bile in copper-hepatic-systemic multiplied by 0.1. That lowers the biliary maximum, k_bile*(K_bile + Cu_hep_ref), tenfold. ATP7B_activity and ATP7B_germline are left alone because they would also cut ceruloplasmin loading. Then the test would no longer isolate the biliary step the claim is about.
+
+    Duration is 365 days. No study duration was read. With about 0.5 mg/day no longer leaving through bile and a 10 mg pool, a year is enough for a large rise. There is no steady state soon, because the only remaining net exit is k_release into non-ceruloplasmin copper and then urine.
+
+    What is lost:
+    - the gross/net distinction, which is not tested
+    - any number for the biliary share
+    - the developmental context of the source
+    - hepatocyte injury and cholestasis, which the model does not represent Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512584679948
+  perturbed: 145.12670340382914
+  ratio: 14.092006220366173
+  direction: increased
+observed:
+  statement: Biliary excretion largely accounts for hepatic copper turnover.
+  supports: null
+  passage: The biliary route represents the major excretory pathway of copper and largely accounts for
+    its hepatic turnover.
+  span: largely accounts for its hepatic turnover
+  expected: increased
+  reading: '"Largely accounts for its hepatic turnover" is read as: bile is the main route by which copper
+    leaves the hepatocyte, so removing most of that route should leave copper building up in the hepatocyte
+    (Cu_hepatocyte higher in the perturbed arm). The claim gives no share, so neither "largely" nor the
+    size of the rise is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-biliary-share-of-hepatic-turnover-as-k-bile-knockdown
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T14:39:24+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-0e67f1baa6
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: PMID:8615368, a review of liver copper storage and transport during development. Only one abstract sentence was read. No species, age or study conditions are available. The claim is mapped onto the healthy adult human model. Any developmental or species setting the source had in mind is lost.
+
+        "Hepatic turnover" is read as the copper flowing out of the hepatocyte pool. In the model's healthy state the outflows from Cu_hepatocyte are:
+        - bile: k_bile*Cu_hep = 0.057*10 = about 0.57 mg/day
+        - ceruloplasmin loading: about 0.34 mg/day (Vmax_Cp_load basis)
+        - release to plasma: k_release*Cu_hep = 0.005*10 = 0.05 mg/day
+
+        Bile is therefore about 0.57/0.96 = 59% of gross outflow. Ceruloplasmin copper is presumably broken down back to free plasma copper and returned to the liver, so bile is likely a larger share of net loss. The component description does not say where that copper goes. At steady state bile carries absorbed copper (about 0.6 mg/day) minus urinary loss (about 0.03 mg/day). That is by construction: k_bile was hand-set to do this.
+
+        Test: the healthy arm runs against an arm with k_bile in copper-hepatic-systemic multiplied by 0.1. That lowers the biliary maximum, k_bile*(K_bile + Cu_hep_ref), tenfold. ATP7B_activity and ATP7B_germline are left alone because they would also cut ceruloplasmin loading. Then the test would no longer isolate the biliary step the claim is about.
+
+        Duration is 365 days. No study duration was read. With about 0.5 mg/day no longer leaving through bile and a 10 mg pool, a year is enough for a large rise. There is no steady state soon, because the only remaining net exit is k_release into non-ceruloplasmin copper and then urine.
+
+        What is lost:
+        - the gross/net distinction, which is not tested
+        - any number for the biliary share
+        - the developmental context of the source
+        - hepatocyte injury and cholestasis, which the model does not represent Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-iron-gated-hepatic-release
+          parameter: k_bile
+          factor: 0.1
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"Largely accounts for its hepatic turnover" is read as: bile is the main route by which
+          copper leaves the hepatocyte, so removing most of that route should leave copper building up
+          in the hepatocyte (Cu_hepatocyte higher in the perturbed arm). The claim gives no share, so
+          neither "largely" nor the size of the rise is tested.'
+      could_have_disagreed: 'Effectively no. k_bile was hand-set so that bile carries absorbed copper
+        out of the liver. Every other route of net hepatic loss is small or a guess: k_release = 0.005/day
+        with no constraint, and urine about 0.03 mg/day. Cutting k_bile must therefore raise Cu_hepatocyte,
+        whatever the true biliary share is. The model would agree even if bile were a minor route in reality,
+        provided bile is not removed completely. Agreement teaches nothing beyond the calibration choice.
+        A claim giving the biliary fraction of hepatic copper output, or isotope recovery in bile, would
+        be needed for a real test. So would a test of the gross share, where ceruloplasmin loading takes
+        about 40% of outflow in this model.'
+      assumptions:
+      - assume-bridge-worker-bridge-biliary-share-of-hepatic-turnover-as-k-bile-knockdown
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-0e67f1baa6@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'Effectively no. k_bile was hand-set so that bile carries absorbed copper out of
+  the liver. Every other route of net hepatic loss is small or a guess: k_release = 0.005/day with no
+  constraint, and urine about 0.03 mg/day. Cutting k_bile must therefore raise Cu_hepatocyte, whatever
+  the true biliary share is. The model would agree even if bile were a minor route in reality, provided
+  bile is not removed completely. Agreement teaches nothing beyond the calibration choice. A claim giving
+  the biliary fraction of hepatic copper output, or isotope recovery in bile, would be needed for a real
+  test. So would a test of the gross share, where ceruloplasmin loading takes about 40% of outflow in
+  this model.'

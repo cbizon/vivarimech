@@ -1,0 +1,33 @@
+id: work-20261223T171845Z-b377ea12d894
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-2ca54dd7ce@v1
+  score: -2
+  why: A claim found untestable against a model that has grown since.
+fingerprint: b377ea12d894
+actions: []
+notes: |-
+  Still not testable against the wider model. The claim is about tracer kinetics in healthy control mice: after a 64Cu dose, PET shows the liver taking up the tracer quickly at first. The model cannot represent this, for four reasons.
+  - It has no tracer. It tracks only total copper masses (Cu_plasma_NCC, Cu_hepatocyte and others) at steady state or close to it. Nothing separates a labelled dose from the copper already in the body, so there is no observable for how much of the 64Cu is in the liver.
+  - It cannot give a dose. A test can only multiply parameters, and the model has no input for an injected bolus.
+  - The timescale does not match. PET uptake happens over minutes to hours. The components are stated to hold over days to years.
+  - The claim describes healthy animals and gives no numbers. There is no perturbed setting to compare against a healthy arm. A value_range test on the healthy arm alone would need a number, such as a fraction of the dose in the liver at a given time, and the claim gives none.
+  The claim does bear on k_hepatic_uptake in copper-hepatic-systemic, which is why the assumption search found it. At 4.0/day, the model clears non-ceruloplasmin plasma copper into the liver with a time constant of about 1/(4.0 + 0.1) ≈ 0.24 day, roughly 6 hours. Hepatic uptake is the main route out of that pool, so the model's structure already agrees in a loose sense that the liver takes up copper from plasma first. But 'rapid' has no number attached, so even a tracer model could not have disagreed with it. Testing this claim would need a tracer component (a labelled plasma pool, a labelled hepatocyte pool and labelled bile output, driven by the same rate constants) and measured liver uptake numbers from the paper. The full text, which might give those numbers, was not read.
+llm:
+  calls: 1
+  cost_usd: 0.3360354
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T17:18:45+00:00'
+  code_version:
+    commit: 4c690cd67dbb8582e30f15d9a431d758227b6351
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

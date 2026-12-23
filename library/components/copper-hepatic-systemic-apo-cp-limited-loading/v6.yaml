@@ -1,0 +1,172 @@
+id: copper-hepatic-systemic-apo-cp-limited-loading
+version: 6
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: urinary_clearance_factor
+  units: relative
+  description: Read from the model.
+- name: Cp_synthesis_factor
+  units: relative
+  description: Read from the model.
+name: Hepatic and plasma copper handling, saturable ceruloplasmin loading, saturable biliary excretion,
+  apo-Cp-limited loading
+description: |-
+  Alternative to copper-hepatic-systemic written by the worker: apo-Cp-limited loading. SUMMARY: this alternative replaces the named assumption, but it does NOT resolve test-42e93689eb. Hand calculation shows that no form of ceruloplasmin loading that does not fall as hepatocyte copper rises can resolve it. The remaining excess is in Cu_plasma_NCC, not in Cu_plasma_Cp. All numbers are hand estimates, not runs.
+
+  WHY THE MISFIT HAPPENS (diet_Cu x4.875, 365 days, near steady state)
+  - Absorption: 7.2C^2 + 0.72C - 0.702 = 0 gives Cu_enterocyte = 0.2662, so J_absorbed = 1.597 mg/day (2.66x).
+  - Hepatic balance at steady state: 1.597 = 0.1*NCC + 3.42*H/(50+H), with NCC = (1.597 + 0.005*H)/2.167. This gives H ≈ 39.8 mg and NCC ≈ 0.829 mg.
+  - Base loading: 0.68*39.8/49.8 = 0.5435 mg/day, so Cp = 4.313 mg. Total = 5.142 mg, which matches the reported 5.140 (ratio 1.714).
+
+  LOWER BOUND FOR ANY LOADING FORM
+  - At steady state, the Cp_load and Cp_turnover terms cancel in the hepatocyte balance. So H and NCC do not depend on the loading form.
+  - If loading does not decrease as H rises, Cp is at least its healthy 2.698 mg. Total is then at least 0.829 + 2.698 = 3.527, a ratio of at least 1.176. At tolerance 0.1 that is still "increased".
+  - So the named assumption explains about 0.6 of the 0.71 excess. It cannot be the whole cause.
+  - The rest comes from structure this assumption does not touch. Every absorbed mg enters Cu_plasma_NCC, which has a fixed first-order clearance of 2.167/day, so NCC must scale with throughput.
+  - I checked one other structure: absorbed copper going straight to the hepatocyte (portal first pass). Calibrating it fully to health needs k_hepatic_uptake = 0.0667. NCC then tracks H through release (NCC ≈ 0.03*H ≈ 1.2 mg), which is worse.
+  - That structural question is left open on purpose, not hidden under a parameter.
+
+  WHAT CHANGES
+  - Same Michaelis-Menten form, still multiplied by ATP7B_activity. The new reading is that Vmax_Cp_load is the apoceruloplasmin supply and that healthy loading already sits close to it.
+  - K_Cp_load goes from 10 to 2.5 mg, so the ceiling is (2.5 + 10)/10 = 1.25x the healthy rate instead of 2x.
+  - Nothing else changes: same pools, fluxes, names and values.
+  - To be plain: mathematically this is a change of two values in an existing form, not a new term.
+
+  CALIBRATION (nothing perturbed, H = 10.00008063)
+  - Base healthy loading = 0.68*10.00008063/20.00008063 = 0.68*0.50000202 = 0.34000137 mg/day. This equals 0.126*2.69842358 = 0.34000137.
+  - New Vmax = 0.34000137*(2.5 + 10.00008063)/10.00008063 = 0.34000137*1.24999798 = 0.42500103 mg/day.
+  - Check: 0.42500103*10.00008063/12.50008063 = 0.42500103*0.80000129 = 0.34000137. Match.
+  - Every other rate expression is unchanged, so NCC = 0.29995404, Cp = 2.69842358, H = 10.00008063, J_biliary = 0.5700046 and J_urinary = 0.0299954 all hold. Pools start at these values.
+
+  PREDICTION FOR THE MISFIT
+  - Loading = 0.425*39.8/42.3 = 0.400 mg/day, so Cp = 3.17 mg.
+  - Total = 0.829 + 3.17 = 4.00, a ratio of about 1.33. Still "increased", so the test still disagrees.
+
+  WHY THE CEILING IS NOT LOWER
+  - test-083bb3c949 (k_bile x0.2, H ≈ 86 mg) needs Cp up by more than 10%.
+  - With this form the Cp ratio is 86*(K + 10)/(10*(K + 86)). Keeping it above 1.1 needs K ≥ 1.15 mg.
+  - At K = 2.5 the Cp ratio is about 1.21, against 1.79 now. Still increased, with less margin.
+  - These two claims pull in opposite directions: cholestasis raising Cp, high copper intake not raising plasma copper. In this model both act only through hepatocyte copper.
+
+  WHAT ELSE IT CHANGES (hand estimates)
+  - Wilson (ATP7B x0.05, H ≈ 1031 mg):
+    - Loading ≈ 0.05*0.425*1031/1033.5 = 0.0212 mg/day, so Cp ≈ 0.168 mg (ratio about 0.06, against 0.099). Still decreased.
+    - NCC, urine, H and bile are unchanged at steady state; only small transient effects.
+  - Menkes and CTR1 runs: loading falls less steeply at low H. Cp ratio is roughly 0.4 against 0.20, and the CTR1 total roughly doubles from 0.14. Both are still decreased, but the size is not checked.
+  - Iron, zinc, absorption value-range, urinary value-range and biliary tests read observables whose steady state does not depend on the loading form. They are unaffected apart from transients.
+alternative_to: copper-hepatic-systemic
+differs_by:
+- assume-struct-cp-loading-saturable
+written_by: worker
+written_for:
+- claim-1d6c2b40ef@v1
+model:
+  file: v6.ant
+  format: antimony
+  sha256: 383a102add4f4df258a90145401bda27243f9b0364262e3a0e75b0f502fc631a
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: Hand-set to balance the healthy steady state. No source.
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: Vmax_Cp_load
+  units: mg/day
+  basis: Hand-set so loading is 0.34 mg/day at 10 mg hepatocyte copper, matching the linear component
+    in health. The maximum, twice the healthy rate, is a guess.
+- name: K_Cp_load
+  units: mg
+  basis: 'Guess: half-maximal loading at the healthy hepatocyte copper content. No source.'
+- name: K_bile
+  units: mg
+  basis: Written by the worker. Guess, no source. The healthy biliary maximum is 0.057*(50+10) = 3.42
+    mg/day, about 6x the healthy flux. The misfit (test-56c16bb06b) requires only K_bile < 170 mg. Smaller
+    values were not used because the healthy liver would then fail to clear the diet_Cu x4.875 intake
+    (1.6 mg/day absorbed) without a large hepatic build-up. That reasoning comes from model behaviour,
+    not from data.
+- name: Cu_hep_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_hepatocyte (10.000080632806263,
+    given here as 10.00008063). It makes the saturation factor exactly 1 at the healthy state, so k_bile
+    keeps its base meaning and value. The 10 mg pool size behind it is a hand-set value from the base
+    component.
+- name: CTR1_hepatic_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 0.5, half of hepatic copper uptake depends on CTR1. From general knowledge
+    that mice lacking Ctr1 in the liver keep roughly half their liver copper; no source checked.'
+- name: K_albumin_Cu
+  units: mg
+  basis: 'Written by hand. Guess: 1 mg in plasma, about 330 microgram/L. Chosen so that urinary copper
+    of several hundred microgram a day goes with non-ceruloplasmin copper of a few hundred microgram/L,
+    as in Wilson disease. No source checked.'
+- name: Cu_NCC_healthy
+  units: mg
+  basis: Written by hand. Not a free value. It is the model's healthy non-ceruloplasmin plasma copper
+    and makes the factor 1 in health.
+evidence:
+- Changed on 2026-12-22 to read body-wide gene function, as copper-hepatic-systemic@v5 does.
+- Changed on 2026-12-22 to read body-wide gene function, as copper-hepatic-systemic@v6 does.
+- Changed on 2026-12-23 to read urinary_clearance_factor, Cp_synthesis_factor, as copper-hepatic-systemic@v7
+  does.
+- Changed on 2026-12-23 to read , as copper-hepatic-systemic@v8 does.
+- 'Corrected: Cu_NCC_healthy set to this alternative''s own healthy non-ceruloplasmin copper, 0.299954
+  mg. Version 5 used the model''s value and shifted its healthy state.'
+created: '2026-12-23'

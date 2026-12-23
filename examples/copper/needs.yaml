@@ -1,0 +1,146 @@
+# What the copper model lacks, written by hand on 2026-12-23, with the words that mark a claim as
+# waiting on each. Apply with: mech sort-needs examples/copper/needs.yaml --model copper
+# A claim goes to the first need whose pattern matches its statement, so the order matters:
+# things no flux model could test come first, then specific additions, then broad ones.
+- name: drug pharmacokinetics
+  kind: pharmacokinetic
+  description: 'How a drug is absorbed and cleared: peak concentration, exposure, half-life. A compartmental model of the drug, on a timescale of hours, whose concentration would then drive the copper model
+    in place of a fixed treatment factor.'
+  pattern: \bCmax\b|\bAUC\b|\bClast\b|\bMAT\b|\bTmax\b|elimination half-life|plasma (TETA|trientine)|geometric mean
+- name: trial safety and conduct
+  kind: out_of_scope
+  description: Adverse events, tolerability and how a trial was run. No model in this library would test these.
+  pattern: adverse event|vital sign|tolerab|discontinu|complian|treatment-emergent|laboratory abnormal|electrocardiogram|\bECG\b
+- name: liver injury from copper
+  kind: mechanism
+  description: 'The chain from liver copper to liver disease: copper in mitochondria and cytosol, oxidative damage, hepatocyte death, release of stored copper and liver enzymes, scarring, loss of liver
+    function. Liver signs, biopsy findings and liver scores are tested through it.'
+  pattern: cirrho|fibros|hepatitis|necros|histolog|biopsy|aminotransferase|\bALT\b|\bAST\b|liver failure|steatos|mitochond|ferroptosis|reactive oxygen|oxidative|apopto|injur|damage|alkaline phosphatase|cholesta|liver
+    disease|toxic|antioxidant|MELD|jaundice|ascites|hepatic[- ]type|hepatomegal|liver function
+- name: neurological injury from brain copper
+  kind: mechanism
+  description: 'The chain from brain copper to neurological signs: copper in the basal ganglia, damage to astrocytes and neurons, loss of motor control. In copper deficiency, failure of copper enzymes in
+    neurons, energy and catecholamine deficits, and arrested development. Neurological scores and signs are tested through it.'
+  pattern: neurolog|striat|basal ganglia|putamen|\bMRI\b|seizure|neurodegenerat|psychiatr|encephalopath|brain cellular|UWDRS|gait|tremor|dysarthr|dyston|developmental|gross motor|Denver|neurologic
+- name: copper deposition in the eye
+  kind: mechanism
+  description: Copper carried in the aqueous humour depositing in Descemet's membrane and the lens capsule in proportion to non-ceruloplasmin copper and time, giving Kayser-Fleischer rings and sunflower
+    cataract.
+  pattern: Kayser|ocular|sunflower|cornea|Descemet|lens capsule
+- name: connective tissue, bone and joint changes
+  kind: mechanism
+  description: Lysyl oxidase needs copper to cross-link collagen and elastin, so copper deficiency weakens vessels, hair and bone; in copper overload, copper deposits in joints and bone. Hair, vessel, bone
+    and joint findings are tested through these.
+  pattern: kinky|\bhair\b|phlebectasia|osteoporosis|arthr|fracture|joint|connective|occipital horn|lysyl
+- name: kidney copper handling
+  kind: tissue
+  description: The kidney as a compartment that takes up, holds and excretes copper, and tubular damage from copper.
+  pattern: kidney|renal|tubul|glomerular|Fanconi|rickets
+- name: global ratings and survival
+  kind: out_of_scope
+  description: Global impression scales, quality of life, survival and features with no stated mechanism. Not testable until the organ-injury mechanisms exist to carry them; revisit then.
+  pattern: CGI-|\bscore\b|quality of life|EQ-5D|survival|mortality|hazard|\bHR \d|risk of|responder|clinical feature|manifestation|presentation|asymptomatic|symptom|very frequent phenotype|menstrual|Parkinson|hypertension
+- name: frequencies and diagnostic cut-offs across patients
+  kind: population
+  description: How often a finding occurs among patients, and how well a cut-off separates patients from others. Tested by a population of simulated people who differ in residual transporter function, intake,
+    age and treatment, with each finding read off each person.
+  pattern: prevalen|incidence|Leipzig|diagnos|sensitivity|specificity|screen|\d+(\.\d+)?% \(|\(\d+ of \d+\)|\d+ of \d+ patients|late-onset|age (of|at) (disease )?onset|cases? (have|has) been (reported|identified)
+- name: variant effects on transporter function
+  kind: knowledge
+  description: Which variants a person carries and what each does to the protein. Tested against variant and protein knowledge, giving the residual function that the copper model takes as its input.
+  pattern: variant|mutation|\bc\.\d|\bp\.[A-Z]|allele|genotype|truncating|missense|inherit|autosomal|X-linked|residual ATP7A activity|gene deletion|nonfunctional|homozygous for
+- name: clinical practice and study methods
+  kind: out_of_scope
+  description: Treatment guidance and statements about methods. No model in this library would test these.
+  pattern: current treatment|strategies|guideline|recommend|novel|approach|validation of
+- name: facts about genes, proteins and assays
+  kind: knowledge
+  description: What a gene or protein is and how an assay behaves. Checked against a knowledge graph and the model's own structure, not by running it.
+  pattern: gene product|chromosome|encodes|disorder of copper metabolism|requires energy|incompatible with life|phenotypically normal|ubiquitously|monoclonal antibody|biomarker|false (negative|positive)|falsely
+- name: dietary advice and data quality
+  kind: out_of_scope
+  description: Advice to patients and remarks on how well data were collected.
+  pattern: average-value|usual (dietary )?intake|alcohol|adherence|\bfoods\b|missing data|urine collection|was not low
+- name: tracer dose kinetics
+  kind: tracer
+  description: A labelled copper dose followed through the body. Needs the model to carry a labelled pool alongside the unlabelled one, from an oral or intravenous dose, over hours to days.
+  pattern: \(?6[3-7]\)? ?Cu|radiocopper|radioactive copper|isotop|tracer|\bPET\b|residence time|\bkloss\b|label
+- name: tetrathiomolybdate treatment
+  kind: treatment
+  description: ALXN1840 (bis-choline tetrathiomolybdate), which binds copper in plasma and liver in a complex with albumin and changes what the measured non-ceruloplasmin copper means.
+  pattern: ALXN1840|tetrathiomolybdate|molybdenum
+- name: restoring ATP7B in the liver
+  kind: treatment
+  description: 'Restoring ATP7B function part-way through a run: gene therapy (VTX-801, UX701), gene transfer, or transplanted liver or hepatocytes. Needs a perturbation that changes over time.'
+  pattern: VTX-801|UX701|gene therapy|\bAAV|VG/kg|transplant|repopulat|gene transfer|allograft|treated group
+- name: chelator treatment
+  kind: treatment
+  description: Penicillamine or trientine. The copper-chelation component was added on 2026-12-23; these claims wait to be asked again.
+  pattern: penicillamine|trientine|TETA|Cuprior|chelat
+- name: parenteral copper treatment
+  kind: treatment
+  description: Copper given by injection, bypassing the gut, as copper histidinate in Menkes disease.
+  pattern: histidin|copper (injection|treatment|supplementation|replacement)|CuHis
+- name: zinc treatment
+  kind: treatment
+  description: Oral zinc at therapeutic doses in Wilson disease, and its effect on copper balance.
+  pattern: zinc (therapy|acetate|sulfate|sulphate|treatment|monotherapy)|treated with zinc|on zinc
+- name: published copper model structure
+  kind: readout
+  description: Rate constants and compartments of a published copper model, which map onto this model only if its compartments are lined up with these.
+  pattern: rate constant|copper model of|\bk_[a-zA-Z]|compartment(al)? model|first-order|copper model|disease modelling|activity factor|\bAF(bil|cp)\b|mechanistic
+- name: measured values in clinical units
+  kind: readout
+  description: Liver copper per gram, serum and urinary copper, ceruloplasmin and CSF copper as measured. The plasma and tissue concentration components were added on 2026-12-22 and 23; these claims wait
+    to be asked again. Exchangeable copper still needs a definition in the model.
+  pattern: hepatic (parenchymal )?copper (content|concentration|measurement|result)|liver copper|intrahepatic|[µμ]g/g|mcg/g|ceruloplasmin levels?|circulating plasma ceruloplasmin|normal (total )?serum copper|urinary
+    copper excretion|exchangeable copper|\bREC\b|Cu measure|copper[- ]assessment|copper measure|cerebrospinal|% of normal
+- name: apo- and holo-ceruloplasmin
+  kind: mechanism
+  description: Ceruloplasmin secreted without its copper, and how fast each form is cleared. The model has only copper bound to ceruloplasmin.
+  pattern: apo-?cerulo|holo-?cerulo|asialo|incorporate copper into ceruloplasmin
+- name: copper handling in the gut wall
+  kind: mechanism
+  description: ATP7B and copper storage in enterocytes, and regulation of intestinal ATP7A by copper status. Alternatives for part of this exist and are undecided.
+  pattern: enterocyte|enteroid|intestin|crypt|colon|duoden|chylomicron
+- name: plasma copper carriers and fast kinetics
+  kind: mechanism
+  description: Albumin-bound copper, first-pass extraction by the liver, and turnover over minutes to hours. The model has one non-ceruloplasmin pool and steps in days.
+  pattern: albumin|first pass|half-life of|small copper carrier
+- name: regulation of copper excretion
+  kind: mechanism
+  description: Biliary and endogenous excretion adjusting to copper status so that body copper is held steady across intakes.
+  pattern: homeosta|regulat|endogenous|compensatory|excretory pathway|lower dietary copper intake
+- name: inflammation and ceruloplasmin
+  kind: mechanism
+  description: 'Ceruloplasmin as an acute-phase protein: inflammation raises its synthesis.'
+  pattern: inflam|turpentine|acute[- ]phase
+- name: copper-iron link
+  kind: mechanism
+  description: Ceruloplasmin as a ferroxidase and what its loss does to iron, and iron status acting on copper beyond gut uptake.
+  pattern: \biron\b|ferritin|transferrin|hepcidin|ferroxidase|an(a)?emi|h(a)?emoglobin|aceruloplasmin|ferroportin
+- name: cellular copper handling and cuproenzymes
+  kind: mechanism
+  description: Copper inside cells and the enzymes that need it (chaperones, metallothionein, superoxide dismutase, lysyl oxidase, cytochrome c oxidase), and gene or protein expression.
+  pattern: superoxide|\bSOD|lysyl|cytochrome|tyrosinase|metallothionein|ATOX1|\bCCS\b|mRNA|expression|proteom|transcript|\bcells?\b|in vitro|Caco-2|fibroblast|neuroblastoma|mTORC1|Golgi|relocat|traffick|endoplasmic|respiration|abundance|cuproenzyme|secreted
+    copper enzymes|Grx1|staining|nuclei
+- name: pregnancy, fetus and infancy
+  kind: tissue
+  description: Copper transfer to the fetus and in milk, the newborn liver, and the infant gut. The model is an adult.
+  pattern: placent|fetal|fetus|newborn|neonat|born with|infant|\bmilk\b|lactat|pregnan|\bdams?\b|pups?\b|1-day-old|weanling|child
+- name: systemic zinc
+  kind: tissue
+  description: Zinc beyond the enterocyte, in plasma and tissue. The model has zinc only in the gut wall.
+  pattern: serum zinc|plasma zinc|zinc (concentration|content|level|status|absor)|\bzinc\b
+- name: other tissues
+  kind: tissue
+  description: Copper in bone, muscle, heart, skin, eye and red cells.
+  pattern: bone|muscle|heart|cardiac|skin|cornea|\beye|retina|erythrocyte|red (blood )?cell|connective|many organs|other organs
+- name: copper balance and faecal loss
+  kind: readout
+  description: Whole-body balance figures - retention, faecal copper, apparent and true absorption - which the model could report from what it already has.
+  pattern: retention|balance|f(a)?ecal|apparent absorption|endogenous (loss|excretion)|absor
+- name: variation between people
+  kind: population
+  description: Spread, correlation and reference ranges across people. Tested by a population of simulated people, where the model now gives one value per condition.
+  pattern: correlat|reference (range|interval)|normal range|percentile|variab|ranged? from|\bSD\b|interquartile|% \(\d+/\d+\)

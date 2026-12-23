@@ -1,0 +1,222 @@
+id: test-860499a244
+version: 2
+compares:
+  claim: claim-e3a84a39a2@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The 47 untreated Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed, which stands for the 92 non-carrier controls. This is the same Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+    The paper's data were collected at diagnosis, before any treatment, so neither arm includes treatment.
+
+    24-h UCE (µmol/24 h) is read as J_urinary (mg/day). The two differ only by a unit factor (63.546 g/mol), so the factor does not affect a direction comparison and no conversion is needed.
+
+    What is lost:
+    - Spread between patients. The single deterministic model stands for the typical patient, and the Wilson range is wide (0.23–11.40 µmol/24 h).
+    - Age at diagnosis, genotype, presentation and the Leipzig-score criteria.
+    - How long the disease had lasted before diagnosis. Ten years is a convention from earlier tests, not a value from the paper.
+    - Whether 24-h collections were complete.
+    - The heterozygous carrier group, which belongs to a different claim.
+
+    A caveat on the model itself: the k_hepatic_uptake parameter in copper-hepatic-systemic is now 4.0 (it was 2.067). The calibration numbers in the component description were worked out with the old value, so its hand estimates for the healthy state and for Wilson runs (for example the ~8.8x rise in J_urinary) may be out of date. The direction is not expected to depend on this, but the run should be checked rather than those estimates.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+  source_details:
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: Patients
+    with WD :: No. = 47; Mean = 2.62; Median = 1.78; Minimum = 0.23; Maximum = 11.40; 2.5% percentile
+    = 0.25; 97.5% percentile = 10.81; p value (vs. controls) = <0.0001'
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: Controls
+    :: No. = 92; Mean = 0.25; Median = 0.17; Minimum = 0.02; Maximum = 2.07; 2.5% percentile = 0.03; 97.5%
+    percentile = 1.68; p value (vs. controls) = —'
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - Cp levels and 24-h UCE were also recorded when available.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the French
+    National Reference Centre for Wilson Disease.
+  - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP 6300DV
+    spectrometer (ThermoFisher Scientific, Les Ulis, France).
+  - The median 24-h UCE was 0.17 μmol/24 h, with a calculated reference interval of 0.03–1.68 μmol/24
+    h.
+  - Because of the non-normal distribution of variables, intergroup comparisons were conducted using the
+    Kruskal–Wallis ANOVA (Mann-Whitney U test).
+prediction:
+  observable: J_urinary
+  healthy: 0.01589006219860357
+  perturbed: 0.12254583786972924
+  ratio: 7.712105612808655
+  direction: increased
+observed:
+  statement: In Wilson disease patients (n=47), the copper measure in Table 2 differs significantly from
+    that of controls (p < 0.0001). The passage gives the p value but not the direction of the difference.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Patients with WD :: No. = 47; Mean = 2.62; Median = 1.78; Minimum = 0.23; Maximum = 11.40; 2.5%
+    percentile = 0.25; 97.5% percentile = 10.81; p value (vs. controls) = <0.0001'
+  span: p value (vs. controls) = <0.0001
+  expected: increased
+  reading: '"p value (vs. controls) = <0.0001" for the Patients with WD row is read as 24-h UCE differing
+    between Wilson patients and controls. The direction comes from the same table: Wilson median 1.78
+    and mean 2.62 µmol/24 h, against control median 0.17 and mean 0.25. That is read as J_urinary increased
+    in the ATP7B-reduced arm compared with the healthy arm. The roughly 10.5-fold ratio of medians is
+    not used here, because the claim''s proposition is only the significant difference.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+- assume-bridge-worker-worker-control-24h-uce-as-healthy-j-urinary-range
+- assume-bridge-worker-worker-table2-wilson-uce-direction-from-group-medians
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:28:49+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-e3a84a39a2
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The 47 untreated Wilson disease patients are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed, which stands for the 92 non-carrier controls. This is the same Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+        The paper's data were collected at diagnosis, before any treatment, so neither arm includes treatment.
+
+        24-h UCE (µmol/24 h) is read as J_urinary (mg/day). The two differ only by a unit factor (63.546 g/mol), so the factor does not affect a direction comparison and no conversion is needed.
+
+        What is lost:
+        - Spread between patients. The single deterministic model stands for the typical patient, and the Wilson range is wide (0.23–11.40 µmol/24 h).
+        - Age at diagnosis, genotype, presentation and the Leipzig-score criteria.
+        - How long the disease had lasted before diagnosis. Ten years is a convention from earlier tests, not a value from the paper.
+        - Whether 24-h collections were complete.
+        - The heterozygous carrier group, which belongs to a different claim.
+
+        A caveat on the model itself: the k_hepatic_uptake parameter in copper-hepatic-systemic is now 4.0 (it was 2.067). The calibration numbers in the component description were worked out with the old value, so its hand estimates for the healthy state and for Wilson runs (for example the ~8.8x rise in J_urinary) may be out of date. The direction is not expected to depend on this, but the run should be checked rather than those estimates.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      source_details:
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        Patients with WD :: No. = 47; Mean = 2.62; Median = 1.78; Minimum = 0.23; Maximum = 11.40; 2.5%
+        percentile = 0.25; 97.5% percentile = 10.81; p value (vs. controls) = <0.0001'
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        Controls :: No. = 92; Mean = 0.25; Median = 0.17; Minimum = 0.02; Maximum = 2.07; 2.5% percentile
+        = 0.03; 97.5% percentile = 1.68; p value (vs. controls) = —'
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - Cp levels and 24-h UCE were also recorded when available.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the
+        French National Reference Centre for Wilson Disease.
+      - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP
+        6300DV spectrometer (ThermoFisher Scientific, Les Ulis, France).
+      - The median 24-h UCE was 0.17 μmol/24 h, with a calculated reference interval of 0.03–1.68 μmol/24
+        h.
+      - Because of the non-normal distribution of variables, intergroup comparisons were conducted using
+        the Kruskal–Wallis ANOVA (Mann-Whitney U test).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_urinary
+        expected: increased
+        tolerance: 0.1
+        reading: '"p value (vs. controls) = <0.0001" for the Patients with WD row is read as 24-h UCE
+          differing between Wilson patients and controls. The direction comes from the same table: Wilson
+          median 1.78 and mean 2.62 µmol/24 h, against control median 0.17 and mean 0.25. That is read
+          as J_urinary increased in the ATP7B-reduced arm compared with the healthy arm. The roughly 10.5-fold
+          ratio of medians is not used here, because the claim''s proposition is only the significant
+          difference.'
+      could_have_disagreed: |-
+        Only weakly. In copper-hepatic-systemic the only exits for absorbed copper are bile and urine, and saturable bile caps biliary output at k_bile*ATP7B_activity*(K_bile + Cu_hep_ref). As ATP7B falls, hepatocyte copper builds up, the release term k_release*Cu_hepatocyte raises Cu_plasma_NCC, and J_urinary = k_urine*Cu_plasma_NCC rises.
+
+        So the direction follows from k_release > 0 together with the bile cap (assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release). It holds for any ATP7B factor well below 1. The model could disagree only if k_release were zero, or if the run were too short for hepatic copper to build up.
+
+        Earlier Wilson tests of J_urinary direction already agreed for the same reason. Agreement here therefore adds little beyond tying that result to this cohort's measurement. A ratio test against the table's ~10.5-fold difference in medians would be far more informative, but that would be a separate claim.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+      - assume-bridge-worker-worker-control-24h-uce-as-healthy-j-urinary-range
+      - assume-bridge-worker-worker-table2-wilson-uce-direction-from-group-medians
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-e3a84a39a2@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-regulated-ncc-clearance@v2
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Only weakly. In copper-hepatic-systemic the only exits for absorbed copper are bile and urine, and saturable bile caps biliary output at k_bile*ATP7B_activity*(K_bile + Cu_hep_ref). As ATP7B falls, hepatocyte copper builds up, the release term k_release*Cu_hepatocyte raises Cu_plasma_NCC, and J_urinary = k_urine*Cu_plasma_NCC rises.
+
+  So the direction follows from k_release > 0 together with the bile cap (assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release). It holds for any ATP7B factor well below 1. The model could disagree only if k_release were zero, or if the run were too short for hepatic copper to build up.
+
+  Earlier Wilson tests of J_urinary direction already agreed for the same reason. Agreement here therefore adds little beyond tying that result to this cohort's measurement. A ratio test against the table's ~10.5-fold difference in medians would be far more informative, but that would be a separate claim.

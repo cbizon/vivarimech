@@ -1,0 +1,28 @@
+id: resolution-test-74bfa99d3a-0-df2991
+version: 1
+tests:
+- test-74bfa99d3a@v3
+decision: changes_model
+status: candidate
+reason: |-
+  STRUCTURE. This is copper-hepatic-systemic v6 with one change. The bile flux and the ceruloplasmin loading flux each get their own ATP7B dial: ATP7B_bile_activity and ATP7B_Cp_activity, both 1 by default. The existing ATP7B_activity and the input ATP7B_function still multiply both fluxes, so every test that perturbs ATP7B_germline or ATP7B_activity gets exactly the result it gets now. Every other pool, flux, parameter, input and output is kept, with the same names and values.
+
+  CALIBRATION. The new dials are 1 in health, so every rate expression gives the same value as before. I started the pools at the healthy values the model writes: Cu_plasma_NCC = 0.15890062, Cu_plasma_Cp = 2.73809591, Cu_hepatocyte = 10.29851256. The base component starts them at 0.29995404, 2.69842358 and 10.00008063, which look like steady-state values from before k_hepatic_uptake was changed to 4. Changing the starting values does not change the steady state. Cu_hep_ref stays at 10.00008063 because it is a parameter in the bile rate, and changing it would change the bile flux. Check at the healthy state:
+  - NCC in: J_absorbed 0.6 + release 0.005*10.29851 = 0.051493. Total 0.651493.
+  - NCC out: uptake 4*0.15890 = 0.635603 + urine 0.1*0.15890 = 0.015890. Total 0.651493. Balanced.
+  - Hepatocyte in: uptake 0.635603 + Cp turnover 0.126*2.73810 = 0.345000. Total 0.980603.
+  - Hepatocyte out: release 0.051493 + bile 0.057*10.29851*(60.00008/60.29851) = 0.584110 + Cp_load 0.68*10.29851/20.29851 = 0.345000. Total 0.980603. Balanced.
+  - J_biliary = 0.584110 and J_urinary = 0.015890, matching the healthy values.
+
+  WHAT IT PREDICTS FOR THE MISFITS. Neither one changes.
+  (1) test-74bfa99d3a perturbs k_bile x0.05, and k_bile appears only in the bile flux. The test was already a bile-only loss, and this alternative gives the same Cu_plasma_Cp ratio (1.956). Rewriting the test with ATP7B_bile_activity = 0.05 gives the identical result, because the two dials multiply the same rate. Ceruloplasmin rises because hepatocyte copper rises far above K_Cp_load (10 mg), and loading approaches Vmax_Cp_load/healthy loading = 0.68/0.345 = 1.97x. So the cause of this misfit is substrate-driven, saturable loading with a guessed maximum of twice the healthy rate. It is not the single ATP7B dial.
+  - A cap near the healthy rate would make Cp nearly insensitive to hepatocyte copper. It could represent loading limited by apo-ceruloplasmin supply.
+  - That cap would flip test-083bb3c949 (cholestasis, k_bile x0.2, Cp expected increased). That test currently agrees only through the same substrate-driven rise.
+  - Shrinking K_Cp_load and Vmax_Cp_load to force agreement would hide that conflict, so I have not done it.
+  (2) test-7891567cbb reads Cu_enterocyte, and copper-intestinal-absorption reads no ATP7B input at all. No change to the hepatic component can move it. Fixing it would need the intestinal component to read ATP7B_function, which is a different assumption from the one named here.
+
+  WHAT IT MIGHT BREAK. Nothing among the tests that agree now: all of them perturb ATP7B_germline, k_bile, diet_Cu, diet_Fe or diet_Zn, and those act on the model exactly as before. Its only use is that a future test can lower one ATP7B function without the other. It adds no behaviour the current tests can see. I recommend not recording this assumption as the cause of these two misfits.
+assumptions: []
+new_versions: []
+regression: proposal-worker-test-74bfa99d3a-11db2f@v1
+created: '2026-12-23'

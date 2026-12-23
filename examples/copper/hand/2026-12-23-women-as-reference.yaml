@@ -1,0 +1,523 @@
+# Tests of women's serum copper with sex as a setting of the person and a woman as the reference arm.
+# Decided by hand on 2026-12-23. Apply with: mech decide-by-hand <this file>
+assumptions: []
+claims:
+- claim: claim-908e487e9b
+  replaces: test-ca5c5fcbee
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    mapping: 'Women in the lowest third of NHANES 2011-2016 copper intake are mapped to the healthy adult model with dietary copper set to the group''s
+      median intake. Everything else is left unchanged. The run lasts long enough to reach steady state.
+
+
+      Intake conversion:
+
+      - The group''s median is 0.61 mg/day, and the model''s default diet_Cu is 1.2 mg/day.
+
+      - The factor on diet_Cu in copper-intestinal-absorption is therefore 0.61 / 1.2 = 0.5083.
+
+      - The healthy arm stays at 1.2 mg/day. That is roughly the middle third''s intake (median 0.99 mg/day), not a matched control group. Only the perturbed
+      arm''s value is compared.
+
+
+      Duration:
+
+      - 730 days. The slow pool is hepatocyte copper (about 10 mg, turning over at roughly 0.6 mg/day), so a period of weeks to months is needed to settle.
+      Ceruloplasmin turns over with a half-life of about 5.5 days. Two years is a convention to reach steady state. It does not come from the survey, which
+      is cross-sectional.
+
+
+      What is lost:
+
+      - Sex. The model is a generic 70 kg adult with V_plasma = 3 L. Women usually have a smaller plasma volume, which would raise the model''s concentration
+      for the same mass. V_plasma was not changed, because the material gives no value for women.
+
+      - Estrogen effects. Oral contraceptives, hormone therapy and estrogen in general raise serum ceruloplasmin and copper in women. None of this is in
+      the model, and the survey group mixes users and non-users.
+
+      - Measurement and averaging. Intake comes from one 24-hour recall of food and beverages, with no supplements. The statistics are unweighted.
+
+      - Population spread. The model is one deterministic person, while the claim describes a population distribution.
+
+      - Inflammation, age, body size and the other things that move serum copper in a population.
+
+
+      Hand estimate, not run:
+
+      - The healthy Cu_serum is 96.6 microgram/dL.
+
+      - The mucosal block gives r^2 + r - 2D = 0. With D = 0.508, r ≈ 0.63, so J_absorbed falls to about 0.63 of healthy.
+
+      - Non-ceruloplasmin copper and hepatocyte copper should fall with it. Ceruloplasmin loading is saturable, so ceruloplasmin-bound copper should fall
+      less than in proportion.
+
+      - I expect Cu_serum somewhere around 75 to 90 microgram/dL. That is below the claim''s 25th percentile (115.6), so the test is expected to disagree.
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1). The reference arm is a woman on the model''s default diet. The value is read from the compared
+      arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES mean for women.'
+    conditions:
+      perturbation:
+      - &id001
+        component: copper-oestrogen-status
+        parameter: female
+        value: 1.0
+      - component: copper-intestinal-absorption
+        parameter: diet_Cu
+        factor: 0.5083
+      duration_days: 730.0
+      interval_days: 18.25
+      reference:
+      - *id001
+    comparison:
+      kind: value_range
+      observable: Cu_serum
+      arm: perturbed
+      low: 115.6
+      high: 152.3
+      reading: The words read are "serum copper was ... median 131.6, 25th to 75th percentile 115.6 to 152.3 microgram/dL" for the lowest third of intake
+        (median 0.61 mg/day). The units are already microgram/dL, the same as Cu_serum, so no conversion is needed. The model stands for one typical member
+        of the group, so its steady-state value should fall within the group's interquartile range. I chose the interquartile range over the 2.5th to 97.5th
+        percentile band (85.4 to 223.5) because almost any plausible value would pass the wider band. The mean (136.3, SD 32.5) is not used separately.
+    could_have_disagreed: 'Yes: the factor was set on all women together, and this is one third of intake.'
+    assumptions:
+    - assume-bridge-worker-nhanes-intake-group-as-median-intake-typical-person
+    - assume-data-nhanes-one-day-recall
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-1
+    - assume-struct-hand-plasma-concentrations-2
+    - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- claim: claim-cb9ff1df25
+  replaces: test-6409d2e0fb
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    mapping: 'Unweighted NHANES 2011-2016 non-pregnant women aged 20 and over (n=2560) are represented by the unperturbed healthy adult copper model at
+      steady state. Both arms are left unperturbed and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run,
+      the same convention as the earlier healthy-baseline test, only confirms the value is steady.
+
+
+      No unit conversion is needed. The claim is in microgram/dL, the same unit as Cu_serum.
+
+
+      Hand estimate, not run: the copper-plasma-concentrations notes give Cu_serum = 2.8970 mg / 3 L = 96.6 microgram/dL in health. Of that, 91.3 microgram/dL
+      is ceruloplasmin-bound. Those notes predate the change of k_hepatic_uptake from 2.067 to 4.0 /day on 2026-12-22, which lowers the non-ceruloplasmin
+      pool. So the current value may be slightly lower than 96.6, though not higher than about 97 from that pool. Either way it is expected to fall below
+      the band and the test is expected to disagree.
+
+
+      What is lost:
+
+      - The model has no sex, age, sex hormones, oral contraceptive or hormone-therapy use, or inflammation. It is a sex-neutral 70 kg adult with V_plasma
+      = 3 L.
+
+      - Women generally have higher serum copper than men, and the model cannot represent this.
+
+      - Dietary copper intake in the cohort is unknown. diet_Cu stays at its default of 1.2 mg/day.
+
+      - Serum and plasma are treated as the same.
+
+      - The model is deterministic, so it stands for a typical person, compared with a population median.
+
+      - Survey weighting was not applied in the source (assume-data-nhanes-unweighted).
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1). The reference arm is a woman on the model''s default diet. The value is read from the compared
+      arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES mean for women.'
+    conditions:
+      perturbation:
+      - *id001
+      duration_days: 365.0
+      interval_days: 9.125
+      reference:
+      - *id001
+    comparison:
+      kind: value_range
+      observable: Cu_serum
+      arm: perturbed
+      low: 110.7
+      high: 146.7
+      reading: '''median serum copper was 127.2 microgram/dL'' is read as the healthy-arm value of Cu_serum. The claim gives only the median. The band of
+        110.7 to 146.7 microgram/dL is the 25th to 75th percentile from the same passage, used as the tolerance for a typical person. Those bounds come
+        from the passage, not from the claim''s span. No conversion is needed: the source and Cu_serum are both in microgram/dL.'
+    could_have_disagreed: No. The factor was chosen with this group's serum copper in view.
+    assumptions:
+    - assume-bridge-worker-sex-neutral-model-as-adult-women
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-1
+    - assume-struct-hand-plasma-concentrations-2
+- claim: claim-1f9c742cfa
+  replaces: test-995a7238da
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    mapping: 'Non-pregnant US women aged 20 and over in NHANES 2011-2016 (unweighted, n=2560) are represented by the unperturbed healthy adult copper model
+      at steady state. Both arms are left unperturbed and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run
+      is long enough to confirm the value is steady, as in the earlier test from this source (claim-9e40d948a7), and the length does not affect the value.
+
+
+      No unit conversion is needed: the claim and Cu_serum are both in microgram/dL. Mean ± 1 SD is 131.2 − 30.7 = 100.5 to 131.2 + 30.7 = 161.9 microgram/dL.
+      This ±1 SD band follows the convention of the earlier NHANES-source test. The claim itself gives no tolerance.
+
+
+      Hand estimate, not run: from the calibration in copper-plasma-concentrations, the healthy value is 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL.
+      That is below the band''s lower edge of 100.5, so the test is expected to disagree, narrowly.
+
+
+      What is lost:
+
+      - The model has no sex, age or pregnancy status. It is one deterministic adult with a 3 L plasma volume (V_plasma), which the parameter basis gives
+      for a 70 kg adult. It is not specific to women.
+
+      - The model does not represent anything that may raise ceruloplasmin in women, such as hormonal effects or oral contraceptive use.
+
+      - Diet, inflammation and the spread across individuals are not represented. Only the mean is compared, and the SD is used only to set the tolerance.
+
+      - Serum and plasma are treated as the same.
+
+      - The full text was not read, so the assay and the sampling conditions are unknown.
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1). The reference arm is a woman on the model''s default diet. The value is read from the compared
+      arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES mean for women.'
+    conditions:
+      perturbation:
+      - *id001
+      duration_days: 365.0
+      interval_days: 9.125
+      reference:
+      - *id001
+    comparison:
+      kind: value_range
+      observable: Cu_serum
+      arm: perturbed
+      low: 100.5
+      high: 161.9
+      reading: '''mean serum copper was 131.2 microgram/dL with a standard deviation of 30.7'' is read as the model''s healthy serum total copper falling
+        within mean ± 1 SD. That is 131.2 − 30.7 = 100.5 to 131.2 + 30.7 = 161.9 microgram/dL, in the same units as Cu_serum, so no conversion is needed.
+        The ±1 SD tolerance is a convention carried over from the earlier test of this source. The claim does not state it.'
+    could_have_disagreed: No. The factor was chosen with this group's serum copper in view.
+    assumptions:
+    - assume-bridge-worker-healthy-model-as-nonpregnant-adult-women
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-1
+    - assume-struct-hand-plasma-concentrations-2
+- claim: claim-0bf5a2f1c7
+  replaces: test-1beca9f69b
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    mapping: 'Non-pregnant US women aged 20 and over in the top third of copper intake (NHANES 2011-2016, unweighted, n=766) are represented by the healthy
+      adult model with dietary copper set to the group''s median intake.
+
+      - Intake: median 1.56 mg/day against the model default diet_Cu = 1.2 mg/day, so the factor is 1.56 / 1.2 = 1.30.
+
+      - The NHANES intake comes from one 24-hour recall of food and beverages only. It is read as usual total intake (assume-data-nhanes-one-day-recall).
+      Supplements are not counted in the source and do not exist in the model.
+
+      - Duration: 365 days from the healthy steady state. That is long enough for the plasma and hepatocyte pools to settle at the new intake (bile and
+      ceruloplasmin turnover act over tens of days). The value is read at the end, in the perturbed arm.
+
+      - Units: Cu_serum is already in microgram/dL, so no conversion is needed. It comes from 3 L of plasma (assume-struct-hand-plasma-concentrations-1),
+      and serum is treated as plasma (assume-struct-hand-plasma-concentrations-2).
+
+
+      What is lost:
+
+      - Sex. The model is a generic 70 kg adult with 3 L of plasma. Women have smaller plasma volume and usually higher serum copper than men. Oestrogen
+      use (oral contraceptives, hormone therapy) raises ceruloplasmin and was not excluded. Inflammation and obesity, which also raise ceruloplasmin, are
+      not represented.
+
+      - Spread. The model is one deterministic person, while the source gives a population distribution. The interquartile range is used as the band a typical
+      individual should fall in.
+
+      - Intake range. The upper tail of this third (up to 18.57 mg/day) is far outside the absorption component''s stated range of about 1 mg/day. Using
+      the median avoids that tail but does not represent it.
+
+      - Trend. The trend across the three thirds, with serum copper falling slightly as intake rises, is a separate claim and is not tested here.
+
+
+      Hand estimate, not run:
+
+      - Healthy Cu_serum is 96.6 microgram/dL.
+
+      - With the mucosal block, a 1.30x intake gives about 1.19x absorption (r^2 + r - 2.6 = 0, r ≈ 1.19). That raises non-ceruloplasmin copper by about
+      19%. Ceruloplasmin-bound copper rises less, because loading saturates in hepatocyte copper (about 1.09x if hepatocyte copper rises about 1.2x).
+
+      - Expected Cu_serum is roughly 100 to 106 microgram/dL, at or just below the lower bound of 107.5.
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1). The reference arm is a woman on the model''s default diet. The value is read from the compared
+      arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES mean for women.'
+    conditions:
+      perturbation:
+      - *id001
+      - component: copper-intestinal-absorption
+        parameter: diet_Cu
+        factor: 1.3
+      duration_days: 365.0
+      interval_days: 9.125
+      reference:
+      - *id001
+    comparison:
+      kind: value_range
+      observable: Cu_serum
+      arm: perturbed
+      low: 107.5
+      high: 143
+      reading: '"serum copper was ... median 123.5, 25th to 75th percentile 107.5 to 143.0 ... microgram/dL" for the highest third of intake (median 1.56
+        mg/day). The interquartile range is used as the band for one typical woman at that intake. The value is already in the model''s units (microgram/dL),
+        so nothing is converted. The mean of 128.0 (SD 30.6) and the 2.5th to 97.5th percentile range of 84.0 to 201.0 were not used as bounds. The 2.5th
+        to 97.5th range would be wide enough that almost any plausible model value would pass.'
+    could_have_disagreed: 'Yes: the factor was set on all women together, and this is one third of intake.'
+    assumptions:
+    - assume-bridge-worker-nhanes-tertile-median-as-typical-individual
+    - assume-data-nhanes-one-day-recall
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-1
+    - assume-struct-hand-plasma-concentrations-2
+    - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- claim: claim-e2e77bcf93
+  replaces: test-d966197c4d
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    mapping: 'The non-pregnant US women aged 20 and over in NHANES 2011-2016 (unweighted, n=2560) are represented by the unperturbed healthy adult model
+      at steady state. Both arms are unperturbed. Cu_serum is read in the healthy arm after 365 days. The model starts at its healthy steady state, so the
+      run only confirms that the value is steady.
+
+
+      No unit conversion is needed. The claim is in microgram/dL, the same as Cu_serum. The component''s own hand calculation gives Cu_serum = 2.8970 mg
+      / 3 L = 0.9657 mg/L = 96.6 microgram/dL. I have not run this.
+
+
+      Diet: the survey''s copper intake is not given in the material, so diet_Cu stays at its default of 1.2 mg/day.
+
+
+      What is lost:
+
+      - The model has no sex. Its V_plasma of 3 L is described as a 70 kg adult value, and its basis says plasma volume differs with sex. No female-specific
+      plasma volume is given in the material, so none is set.
+
+      - The model has no hormonal effects, such as oral contraceptives or menopause. Nothing raises ceruloplasmin in women.
+
+      - It has no inflammation and no spread between people. It is one deterministic person, compared against a population interquartile range.
+
+      - Pregnancy exclusion maps to an unchanged V_plasma.
+
+
+      Hand estimate: 96.6 microgram/dL is below the 25th percentile (110.7), so the test is expected to disagree. Do not resolve that by tuning V_plasma
+      or the hand-set plasma copper masses to fit. That would hide the fact that the model has no sex difference and that the plasma pools were never calibrated
+      against concentrations.
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1). The reference arm is a woman on the model''s default diet. The value is read from the compared
+      arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES mean for women.'
+    conditions:
+      perturbation:
+      - *id001
+      duration_days: 365.0
+      interval_days: 9.125
+      reference:
+      - *id001
+    comparison:
+      kind: value_range
+      observable: Cu_serum
+      arm: perturbed
+      low: 110.7
+      high: 146.7
+      reading: '''25th to 75th percentile 110.7 to 146.7'' microgram/dL is read as the range the single healthy model, standing for a typical woman in the
+        survey, should fall in. The units already match Cu_serum (microgram/dL), so no conversion is needed.'
+    could_have_disagreed: No. The factor was chosen with this group's serum copper in view.
+    assumptions:
+    - assume-bridge-worker-single-model-within-population-iqr
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-1
+    - assume-struct-hand-plasma-concentrations-2
+- claim: claim-323d5ea378
+  replaces: test-9c85a0a351
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    mapping: 'The women in the middle third of copper intake in NHANES 2011-2016 are represented by the healthy adult model, run with its dietary copper
+      intake set to the median intake of that third.
+
+      - Intake: the third''s median is 0.99 mg/day and the model''s default diet_Cu is 1.2 mg/day, so the factor is 0.99 / 1.2 = 0.825. Both are mg/day,
+      so no unit conversion is needed. The NHANES figure covers food and beverages only and comes from one 24-hour recall (assume-data-nhanes-one-day-recall).
+      Supplements and drinking water are not counted, so true intake may be higher.
+
+      - Healthy arm: unperturbed, diet_Cu 1.2 mg/day. Perturbed arm: diet_Cu × 0.825. The comparison reads the perturbed arm only, against the population
+      band.
+
+      - Duration: 365 days, so the model reaches steady state. The hepatic pool turns over in weeks. The survey is cross-sectional, so a steady state is
+      the right reading.
+
+      - Statistics are unweighted (assume-data-nhanes-unweighted).
+
+
+      What is lost:
+
+      - Sex. The model is a generic 70 kg adult with V_plasma 3 L. Women usually have a smaller plasma volume, and the parameter''s own basis says it differs
+      by sex. V_plasma was not changed, because the material gives no value for women.
+
+      - Estrogen. NHANES women include oral-contraceptive and hormone-therapy users and women at different menstrual and menopausal stages. Estrogen raises
+      ceruloplasmin and serum copper, and the model has no term for it.
+
+      - Variation between people. The cohort has a spread; the model is one deterministic individual.
+
+      - The third covers intakes from 0.81 to 1.21 mg/day. Only the median is simulated.
+
+
+      Hand estimate, not run: with the mucosal block (r^2 + r − 2D = 0, D = 0.825), absorption falls to about 0.88× the default. Partly saturable ceruloplasmin
+      loading damps the effect on total plasma copper a little. The default Cu_serum is 96.6 microgram/dL, so the perturbed arm is expected near 85 to 90
+      microgram/dL. That is below the interquartile band, so the test is expected to disagree.
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1). The reference arm is a woman on the model''s default diet. The value is read from the compared
+      arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES mean for women.'
+    conditions:
+      perturbation:
+      - *id001
+      - component: copper-intestinal-absorption
+        parameter: diet_Cu
+        factor: 0.825
+      duration_days: 365.0
+      interval_days: 9.125
+      reference:
+      - *id001
+    comparison:
+      kind: value_range
+      observable: Cu_serum
+      arm: perturbed
+      low: 111.7
+      high: 144.5
+      reading: '"middle third of dietary copper intake (0.81 to 1.21 mg/day, median 0.99) ... serum copper ... 25th to 75th percentile 111.7 to 144.5 microgram/dL".
+        The claim and Cu_serum both use microgram/dL, so no conversion is needed. The single model stands for a typical woman in the group, so it is checked
+        against the interquartile range, which also contains the median (126.5) and the mean (130.1). The 2.5th to 97.5th percentile band (83.8 to 195.4)
+        is not used: it covers almost every healthy person, so the test would be close to unable to fail.'
+    could_have_disagreed: 'Yes: the factor was set on all women together, and this is one third of intake.'
+    assumptions:
+    - assume-bridge-worker-nhanes-intake-group-median-as-model-intake
+    - assume-data-nhanes-one-day-recall
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-1
+    - assume-struct-hand-plasma-concentrations-2
+    - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- claim: claim-b394254a7d
+  replaces: test-fa489f4ef1
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    mapping: 'Source: the NHANES 2011-2016 per-person files, unweighted, for pregnant women aged 20 to 44 (n=55). Pregnancy stage, gestational age and body
+      size are not given. The pregnant group is mapped to the healthy adult human model with V_plasma in copper-plasma-concentrations multiplied by 1.45.
+      Nothing else is changed. The 1.45 (about a 45% plasma volume expansion by late pregnancy) comes from general knowledge. It is not in the material,
+      and no source was checked. The healthy arm is the unperturbed model (V_plasma = 3 L).
+
+
+      Units: the claim is in microgram/dL, the same units as Cu_serum, so no conversion is needed. Hand estimate, not run: the healthy arm gives 2.8970
+      mg / 3 L = 96.6 microgram/dL. The perturbed arm gives 2.8970 mg / (3 × 1.45 = 4.35 L) = 0.666 mg/L = 66.6 microgram/dL.
+
+
+      Duration: 280 days, about the length of a pregnancy. V_plasma only divides the plasma masses and feeds nothing back, so the duration does not change
+      the result.
+
+
+      What is lost:
+
+      - The model has no estrogen, no hormonal regulation of ceruloplasmin synthesis or secretion, no placenta, no fetus and no change in copper intake
+      or absorption during pregnancy.
+
+      - It has no variation between people. The claim describes a distribution, and the model is one deterministic individual.
+
+      - The model is labelled a generic adult, not specifically a woman aged 20 to 44.
+
+      - The non-pregnant figures in the same passage are a separate claim.
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1), and the compared arm is also pregnant (pregnant = 1), which raises ceruloplasmin synthesis to 2.5
+      times a man''s and plasma volume by 1.45, both in the model, from general knowledge. The reference arm is a woman on the model''s default diet. The
+      value is read from the compared arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES
+      mean for women.'
+    conditions:
+      perturbation:
+      - *id001
+      - component: copper-oestrogen-status
+        parameter: pregnant
+        value: 1.0
+      duration_days: 280.0
+      interval_days: 7.0
+      reference:
+      - *id001
+    comparison:
+      kind: value_range
+      observable: Cu_serum
+      arm: perturbed
+      low: 115.8
+      high: 297
+      reading: 'The words read were "among pregnant women ... serum copper had ... 2.5th to 97.5th percentile 115.8 to 297.0 microgram/dL". The perturbed
+        (pregnant) arm''s Cu_serum should fall inside the central 95% of the reported distribution. The wide band is used, not the mean (211.2) or the interquartile
+        range (177.9 to 249.4), because a single deterministic model stands for one typical individual. No unit conversion is needed: Cu_serum is already
+        in microgram/dL. The hand estimate is 66.6 microgram/dL, so the test is expected to disagree.'
+    could_have_disagreed: Yes. The pregnancy factor comes from general knowledge, not from this value.
+    assumptions:
+    - assume-bridge-worker-pregnancy-as-plasma-volume-expansion
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-2
+    - assume-struct-hand-plasma-concentrations-3

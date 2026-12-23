@@ -5,13 +5,13 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import biomodels_import, migrate, records, site, worker
+from mech_vivarium import compare, biomodels_import, migrate, records, site, worker
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
 from mech_vivarium.regression import regress
 from mech_vivarium.resolutions import conflicts, resolve
-from mech_vivarium.runner import fold_duplicates, refine_coupling, replay, run_test
+from mech_vivarium.runner import execute_many, fold_duplicates, refine_coupling, run_test
 
 
 def print_report(report: dict):
@@ -22,8 +22,11 @@ def print_report(report: dict):
         else:
             print(f"  {change['parameter']} {change['from']:g} -> {change['to']:g} in {change['component']}")
     for entry in report["tests"]:
+        def shown(side):  # a direction against a reference value of zero has no ratio
+            value = side.get("value", side["ratio"])
+            return "no ratio" if value is None else f"{value:.3g}"
         print(f"  {entry['status']:18s} {entry['test']}  {entry['observable']} expected {entry['expected']}: "
-              f"{entry['before'].get('value', entry['before']['ratio']):.3g} -> {entry['after'].get('value', entry['after']['ratio']):.3g}")
+              f"{shown(entry['before'])} -> {shown(entry['after'])}")
     print(f"  {report['summary']}; {len(report['not_dependent'])} stored tests do not depend on the change")
     if "of_the_model" in report["summary"]:
         print(f"  of which tests of the model itself: {report['summary']['of_the_model']}")
@@ -89,6 +92,14 @@ def main(argv=None):
     cmd.add_argument("--model")
     cmd = commands.add_parser("remap-germline", help="re-run tests of inherited defects with the body-wide gene dial")
     cmd.add_argument("--model", required=True)
+    cmd = commands.add_parser("sort-needs", help="sort untestable claims into needs by rules written by hand")
+    cmd.add_argument("rules", type=Path)
+    cmd.add_argument("--model", required=True)
+    cmd.add_argument("--dry-run", action="store_true", help="show what would be sorted and write nothing")
+    cmd = commands.add_parser("decide-by-hand", help="apply a person's decisions about claims: test specs, or why a claim cannot be tested")
+    cmd.add_argument("decisions", type=Path)
+    commands.add_parser("compare", help="compare each undecided alternative with the model, where that is out of date")
+    commands.add_parser("retire-alternative-runs", help="one-off: retire stored test runs against alternatives; comparisons replace them")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
     cmd = commands.add_parser("work", help="take items from the top of the queue and do them")
     cmd.add_argument("--model", nargs="+", required=True,
@@ -96,8 +107,9 @@ def main(argv=None):
     cmd.add_argument("--items", type=int, default=1)
     cmd.add_argument("--max-usd", type=float, help="stop once LLM spending reaches this")
     cmd.add_argument("--commit", action="store_true", help="commit the library after each item (never on main)")
-    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis"],
+    cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis", "sort", "need"],
                      help="only take items of these kinds")
+    cmd.add_argument("--need", nargs="+", help="only re-ask the claims waiting on these needs (use with --kind gap)")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
@@ -163,11 +175,11 @@ def main(argv=None):
             print(f"{records.ref(test)}  {test['outcome']:22s} {ratio:>9s}  {path.name}")
     elif args.command == "replay":
         tests = [records.read(root, "tests", t) for t in args.tests] or records.latest(root, "tests")
-        for test in tests:
-            result = replay(root, test)
+        results = execute_many(root, [(test["run"]["inputs"], ()) for test in tests])
+        for test, result in zip(tests, results):
             print(f"{records.ref(test)}  stored {test['outcome']}, now {result['outcome']}"
-                  f"{'' if result['reproduces'] else '  DOES NOT REPRODUCE'}")
-        if not all(replay(root, test)["reproduces"] for test in tests):
+                  f"{'' if result['outcome'] == test['outcome'] else '  DOES NOT REPRODUCE'}")
+        if any(result["outcome"] != test["outcome"] for test, result in zip(tests, results)):
             raise SystemExit(1)
     elif args.command == "regress":
         report = regress(root, yaml.safe_load(args.proposal.read_text()))
@@ -197,6 +209,7 @@ def main(argv=None):
         for entry in germline.update_alternatives(root, model):
             print(f"alternative {entry['from']} -> {entry['to']}, now reads the gene dial")
         print(f"{len(germline.note_bridges(root))} bridging assumptions noted")
+        print(f"{len(compare.refresh(root))} comparisons with alternatives recomputed")
         for entry in germline.remap(root, model):
             if "left" in entry:
                 print(f"left {entry['left']}: {entry['why']}")
@@ -204,13 +217,46 @@ def main(argv=None):
                 moved = "" if entry["outcome_before"] == entry["outcome_after"] else "  OUTCOME CHANGED"
                 print(f"{entry['from']} {entry['outcome_before']} {entry['ratio_before']} -> "
                       f"{entry['to']} {entry['outcome_after']} {entry['ratio_after']}{moved}")
+    elif args.command == "sort-needs":
+        from mech_vivarium import needs
+        result = needs.sort_by_rules(root, args.model, yaml.safe_load(args.rules.read_text()), write=not args.dry_run)
+        for name, claims in result["sorted"].items():
+            print(f"{len(claims):4d}  {name}")
+        print(f"{len(result['unsorted']):4d}  not sorted")
+        for item in result["unsorted"]:
+            print(f"      {item['id']}  {item['statement'][:150]}")
+    elif args.command == "decide-by-hand":
+        for record in worker.decide_by_hand(root, yaml.safe_load(args.decisions.read_text())):
+            outcome = record["actions"][0]["outcome"] if record["actions"] else "not testable"
+            print(f"{record['item']['target']}  {outcome}")
+    elif args.command == "compare":
+        done = compare.refresh(root)
+        for alternative in compare.undecided(root):
+            s = compare.latest_comparison(root, alternative)["summary"]
+            print(f"{alternative['id']}: {s['compared']} tests compared, {s['differs']} differ "
+                  f"({s['better']} where only the alternative agrees, {s['worse']} where only the model does), "
+                  f"{s['not_runnable']} could not be run against it")
+        print(f"{len(done)} recomputed")
+    elif args.command == "retire-alternative-runs":
+        alternatives = {c["id"] for c in records.latest(root, "components") if c.get("alternative_to")}
+        retired = 0
+        for test in records.latest(root, "tests"):
+            against = sorted(alternatives & {r.rpartition("@v")[0] for r in test["compares"]["model"]})
+            if against:
+                records.append(root, "tests", {**test, "retired": "A stored run against an alternative component ("
+                                               + ", ".join(against) + "). Alternatives are now compared with the model in "
+                                               "comparison records, which are computed, not stored as tests."})
+                retired += 1
+        print(f"{retired} stored runs against alternatives retired")
+        print(f"{len(compare.refresh(root))} comparisons computed")
     elif args.command == "reconcile":
         print(f"{len(stale_tests(root))} stale tests")
         for entry in reconcile(root):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
     elif args.command == "work":
         model = args.model[0] if len(args.model) == 1 and records.versions(root, "models", args.model[0]) else args.model
-        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind):
+        only = worker.waiting_on(root, args.need) if args.need else None
+        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:

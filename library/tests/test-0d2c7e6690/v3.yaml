@@ -1,0 +1,170 @@
+id: test-0d2c7e6690
+version: 3
+compares:
+  claim: claim-54d128ac83@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading@v4
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.05
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    genes:
+    - id: hgnc:11016
+      label: SLC31A1
+    biological_processes:
+    - id: GO:0098705
+      label: copper ion import across plasma membrane
+    molecular_functions:
+    - id: GO:0015089
+      label: high-affinity copper ion transmembrane transporter activity
+    cellular_components:
+    - id: GO:0005886
+      label: plasma membrane
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Patients with severe, pore-disrupting SLC31A1/CTR1 variants are represented as the healthy adult model with f_uptake in copper-intestinal-absorption multiplied by 0.05 and held for 365 days. The healthy unperturbed model is the comparison arm. The 0.05 residual and the 365 days are worker choices; the source gives neither. By hand estimate (not run), the plasma and hepatic pools settle within weeks, so 365 days is effectively steady state.
+
+    What is lost:
+    - CTR1 outside the gut is not represented. That covers hepatic, brain and other peripheral uptake, so the brain copper deficiency and seizures are outside the model.
+    - The patients are children with developmental and epileptic encephalopathy. The model is a healthy adult.
+    - The source's distinction between pore-disrupting and cytoplasmic-loop variants cannot be represented. The model can only express how much uptake remains, and any reduction moves plasma copper the same way. So the model cannot reproduce the proposal that loop variants spare systemic copper, except by assuming they leave f_uptake near 1.
+    - Clinical serum copper is a concentration. Cu_plasma_total is a mass with no plasma volume, so only the direction carries over.
+    - Low ceruloplasmin, the claim's second marker, is not tested here. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading in place of copper-hepatic-systemic.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.6752733358369647
+  perturbed: 0.5654127493168424
+  ratio: 0.21134765623489155
+  direction: decreased
+observed:
+  statement: In SLC31A1-related neurodegeneration and seizures due to copper transport defect in humans,
+    severe CTR1 variants that disrupt the channel pore appear to be associated with a more severe phenotype,
+    characterized by low circulating copper and low ceruloplasmin.
+  supports: null
+  passage: Severe variants that disrupt the pore structure of the CTR1 channel appear to be associated
+    with a more severe phenotype, characterized by low circulating copper and ceruloplasmin levels.
+  span: Severe variants that disrupt the pore structure of the CTR1 channel appear to be associated with
+    a more severe phenotype, characterized by low circulating copper and ceruloplasmin levels.
+  expected: decreased
+  reading: '"Severe variants that disrupt the pore structure of the CTR1 channel ... characterized by
+    low circulating copper" is read as total plasma copper lower in the perturbed arm (severe CTR1 loss)
+    than in the healthy arm. "More severe phenotype" and the comparison with milder variants are not read.
+    "Low ... ceruloplasmin levels" is left for a separate test on Cu_plasma_Cp.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-ca2433d2
+- assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+run:
+  timestamp: '2026-12-23T15:24:09+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading@v4
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-54d128ac83
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Patients with severe, pore-disrupting SLC31A1/CTR1 variants are represented as the healthy adult model with f_uptake in copper-intestinal-absorption multiplied by 0.05 and held for 365 days. The healthy unperturbed model is the comparison arm. The 0.05 residual and the 365 days are worker choices; the source gives neither. By hand estimate (not run), the plasma and hepatic pools settle within weeks, so 365 days is effectively steady state.
+
+        What is lost:
+        - CTR1 outside the gut is not represented. That covers hepatic, brain and other peripheral uptake, so the brain copper deficiency and seizures are outside the model.
+        - The patients are children with developmental and epileptic encephalopathy. The model is a healthy adult.
+        - The source's distinction between pore-disrupting and cytoplasmic-loop variants cannot be represented. The model can only express how much uptake remains, and any reduction moves plasma copper the same way. So the model cannot reproduce the proposal that loop variants spare systemic copper, except by assuming they leave f_uptake near 1.
+        - Clinical serum copper is a concentration. Cu_plasma_total is a mass with no plasma volume, so only the direction carries over.
+        - Low ceruloplasmin, the claim's second marker, is not tested here. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading in place of copper-hepatic-systemic.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: CTR1_germline
+          factor: 0.05
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Severe variants that disrupt the pore structure of the CTR1 channel ... characterized
+          by low circulating copper" is read as total plasma copper lower in the perturbed arm (severe
+          CTR1 loss) than in the healthy arm. "More severe phenotype" and the comparison with milder variants
+          are not read. "Low ... ceruloplasmin levels" is left for a separate test on Cu_plasma_Cp.'
+      could_have_disagreed: Hardly. The model has one copper uptake route, and every downstream step responds
+        in the same direction to less input. Lowering f_uptake by any factor below 1 lowers uptake and
+        absorption. The hepatocyte pool, plasma non-ceruloplasmin copper and ceruloplasmin-bound copper
+        then all fall. The mucosal block lessens the fall (by hand estimate, J_absorbed falls to about
+        0.09 of healthy at f_uptake x0.05) but cannot reverse it. Saturable biliary excretion makes the
+        hepatic fall slightly larger. So a decrease is close to guaranteed by construction, and agreeing
+        says little about CTR1 biology. The part of the claim that carries real information, that pore
+        variants and not cytoplasmic-loop variants cause systemic deficiency, is not something this model
+        can fail on.
+      assumptions:
+      - assume-bridge-human-clinical-ca2433d2
+      - assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+    claim: claim-54d128ac83@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading@v4
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Hardly. The model has one copper uptake route, and every downstream step responds
+  in the same direction to less input. Lowering f_uptake by any factor below 1 lowers uptake and absorption.
+  The hepatocyte pool, plasma non-ceruloplasmin copper and ceruloplasmin-bound copper then all fall. The
+  mucosal block lessens the fall (by hand estimate, J_absorbed falls to about 0.09 of healthy at f_uptake
+  x0.05) but cannot reverse it. Saturable biliary excretion makes the hepatic fall slightly larger. So
+  a decrease is close to guaranteed by construction, and agreeing says little about CTR1 biology. The
+  part of the claim that carries real information, that pore variants and not cytoplasmic-loop variants
+  cause systemic deficiency, is not something this model can fail on.
+retired: A stored run against an alternative component (copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading,
+  copper-intestinal-absorption-status-regulated-uptake). Alternatives are now compared with the model
+  in comparison records, which are computed, not stored as tests.

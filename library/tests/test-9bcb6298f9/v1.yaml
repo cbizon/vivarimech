@@ -1,0 +1,188 @@
+id: test-9bcb6298f9
+version: 1
+compares:
+  claim: claim-7707f5f4b6@v1
+  model:
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.05
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    cell_types:
+    - id: CL:0000706
+      label: choroid plexus epithelial cell
+    - id: CL:0000540
+      label: neuron
+    anatomy:
+    - id: UBERON:0000955
+      label: brain
+    - id: UBERON:0001886
+      label: choroid plexus
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Patients with biallelic SLC31A1 (CTR1) variants are mapped to the healthy adult human model with CTR1 function cut to 5% of normal, held for 365 days, and compared with the unperturbed model. CTR1 is a germline, body-wide importer, so two dials are lowered:
+    - f_uptake in copper-intestinal-absorption (intestinal uptake), reusing assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake (×0.05, 365 days).
+    - CTR1_activity in copper-brain-copper (uptake by barrier cells), also ×0.05.
+
+    "Copper deficiency in the brain" is read as a fall in Cu_brain, by direction only.
+
+    The paper's full text was not read, so no residual activity, age, genotype or duration was available. Both 0.05 and 365 days are worker choices.
+
+    What is lost:
+    - The patients are infants and the model is adult-sized. There is no development, so infantile onset is not represented.
+    - The model has no brain regions, cell types or neuronal CTR1. The brain dial stands only for uptake by barrier cells (endothelium and choroid plexus).
+    - Seizures and neurodegeneration are not in the model. The passage's mention of them belongs to other claims.
+    - Clinical brain copper is a tissue concentration. Cu_brain is a mass in mg.
+
+    Hand estimate, not run: CTR1 ×0.05 at the barrier alone takes steady-state brain copper to 0.05×. The brain pool's time constant is 250 days, so at 365 days Cu_brain ≈ 7.945 × (0.05 + 0.95 × e^(−365/250)) ≈ 7.945 × 0.27 ≈ 2.2 mg. Lower intestinal uptake lowers Cu_plasma_NCC and pushes it lower still, though the mucosal block partly offsets the drop in uptake. So the ratio should be about 0.27 or less.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.05, CTR1_activity in copper-brain-copper x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+  informed_the_model:
+  - copper-brain-copper@v2
+prediction:
+  observable: Cu_brain
+  healthy: 7.945031168619518
+  perturbed: 1.9156155520387939
+  ratio: 0.24110862643370096
+  direction: decreased
+observed:
+  statement: In humans, rare inherited diseases caused by mutations in the copper transporters SLC31A1
+    (CTR1) or ATP7A induce copper deficiency in the brain.
+  supports: null
+  passage: Rare inherited diseases caused by mutations in the copper transporters SLC31A1 (CTR1) or ATP7A
+    induce copper deficiency in the brain, causing seizures and neurodegeneration in infancy through poorly
+    understood mechanisms.
+  span: Rare inherited diseases caused by mutations in the copper transporters SLC31A1 (CTR1) or ATP7A
+    induce copper deficiency in the brain
+  expected: decreased
+  reading: '"mutations in the copper transporters SLC31A1 (CTR1) ... induce copper deficiency in the brain"
+    is read as Cu_brain lower in the CTR1-reduced arm than in the healthy arm. Only the CTR1 branch of
+    "CTR1 or ATP7A" is tested here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-84673a41
+- assume-bridge-human-clinical-ca2433d2
+- assume-bridge-worker-ctr1-germline-defect-as-gut-and-barrier-ctr1
+- assume-bridge-worker-cu-brain-as-clinical-brain-copper
+- assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-2
+- assume-struct-hand-brain-copper-3
+run:
+  timestamp: '2026-12-23T13:49:50+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-7707f5f4b6
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Patients with biallelic SLC31A1 (CTR1) variants are mapped to the healthy adult human model with CTR1 function cut to 5% of normal, held for 365 days, and compared with the unperturbed model. CTR1 is a germline, body-wide importer, so two dials are lowered:
+        - f_uptake in copper-intestinal-absorption (intestinal uptake), reusing assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake (×0.05, 365 days).
+        - CTR1_activity in copper-brain-copper (uptake by barrier cells), also ×0.05.
+
+        "Copper deficiency in the brain" is read as a fall in Cu_brain, by direction only.
+
+        The paper's full text was not read, so no residual activity, age, genotype or duration was available. Both 0.05 and 365 days are worker choices.
+
+        What is lost:
+        - The patients are infants and the model is adult-sized. There is no development, so infantile onset is not represented.
+        - The model has no brain regions, cell types or neuronal CTR1. The brain dial stands only for uptake by barrier cells (endothelium and choroid plexus).
+        - Seizures and neurodegeneration are not in the model. The passage's mention of them belongs to other claims.
+        - Clinical brain copper is a tissue concentration. Cu_brain is a mass in mg.
+
+        Hand estimate, not run: CTR1 ×0.05 at the barrier alone takes steady-state brain copper to 0.05×. The brain pool's time constant is 250 days, so at 365 days Cu_brain ≈ 7.945 × (0.05 + 0.95 × e^(−365/250)) ≈ 7.945 × 0.27 ≈ 2.2 mg. Lower intestinal uptake lowers Cu_plasma_NCC and pushes it lower still, though the mucosal block partly offsets the drop in uptake. So the ratio should be about 0.27 or less.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: f_uptake in copper-intestinal-absorption x0.05, CTR1_activity in copper-brain-copper x0.05. Now: CTR1_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: CTR1_germline
+          factor: 0.05
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_brain
+        expected: decreased
+        tolerance: 0.1
+        reading: '"mutations in the copper transporters SLC31A1 (CTR1) ... induce copper deficiency in
+          the brain" is read as Cu_brain lower in the CTR1-reduced arm than in the healthy arm. Only the
+          CTR1 branch of "CTR1 or ATP7A" is tested here.'
+      could_have_disagreed: No, in practice. In copper-brain-copper every step is linear and in series
+        (assume-struct-hand-brain-copper-1, -2). At steady state brain copper is proportional to CTR1_activity
+        × Cu_plasma_NCC. Lowering f_uptake can only lower Cu_plasma_NCC, because the mucosal block damps
+        that fall but cannot reverse it. So any factor below 1 on either dial gives "decreased". The component's
+        own description says direction claims about CTR1 agree by construction. An agreement here shows
+        only that the wiring has the intended sign. It is not evidence for the barrier mechanism. A claim
+        about how large the brain or CSF copper deficit is, or how fast it develops, could disagree; this
+        one cannot.
+      assumptions:
+      - assume-bridge-human-clinical-84673a41
+      - assume-bridge-human-clinical-ca2433d2
+      - assume-bridge-worker-ctr1-germline-defect-as-gut-and-barrier-ctr1
+      - assume-bridge-worker-cu-brain-as-clinical-brain-copper
+      - assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-2
+      - assume-struct-hand-brain-copper-3
+    claim: claim-7707f5f4b6@v1
+    components:
+    - copper-brain-copper@v2
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: No, in practice. In copper-brain-copper every step is linear and in series (assume-struct-hand-brain-copper-1,
+  -2). At steady state brain copper is proportional to CTR1_activity × Cu_plasma_NCC. Lowering f_uptake
+  can only lower Cu_plasma_NCC, because the mucosal block damps that fall but cannot reverse it. So any
+  factor below 1 on either dial gives "decreased". The component's own description says direction claims
+  about CTR1 agree by construction. An agreement here shows only that the wiring has the intended sign.
+  It is not evidence for the barrier mechanism. A claim about how large the brain or CSF copper deficit
+  is, or how fast it develops, could disagree; this one cannot.

@@ -1,0 +1,70 @@
+id: copper-oestrogen-status-sex-and-pregnancy-as-settings
+version: 2
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: An adult; constant over the run.
+outputs:
+- name: Cp_synthesis_factor
+  units: relative
+  description: Ceruloplasmin synthesis relative to an adult man; 1 in men
+- name: plasma_volume_factor
+  units: relative
+  description: Plasma volume relative to the model's adult; 1 unless pregnant
+inputs:
+- name: CP_function
+  units: relative
+  description: Read from the model.
+name: Oestrogen status, reading the ceruloplasmin gene, sex and pregnancy as settings
+description: |-
+  Alternative to copper-oestrogen-status written by hand: sex and pregnancy as settings. Same as copper-oestrogen-status v2 except that sex and pregnancy are settings of the person.
+  - female and pregnant are 0 or 1. Both are 0 as written, so the model as written is still a man and nothing changes.
+  - Ceruloplasmin synthesis is 1 in a man, Cp_synthesis_female in a non-pregnant woman and Cp_synthesis_pregnancy
+    in pregnancy, times the function of the CP gene, times the oestrogen dial, which is kept for hormone
+    treatment.
+  - Plasma volume is multiplied by V_plasma_pregnancy in pregnancy, through a new output that the plasma
+    concentrations component reads.
+  WHY. With sex as a factor on a perturbed arm, a woman could not be the starting point of a test and could not be
+  perturbed further. Set pregnant only together with female.
+  WHERE THE NUMBERS CAME FROM. Cp_synthesis_female is 1.4, chosen so that serum copper in a woman is near the NHANES
+  mean for women, 131 microgram/dL. Tests of that mean, median and quartile range are not independent of it.
+  Body size is not represented: a woman has the man's plasma volume and copper pools.
+alternative_to: copper-oestrogen-status
+differs_by:
+- assume-struct-adult-is-a-man-and-a-woman-is-a-factor
+written_by: hand
+written_for:
+- claim-1f9c742cfa@v1
+- claim-cb9ff1df25@v1
+- claim-e2e77bcf93@v1
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 28285013fa39103ad9c81d24f23763ec37fb0d10a0b46aa4aba4a97e29a37695
+parameters:
+- name: oestrogen_Cp_synthesis
+  units: relative
+  basis: Written by hand. Dial for oestrogen's effect on ceruloplasmin synthesis. 1 is an adult man by
+    definition.
+- name: female
+  units: 0 or 1
+  basis: Written by hand. Setting. 1 for a woman, 0 for a man. The model as written is a man.
+- name: pregnant
+  units: 0 or 1
+  basis: Written by hand. Setting. 1 in pregnancy, with female also 1.
+- name: Cp_synthesis_female
+  units: relative
+  basis: Written by hand. 1.4, chosen so that serum copper in a woman is near the NHANES 2011-2016 mean
+    for non-pregnant women, 131 microgram/dL against 107 in men. Fitted, not measured.
+- name: Cp_synthesis_pregnancy
+  units: relative
+  basis: Written by hand. 2.5, from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy.
+    No source checked.
+- name: V_plasma_pregnancy
+  units: relative
+  basis: Written by hand. 1.45, from general knowledge that plasma volume rises by 40 to 50% in pregnancy.
+    No source checked.
+evidence: []
+created: '2026-12-23'
+adopted_as: copper-oestrogen-status@v3

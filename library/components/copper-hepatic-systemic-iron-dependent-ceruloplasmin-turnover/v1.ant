@@ -1,0 +1,39 @@
+// Plasma and hepatocyte copper handling, reading body-wide ATP7B and CTR1 function and body iron status.
+// Amounts in mg, time in days. Ceruloplasmin loading saturates in hepatocyte copper. Biliary excretion
+// saturates, with a maximum proportional to ATP7B function. Ceruloplasmin turnover rises as iron status falls.
+model copper_hepatic_systemic_iron_cp_turnover()
+  compartment plasma = 1;
+  compartment hepatocyte = 1;
+  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.15890062;      // non-ceruloplasmin-bound, healthy steady state, mg
+  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.73809591;        // ceruloplasmin-bound, healthy steady state, mg
+  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10.29851256; // healthy steady state, mg
+
+  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day
+  ATP7B_function = 1.0;      // input from copper-gene-function: body-wide ATP7B function; 1 is normal
+  k_hepatic_uptake = 4;      // plasma NCC -> hepatocyte, /day
+  CTR1_function = 1.0;       // input from copper-gene-function: body-wide CTR1 function; 1 is normal
+  CTR1_hepatic_uptake_dependence = 0.5;  // share of hepatic copper uptake that depends on CTR1 (guess)
+  k_release = 0.005;         // hepatocyte -> plasma NCC, /day
+  k_urine = 0.1;             // urinary loss of plasma NCC, /day
+  k_bile = 0.057;            // ATP7B-dependent biliary excretion per mg at healthy hepatocyte copper, /day
+  K_bile = 50;               // hepatocyte copper at which biliary excretion is half its maximum, mg (guess)
+  Cu_hep_ref = 10.00008063;  // reference hepatocyte copper in the biliary saturation factor, mg
+  Vmax_Cp_load = 0.68;       // maximal ATP7B-dependent ceruloplasmin loading, mg/day
+  K_Cp_load = 10;            // hepatocyte copper at half-maximal loading, mg
+  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism at healthy iron status, copper back to hepatocyte, /day
+  ATP7B_activity = 1.0;      // local ATP7B function in hepatocytes, relative; 1 is normal
+  Fe_status = 1.0;           // input from copper-iron-status-signal: body iron relative to healthy; 1 in health
+  g_Cp_turnover = 1.0;       // dimensionless; fractional rise in Cp turnover per unit fall in Fe_status (guess)
+
+  absorb: -> Cu_plasma_NCC; J_absorbed;
+  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function)) * Cu_plasma_NCC;
+  release: Cu_hepatocyte -> Cu_plasma_NCC; k_release * Cu_hepatocyte;
+  urine: Cu_plasma_NCC -> ; k_urine * Cu_plasma_NCC;
+  bile: Cu_hepatocyte -> ; k_bile * ATP7B_activity * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);
+  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load * ATP7B_activity * ATP7B_function * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);
+  Cp_turnover: Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover * (1 + g_Cp_turnover * (1 - Fe_status)) * Cu_plasma_Cp;
+
+  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;
+  J_biliary := k_bile * ATP7B_activity * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);
+  J_urinary := k_urine * Cu_plasma_NCC;
+end

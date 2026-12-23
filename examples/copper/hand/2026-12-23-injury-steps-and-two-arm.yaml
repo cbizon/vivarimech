@@ -1,0 +1,190 @@
+# Tests of the steps of the injury chain, and of claims that need two arms other than healthy and perturbed.
+# Decided by hand on 2026-12-23. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-rat-hepatitis-as-peak-hepatocyte-loss
+  claim: The onset of hepatitis or jaundice in an animal with defective ATP7B corresponds to the time in the model when copper-driven hepatocyte loss is
+    fastest.
+  alternative: Hepatitis is an inflammatory event with its own trigger and timing, which the model does not have. Then the model's smooth rise and fall
+    of liver copper is not the animal's abrupt course.
+  standing: Unexamined. The model has no inflammation.
+claims:
+- claim: claim-367068856f
+  spec:
+    model: &id001
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+    conditions:
+      perturbation:
+      - &id002
+        component: copper-gene-function
+        parameter: ATP7B_germline
+        factor: 0.05
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: Wilson disease is body-wide ATP7B function held at 5% of normal. Compared with the healthy model at 10 years.
+    comparison:
+      observable: hepatocyte_mass
+      expected: decreased
+      tolerance: 0.1
+      reading: Free copper being toxic is read as fewer hepatocytes left where unbuffered copper is high.
+    could_have_disagreed: No. The chain makes unbuffered copper kill hepatocytes by construction.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+- claim: claim-5888f682b6
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: Wilson disease is body-wide ATP7B function held at 5% of normal. Compared with the healthy model at 10 years. Reactive oxygen species are read
+      as the model's oxidative stress.
+    comparison:
+      observable: oxidative_stress
+      expected: increased
+      tolerance: 0.1
+      reading: Mitochondrial copper overload provoking reactive oxygen species is read as oxidative stress higher than healthy.
+    could_have_disagreed: No. Oxidative stress rises with mitochondrial copper by construction.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+- claim: claim-1e281b80c5
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: Wilson disease is body-wide ATP7B function held at 5% of normal. Compared with the healthy model at 10 years. Markers of oxidative stress are
+      read as the model's oxidative stress in hepatocytes.
+    comparison:
+      observable: oxidative_stress
+      expected: increased
+      tolerance: 0.1
+      reading: Free copper increasing oxidative stress markers is read as oxidative stress higher than healthy.
+    could_have_disagreed: No, by construction.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+- claim: claim-c749ed0a56
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: Wilson disease is body-wide ATP7B function held at 5% of normal. Compared with the healthy model at 10 years. The structural and respiratory
+      damage to mitochondria is not represented; only their copper load is.
+    comparison:
+      observable: mitochondrial_Cu
+      expected: increased
+      tolerance: 0.1
+      reading: Massive copper deposition in hepatic mitochondria is read as mitochondrial copper load higher than healthy.
+    could_have_disagreed: Barely. Mitochondrial copper is unbuffered copper relative to healthy, which rises once metallothionein fills.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+- claim: claim-2ee5d3e946
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      duration_days: 3650.0
+      interval_days: 30.0
+      reference:
+      - *id002
+      reference_duration_days: 1095.0
+    mapping: 'An LEC rat is mapped as the adult human model with body-wide ATP7B function at 5%. Both arms are the same animal: the reference is read at
+      3 years, when liver copper is near its peak and hepatocytes are being lost fastest, and the other arm at 10 years. Hepatitis has no marker in the
+      model; its onset is taken as the time of fastest hepatocyte loss. Lost: the rat''s own timescale, which is months.'
+    comparison:
+      observable: Cu_liver_dry
+      expected: decreased
+      tolerance: 0.1
+      reading: Hepatic copper declining after the onset of hepatitis is read as liver copper lower at 10 years than at 3.
+    could_have_disagreed: Yes. Before hepatocyte loss was in the model, liver copper only rose.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-rat-hepatitis-as-peak-hepatocyte-loss
+- claim: claim-e071c2b6bd
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      duration_days: 1095.0
+      interval_days: 30.0
+      reference:
+      - *id002
+      reference_duration_days: 365.0
+    mapping: 'An animal model of copper-associated liver disease is mapped as the adult human model with ATP7B at 5%. Both arms are the same animal: the
+      reference is read at 1 year, before much hepatocyte loss, and the other arm at 3 years, when loss is fastest. Jaundice is not represented; its onset
+      is taken as the time hepatocyte loss becomes fast.'
+    comparison:
+      observable: Cu_serum
+      expected: increased
+      tolerance: 0.1
+      reading: Serum copper rising mainly after jaundice begins is read as serum copper higher at 3 years than at 1.
+    could_have_disagreed: Yes. It depends on dying hepatocytes releasing copper into plasma faster than ceruloplasmin-bound copper falls.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-rat-hepatitis-as-peak-hepatocyte-loss
+- claim: claim-051c6d7751
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      - &id003
+        component: copper-chelation
+        parameter: chelator_clearance
+        factor: 30.0
+      duration_days: 365.0
+      interval_days: 30.0
+      reference:
+      - *id002
+    mapping: Wilson disease is body-wide ATP7B function held at 5% of normal. Both arms have the disease; one is also on a chelator, as a 30-fold rise in
+      urinary clearance. Both run from the start and are read at 1 year, while liver copper is still rising. The model cannot start treatment part-way.
+    comparison:
+      observable: Cu_urine_24h
+      expected: increased
+      tolerance: 0.1
+      reading: Chelators increasing urinary copper excretion is read as urinary copper higher in the treated than in the untreated patient at 1 year.
+    could_have_disagreed: Yes. At steady state the two would be nearly equal, because urinary copper is then set by absorbed copper less biliary loss; the
+      difference exists only while stores are being drawn on or held down.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance
+- claim: claim-15d55f4284
+  spec:
+    model: *id001
+    conditions:
+      perturbation:
+      - *id002
+      - *id003
+      duration_days: 3650.0
+      interval_days: 30.0
+      reference:
+      - *id002
+    mapping: Wilson disease is body-wide ATP7B function held at 5% of normal. Both arms have the disease; one is on a chelator from the start, as a 30-fold
+      rise in urinary clearance. Read at 10 years. Prognosis is read as how much of the liver is left.
+    comparison:
+      observable: hepatocyte_mass
+      expected: increased
+      tolerance: 0.1
+      reading: Early chelation improving prognosis is read as more hepatocytes left in the treated than in the untreated patient.
+    could_have_disagreed: Yes. It needs the chelator to keep liver copper below what metallothionein can hold.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-chelator-as-30-fold-urinary-clearance

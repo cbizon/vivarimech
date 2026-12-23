@@ -35,7 +35,7 @@ import tempfile
 import urllib.error
 from pathlib import Path
 
-from mech_vivarium import composite, llm, passages, pubmed, records
+from mech_vivarium import compare, composite, llm, passages, pubmed, records
 from mech_vivarium.changes import accept, sync_parameter_assumptions
 from mech_vivarium.queue import queue
 from mech_vivarium.regression import regress
@@ -77,15 +77,32 @@ def _object(required: list[str], **properties) -> dict:
     return {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
 
 
+# One setting of one parameter in an arm: multiply it by ``factor``, or set it to ``value``. One of the two is null.
+SETTING = _object(["component", "parameter", "factor", "value"], component=STRING, parameter=STRING,
+                  factor=NULLABLE_NUMBER, value=NULLABLE_NUMBER)
+
+
+def _settings(entries: list[dict]) -> list[dict]:
+    """Settings as stored: each with a factor or a value, not both."""
+    cleaned = []
+    for entry in entries or []:
+        if (entry.get("factor") is None) == (entry.get("value") is None):
+            raise ValueError(f"a setting needs exactly one of factor and value: {entry}")
+        kind = "value" if entry.get("value") is not None else "factor"
+        cleaned.append({"component": entry["component"], "parameter": entry["parameter"], kind: float(entry[kind])})
+    return cleaned
+
+
 CLAIM_SCHEMA = _object(
-    ["decision", "reason", "mapping", "perturbation", "duration_days", "comparison", "could_have_disagreed",
-     "assumptions", "new_assumptions"],
+    ["decision", "reason", "mapping", "reference", "perturbation", "duration_days", "reference_duration_days", "comparison",
+     "could_have_disagreed", "assumptions", "new_assumptions"],
     decision={"enum": ["test", "uninformative"]},
     reason=STRING,
     mapping=STRING,
-    perturbation={"type": "array", "items": _object(["component", "parameter", "factor"], component=STRING,
-                                                    parameter=STRING, factor=NUMBER)},
+    reference={"type": "array", "items": SETTING},
+    perturbation={"type": "array", "items": SETTING},
     duration_days=NULLABLE_NUMBER,
+    reference_duration_days=NULLABLE_NUMBER,
     comparison={"anyOf": [{"type": "null"}, _object(
         ["kind", "observable", "expected", "low", "high", "arm", "reading"],
         kind={"enum": ["direction", "ratio_range", "value_range"]}, observable=STRING,
@@ -228,8 +245,19 @@ CLAIM_TASK = """Decide whether this claim can test the model, and if so write th
 The claim is one proposition drawn from a passage. Test that proposition only; other things the
 passage says are other claims with their own tests.
 
-A test runs the model twice, a healthy arm and a perturbed arm that differs only by multipliers on
-parameters, then compares one observable. Time is in days.
+A test runs the model twice and compares one observable between the two runs. Each run is the
+model with a list of settings. A setting multiplies a parameter (factor) or sets it (value, for a
+switch such as female or pregnant, which is 0 or 1). Time is in days.
+- "perturbation" is the settings of the arm the claim is about.
+- "reference" is the settings of the arm it is compared with. Leave it empty to compare with the
+  model as written, which is a healthy adult man. Give it whenever the comparison in the claim is
+  not with a healthy man: a woman against a woman, a treated patient against an untreated one (the
+  disease in both, the treatment in one), a patient against a carrier. A setting shared by both
+  arms is listed in both.
+- "reference_duration_days" reads the reference arm at an earlier or later time than the other
+  arm, for a claim about the same person at two times; then both arms have the same settings.
+  Leave it null otherwise.
+In records the reference arm is called "healthy" and the other "perturbed", whatever they hold.
 - decision "uninformative": the model has no observable the claim bears on, or the claim is not about
   something the model represents. Give the reason; leave perturbation empty and comparison null.
 - decision "test": give the perturbation that maps the claim's setting onto the model (a disease as
@@ -340,8 +368,12 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str], de
             raise ValueError("a test decision needs a comparison and a duration")
         duration = float(decision["duration_days"])
         fields = {"direction": ("expected",), "ratio_range": ("low", "high"), "value_range": ("arm", "low", "high")}
-        spec["conditions"] = {"perturbation": decision["perturbation"], "duration_days": duration,
-                              "interval_days": coupling_interval(duration)}
+        reference = _settings(decision.get("reference"))
+        spec["conditions"] = {"perturbation": _settings(decision["perturbation"]), "duration_days": duration,
+                              "interval_days": coupling_interval(duration),
+                              **({"reference": reference} if reference else {}),
+                              **({"reference_duration_days": float(decision["reference_duration_days"])}
+                                 if decision.get("reference_duration_days") is not None else {})}
         spec["comparison"] = {"kind": comparison["kind"], "observable": comparison["observable"],
                               **{field: comparison[field] for field in fields[comparison["kind"]]},
                               **({"tolerance": TOLERANCE} if comparison["kind"] == "direction" else {}),
@@ -482,13 +514,23 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     missing += [port["name"] for port in base["inputs"] if port["name"] not in ids["parameters"]]
     if missing:
         raise ValueError(f"the proposed model lacks inputs or outputs of {base['id']}: {missing}")
-    written_elsewhere = {port["name"]: port for cid in model if cid != base["id"]
-                         for port in records.read(root, "components", cid)["outputs"]}
+    # A new input may come from the model's other components, or from a component of another model
+    # in the library: a run pulls in whatever writes what its components read.
+    written_elsewhere = {port["name"]: port for c in records.latest(root, "components")
+                         if c["id"] != base["id"] and not c.get("alternative_to") and c.get("adopted_as") != "rejected"
+                         for port in c["outputs"]}
     new_inputs = [name for name in proposal.get("new_inputs") or [] if name not in {port["name"] for port in base["inputs"]}]
     bad_inputs = [name for name in new_inputs if name not in written_elsewhere or name not in ids["parameters"]]
     if bad_inputs:
-        raise ValueError(f"new_inputs must be written by another component of the model and be parameters of the "
+        raise ValueError(f"new_inputs must be written by another component in the library and be parameters of the "
                          f"proposed model: {bad_inputs}")
+    # An alternative may write more than its base does, never less.
+    new_outputs = [port for port in proposal.get("new_outputs") or [] if port["name"] not in {p["name"] for p in base["outputs"]}]
+    unreadable = [port["name"] for port in new_outputs if port["name"] not in ids["readable"]]
+    taken = [port["name"] for port in new_outputs if port["name"] in written_elsewhere]
+    if unreadable or taken:
+        raise ValueError(f"new_outputs must be readable in the proposed model and written by nothing else: "
+                         f"not readable {unreadable}, already written {taken}")
     kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
     added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
              and p["name"] not in {k["name"] for k in kept}]
@@ -500,13 +542,15 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     directory.mkdir(parents=True)
     (directory / "v1.ant").write_text(text)
     component = {
-        **{key: base[key] for key in ("outputs", "context")},
+        "context": base["context"], "outputs": [*base["outputs"], *new_outputs],
         "inputs": [*base["inputs"], *[{"name": name, "units": written_elsewhere[name]["units"],
                                        "description": "Read from the model."} for name in new_inputs]],
         "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
         "description": f"Alternative to {base['id']} written {by}: {proposal['name']}. {proposal['reason']}",
         "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": author,
-        "written_for": sorted({test["compares"]["claim"] for test in blamed_tests(root, assumption["id"])}),
+        # Claims it was written with in view: those blamed on the assumption it drops, and any the proposal names.
+        "written_for": sorted({*(test["compares"]["claim"] for test in blamed_tests(root, assumption["id"])),
+                               *(records.ref(records.read(root, "claims", claim_id)) for claim_id in proposal.get("written_for") or [])}),
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "parameters": [*kept, *[{**p, "basis": f"Written {by}. {p['basis']}"} for p in added]],
         "evidence": [], "created": datetime.date.today().isoformat(),
@@ -515,7 +559,7 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
 
     # With nothing perturbed it must sit where the base model sits, and stay there.
     def healthy(component_ids, duration):
-        components = [records.read(root, "components", cid) for cid in component_ids]
+        components = composite.with_providers(root, [records.read(root, "components", cid) for cid in component_ids])
         return composite.run(root, components, duration=duration, interval=30.0)["healthy"]
 
     swapped = [alt_id if component_id == base["id"] else component_id for component_id in model]
@@ -565,15 +609,19 @@ def work_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> tup
     return actions + more, f"{proposal['reason']}\nDecision: {decision}", usage
 
 
+def compared(comparison: dict) -> dict:
+    return {"wrote": "comparison", "ref": records.ref(comparison), **comparison["summary"]}
+
+
 def try_alternative(root, assumption: dict, alternative: dict, reason: str, ask=llm.ask) -> tuple[list[dict], str, dict]:
-    """Run a checked alternative against every test of its base, regress the swap, and adopt it if
-    the deciding step accepts the regression."""
-    actions = run_against_alternative(root, alternative)
+    """Compare a checked alternative with the model on the model's tests, regress the swap, and adopt
+    it if the deciding step accepts the regression."""
+    actions = [compared(compare.compare(root, alternative))]
     tests = blamed_tests(root, assumption["id"])
     if not tests:
         # The misfits that were blamed on the assumption have since been settled another way.
         return actions, ("No live misfit is blamed on this assumption any more, so there is nothing to adopt it for. "
-                         "It stays as an alternative; its runs against the base's tests are recorded."), \
+                         "It stays as an alternative; its comparison with the model is recorded."), \
             {"model": "none", "cost_usd": 0.0}
     candidate = {"kind": "change", "reason": reason, "assumptions": [],
                  "changes": [{"component": None, "parameter": None, "value": None,
@@ -802,6 +850,18 @@ def work_widen(root, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
     if not proposals:
         return [], f"Nothing worth adding: {plan['note']}", usage
     chosen = proposals[0]
+    actions, notes, used = write_addition(root, model, chosen, by_claim, ask)
+    others = "; ".join(f"{p['name']} ({len(p['claims'])} claims)" for p in proposals[1:])
+    return actions, f"{chosen['why']}\nOther additions considered: {others or 'none'}.\n{notes}", [*usage, *used]
+
+
+def write_addition(root, model, chosen: dict, by_claim: dict, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Write the component ``chosen`` describes, add it to the model, and test the claims it was for.
+
+    ``chosen`` is ``{"name", "adds", "reads", "claims", "why"}``; ``by_claim`` maps a claim id to
+    its untestable test.
+    """
+    ids, usage = current_model(root, model), []
     claims = [records.read(root, "claims", claim_id) for claim_id in chosen["claims"] if claim_id in by_claim]
     proposal, used = decide_component(root, chosen, claims, ids, ask=ask)
     usage.append(used)
@@ -823,8 +883,137 @@ def work_widen(root, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
         old = by_claim[claim["id"]]
         if new and records.read_ref(root, "tests", new[-1])["id"] != old["id"]:
             records.append(root, "tests", {**records.read(root, "tests", old["id"]), "replaced_by": new[-1:]})
-    others = "; ".join(f"{p['name']} ({len(p['claims'])} claims)" for p in proposals[1:])
-    return actions, f"{chosen['why']}\nOther additions considered: {others or 'none'}.\n{proposal['reason']}", usage
+    return actions, proposal["reason"], usage
+
+
+# --- what the model lacks ----------------------------------------------------
+
+NEEDS_TASK = """These claims could not be tested because the model lacks something. Sort each claim by the ONE
+thing whose absence stops it being tested, so that claims waiting on the same thing can be counted
+together and the most-wanted addition built first.
+
+For each claim give "need": the id of a listed need if that is what it waits on, or a new need.
+A new need has:
+- name: two to four words, the thing itself ("chelator treatment", "kidney copper handling",
+  "tracer dose", "liver injury from copper"). Reuse a listed need whenever it fits; make a new
+  one only when none does.
+- kind: "treatment" (a drug or intervention), "tissue" (a compartment or cell type), "mechanism"
+  (a process or regulation in a tissue the model has), "readout" (a measured quantity the model
+  could compute from what it has, in other units or as a derived value), "tracer" (labelled doses
+  and their kinetics), "population" (how often something occurs, or how values spread, across
+  people: tested by many simulated people who differ), "pharmacokinetic" (a drug's own absorption and clearance), "knowledge" (a fact about a gene,
+  protein or variant, checked against a knowledge graph or the model's structure, not by running
+  it), or "out_of_scope".
+- description: one or two sentences on what would have to be added and what it would let the
+  model say.
+A symptom, sign or clinical score is tested through the mechanism that leads to it, from the
+state of a tissue to damage to the finding. Sort such a claim under that mechanism (kind
+"mechanism"), naming the chain; do not sort it as a bare statistical link between a level and an
+outcome. The library is not limited to one kind of model. Use "out_of_scope" only for a claim that no
+model could test: how a study was run, adverse events, advice to patients. Give out-of-scope
+claims one need per reason, not one each.
+Use only claim ids from the list."""
+
+NEEDS_SCHEMA = _object(["sorted", "note"], sorted={"type": "array", "items": _object(
+    ["claim", "need", "name", "kind", "description"], claim=STRING, need=STRING, name=STRING,
+    kind={"enum": ["treatment", "tissue", "mechanism", "readout", "tracer", "population", "pharmacokinetic",
+                   "knowledge", "out_of_scope", ""]}, description=STRING)}, note=STRING)
+NEEDS_BATCH = 50
+
+
+def unsorted_claims(root, model_id: str) -> list[dict]:
+    """Untestable tests of a model whose claim has not been sorted into a need."""
+    sorted_already = {claim for need in records.latest(root, "needs") for claim in need["claims"]}
+    return [test for test in untestable(root, model_id) if test["compares"]["claim"].rpartition("@v")[0] not in sorted_already]
+
+
+def sort_needs(root, model_id: str, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Sort one batch of untestable claims by what the model lacks for each."""
+    batch = unsorted_claims(root, model_id)[:NEEDS_BATCH]
+    known = {need["id"]: need for need in records.latest(root, "needs") if need["model"] == model_id}
+    prompt = NEEDS_TASK + "\n\n" + _dump(
+        model_components=[{"id": c["id"], "name": c["name"], "writes": [p["name"] for p in c["outputs"]]}
+                          for c in model_components(root, current_model(root, model_id))],
+        needs=[{"id": n["id"], "name": n["name"], "kind": n["kind"], "description": n["description"]} for n in known.values()],
+        claims=[{"id": t["compares"]["claim"].rpartition("@v")[0], "statement": t["observed"]["statement"],
+                 "why_not": (t.get("uninformative_because") or "")[:300]} for t in batch])
+    decision, used = ask(SYSTEM, prompt, NEEDS_SCHEMA, effort="medium")
+    wanted = {t["compares"]["claim"].rpartition("@v")[0] for t in batch}
+    grouped: dict[str, dict] = {}
+    for item in decision["sorted"]:
+        if item["claim"] not in wanted:
+            continue
+        if item["need"] in known:
+            need_id, fields = item["need"], known[item["need"]]
+        elif item["name"] and item["kind"]:
+            need_id = f"need-{model_id}-" + re.sub(r"[^a-z0-9]+", "-", item["name"].lower()).strip("-")
+            fields = known.get(need_id) or {"name": item["name"], "kind": item["kind"], "description": item["description"], "claims": []}
+        else:
+            continue
+        grouped.setdefault(need_id, {**fields, "new": []})["new"].append(item["claim"])
+        wanted.discard(item["claim"])
+    actions = []
+    for need_id, group in grouped.items():
+        written = records.append(root, "needs", {
+            "id": need_id, "name": group["name"], "kind": group["kind"], "description": group["description"],
+            "claims": sorted({*group["claims"], *group["new"]}), "model": model_id, "created": datetime.date.today().isoformat()})
+        actions.append({"wrote": "need", "ref": records.ref(written), "claims": len(written["claims"])})
+    return actions, decision["note"], [used]
+
+
+def decide_by_hand(root, decisions: dict) -> list[dict]:
+    """Apply decisions a person made about claims, in place of the worker's deciding step.
+
+    ``decisions`` has ``assumptions`` (bridging assumptions to record first, each with id, claim,
+    alternative, standing) and ``claims``: for each, the claim id and either a test ``spec`` or
+    ``untestable`` with the reason. A claim's earlier untestable test is retired in favour of a new
+    test, as when the worker re-asks a claim. ``replaces`` names an earlier test of the claim whose
+    mapping the new spec corrects; it is retired in favour of the new one too. Each decision is recorded as an item of work done by
+    hand, so the record shows who decided.
+    """
+    for assumption in decisions.get("assumptions") or []:
+        if not records.versions(root, "assumptions", assumption["id"]):
+            records.append(root, "assumptions", {
+                "id": assumption["id"], "claim": assumption["claim"], "kind": "bridging", "context": {}, "applies_to": [],
+                "evidence": {"for": [], "against": []}, "alternative": assumption["alternative"],
+                "standing": f"Written by hand. {assumption['standing']}", "created": datetime.date.today().isoformat()})
+    done = []
+    for decision in decisions["claims"]:
+        claim = records.read(root, "claims", decision["claim"])
+        earlier = [t for t in records.latest(root, "tests") if t["compares"]["claim"].rpartition("@v")[0] == claim["id"]
+                   and (t["outcome"] == "uninformative" or t["id"] == decision.get("replaces"))]
+        target = records.ref(earlier[0]) if earlier else records.ref(claim)
+        actions = []
+        if "spec" in decision:
+            test = run_test(root, {**decision["spec"], "claim": claim["id"]})
+            actions.append({"wrote": "test", "ref": records.ref(test), "outcome": test["outcome"]})
+            for old in earlier:
+                if old["id"] != test["id"]:
+                    records.append(root, "tests", {**records.read(root, "tests", old["id"]), "replaced_by": [records.ref(test)]})
+        item = {"category": 5, "kind": "gap" if earlier else "claim", "target": target, "score": 0, "why": "Decided by hand."}
+        stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
+        done.append(records.append(root, "work", {
+            "id": f"work-{stamp}-{fingerprint(item)}", "item": item, "fingerprint": fingerprint(item), "actions": actions,
+            "notes": "Decided by hand. " + (decision.get("untestable") or decision["spec"]["mapping"]),
+            "llm": {"calls": 0, "cost_usd": 0, "models": []}, "run": run_metadata()}))
+    return done
+
+
+def waiting_on(root, need_ids: list[str]) -> set[str]:
+    """Refs of the untestable tests whose claims wait on these needs."""
+    claims = {claim for need_id in need_ids for claim in records.read(root, "needs", need_id)["claims"]}
+    return {records.ref(test) for test in records.latest(root, "tests")
+            if test["outcome"] == "uninformative" and test["compares"]["claim"].rpartition("@v")[0] in claims}
+
+
+def work_need(root, need: dict, model, ask=llm.ask) -> tuple[list[dict], str, list[dict]]:
+    """Write the component a need describes and test the claims that were waiting on it."""
+    by_claim = {t["compares"]["claim"].rpartition("@v")[0]: t for t in untestable(root, need["model"])}
+    chosen = {"name": need["name"], "adds": need["description"], "reads": [], "why": need["description"],
+              "claims": [claim for claim in need["claims"] if claim in by_claim][:40]}
+    if not chosen["claims"]:
+        return [], "None of its claims is still untestable.", []
+    return write_addition(root, model, chosen, by_claim, ask)
 
 
 # --- reviewing a test against its claim --------------------------------------
@@ -862,7 +1051,8 @@ def review_groups(root) -> list[list[dict]]:
             continue
         spec = test["run"]["inputs"]["spec"]
         key = json.dumps([claim["id"], spec["conditions"].get("duration_days") and float(spec["conditions"]["duration_days"]),
-                          [[m["parameter"], float(m["factor"])] for m in spec["conditions"].get("perturbation") or []],
+                          [composite.setting_text(m) for m in [*(spec["conditions"].get("reference") or []),
+                                                               *(spec["conditions"].get("perturbation") or [])]],
                           {k: v for k, v in spec["comparison"].items() if k != "reading"}], sort_keys=True, default=str)
         groups.setdefault(key, []).append(test)
     return list(groups.values())
@@ -934,27 +1124,6 @@ def review_tests(root, ask=llm.ask):
 
 
 # --- alternative -------------------------------------------------------------
-
-def run_against_alternative(root, alternative: dict) -> list[dict]:
-    """Run every stored test that depends on the base component against the alternative."""
-    base = alternative["alternative_to"]
-    actions = []
-    for test in records.latest(root, "tests"):
-        spec = test["run"]["inputs"]["spec"]
-        depends = {reference.rpartition("@v")[0] for reference in test["run"]["depends_on"]}
-        if base not in depends or alternative["id"] in spec["model"]:
-            continue
-        swapped = json.loads(json.dumps(spec))
-        swapped["model"] = [alternative["id"] if component_id == base else component_id for component_id in spec["model"]]
-        for multiplier in swapped["conditions"].get("perturbation") or []:
-            if multiplier["component"] == base:
-                multiplier["component"] = alternative["id"]
-        swapped["mapping"] = f"{spec['mapping']} Run against {alternative['id']} in place of {base}."
-        rerun = run_test(root, swapped)
-        actions.append({"wrote": "test", "ref": records.ref(rerun), "outcome": rerun["outcome"],
-                        "base_test": records.ref(test), "base_outcome": test["outcome"]})
-    return actions
-
 
 # --- conflict ----------------------------------------------------------------
 
@@ -1347,8 +1516,10 @@ def belongs(root, item: dict, model_id: str) -> bool:
     def tagged(context):
         return context.get("model") == model_id if context.get("model") else first
 
-    if item["kind"] == "widen":
+    if item["kind"] in ("widen", "sort"):
         return item["target"].rpartition("@v")[0] == model_id
+    if item["kind"] == "need":
+        return records.read_ref(root, "needs", item["target"])["model"] == model_id
     if item["kind"] == "hypothesis":
         resolution = records.read_ref(root, "resolutions", item["target"])
         return tagged(records.read_ref(root, "tests", resolution["tests"][0])["context"]["source_context"])
@@ -1394,7 +1565,8 @@ def pending(root) -> list[dict]:
                     return True
         return False
 
-    return [item for item in queue(root) if (item["kind"], item["target"]) not in targets
+    # An alternative is listed only while its comparison is out of date, so it is always work.
+    return [item for item in queue(root) if ((item["kind"], item["target"]) not in targets or item["kind"] == "alternative")
             and not (item["kind"] == "conflict" and same_conflict_as_before(item))]
 
 
@@ -1434,7 +1606,7 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             actions, notes, used = work_structure(root, records.read_ref(root, "assumptions", item["target"]), model, ask)
             usage.extend(used)
         elif item["kind"] == "alternative":
-            actions = run_against_alternative(root, records.read_ref(root, "components", item["target"]))
+            actions = [compared(compare.compare(root, records.read_ref(root, "components", item["target"])))]
         elif item["kind"] == "conflict":
             test = records.read_ref(root, "tests", item["target"])
             proposed = call(propose_resolutions, root, test)
@@ -1444,6 +1616,12 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
             actions = apply_resolution(root, test, evaluated, decided["choice"], decided["reason"])
         elif item["kind"] == "assumption":
             actions, notes, used = seek_data(root, records.read_ref(root, "assumptions", item["target"]), ask)
+            usage.extend(used)
+        elif item["kind"] == "sort":
+            actions, notes, used = sort_needs(root, item["target"].rpartition("@v")[0], ask)
+            usage.extend(used)
+        elif item["kind"] == "need":
+            actions, notes, used = work_need(root, records.read_ref(root, "needs", item["target"]), original_model, ask)
             usage.extend(used)
         elif item["kind"] == "hypothesis":
             actions, notes, used = work_hypotheses(root, records.read_ref(root, "resolutions", item["target"]), model, ask)
@@ -1488,14 +1666,17 @@ def commit_work(root, work: dict):
 
 
 def work(root, model: list[str], items: int, max_usd: float | None = None, commit: bool = False, ask=llm.ask,
-         kinds=None):
+         kinds=None, only=None):
     """Do up to ``items`` queue items, stopping early at the spending limit or an empty queue.
 
     ``kinds`` restricts the work to some kinds of item; the order within them is still the queue's.
+    ``only`` restricts it to items with these targets, as when the claims waiting on one need are
+    asked again after something was built for it.
     """
     spent, tried = 0.0, set()
     for _ in range(items):
         item = next((i for i in pending(root) if (not kinds or i["kind"] in kinds)
+                     and (only is None or i["target"] in only)
                      and (not isinstance(model, str) or belongs(root, i, model))
                      and (i["kind"], i["target"]) not in tried), None)
         if item is None or (max_usd is not None and spent >= max_usd):

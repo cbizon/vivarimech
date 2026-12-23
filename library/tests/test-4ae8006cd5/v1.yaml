@@ -1,0 +1,211 @@
+id: test-4ae8006cd5
+version: 1
+compares:
+  claim: claim-f025b4a8f2@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy heterozygous ATP7B carriers from the French diagnostic cohort (PMID:40980162, n = 153) are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 and held for 3650 days. This follows the existing carrier bridge for this source. The unperturbed model stands for the non-carrier controls. The paper's data were collected at diagnosis or first screening, before any treatment, so no treatment is represented.
+
+    What is lost:
+    - The 0.5 factor is a worker choice. The source gives no residual activity, and carriers' real ATP7B function and variants are not represented.
+    - Ages, sex, diet and whether urine collections were complete are not represented.
+    - The model gives one deterministic subject. The source compares two skewed distributions with a Mann-Whitney test, so only the direction of the medians carries over.
+    - The measure is identified as 24-h UCE only because the carrier row's median (0.21) matches the paper's sentence on carrier UCE.
+
+    Hand estimate, not run, made with saturable biliary excretion (K_bile = 50 mg):
+    - At ATP7B x0.5 the biliary maximum is 0.057*0.5*60 = 1.71 mg/day, well above the roughly 0.57 mg/day that bile has to carry. So bile is not capped.
+    - Instead Cu_hepatocyte rises to about 2–2.5x its healthy value. Release to plasma (k_release*Cu_hepatocyte) rises in proportion, from about 0.05 to about 0.12 mg/day.
+    - Cu_plasma_NCC, and with it J_urinary = k_urine*Cu_plasma_NCC, therefore rise by about 1.1x.
+    - The paper's medians give 0.21/0.17 = 1.24.
+    - I did not recompute the healthy steady state after k_hepatic_uptake was changed from 2.067 to 4.0, so these numbers are rough.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - Cp levels and 24-h UCE were also recorded when available.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP 6300DV
+    spectrometer (ThermoFisher Scientific, Les Ulis, France).
+  - Because of the non-normal distribution of variables, intergroup comparisons were conducted using the
+    Kruskal–Wallis ANOVA (Mann-Whitney U test).
+  - Compared with controls, HTZ carriers had a lower median total Cu (14.9 μmol/L vs. 16.0 μmol/L; p <0.0001),
+    higher median CuEXC level (0.87 μmol/L vs. 0.84 μmol/L; p <0.05), higher REC value (5.9% vs. 5.1%;
+    p <0.05), and higher 24-h UCE (0.21 μmol/24 h vs. 0.17 μmol/24 h; p <0.05).
+  - All p values were based on two-tailed tests, and results with p <0.05 were considered statistically
+    significant.
+prediction:
+  observable: J_urinary
+  healthy: 0.015890062456281197
+  perturbed: 0.0161354186433899
+  ratio: 1.0154408573146745
+  direction: unchanged
+observed:
+  statement: Healthy heterozygous ATP7B carriers differ significantly from controls in the copper measure
+    reported in Table 2 (p = 0.0226). The passage does not state the direction of the difference.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: HTZ carriers :: No. = 153; Mean = 0.32; Median = 0.21; Minimum = 0.03; Maximum = 4.64; 2.5% percentile
+    = 0.05; 97.5% percentile = 1.66; p value (vs. controls) = 0.0226'
+  span: p value (vs. controls) = 0.0226
+  expected: increased
+  reading: '''Healthy heterozygous ATP7B carriers differ significantly from controls in the copper measure
+    reported in Table 2 (p = 0.0226)'' is read as 24-h urinary copper excretion being higher in carriers
+    than in controls. The measure is identified from the row''s median (0.21), which matches the paper''s
+    sentence on carrier 24-h UCE. The direction (''higher 24-h UCE (0.21 µmol/24 h vs. 0.17 µmol/24 h)'')
+    comes from the paper''s stated sentence, not from the claim''s span, which gives only a p value. J_urinary
+    in the ATP7B x0.5 arm is compared with the unperturbed arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+- assume-bridge-worker-htz-carrier-as-half-atp7b-and-uce-as-j-urinary-range
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+- assume-bridge-worker-worker-table2-htz-uce-direction-from-stated-sentence
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T11:58:42+00:00'
+  code_version:
+    commit: 1f8abb270dcda13702b6c67d1789c4fb888bdf0b
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-f025b4a8f2
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Healthy heterozygous ATP7B carriers from the French diagnostic cohort (PMID:40980162, n = 153) are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 and held for 3650 days. This follows the existing carrier bridge for this source. The unperturbed model stands for the non-carrier controls. The paper's data were collected at diagnosis or first screening, before any treatment, so no treatment is represented.
+
+        What is lost:
+        - The 0.5 factor is a worker choice. The source gives no residual activity, and carriers' real ATP7B function and variants are not represented.
+        - Ages, sex, diet and whether urine collections were complete are not represented.
+        - The model gives one deterministic subject. The source compares two skewed distributions with a Mann-Whitney test, so only the direction of the medians carries over.
+        - The measure is identified as 24-h UCE only because the carrier row's median (0.21) matches the paper's sentence on carrier UCE.
+
+        Hand estimate, not run, made with saturable biliary excretion (K_bile = 50 mg):
+        - At ATP7B x0.5 the biliary maximum is 0.057*0.5*60 = 1.71 mg/day, well above the roughly 0.57 mg/day that bile has to carry. So bile is not capped.
+        - Instead Cu_hepatocyte rises to about 2–2.5x its healthy value. Release to plasma (k_release*Cu_hepatocyte) rises in proportion, from about 0.05 to about 0.12 mg/day.
+        - Cu_plasma_NCC, and with it J_urinary = k_urine*Cu_plasma_NCC, therefore rise by about 1.1x.
+        - The paper's medians give 0.21/0.17 = 1.24.
+        - I did not recompute the healthy steady state after k_hepatic_uptake was changed from 2.067 to 4.0, so these numbers are rough.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - Cp levels and 24-h UCE were also recorded when available.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP
+        6300DV spectrometer (ThermoFisher Scientific, Les Ulis, France).
+      - Because of the non-normal distribution of variables, intergroup comparisons were conducted using
+        the Kruskal–Wallis ANOVA (Mann-Whitney U test).
+      - Compared with controls, HTZ carriers had a lower median total Cu (14.9 μmol/L vs. 16.0 μmol/L;
+        p <0.0001), higher median CuEXC level (0.87 μmol/L vs. 0.84 μmol/L; p <0.05), higher REC value
+        (5.9% vs. 5.1%; p <0.05), and higher 24-h UCE (0.21 μmol/24 h vs. 0.17 μmol/24 h; p <0.05).
+      - All p values were based on two-tailed tests, and results with p <0.05 were considered statistically
+        significant.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_urinary
+        expected: increased
+        tolerance: 0.1
+        reading: '''Healthy heterozygous ATP7B carriers differ significantly from controls in the copper
+          measure reported in Table 2 (p = 0.0226)'' is read as 24-h urinary copper excretion being higher
+          in carriers than in controls. The measure is identified from the row''s median (0.21), which
+          matches the paper''s sentence on carrier 24-h UCE. The direction (''higher 24-h UCE (0.21 µmol/24
+          h vs. 0.17 µmol/24 h)'') comes from the paper''s stated sentence, not from the claim''s span,
+          which gives only a p value. J_urinary in the ATP7B x0.5 arm is compared with the unperturbed
+          arm.'
+      could_have_disagreed: |-
+        On direction, hardly at all. In copper-hepatic-systemic, any reduction in ATP7B_activity raises Cu_hepatocyte. Release to plasma is linear in Cu_hepatocyte with k_release > 0, so Cu_plasma_NCC and J_urinary must rise. The sign follows from structure, through an unconstrained k_release, and not from anything specific to carriers.
+
+        The test can fail only on size. By hand estimate the rise is about 10% (the paper's median ratio is 1.24). With a tolerance of about 0.1, the result could therefore be read as 'unchanged'. That would be a real disagreement, but it would say that the model's carrier effect is small given the guessed k_release, the guessed 0.5 factor and the saturable bile. It would not say the sign is wrong.
+
+        Agreement would not support the passive-release mechanism or the 0.5 mapping.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+      - assume-bridge-worker-htz-carrier-as-half-atp7b-and-uce-as-j-urinary-range
+      - assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+      - assume-bridge-worker-worker-table2-htz-uce-direction-from-stated-sentence
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-f025b4a8f2@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v1
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: |-
+  On direction, hardly at all. In copper-hepatic-systemic, any reduction in ATP7B_activity raises Cu_hepatocyte. Release to plasma is linear in Cu_hepatocyte with k_release > 0, so Cu_plasma_NCC and J_urinary must rise. The sign follows from structure, through an unconstrained k_release, and not from anything specific to carriers.
+
+  The test can fail only on size. By hand estimate the rise is about 10% (the paper's median ratio is 1.24). With a tolerance of about 0.1, the result could therefore be read as 'unchanged'. That would be a real disagreement, but it would say that the model's carrier effect is small given the guessed k_release, the guessed 0.5 factor and the saturable bile. It would not say the sign is wrong.
+
+  Agreement would not support the passive-release mechanism or the 0.5 mapping.

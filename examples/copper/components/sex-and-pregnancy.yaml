@@ -1,0 +1,49 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-oestrogen-status
+name: sex and pregnancy as settings
+differs_by:
+  id: assume-struct-adult-is-a-man-and-a-woman-is-a-factor
+  claim: The model's adult is a man. A woman is that man with ceruloplasmin synthesis multiplied by a factor chosen in each test.
+  alternative: Sex and pregnancy are settings of the person, female and pregnant, each 0 or 1, and the model holds what they change. A test then starts from a woman and can change anything else about her.
+  standing: Never stated until now. Recorded by hand so that the version with sex as a setting can be compared against it.
+  applies_to: [copper-oestrogen-status]
+written_for: [claim-1f9c742cfa, claim-cb9ff1df25, claim-e2e77bcf93]
+reason: |-
+  Same as copper-oestrogen-status v2 except that sex and pregnancy are settings of the person.
+  - female and pregnant are 0 or 1. Both are 0 as written, so the model as written is still a man and nothing changes.
+  - Ceruloplasmin synthesis is 1 in a man, Cp_synthesis_female in a non-pregnant woman and Cp_synthesis_pregnancy
+    in pregnancy, times the function of the CP gene, times the oestrogen dial, which is kept for hormone
+    treatment.
+  - Plasma volume is multiplied by V_plasma_pregnancy in pregnancy, through a new output that the plasma
+    concentrations component reads.
+  WHY. With sex as a factor on a perturbed arm, a woman could not be the starting point of a test and could not be
+  perturbed further. Set pregnant only together with female.
+  WHERE THE NUMBERS CAME FROM. Cp_synthesis_female is 1.4, chosen so that serum copper in a woman is near the NHANES
+  mean for women, 131 microgram/dL. Tests of that mean, median and quartile range are not independent of it.
+  Body size is not represented: a woman has the man's plasma volume and copper pools.
+new_inputs: []
+new_outputs:
+- {name: plasma_volume_factor, units: relative, description: Plasma volume relative to the model's adult; 1 unless pregnant}
+new_parameters:
+- {name: female, units: 0 or 1, basis: "Setting. 1 for a woman, 0 for a man. The model as written is a man."}
+- {name: pregnant, units: 0 or 1, basis: "Setting. 1 in pregnancy, with female also 1."}
+- {name: Cp_synthesis_female, units: relative, basis: "1.4, chosen so that serum copper in a woman is near the NHANES 2011-2016 mean for non-pregnant women, 131 microgram/dL against 107 in men. Fitted, not measured."}
+- {name: Cp_synthesis_pregnancy, units: relative, basis: "2.5, from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy. No source checked."}
+- {name: V_plasma_pregnancy, units: relative, basis: "1.45, from general knowledge that plasma volume rises by 40 to 50% in pregnancy. No source checked."}
+assumption:
+  claim: A woman differs from a man in the model only in ceruloplasmin synthesis, and pregnancy adds a further rise in ceruloplasmin synthesis and in plasma volume.
+  alternative: Women also differ in body size, copper intake, iron status and hormone use, and these move serum copper too. Then one synthesis factor fits the mean for women and fails for subgroups.
+  standing: Untested beyond the mean it was fitted to. Serum copper by third of copper intake in women bears on it.
+model: |
+  // The person: sex and pregnancy as settings, and what they change. Written by hand.
+  model copper_person()
+    female = 0;                    // setting: 1 for a woman, 0 for a man
+    pregnant = 0;                  // setting: 1 in pregnancy, with female also 1
+    Cp_synthesis_female = 1.4;     // ceruloplasmin synthesis in a non-pregnant woman relative to a man
+    Cp_synthesis_pregnancy = 2.5;  // ceruloplasmin synthesis in pregnancy relative to a man
+    V_plasma_pregnancy = 1.45;     // plasma volume in pregnancy relative to not pregnant
+    oestrogen_Cp_synthesis = 1.0;  // further effect of oestrogen treatment on ceruloplasmin synthesis; 1 with none
+    CP_function = 1.0;             // input from copper-ceruloplasmin-gene: function of the ceruloplasmin gene; 1 is normal
+    Cp_synthesis_factor := oestrogen_Cp_synthesis * CP_function * (1 + female * (Cp_synthesis_female - 1) + pregnant * (Cp_synthesis_pregnancy - Cp_synthesis_female));
+    plasma_volume_factor := 1 + pregnant * (V_plasma_pregnancy - 1);
+  end

@@ -1,0 +1,184 @@
+id: test-7a3ec1d3cb
+version: 3
+compares:
+  claim: claim-d0d07d1035@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy adult humans in the source (PMID:870371; only one sentence of the abstract was read; intake, subject numbers and measured values were not available) are mapped to the unperturbed model at its default intake, diet_Cu = 1.2 mg/day. The study's own intake could not be used because it was not in the material. The model starts at steady state. It is read at 365 days, long after the hepatocyte pool's time constant of a few hundred days, so the reading is a steady-state value.
+
+    The perturbed arm is identical (no multipliers). Only the healthy arm is read.
+
+    Biliary output measured by intestinal perfusion is taken to be J_biliary, the model's biliary copper excretion in mg/day.
+
+    What is lost:
+    - Total fecal copper. The model has no such observable. J_fecal_gut leaves out bile.
+    - The site of absorption. The passage says absorption is in the stomach and proximal duodenum, above the perfusion segment. The model has a single lumped absorption step.
+    - Any reabsorption of biliary copper. The model has none.
+    - Day-to-day variation, and the uncertainty in the perfusion measurement.
+
+    Hand estimate, not run:
+    - At steady state, bile ≈ J_absorbed − J_urinary.
+    - J_absorbed = 0.6 mg/day.
+    - With k_hepatic_uptake = 4.0: NCC balance is 0.6 + 0.005H = 4.1N. Hepatocyte balance is 4.0N = 0.062H, so H ≈ 64.5N. Then 4.1N − 0.3226N = 0.6, so N ≈ 0.159 mg, and J_urinary ≈ 0.016 mg/day.
+    - So J_biliary ≈ 0.58 mg/day, about 0.48 × intake. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_biliary
+  healthy: 0.584109936728207
+  perturbed: 0.584109936728207
+  ratio: 1.0
+observed:
+  statement: In healthy humans, dietary copper intake, biliary copper output, and fecal copper output
+    have similar values, i.e. they are approximately equal.
+  supports: null
+  passage: The similar values for dietary intake, biliary output, and fecal output provide additional
+    support for the current view that in healthy man copper balance is maintained by biliary secretion
+    and subsequent fecal excretion of copper which has been absorbed in the stomach and proximal duodenum.
+  span: The similar values for dietary intake, biliary output, and fecal output
+  expected:
+    low: 0.8
+    high: 1.6
+  reading: '"similar values for dietary intake, biliary output" is read as healthy steady-state biliary
+    copper output being roughly equal to dietary copper intake. The claim gives no numbers. The bounds
+    come from applying the claim''s equality to the model''s own intake (diet_Cu = 1.2 mg/day) with a
+    tolerance I chose: 1.2 × (2/3) = 0.8 mg/day and 1.2 × (4/3) = 1.6 mg/day. They are not a spread reported
+    by the source. "fecal output" is not part of this comparison.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.8
+  high: 1.6
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-worker-bridge-perfusion-biliary-output-approx-intake-as-j-biliary-band
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:28:23+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-d0d07d1035
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Healthy adult humans in the source (PMID:870371; only one sentence of the abstract was read; intake, subject numbers and measured values were not available) are mapped to the unperturbed model at its default intake, diet_Cu = 1.2 mg/day. The study's own intake could not be used because it was not in the material. The model starts at steady state. It is read at 365 days, long after the hepatocyte pool's time constant of a few hundred days, so the reading is a steady-state value.
+
+        The perturbed arm is identical (no multipliers). Only the healthy arm is read.
+
+        Biliary output measured by intestinal perfusion is taken to be J_biliary, the model's biliary copper excretion in mg/day.
+
+        What is lost:
+        - Total fecal copper. The model has no such observable. J_fecal_gut leaves out bile.
+        - The site of absorption. The passage says absorption is in the stomach and proximal duodenum, above the perfusion segment. The model has a single lumped absorption step.
+        - Any reabsorption of biliary copper. The model has none.
+        - Day-to-day variation, and the uncertainty in the perfusion measurement.
+
+        Hand estimate, not run:
+        - At steady state, bile ≈ J_absorbed − J_urinary.
+        - J_absorbed = 0.6 mg/day.
+        - With k_hepatic_uptake = 4.0: NCC balance is 0.6 + 0.005H = 4.1N. Hepatocyte balance is 4.0N = 0.062H, so H ≈ 64.5N. Then 4.1N − 0.3226N = 0.6, so N ≈ 0.159 mg, and J_urinary ≈ 0.016 mg/day.
+        - So J_biliary ≈ 0.58 mg/day, about 0.48 × intake. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: J_biliary
+        arm: healthy
+        low: 0.8
+        high: 1.6
+        reading: '"similar values for dietary intake, biliary output" is read as healthy steady-state
+          biliary copper output being roughly equal to dietary copper intake. The claim gives no numbers.
+          The bounds come from applying the claim''s equality to the model''s own intake (diet_Cu = 1.2
+          mg/day) with a tolerance I chose: 1.2 × (2/3) = 0.8 mg/day and 1.2 × (4/3) = 1.6 mg/day. They
+          are not a spread reported by the source. "fecal output" is not part of this comparison.'
+      could_have_disagreed: 'Yes, for the biliary part, and it probably will. The model gives J_biliary
+        ≈ 0.58 mg/day against an intake of 1.2 mg/day, below the 0.8 lower bound. Raising f_uptake or
+        k_ATP7A_export until absorption nears 100% would bring bile up to intake. That would contradict
+        the tracer-based fractional absorption of about 0.4–0.56 (assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction),
+        and it would hide a structural question rather than answer it. The likely structural gaps are:
+        (1) the model has no reabsorption of biliary copper and no recirculation between liver and gut;
+        (2) the perfusion method measures copper entering below the absorption site, so measured biliary
+        output and net absorption may not be the same quantity. The fecal part could not have disagreed.
+        With biliary copper not reabsorbed, J_fecal_gut + J_biliary equals intake minus urinary copper
+        (about 1.18 mg/day) at steady state, whatever the parameters. That is why it was left out of the
+        test.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+      - assume-bridge-worker-bridge-perfusion-biliary-output-approx-intake-as-j-biliary-band
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-d0d07d1035@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes, for the biliary part, and it probably will. The model gives J_biliary ≈ 0.58
+  mg/day against an intake of 1.2 mg/day, below the 0.8 lower bound. Raising f_uptake or k_ATP7A_export
+  until absorption nears 100% would bring bile up to intake. That would contradict the tracer-based fractional
+  absorption of about 0.4–0.56 (assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction),
+  and it would hide a structural question rather than answer it. The likely structural gaps are: (1) the
+  model has no reabsorption of biliary copper and no recirculation between liver and gut; (2) the perfusion
+  method measures copper entering below the absorption site, so measured biliary output and net absorption
+  may not be the same quantity. The fecal part could not have disagreed. With biliary copper not reabsorbed,
+  J_fecal_gut + J_biliary equals intake minus urinary copper (about 1.18 mg/day) at steady state, whatever
+  the parameters. That is why it was left out of the test.'
+retired: A stored run against an alternative component (copper-hepatic-systemic-iron-gated-hepatic-release,
+  copper-intestinal-absorption-saturable-luminal-uptake). Alternatives are now compared with the model
+  in comparison records, which are computed, not stored as tests.

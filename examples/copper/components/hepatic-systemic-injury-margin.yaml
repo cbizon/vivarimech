@@ -1,0 +1,85 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-hepatic-systemic
+name: injury switch clear of the healthy state
+differs_by: assume-struct-hand-metallothionein-buffering-and-oxidative-stress-hepatic-systemic
+reason: Same as copper-hepatic-systemic v10 except that unbuffered copper counts as excess from 1% above its healthy
+  level, where v10 counted it from exactly the healthy level. This is a numerical repair. In v10 a healthy run sat
+  exactly on the switch; when another component nudged liver copper by a rounding error the switch flipped back
+  and forth and the solver stalled. That stopped the comparison of alternatives part-way through adopting v10. The
+  margin changes unbuffered copper in disease by about 0.001 mg.
+new_inputs: []
+new_parameters:
+- name: injury_margin
+  units: relative
+  basis: '1.01. Not biology: it keeps the healthy state clear of the switch so the solver does not stall. Small
+    against the hundred-fold rise in unbuffered copper in disease.'
+assumption:
+  claim: Metallothionein buffers hepatocyte copper up to a fixed capacity; the copper it cannot hold, counted from
+    1% above its healthy level, reaches mitochondria and raises oxidative stress in proportion; oxidative stress
+    kills hepatocytes.
+  alternative: Metallothionein is induced by copper, so capacity rises with load and the threshold moves; or injury
+    runs through another route. Then injury would begin later, or would not track oxidative stress markers.
+  standing: Untested. The 1% margin is numerical, not a claim about biology.
+model: "// Normal plasma and hepatocyte copper handling, reading body-wide ATP7B function. Amounts in mg, time in\
+  \ days.\n// Ceruloplasmin loading saturates in hepatocyte copper, and biliary excretion also saturates, with a\n\
+  // maximum proportional to ATP7B function.\nmodel copper_hepatic_systemic_injury_chain_margin()\n  compartment\
+  \ plasma = 1;\n  compartment hepatocyte = 1;\n  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.29995404; \
+  \    // non-ceruloplasmin-bound, healthy steady state\n  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.69842358;\
+  \       // ceruloplasmin-bound, healthy steady state\n  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10.00008063;\
+  \ // healthy steady state\n  species hepatocyte_mass in hepatocyte; hepatocyte_mass = 1.0;  // viable hepatocytes\
+  \ relative to a normal liver\n  species liver_fibrosis in hepatocyte; liver_fibrosis = 0.0;    // share of the\
+  \ liver that is scar\n\n  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day\n  ATP7B_function\
+  \ = 1.0;      // input from copper-gene-function: body-wide ATP7B function; 1 is normal\n  k_hepatic_uptake =\
+  \ 4;  // plasma NCC -> hepatocyte, /day\n  CTR1_function = 1.0;  // input from copper-gene-function: body-wide\
+  \ CTR1 function; 1 is normal\n  CTR1_hepatic_uptake_dependence = 0.5;  // share of hepatic copper uptake that\
+  \ depends on CTR1 (guess)\n  k_release = 0.005;         // hepatocyte -> plasma NCC, /day\n  k_urine = 0.1;  \
+  \           // urinary loss of plasma NCC, /day\n  K_albumin_Cu = 1.0;  // added with the gene dial\n  Cu_NCC_healthy\
+  \ = 0.15890062456281195;  // added with the gene dial\n  urinary_clearance_factor = 1.0;  // input from copper-chelation:\
+  \ urinary clearance of plasma copper relative to untreated; 1 with no chelator\n  k_bile = 0.057;            //\
+  \ ATP7B-dependent biliary excretion per mg at healthy hepatocyte copper, /day\n  K_bile = 50;               //\
+  \ hepatocyte copper at which biliary excretion is half its maximum, mg (guess)\n  Cu_hep_ref = 10.00008063;  //\
+  \ healthy hepatocyte copper; makes bile equal k_bile*ATP7B_activity*Cu_hepatocyte in health, mg\n  Vmax_Cp_load\
+  \ = 0.68;       // maximal ATP7B-dependent ceruloplasmin loading, mg/day\n  Cp_synthesis_factor = 1.0;  // input\
+  \ from copper-oestrogen-status: ceruloplasmin synthesis relative to an adult man; 1 in men\n  K_Cp_load = 10;\
+  \            // hepatocyte copper at half-maximal loading, mg\n  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism,\
+  \ copper back to hepatocyte, /day\n  ATP7B_activity = 1.0;      // local ATP7B function in hepatocytes, relative;\
+  \ 1 is normal\n\n  absorb: -> Cu_plasma_NCC; J_absorbed;\n  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake\
+  \ * hepatocyte_mass * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function)) * Cu_plasma_NCC;\n  release:\
+  \ Cu_hepatocyte -> Cu_plasma_NCC; k_release * Cu_hepatocyte;\n  urine: Cu_plasma_NCC -> ; k_urine * (Cu_plasma_NCC\
+  \ / (K_albumin_Cu + Cu_plasma_NCC)) * ((K_albumin_Cu + Cu_NCC_healthy) / Cu_NCC_healthy) * urinary_clearance_factor\
+  \ * Cu_plasma_NCC;\n  bile: Cu_hepatocyte -> ; k_bile * hepatocyte_mass * ATP7B_activity * ATP7B_function * Cu_hepatocyte\
+  \ * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);\n  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load\
+  \ * hepatocyte_mass * Cp_synthesis_factor * ATP7B_activity * ATP7B_function * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);\n\
+  \  Cp_turnover: Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover * Cu_plasma_Cp;\n\n  // Liver injury from copper.\
+  \ Copper per hepatocyte above the healthy level kills hepatocytes; the dead release their\n  // copper into plasma;\
+  \ lost hepatocytes regrow into space that is not scar; part of each loss becomes scar.\n  Cu_hep_healthy = 10.298512557765973;\
+  \  // healthy hepatocyte copper; toxicity counts only above this, mg\n  MT_capacity = 400;       // copper that\
+  \ metallothionein can hold, per unit of hepatocyte mass, mg\n  Kd_MT = 5;               // unbuffered copper at\
+  \ which metallothionein is half full, mg\n  K_oxidative = 20;        // unbuffered copper above healthy that doubles\
+  \ oxidative stress, mg\n  injury_margin = 1.01;    // unbuffered copper counts as excess from this multiple of\
+  \ its healthy level\n  K_damage = 2;            // excess oxidative stress at which copper-driven death is half\
+  \ its maximum\n  k_Cu_death = 0.02;       // maximal copper-driven hepatocyte death, /day\n  k_regeneration =\
+  \ 0.05;   // regeneration of hepatocytes into free space, /day\n  f_scar = 0.05;           // share of copper-driven\
+  \ hepatocyte loss that becomes scar\n  k_scar_resolution = 0.0005;  // resolution of scar, /day\n  k_turnover\
+  \ = 0.005;      // normal hepatocyte turnover, /day; sets how much ALT a given death rate gives\n  ALT_healthy\
+  \ = 25;        // serum ALT with normal turnover only, U/L\n  Cu_per_cell := Cu_hepatocyte / hepatocyte_mass;\n\
+  \  // Metallothionein binds copper tightly up to its capacity; what it cannot hold is unbuffered.\n  // (Written\
+  \ in the form that does not subtract two nearly equal numbers; the plain form is noisy near health.)\n  Cu_hepatocyte_free\
+  \ := 2 * Kd_MT * Cu_per_cell / ((MT_capacity + Kd_MT - Cu_per_cell) + sqrt((MT_capacity + Kd_MT - Cu_per_cell)^2\
+  \ + 4 * Kd_MT * Cu_per_cell));\n  Cu_free_healthy := 2 * Kd_MT * Cu_hep_healthy / ((MT_capacity + Kd_MT - Cu_hep_healthy)\
+  \ + sqrt((MT_capacity + Kd_MT - Cu_hep_healthy)^2 + 4 * Kd_MT * Cu_hep_healthy));\n  Cu_hepatocyte_MT := Cu_per_cell\
+  \ - Cu_hepatocyte_free;\n  // Unbuffered copper is what reaches mitochondria; their copper load drives oxidative\
+  \ stress; oxidative stress kills.\n  mitochondrial_Cu := Cu_hepatocyte_free / Cu_free_healthy;\n  // Excess is\
+  \ counted from 1% above the healthy level. With the switch exactly at the healthy value, the smallest wobble\n\
+  \  // in a healthy run flips it back and forth and the solver stalls.\n  oxidative_stress := 1 + piecewise(Cu_hepatocyte_free\
+  \ - injury_margin * Cu_free_healthy, Cu_hepatocyte_free > injury_margin * Cu_free_healthy, 0) / K_oxidative;\n\
+  \  hepatocyte_loss_rate := k_Cu_death * (oxidative_stress - 1) / (K_damage + oxidative_stress - 1);\n  copper_death:\
+  \ hepatocyte_mass -> ; hepatocyte_loss_rate * hepatocyte_mass;\n  injury_release: Cu_hepatocyte -> Cu_plasma_NCC;\
+  \ hepatocyte_loss_rate * Cu_hepatocyte;\n  regeneration: -> hepatocyte_mass; k_regeneration * hepatocyte_mass\
+  \ * piecewise(1 - liver_fibrosis - hepatocyte_mass, 1 - liver_fibrosis - hepatocyte_mass > 0, 0);\n  scarring:\
+  \ -> liver_fibrosis; f_scar * hepatocyte_loss_rate * hepatocyte_mass * (1 - liver_fibrosis);\n  scar_resolution:\
+  \ liver_fibrosis -> ; k_scar_resolution * liver_fibrosis;\n  ALT_serum := ALT_healthy * (1 + hepatocyte_loss_rate\
+  \ * hepatocyte_mass / k_turnover);\n  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;\n  J_biliary := k_bile\
+  \ * hepatocyte_mass * ATP7B_activity * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);\n\
+  \  J_urinary := k_urine * (Cu_plasma_NCC / (K_albumin_Cu + Cu_plasma_NCC)) * ((K_albumin_Cu + Cu_NCC_healthy)\
+  \ / Cu_NCC_healthy) * urinary_clearance_factor * Cu_plasma_NCC;\nend\n"

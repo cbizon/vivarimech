@@ -1,0 +1,211 @@
+id: test-d5832d14aa
+version: 2
+compares:
+  claim: claim-3df6fd93d7@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy heterozygous ATP7B carriers from the French National Reference Centre cohort (mean age 27, untreated, sampled at screening) are mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 and held for 3650 days. The result is compared with the unperturbed model. The 0.5 factor is a gene-dosage guess: one functional allele out of two. The source gives no residual activity, and some carriers' variants may act differently. 3650 days follows the convention of earlier tests from this source. Carriers have had the genotype since birth, so the run is read near steady state.
+
+    24-h urinary exchangeable copper (UCE) is read as J_urinary in mg/day. The model's urinary copper comes from non-ceruloplasmin plasma copper, which is roughly the exchangeable fraction, but the model has no separate exchangeable-copper pool. The threshold converts as 0.6 µmol/24 h × 63.55 µg/µmol = 38.1 µg/day = 0.038 mg/day. It is not used, for two reasons:
+    - The model's healthy J_urinary is a hand-set value. With k_hepatic_uptake now 4.0 it is roughly 0.016 mg/day, below the 0.03 it was set for.
+    - "50% above threshold" fixes only a cohort median, not a value for any one person.
+
+    What is lost:
+    - The split between carriers above and below the threshold.
+    - Age, sex, children (161 of the 359 carriers), and variant type.
+    - The fact that UCE was available for only 153 of the 359 carriers, so the measured group may be selected.
+
+    Hand estimate, not run:
+    - At ATP7B × 0.5 the biliary maximum is 0.057 × 0.5 × 60 = 1.71 mg/day, well above the healthy biliary flux. Bile can therefore still carry the absorbed copper once hepatocyte copper roughly doubles to triples.
+    - Non-ceruloplasmin plasma copper rises only through k_release × Cu_hepatocyte, and possibly through lower ceruloplasmin loading.
+    - So J_urinary should rise only modestly, a ratio of roughly 1.1–1.3. With a 0.1 tolerance on "unchanged", that could fall near the boundary.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - Data were collected from the French National Reference Centre for Wilson Disease at Lariboisière Hospital
+    and Rothschild Foundation Hospital, Paris.
+  - Cp levels and 24-h UCE were also recorded when available.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP 6300DV
+    spectrometer (ThermoFisher Scientific, Les Ulis, France).
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - Of the total cohort (778), 359 individuals (46%) were healthy HTZ carriers (mean age 27 years, 182
+    women, 161 children) and 215 (28%) were controls who did not carry any ATP7B variant (mean age 26
+    years, 126 women, 72 children) (Table 1).
+  - Among HTZ carriers, 20% (n = 71/359) had low total Cu (<12 μmol/L), whereas 5.6% (n = 20/359) had
+    elevated total Cu (>22 μmol/L), 17.9% (n = 59/329) had low Cp levels (<0.20 g/L) and 50% (n = 77/153)
+    had increased 24-h UCE (>0.6 μmol/24 h).
+prediction:
+  observable: J_urinary
+  healthy: 0.0158900624562812
+  perturbed: 0.01724879723418051
+  ratio: 1.085508460500872
+  direction: unchanged
+observed:
+  statement: Among heterozygous ATP7B (HTZ) carriers, 50% (77/153) had increased 24-h urinary exchangeable
+    copper (>0.6 μmol/24 h).
+  supports: null
+  passage: Among HTZ carriers, 20% (n = 71/359) had low total Cu (<12 μmol/L), whereas 5.6% (n = 20/359)
+    had elevated total Cu (>22 μmol/L), 17.9% (n = 59/329) had low Cp levels (<0.20 g/L) and 50% (n =
+    77/153) had increased 24-h UCE (>0.6 μmol/24 h).
+  span: 50% (n = 77/153) had increased 24-h UCE (>0.6 μmol/24 h)
+  expected: increased
+  reading: '"Among HTZ carriers ... 50% (n = 77/153) had increased 24-h UCE (>0.6 µmol/24 h)". This is
+    read as: the typical heterozygous carrier excretes more urinary copper than someone with full ATP7B
+    activity. The 50% figure and the 0.6 µmol/24 h threshold are not used numerically. The word "increased"
+    is taken as above normal, not as a comparison the span itself makes against controls.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-bridge-worker-worker-table2-htz-uce-direction-from-stated-sentence
+- assume-bridge-human-clinical-struct-cp-loading-linear
+- assume-bridge-worker-cohort-half-above-threshold-as-typical-direction
+- assume-bridge-worker-htz-atp7b-carrier-as-half-atp7b-activity
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:06:17+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-3df6fd93d7
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Healthy heterozygous ATP7B carriers from the French National Reference Centre cohort (mean age 27, untreated, sampled at screening) are mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.5 and held for 3650 days. The result is compared with the unperturbed model. The 0.5 factor is a gene-dosage guess: one functional allele out of two. The source gives no residual activity, and some carriers' variants may act differently. 3650 days follows the convention of earlier tests from this source. Carriers have had the genotype since birth, so the run is read near steady state.
+
+        24-h urinary exchangeable copper (UCE) is read as J_urinary in mg/day. The model's urinary copper comes from non-ceruloplasmin plasma copper, which is roughly the exchangeable fraction, but the model has no separate exchangeable-copper pool. The threshold converts as 0.6 µmol/24 h × 63.55 µg/µmol = 38.1 µg/day = 0.038 mg/day. It is not used, for two reasons:
+        - The model's healthy J_urinary is a hand-set value. With k_hepatic_uptake now 4.0 it is roughly 0.016 mg/day, below the 0.03 it was set for.
+        - "50% above threshold" fixes only a cohort median, not a value for any one person.
+
+        What is lost:
+        - The split between carriers above and below the threshold.
+        - Age, sex, children (161 of the 359 carriers), and variant type.
+        - The fact that UCE was available for only 153 of the 359 carriers, so the measured group may be selected.
+
+        Hand estimate, not run:
+        - At ATP7B × 0.5 the biliary maximum is 0.057 × 0.5 × 60 = 1.71 mg/day, well above the healthy biliary flux. Bile can therefore still carry the absorbed copper once hepatocyte copper roughly doubles to triples.
+        - Non-ceruloplasmin plasma copper rises only through k_release × Cu_hepatocyte, and possibly through lower ceruloplasmin loading.
+        - So J_urinary should rise only modestly, a ratio of roughly 1.1–1.3. With a 0.1 tolerance on "unchanged", that could fall near the boundary.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.5. Now: ATP7B_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - Data were collected from the French National Reference Centre for Wilson Disease at Lariboisière
+        Hospital and Rothschild Foundation Hospital, Paris.
+      - Cp levels and 24-h UCE were also recorded when available.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP
+        6300DV spectrometer (ThermoFisher Scientific, Les Ulis, France).
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - Of the total cohort (778), 359 individuals (46%) were healthy HTZ carriers (mean age 27 years,
+        182 women, 161 children) and 215 (28%) were controls who did not carry any ATP7B variant (mean
+        age 26 years, 126 women, 72 children) (Table 1).
+      - Among HTZ carriers, 20% (n = 71/359) had low total Cu (<12 μmol/L), whereas 5.6% (n = 20/359)
+        had elevated total Cu (>22 μmol/L), 17.9% (n = 59/329) had low Cp levels (<0.20 g/L) and 50% (n
+        = 77/153) had increased 24-h UCE (>0.6 μmol/24 h).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_urinary
+        expected: increased
+        tolerance: 0.1
+        reading: '"Among HTZ carriers ... 50% (n = 77/153) had increased 24-h UCE (>0.6 µmol/24 h)". This
+          is read as: the typical heterozygous carrier excretes more urinary copper than someone with
+          full ATP7B activity. The 50% figure and the 0.6 µmol/24 h threshold are not used numerically.
+          The word "increased" is taken as above normal, not as a comparison the span itself makes against
+          controls.'
+      could_have_disagreed: Barely, on direction. In copper-hepatic-systemic, any ATP7B_activity below
+        1 lowers biliary clearance per mg of hepatocyte copper. Hepatocyte copper then rises. Through
+        k_release > 0, non-ceruloplasmin plasma copper and J_urinary rise too. So "increased" follows
+        from the structure for any factor below 1 and any positive k_release, and k_release is an unconstrained
+        guess. The test could fail only if the rise is small enough to count as "unchanged" under the
+        comparison tolerance. That is plausible at a factor of 0.5, because the saturable bile term (K_bile
+        = 50 mg) can still clear absorbed copper with a modest pool increase. Such a failure would say
+        more about the guessed K_bile and k_release than about carrier physiology. Agreement would teach
+        almost nothing about the mechanism. The fact that half of the carriers were not above the threshold
+        is something a single deterministic model cannot express or contradict.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-worker-worker-table2-htz-uce-direction-from-stated-sentence
+      - assume-bridge-worker-cohort-half-above-threshold-as-typical-direction
+      - assume-bridge-worker-htz-atp7b-carrier-as-half-atp7b-activity
+      - assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-3df6fd93d7@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v7
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Barely, on direction. In copper-hepatic-systemic, any ATP7B_activity below 1 lowers
+  biliary clearance per mg of hepatocyte copper. Hepatocyte copper then rises. Through k_release > 0,
+  non-ceruloplasmin plasma copper and J_urinary rise too. So "increased" follows from the structure for
+  any factor below 1 and any positive k_release, and k_release is an unconstrained guess. The test could
+  fail only if the rise is small enough to count as "unchanged" under the comparison tolerance. That is
+  plausible at a factor of 0.5, because the saturable bile term (K_bile = 50 mg) can still clear absorbed
+  copper with a modest pool increase. Such a failure would say more about the guessed K_bile and k_release
+  than about carrier physiology. Agreement would teach almost nothing about the mechanism. The fact that
+  half of the carriers were not above the threshold is something a single deterministic model cannot express
+  or contradict.

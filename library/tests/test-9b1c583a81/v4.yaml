@@ -1,0 +1,129 @@
+id: test-9b1c583a81
+version: 4
+compares:
+  claim: claim-16a8b09472@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-apo-cp-limited-loading@v3
+  - copper-gene-function@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-apo-cp-limited-loading
+      parameter: ATP7B_activity
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    Wilson disease patients (an Orphanet frequency annotation, 30–79% of patients) are mapped to the healthy adult model with ATP7B_activity held at 5% of normal for 3650 days and compared with the same model unperturbed. This is the same mapping used in earlier Wilson tests from this source. Ceruloplasmin-bound copper turns over at k_Cp_turnover = 0.126/day (time constant about 8 days), so ten years is effectively steady state for this observable.
+
+    What is lost:
+    - Ceruloplasmin protein itself is not modelled. Clinical assays measure apo- plus holo-ceruloplasmin, and in Wilson disease much of the drop comes from faster breakdown of apo-ceruloplasmin that never received copper. The model only tracks copper on ceruloplasmin, so it stands in for holo-ceruloplasmin, not the total protein a clinical assay reports.
+    - The claim's frequency (30–79% of patients, so some patients have normal levels) cannot be represented. The model has one patient with one residual activity.
+    - Age, treatment, variant and liver injury are not represented. Acute-phase rises in ceruloplasmin are not represented either. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.698423588877872
+  perturbed: 0.1682426777285062
+  ratio: 0.062348505409585905
+  direction: decreased
+observed:
+  statement: In Wilson disease, circulating ceruloplasmin concentration is decreased, and this is a frequent
+    feature (listed as 79-30% of patients).
+  supports: null
+  passage: HP:0010837 | Decreased circulating ceruloplasmin concentration | Frequent (79-30%)
+  span: HP:0010837 | Decreased circulating ceruloplasmin concentration | Frequent (79-30%)
+  expected: decreased
+  reading: '"Decreased circulating ceruloplasmin concentration" is read as lower ceruloplasmin-bound plasma
+    copper (Cu_plasma_Cp) in the perturbed arm than in the healthy arm. The frequency "Frequent (79-30%)"
+    is not tested. The claim gives no magnitude, so only direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-23T14:43:36+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-apo-cp-limited-loading@v3
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-16a8b09472
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-apo-cp-limited-loading
+      mapping: |-
+        Wilson disease patients (an Orphanet frequency annotation, 30–79% of patients) are mapped to the healthy adult model with ATP7B_activity held at 5% of normal for 3650 days and compared with the same model unperturbed. This is the same mapping used in earlier Wilson tests from this source. Ceruloplasmin-bound copper turns over at k_Cp_turnover = 0.126/day (time constant about 8 days), so ten years is effectively steady state for this observable.
+
+        What is lost:
+        - Ceruloplasmin protein itself is not modelled. Clinical assays measure apo- plus holo-ceruloplasmin, and in Wilson disease much of the drop comes from faster breakdown of apo-ceruloplasmin that never received copper. The model only tracks copper on ceruloplasmin, so it stands in for holo-ceruloplasmin, not the total protein a clinical assay reports.
+        - The claim's frequency (30–79% of patients, so some patients have normal levels) cannot be represented. The model has one patient with one residual activity.
+        - Age, treatment, variant and liver injury are not represented. Acute-phase rises in ceruloplasmin are not represented either. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-apo-cp-limited-loading in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-apo-cp-limited-loading
+          parameter: ATP7B_activity
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Decreased circulating ceruloplasmin concentration" is read as lower ceruloplasmin-bound
+          plasma copper (Cu_plasma_Cp) in the perturbed arm than in the healthy arm. The frequency "Frequent
+          (79-30%)" is not tested. The claim gives no magnitude, so only direction is compared.'
+      could_have_disagreed: |-
+        Barely. In copper-hepatic-systemic@v2, ceruloplasmin loading is ATP7B_activity × Vmax_Cp_load × H/(K_Cp_load + H). With ATP7B at 0.05, loading cannot exceed 0.05 × 0.68 = 0.034 mg/day, however much copper builds up in the hepatocyte. The healthy rate is 0.34 mg/day. So steady-state Cu_plasma_Cp must fall to roughly a tenth of normal or less. The structure forces the decrease, so agreement adds little evidence.
+
+        The saturable form (assume-struct-cp-loading-saturable) was itself brought in because the linear form let hepatocyte copper build-up restore loading. Under v1's linear loading this test could have failed. Agreement here therefore partly repeats that earlier choice; it is not an independent check. The one way it could still fail is a numerical or implementation error.
+
+        A test that could actually fail would need a claim about how far ceruloplasmin falls, or about its dependence on residual ATP7B activity.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-16a8b09472@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-apo-cp-limited-loading@v3
+    - copper-gene-function@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: |-
+  Barely. In copper-hepatic-systemic@v2, ceruloplasmin loading is ATP7B_activity × Vmax_Cp_load × H/(K_Cp_load + H). With ATP7B at 0.05, loading cannot exceed 0.05 × 0.68 = 0.034 mg/day, however much copper builds up in the hepatocyte. The healthy rate is 0.34 mg/day. So steady-state Cu_plasma_Cp must fall to roughly a tenth of normal or less. The structure forces the decrease, so agreement adds little evidence.
+
+  The saturable form (assume-struct-cp-loading-saturable) was itself brought in because the linear form let hepatocyte copper build-up restore loading. Under v1's linear loading this test could have failed. Agreement here therefore partly repeats that earlier choice; it is not an independent check. The one way it could still fail is a numerical or implementation error.
+
+  A test that could actually fail would need a claim about how far ceruloplasmin falls, or about its dependence on residual ATP7B activity.

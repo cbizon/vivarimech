@@ -1,0 +1,27 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-plasma-concentrations
+name: plasma volume of the person
+differs_by: assume-struct-hand-plasma-concentrations-1
+reason: Same as copper-plasma-concentrations v1 except that plasma volume is V_plasma times plasma_volume_factor,
+  read from the person. The factor is 1 unless pregnant, so nothing changes otherwise. Before, a test of pregnancy
+  had to multiply V_plasma itself.
+new_inputs:
+- plasma_volume_factor
+new_parameters: []
+assumption:
+  claim: Plasma volume is 3 L in every adult, times 1.45 in pregnancy.
+  alternative: Plasma volume also differs with body size and sex. Then concentrations for a small or large person
+    are off by the ratio of their plasma volume to 3 L.
+  standing: Untested. Body size is not represented anywhere in the model.
+model: "// Plasma volume and the concentrations it gives. Masses in mg, volume in L. Written by hand.\nmodel copper_plasma_concentrations_by_person()\n\
+  \  Cu_plasma_total = 2.8969965300193277;  // input: total plasma copper, mg\n  Cu_plasma_NCC = 0.15890062456281195;\
+  \   // input: non-ceruloplasmin plasma copper, mg\n  Cu_plasma_Cp = 2.7380959054565155;     // input: ceruloplasmin-bound\
+  \ plasma copper, mg\n  V_plasma = 3.0;                        // plasma volume, L\n  plasma_volume_factor = 1.0;\
+  \             // input from copper-oestrogen-status: plasma volume relative to the model's adult; 1 unless pregnant\n\
+  \  Cu_per_Cp = 3.15;                      // copper content of ceruloplasmin, microgram copper per mg protein\n\
+  \  Cu_molar_mass = 63.546;                // g/mol\n\n  Cu_serum := 100 * Cu_plasma_total / (V_plasma * plasma_volume_factor);\n\
+  \  Cu_serum_molar := 1000 * Cu_plasma_total / ((V_plasma * plasma_volume_factor) * Cu_molar_mass);\n  Cu_serum_NCC\
+  \ := 1000 * Cu_plasma_NCC / (V_plasma * plasma_volume_factor);\n  Cu_serum_NCC_molar := 1000 * Cu_plasma_NCC /\
+  \ ((V_plasma * plasma_volume_factor) * Cu_molar_mass);\n  Cu_serum_Cp_bound := 100 * Cu_plasma_Cp / (V_plasma\
+  \ * plasma_volume_factor);\n  Cp_serum := 100 * Cu_plasma_Cp / ((V_plasma * plasma_volume_factor) * Cu_per_Cp);\n\
+  end\n"

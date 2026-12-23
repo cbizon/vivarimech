@@ -45,6 +45,18 @@ FIELDS = {
         {"id", "version", "name", "resource", "url", "file", "sha256", "bytes", "retrieved", "description", "columns", "created"},
         {"terms"},
     ),
+    # A need is one thing the model lacks, with the claims that cannot be tested for lack of it.
+    # kind "out_of_scope" holds claims no model of this kind could test.
+    "needs": (
+        {"id", "version", "name", "kind", "description", "claims", "model", "created"},
+        set(),
+    ),
+    # How an alternative component comes out on the model's tests. Computed, and computed again
+    # when either side changes; the runs behind it are not stored as tests.
+    "comparisons": (
+        {"id", "version", "alternative", "base", "covers", "summary", "differs", "not_runnable", "run", "created"},
+        set(),
+    ),
     "claims": (
         {"id", "version", "statement", "kind", "source", "about", "context", "data", "depth",
          "strength", "assumptions", "created"},
@@ -52,7 +64,7 @@ FIELDS = {
     ),
     "tests": (
         {"id", "version", "compares", "context", "prediction", "observed", "method", "outcome", "assumptions", "run"},
-        {"could_have_disagreed", "uninformative_because", "duplicate_of", "replaced_by"},
+        {"could_have_disagreed", "uninformative_because", "duplicate_of", "replaced_by", "retired"},
     ),
     "resolutions": (
         {"id", "version", "tests", "decision", "status", "reason", "assumptions", "new_versions", "created"},
@@ -167,7 +179,8 @@ def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
         return [claim for claim in found if "superseded_by" not in claim]
     superseded = {claim["id"] for claim in latest(root, "claims", include_superseded=True) if "superseded_by" in claim}
     return [test for test in found
-            if "duplicate_of" not in test and "replaced_by" not in test and test["compares"]["claim"].rpartition("@v")[0] not in superseded]
+            if "duplicate_of" not in test and "replaced_by" not in test and "retired" not in test
+            and test["compares"]["claim"].rpartition("@v")[0] not in superseded]
 
 
 def ref(record: dict) -> str:

@@ -1,0 +1,163 @@
+id: test-f3cfe1f8a7
+version: 1
+compares:
+  claim: claim-e094a4ab32@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 0.2
+    duration_days: 5000.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: rat
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Iron-deprived rats are mapped onto the healthy adult human model with diet_Fe in copper-iron-status-signal multiplied by 0.2, held for 5000 days, and compared with the same model unperturbed. This reuses assume-bridge-worker-iron-deprived-rat-as-reduced-diet-fe-steady-state, the mapping already used for the hepatic-copper claim from the same passage (claim-7ae397180b).
+
+    Why 5000 days rather than the length of the rat study:
+    - The paper's full text was not read. The abstract sentence gives no diet, duration or degree of iron depletion.
+    - The model's iron store has a human-scale time constant of 1/k_Fe_loss = 1000 days. Rat studies run for weeks, and over a few weeks the model's iron store would barely move. So the run is read close to steady state.
+
+    Hand estimate, not run:
+    - Fe_store = 1000*(0.2 + 0.8*e^-5) ≈ 205 mg, so Fe_status ≈ 0.205.
+    - Cu_uptake_iron_factor = 1 + 1.0*(1 - 0.205) ≈ 1.79.
+    - Diet zinc is at default, so the zinc factor is 1.
+    - Enterocyte steady state: 7.2*C*(0.1 + C) = 0.72*1.79*0.2. This gives C ≈ 0.146 mg against 0.1 mg in health, a ratio of about 1.46.
+
+    What is lost:
+    - Species (rat to human-scale parameters) and the study's time course.
+    - Enterocyte copper as measured in the study (likely a tissue concentration) against a pool mass in mg. Only the direction carries over.
+    - The Atp7a induction in the same sentence. The model does not let iron act on ATP7A_activity. That is a separate claim. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_enterocyte
+  healthy: 0.10207728403502546
+  perturbed: 0.14796304205524058
+  ratio: 1.449519777627219
+  direction: increased
+observed:
+  statement: In iron-deprived rats, enterocyte copper levels increase.
+  supports: null
+  passage: Previous studies in iron-deprived rats demonstrated that enterocyte and hepatic copper levels
+    increase and a copper transporter (the Menkes Copper ATPase; Atp7a) is induced in the duodenal epithelium
+    in parallel to iron transport-related genes (e.g. Dmt1, Dcytb, Fpn1).
+  span: enterocyte and hepatic copper levels increase
+  expected: increased
+  reading: '''In iron-deprived rats'' is read as diet_Fe x0.2 held to near steady state. ''Enterocyte
+    copper levels increase'' is read as Cu_enterocyte higher in the perturbed arm than in the healthy
+    arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-param-copper-intestinal-absorption-atp7a-activity
+- assume-bridge-worker-iron-deprived-rat-as-reduced-diet-fe-steady-state
+- assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+- assume-struct-worker-iron-status-signal-1
+- assume-struct-worker-iron-status-signal-3
+- assume-struct-worker-iron-status-signal-6
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-23T13:32:26+00:00'
+  code_version:
+    commit: f41899174204e091ca1840ca9aabbffc3844d7d6
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-e094a4ab32
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake
+      mapping: |-
+        Iron-deprived rats are mapped onto the healthy adult human model with diet_Fe in copper-iron-status-signal multiplied by 0.2, held for 5000 days, and compared with the same model unperturbed. This reuses assume-bridge-worker-iron-deprived-rat-as-reduced-diet-fe-steady-state, the mapping already used for the hepatic-copper claim from the same passage (claim-7ae397180b).
+
+        Why 5000 days rather than the length of the rat study:
+        - The paper's full text was not read. The abstract sentence gives no diet, duration or degree of iron depletion.
+        - The model's iron store has a human-scale time constant of 1/k_Fe_loss = 1000 days. Rat studies run for weeks, and over a few weeks the model's iron store would barely move. So the run is read close to steady state.
+
+        Hand estimate, not run:
+        - Fe_store = 1000*(0.2 + 0.8*e^-5) ≈ 205 mg, so Fe_status ≈ 0.205.
+        - Cu_uptake_iron_factor = 1 + 1.0*(1 - 0.205) ≈ 1.79.
+        - Diet zinc is at default, so the zinc factor is 1.
+        - Enterocyte steady state: 7.2*C*(0.1 + C) = 0.72*1.79*0.2. This gives C ≈ 0.146 mg against 0.1 mg in health, a ratio of about 1.46.
+
+        What is lost:
+        - Species (rat to human-scale parameters) and the study's time course.
+        - Enterocyte copper as measured in the study (likely a tissue concentration) against a pool mass in mg. Only the direction carries over.
+        - The Atp7a induction in the same sentence. The model does not let iron act on ATP7A_activity. That is a separate claim. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 0.2
+        duration_days: 5000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_enterocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '''In iron-deprived rats'' is read as diet_Fe x0.2 held to near steady state. ''Enterocyte
+          copper levels increase'' is read as Cu_enterocyte higher in the perturbed arm than in the healthy
+          arm.'
+      could_have_disagreed: |-
+        Barely, once the wiring is in place.
+        - In copper-intestinal-absorption v3/v4, iron acts on copper only by multiplying uptake (assume-struct-worker-iron-scaled-uptake-intestinal-absorption). The mucosal block damps the extra uptake but cannot reverse it. So any g_Cu_uptake > 0 and any diet_Fe factor below 1 raise Cu_enterocyte.
+        - Earlier notes said this claim would separate the uptake route from the ATP7A-induction route, because raising ATP7A_activity alone would lower Cu_enterocyte. That does not hold for this model: it contains only the uptake route. The direction was effectively built in when that route was chosen, so agreement does not count as evidence for it.
+        - The test can fail only if the wiring is missing or broken. An earlier hepatic test from this passage gave a ratio of exactly 1.0 for that reason, so the test does check that the coupling actually runs.
+        - The size (about 1.46) depends on the guessed g_Cu_uptake and K_block, and is not compared.
+      assumptions:
+      - assume-bridge-model-organism-param-copper-intestinal-absorption-atp7a-activity
+      - assume-bridge-worker-iron-deprived-rat-as-reduced-diet-fe-steady-state
+      - assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+      - assume-struct-worker-iron-status-signal-1
+      - assume-struct-worker-iron-status-signal-3
+      - assume-struct-worker-iron-status-signal-6
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-e094a4ab32@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-regulated-ncc-clearance@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v1
+    - copper-gene-function@v1
+could_have_disagreed: |-
+  Barely, once the wiring is in place.
+  - In copper-intestinal-absorption v3/v4, iron acts on copper only by multiplying uptake (assume-struct-worker-iron-scaled-uptake-intestinal-absorption). The mucosal block damps the extra uptake but cannot reverse it. So any g_Cu_uptake > 0 and any diet_Fe factor below 1 raise Cu_enterocyte.
+  - Earlier notes said this claim would separate the uptake route from the ATP7A-induction route, because raising ATP7A_activity alone would lower Cu_enterocyte. That does not hold for this model: it contains only the uptake route. The direction was effectively built in when that route was chosen, so agreement does not count as evidence for it.
+  - The test can fail only if the wiring is missing or broken. An earlier hepatic test from this passage gave a ratio of exactly 1.0 for that reason, so the test does check that the coupling actually runs.
+  - The size (about 1.46) depends on the guessed g_Cu_uptake and K_block, and is not compared.

@@ -16,7 +16,7 @@ as unchanged, newly disagreeing or newly agreeing. Nothing is accepted here; see
 """
 
 from mech_vivarium import composite, records
-from mech_vivarium.runner import execute, run_metadata
+from mech_vivarium.runner import execute_many, run_metadata
 
 
 def proposal_changes(proposal: dict) -> list[dict]:
@@ -74,17 +74,18 @@ def regress(root, proposal: dict) -> dict:
     # A run against a named alternative is a comparison between models. It is re-run and reported,
     # but it is counted apart: a change to the model is judged on the tests of the model.
     alternatives = {c["id"] for c in records.latest(root, "components") if c.get("alternative_to")}
-    rerun, not_dependent = [], []
+    rerun, not_dependent, dependent = [], [], []
     for test in records.latest(root, "tests"):
         depends = {reference.rpartition("@v")[0] for reference in test["run"]["depends_on"]}
-        if not components & depends:
-            not_dependent.append(records.ref(test))
-            continue
-        before = execute(root, test["run"]["inputs"])
+        (dependent if components & depends else not_dependent).append(test)
+    not_dependent = [records.ref(test) for test in not_dependent]
+    # Each dependent test is run as stored and with the change. All runs are independent.
+    results = execute_many(root, [(test["run"]["inputs"], extra) for test in dependent for extra in ((), tuple(changes))])
+    for index, test in enumerate(dependent):
+        before, after = results[2 * index], results[2 * index + 1]
         if before["outcome"] != test["outcome"]:
             raise RuntimeError(f"{records.ref(test)} no longer reproduces its stored outcome "
                                f"({test['outcome']} stored, {before['outcome']} now); fix that before regressing")
-        after = execute(root, test["run"]["inputs"], changes=changes)
         rerun.append({
             "test": records.ref(test),
             "claim": test["compares"]["claim"],

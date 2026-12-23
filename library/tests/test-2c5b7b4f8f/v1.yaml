@@ -1,0 +1,167 @@
+id: test-2c5b7b4f8f
+version: 1
+compares:
+  claim: claim-f11d3be8c4@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 2
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy adult humans, biliary copper measured by intestinal perfusion (PMID:870371). Only the abstract sentence was read. The paper's intake, perfusion protocol and measured values are not in the material, so none of them is used.
+
+    Model: healthy adult human model, default diet_Cu = 1.2 mg/day, as the healthy arm. The source has no perturbed group. "Balance is maintained by biliary secretion and fecal excretion" is read as a homeostatic statement: if more copper is absorbed, the extra should leave through bile. The perturbed arm doubles diet_Cu (1.2 → 2.4 mg/day) in copper-intestinal-absorption for 365 days. The factor of 2 is a worker choice. It keeps intake inside the range the components were written for and keeps absorbed copper well below the saturable biliary maximum (0.057*(50+10) = 3.42 mg/day).
+
+    Hand estimate, not run:
+    - With the mucosal block (r^2 + r - 2D = 0, D = 2), the enterocyte pool rises about 1.56x, so J_absorbed goes from about 0.6 to about 0.94 mg/day.
+    - The hepatocyte pool turns over in roughly 16 days (exit rate about 0.062/day), so 365 days is effectively steady state.
+    - J_biliary should rise by roughly 1.5x.
+    - Caveat: k_hepatic_uptake was changed to 4.0, so the healthy pools no longer sit exactly at the reference values quoted in the component. The direction is not affected.
+
+    What is lost:
+    - The model has no total fecal copper output. Fecal excretion of biliary copper follows only from the no-reabsorption assumption and is not observed directly.
+    - The site of absorption (stomach and proximal duodenum) is not represented.
+    - The equality of intake, biliary output and fecal output that the passage reports cannot be compared numerically, because the claim gives no numbers. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099354624606
+  perturbed: 0.9118606071850255
+  ratio: 1.5611112768747428
+  direction: increased
+observed:
+  statement: In healthy humans, copper balance is maintained by biliary secretion of copper and its subsequent
+    fecal excretion.
+  supports: null
+  passage: The similar values for dietary intake, biliary output, and fecal output provide additional
+    support for the current view that in healthy man copper balance is maintained by biliary secretion
+    and subsequent fecal excretion of copper which has been absorbed in the stomach and proximal duodenum.
+  span: in healthy man copper balance is maintained by biliary secretion and subsequent fecal excretion
+    of copper
+  expected: increased
+  reading: '"copper balance is maintained by biliary secretion and subsequent fecal excretion" is read
+    as: when absorbed copper rises, biliary copper excretion rises to carry it away. This is tested as
+    a higher J_biliary in the doubled-intake arm than in the healthy arm. The claim gives no numbers,
+    so the comparison is direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-worker-bridge-biliary-balance-as-bile-tracking-intake
+- assume-struct-absorption-unregulated
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T10:57:16+00:00'
+  code_version:
+    commit: 8e52f10fac2dc0f9445e8e96b0a4b408181349cb
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-f11d3be8c4
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: healthy adult humans, biliary copper measured by intestinal perfusion (PMID:870371). Only the abstract sentence was read. The paper's intake, perfusion protocol and measured values are not in the material, so none of them is used.
+
+        Model: healthy adult human model, default diet_Cu = 1.2 mg/day, as the healthy arm. The source has no perturbed group. "Balance is maintained by biliary secretion and fecal excretion" is read as a homeostatic statement: if more copper is absorbed, the extra should leave through bile. The perturbed arm doubles diet_Cu (1.2 → 2.4 mg/day) in copper-intestinal-absorption for 365 days. The factor of 2 is a worker choice. It keeps intake inside the range the components were written for and keeps absorbed copper well below the saturable biliary maximum (0.057*(50+10) = 3.42 mg/day).
+
+        Hand estimate, not run:
+        - With the mucosal block (r^2 + r - 2D = 0, D = 2), the enterocyte pool rises about 1.56x, so J_absorbed goes from about 0.6 to about 0.94 mg/day.
+        - The hepatocyte pool turns over in roughly 16 days (exit rate about 0.062/day), so 365 days is effectively steady state.
+        - J_biliary should rise by roughly 1.5x.
+        - Caveat: k_hepatic_uptake was changed to 4.0, so the healthy pools no longer sit exactly at the reference values quoted in the component. The direction is not affected.
+
+        What is lost:
+        - The model has no total fecal copper output. Fecal excretion of biliary copper follows only from the no-reabsorption assumption and is not observed directly.
+        - The site of absorption (stomach and proximal duodenum) is not represented.
+        - The equality of intake, biliary output and fecal output that the passage reports cannot be compared numerically, because the claim gives no numbers. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 2
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: increased
+        tolerance: 0.1
+        reading: '"copper balance is maintained by biliary secretion and subsequent fecal excretion" is
+          read as: when absorbed copper rises, biliary copper excretion rises to carry it away. This is
+          tested as a higher J_biliary in the doubled-intake arm than in the healthy arm. The claim gives
+          no numbers, so the comparison is direction only.'
+      could_have_disagreed: Almost not. J_absorbed rises with diet_Cu, and biliary excretion increases
+        with hepatocyte copper up to a ceiling (3.42 mg/day) far above the absorbed load here. So at steady
+        state J_biliary must rise. The only other exit is urine, and it is small (k_urine is set so urinary
+        copper is about 0.03 mg/day). The test could fail only if the run were far too short, or if intake
+        were pushed past the biliary maximum. Neither applies at 2x for 365 days. Because k_bile was hand-set
+        so that bile carries the absorbed copper, agreement restates how the model was built and gives
+        no independent support for biliary control of balance. A test that could discriminate would need
+        the source's measured biliary and fecal outputs as numbers. The material does not have them.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+      - assume-bridge-worker-bridge-biliary-balance-as-bile-tracking-intake
+      - assume-struct-absorption-unregulated
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-f11d3be8c4@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-split-atp7b-dials@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: Almost not. J_absorbed rises with diet_Cu, and biliary excretion increases with
+  hepatocyte copper up to a ceiling (3.42 mg/day) far above the absorbed load here. So at steady state
+  J_biliary must rise. The only other exit is urine, and it is small (k_urine is set so urinary copper
+  is about 0.03 mg/day). The test could fail only if the run were far too short, or if intake were pushed
+  past the biliary maximum. Neither applies at 2x for 365 days. Because k_bile was hand-set so that bile
+  carries the absorbed copper, agreement restates how the model was built and gives no independent support
+  for biliary control of balance. A test that could discriminate would need the source's measured biliary
+  and fecal outputs as numbers. The material does not have them.

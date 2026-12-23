@@ -1,0 +1,170 @@
+id: test-f39169b4d6
+version: 1
+compares:
+  claim: claim-b9827d511f@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 10
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    The source is a review sentence about oral zinc at 100–150 mg/day in humans, with early Alzheimer's disease as the paper's subject. The full text was not read. The sentence gives no duration, so the duration of 180 days is a worker choice. It is long enough for the model's enterocyte zinc pool (time constant 1/7.2 day) and copper pool to reach steady state.
+
+    Dose conversion:
+    - The model's default diet_Zn is 10 mg/day.
+    - 100 mg/day / 10 mg/day = 10. The low end of the stated dose is used, so diet_Zn is multiplied by 10.
+    - 150 mg/day would be ×15. That is the factor already used in the Wilson zinc-therapy test.
+
+    The healthy arm (diet_Zn = 10 mg/day) stands for a person not on zinc therapy. Alzheimer's disease and Wilson disease are not represented. Nothing hepatic or neural is changed.
+
+    Hand estimate, not run, using the v4 equations:
+    - Zn_enterocyte = 6.944 mg.
+    - Zinc factor = (5 + 0.694)/(5 + 6.944) = 0.477, so effective export = 2.861 per day.
+    - Cu_enterocyte steady state from 4.061C² + 0.406C − 0.144 = 0 gives C ≈ 0.145 mg.
+    - J_absorbed ≈ 0.414 mg/day, against 0.6 healthy. The ratio is about 0.69.
+
+    What is lost:
+    - The model has no metallothionein pool and no induction delay. Zn_enterocyte stands in for metallothionein, so the effect starts within days, not the weeks seen clinically.
+    - 'Blocks' could mean near-complete prevention. Only a fall is tested.
+    - The 'negative copper balance' in the same sentence is a separate claim.
+    - A 10-fold zinc intake is outside the stated context of copper-intestinal-zinc-absorption. That component is linear, so the 10-fold enterocyte zinc is itself unchecked. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+prediction:
+  observable: J_absorbed
+  healthy: 0.599999997918601
+  perturbed: 0.4506337895620558
+  ratio: 0.7510563185421727
+  direction: decreased
+observed:
+  statement: Zinc-induced intestinal cell metallothionein blocks copper absorption from the intestinal
+    tract.
+  supports: null
+  passage: Zinc’s mechanism of action at dosage of 100–150 mg/day involves the induction of intestinal
+    cell MT, which blocks copper absorption from the intestinal tract and results in a negative copper
+    balance [45].
+  span: which blocks copper absorption from the intestinal tract
+  expected: decreased
+  reading: '''blocks copper absorption from the intestinal tract'' is read as a lower J_absorbed (copper
+    exported from enterocytes to portal blood) in the zinc arm than in the healthy arm. ''Zinc-induced
+    intestinal cell MT'' is read as the rise in Zn_enterocyte, which the model uses in place of metallothionein.
+    ''Blocks'' is taken only as a direction, not as near-complete loss.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-zinc-therapy-dose-as-scaled-diet-zn
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-23T14:30:09+00:00'
+  code_version:
+    commit: 134a509bfdfdfeb5413f3bbdebc1ca375a6d2a10
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-b9827d511f
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The source is a review sentence about oral zinc at 100–150 mg/day in humans, with early Alzheimer's disease as the paper's subject. The full text was not read. The sentence gives no duration, so the duration of 180 days is a worker choice. It is long enough for the model's enterocyte zinc pool (time constant 1/7.2 day) and copper pool to reach steady state.
+
+        Dose conversion:
+        - The model's default diet_Zn is 10 mg/day.
+        - 100 mg/day / 10 mg/day = 10. The low end of the stated dose is used, so diet_Zn is multiplied by 10.
+        - 150 mg/day would be ×15. That is the factor already used in the Wilson zinc-therapy test.
+
+        The healthy arm (diet_Zn = 10 mg/day) stands for a person not on zinc therapy. Alzheimer's disease and Wilson disease are not represented. Nothing hepatic or neural is changed.
+
+        Hand estimate, not run, using the v4 equations:
+        - Zn_enterocyte = 6.944 mg.
+        - Zinc factor = (5 + 0.694)/(5 + 6.944) = 0.477, so effective export = 2.861 per day.
+        - Cu_enterocyte steady state from 4.061C² + 0.406C − 0.144 = 0 gives C ≈ 0.145 mg.
+        - J_absorbed ≈ 0.414 mg/day, against 0.6 healthy. The ratio is about 0.69.
+
+        What is lost:
+        - The model has no metallothionein pool and no induction delay. Zn_enterocyte stands in for metallothionein, so the effect starts within days, not the weeks seen clinically.
+        - 'Blocks' could mean near-complete prevention. Only a fall is tested.
+        - The 'negative copper balance' in the same sentence is a separate claim.
+        - A 10-fold zinc intake is outside the stated context of copper-intestinal-zinc-absorption. That component is linear, so the 10-fold enterocyte zinc is itself unchecked. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          factor: 10
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: decreased
+        tolerance: 0.1
+        reading: '''blocks copper absorption from the intestinal tract'' is read as a lower J_absorbed
+          (copper exported from enterocytes to portal blood) in the zinc arm than in the healthy arm.
+          ''Zinc-induced intestinal cell MT'' is read as the rise in Zn_enterocyte, which the model uses
+          in place of metallothionein. ''Blocks'' is taken only as a direction, not as near-complete loss.'
+      could_have_disagreed: 'Practically no. The zinc-trapped-export term in copper-intestinal-absorption
+        v4 was written to make J_absorbed fall under high zinc. It was fitted to test-b8ba4d69fe, a claim
+        with the same direction. Its own notes say that any K_Zn_MT below about 37 mg gives a decrease.
+        The factor is (K + ref)/(K + Zn_enterocyte), so it is below 1 for any diet_Zn above 10 and any
+        positive K_Zn_MT. The direction therefore follows from the structure, not from evidence, and agreement
+        adds nothing independent of the earlier zinc tests. The test also cannot tell metallothionein
+        trapping apart from brush-border competition, because both lower J_absorbed. A claim about enterocyte
+        copper under zinc would separate them: the model predicts a rise.'
+      assumptions:
+      - assume-bridge-worker-zinc-therapy-dose-as-scaled-diet-zn
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-b9827d511f@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: 'Practically no. The zinc-trapped-export term in copper-intestinal-absorption v4
+  was written to make J_absorbed fall under high zinc. It was fitted to test-b8ba4d69fe, a claim with
+  the same direction. Its own notes say that any K_Zn_MT below about 37 mg gives a decrease. The factor
+  is (K + ref)/(K + Zn_enterocyte), so it is below 1 for any diet_Zn above 10 and any positive K_Zn_MT.
+  The direction therefore follows from the structure, not from evidence, and agreement adds nothing independent
+  of the earlier zinc tests. The test also cannot tell metallothionein trapping apart from brush-border
+  competition, because both lower J_absorbed. A claim about enterocyte copper under zinc would separate
+  them: the model predicts a rise.'

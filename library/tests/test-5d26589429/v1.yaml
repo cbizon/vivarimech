@@ -1,0 +1,152 @@
+id: test-5d26589429
+version: 1
+compares:
+  claim: claim-e2e77bcf93@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The non-pregnant US women aged 20 and over in NHANES 2011-2016 (unweighted, n=2560) are represented by the unperturbed healthy adult model at steady state. Both arms are unperturbed. Cu_serum is read in the healthy arm after 365 days. The model starts at its healthy steady state, so the run only confirms that the value is steady.
+
+    No unit conversion is needed. The claim is in microgram/dL, the same as Cu_serum. The component's own hand calculation gives Cu_serum = 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL. I have not run this.
+
+    Diet: the survey's copper intake is not given in the material, so diet_Cu stays at its default of 1.2 mg/day.
+
+    What is lost:
+    - The model has no sex. Its V_plasma of 3 L is described as a 70 kg adult value, and its basis says plasma volume differs with sex. No female-specific plasma volume is given in the material, so none is set.
+    - The model has no hormonal effects, such as oral contraceptives or menopause. Nothing raises ceruloplasmin in women.
+    - It has no inflammation and no spread between people. It is one deterministic person, compared against a population interquartile range.
+    - Pregnancy exclusion maps to an unchanged V_plasma.
+
+    Hand estimate: 96.6 microgram/dL is below the 25th percentile (110.7), so the test is expected to disagree. Do not resolve that by tuning V_plasma or the hand-set plasma copper masses to fit. That would hide the fact that the model has no sex difference and that the plasma pools were never calibrated against concentrations. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_serum
+  healthy: 96.5665511298205
+  perturbed: 96.5665511298205
+  ratio: 1.0
+observed:
+  statement: In NHANES 2011-2016 (unweighted), among non-pregnant women aged 20 and over (n=2560), the
+    25th to 75th percentile of serum copper was 110.7 to 146.7 microgram/dL.
+  supports: null
+  passage: 'NHANES 2011-2016, unweighted, women aged 20 and over who were not pregnant (n=2560): serum
+    copper was mean 131.2 microgram/dL (SD 30.7), median 127.2, 25th to 75th percentile 110.7 to 146.7,
+    2.5th to 97.5th percentile 83.8 to 208.1 microgram/dL.'
+  span: 25th to 75th percentile 110.7 to 146.7
+  expected:
+    low: 110.7
+    high: 146.7
+  reading: '''25th to 75th percentile 110.7 to 146.7'' microgram/dL is read as the range the single healthy
+    model, standing for a typical woman in the survey, should fall in. The units already match Cu_serum
+    (microgram/dL), so no conversion is needed.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 110.7
+  high: 146.7
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-single-model-within-population-iqr
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-23T14:46:42+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-e2e77bcf93
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The non-pregnant US women aged 20 and over in NHANES 2011-2016 (unweighted, n=2560) are represented by the unperturbed healthy adult model at steady state. Both arms are unperturbed. Cu_serum is read in the healthy arm after 365 days. The model starts at its healthy steady state, so the run only confirms that the value is steady.
+
+        No unit conversion is needed. The claim is in microgram/dL, the same as Cu_serum. The component's own hand calculation gives Cu_serum = 2.8970 mg / 3 L = 0.9657 mg/L = 96.6 microgram/dL. I have not run this.
+
+        Diet: the survey's copper intake is not given in the material, so diet_Cu stays at its default of 1.2 mg/day.
+
+        What is lost:
+        - The model has no sex. Its V_plasma of 3 L is described as a 70 kg adult value, and its basis says plasma volume differs with sex. No female-specific plasma volume is given in the material, so none is set.
+        - The model has no hormonal effects, such as oral contraceptives or menopause. Nothing raises ceruloplasmin in women.
+        - It has no inflammation and no spread between people. It is one deterministic person, compared against a population interquartile range.
+        - Pregnancy exclusion maps to an unchanged V_plasma.
+
+        Hand estimate: 96.6 microgram/dL is below the 25th percentile (110.7), so the test is expected to disagree. Do not resolve that by tuning V_plasma or the hand-set plasma copper masses to fit. That would hide the fact that the model has no sex difference and that the plasma pools were never calibrated against concentrations. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: healthy
+        low: 110.7
+        high: 146.7
+        reading: '''25th to 75th percentile 110.7 to 146.7'' microgram/dL is read as the range the single
+          healthy model, standing for a typical woman in the survey, should fall in. The units already
+          match Cu_serum (microgram/dL), so no conversion is needed.'
+      could_have_disagreed: Yes. Cu_serum comes from plasma copper masses that were hand-set for mass
+        balance and from a 3 L plasma volume taken from general knowledge. Neither was fitted to a serum
+        copper reference value. The hand estimate of 96.6 microgram/dL falls below the interquartile range,
+        so the test is expected to disagree. The interquartile range is also a narrow target for a single
+        model value, which makes disagreement easy. A disagreement may say as much about the missing sex
+        difference and the 3 L volume as about copper handling.
+      assumptions:
+      - assume-bridge-worker-single-model-within-population-iqr
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-e2e77bcf93@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: Yes. Cu_serum comes from plasma copper masses that were hand-set for mass balance
+  and from a 3 L plasma volume taken from general knowledge. Neither was fitted to a serum copper reference
+  value. The hand estimate of 96.6 microgram/dL falls below the interquartile range, so the test is expected
+  to disagree. The interquartile range is also a narrow target for a single model value, which makes disagreement
+  easy. A disagreement may say as much about the missing sex difference and the 3 L volume as about copper
+  handling.

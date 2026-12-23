@@ -1,0 +1,176 @@
+id: test-5503c435f9
+version: 1
+compares:
+  claim: claim-88219ab720@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 3.5
+    duration_days: 56.0
+    interval_days: 1.4
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: PMID:10655977. Only one abstract sentence was read. Healthy adults were given copper supplements, and the result is for the total group. The model is a healthy adult human, so no species or disease bridge is needed.
+
+    The paper's full text was not read. The material gives no dose, duration, design or baseline intake, so both the dose and the duration below are worker choices, not study conditions:
+    - Dose: diet_Cu in copper-intestinal-absorption x3.5, from 1.2 to 4.2 mg/day. This stands for a supplement of about 3 mg/day on top of the model's usual diet. The 3 mg/day size is a guess at a typical supplement and was not read from the paper.
+    - Duration: 56 days, a guess at a supplementation trial of weeks rather than months.
+    - Comparison: the perturbed arm against the unperturbed model at the end of the run.
+
+    What is lost:
+    - How the supplement was given (form, timing, with or without meals).
+    - Any crossover or placebo design, and variation between people. One deterministic model stands for the group mean.
+    - Subgroups. The claim is for the total group only.
+    - Bone markers and erythrocyte SOD, which are other claims.
+
+    How the observable is read: Cp_serum is computed from ceruloplasmin-bound copper (assume-struct-hand-plasma-concentrations-3). The model has no apo-ceruloplasmin pool, so "Cp protein" and holo-ceruloplasmin copper cannot be told apart here.
+
+    Hand estimate, not run: with the mucosal block (K_block = Cu_ent_ref), x3.5 intake gives r^2 + r - 7 = 0, so r ≈ 2.19. Absorbed copper therefore rises about 2.2-fold, hepatocyte copper climbs, and the loading term rises above its healthy 0.34 mg/day. The model is expected to predict increased Cp_serum, not unchanged. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+prediction:
+  observable: Cp_serum
+  healthy: 28.974559848314712
+  perturbed: 40.47734929493349
+  ratio: 1.3969961755014488
+  direction: increased
+observed:
+  statement: In healthy adult humans, copper supplementation had no effect on plasma ceruloplasmin (Cp)
+    protein in the total study group.
+  supports: null
+  passage: Cu supplementation had no effect on erythrocyte superoxide dismutase (SOD, EC 1.15.1.1) activity
+    or plasma Cp protein (putative indices of Cu status) in the total group.
+  span: plasma Cp protein (putative indices of Cu status) in the total group
+  expected: unchanged
+  reading: '"Cu supplementation had no effect on ... plasma Cp protein ... in the total group" is read
+    as Cp_serum unchanged in the supplemented arm against the unsupplemented arm. "No effect" is taken
+    to mean no change beyond the harness tolerance for "unchanged". The study''s statistical power is
+    not known.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-param-copper-hepatic-systemic-vmax-cp-load
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-bridge-worker-copper-supplement-as-diet-cu-x3p5-56d
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-3
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-23T13:49:37+00:00'
+  code_version:
+    commit: 61733f1f405d96825969c9646c52114b8d25ba82
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-88219ab720
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: PMID:10655977. Only one abstract sentence was read. Healthy adults were given copper supplements, and the result is for the total group. The model is a healthy adult human, so no species or disease bridge is needed.
+
+        The paper's full text was not read. The material gives no dose, duration, design or baseline intake, so both the dose and the duration below are worker choices, not study conditions:
+        - Dose: diet_Cu in copper-intestinal-absorption x3.5, from 1.2 to 4.2 mg/day. This stands for a supplement of about 3 mg/day on top of the model's usual diet. The 3 mg/day size is a guess at a typical supplement and was not read from the paper.
+        - Duration: 56 days, a guess at a supplementation trial of weeks rather than months.
+        - Comparison: the perturbed arm against the unperturbed model at the end of the run.
+
+        What is lost:
+        - How the supplement was given (form, timing, with or without meals).
+        - Any crossover or placebo design, and variation between people. One deterministic model stands for the group mean.
+        - Subgroups. The claim is for the total group only.
+        - Bone markers and erythrocyte SOD, which are other claims.
+
+        How the observable is read: Cp_serum is computed from ceruloplasmin-bound copper (assume-struct-hand-plasma-concentrations-3). The model has no apo-ceruloplasmin pool, so "Cp protein" and holo-ceruloplasmin copper cannot be told apart here.
+
+        Hand estimate, not run: with the mucosal block (K_block = Cu_ent_ref), x3.5 intake gives r^2 + r - 7 = 0, so r ≈ 2.19. Absorbed copper therefore rises about 2.2-fold, hepatocyte copper climbs, and the loading term rises above its healthy 0.34 mg/day. The model is expected to predict increased Cp_serum, not unchanged. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 3.5
+        duration_days: 56.0
+        interval_days: 1.4
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"Cu supplementation had no effect on ... plasma Cp protein ... in the total group" is
+          read as Cp_serum unchanged in the supplemented arm against the unsupplemented arm. "No effect"
+          is taken to mean no change beyond the harness tolerance for "unchanged". The study''s statistical
+          power is not known.'
+      could_have_disagreed: |-
+        Yes, and it probably will. The model drives ceruloplasmin loading with hepatocyte copper, and loading is only half-saturated in health. More absorbed copper should therefore raise Cp_serum within weeks; the ceruloplasmin half-life is about 5.5 days and hepatic outflow takes weeks.
+
+        If the test disagrees, the likely cause is structural, not a parameter. In the model, ceruloplasmin copper is driven by copper supply. The claim fits the alternative that loading is limited by apo-ceruloplasmin supply, which the claim's own attached assumption names. Lowering K_Cp_load or Vmax_Cp_load to make this test pass would hide that problem and should not be done.
+
+        The size of the predicted rise also depends on the guessed dose and duration, so a small rise could fall inside the tolerance for "unchanged". That would be agreement for the wrong reason.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-param-copper-hepatic-systemic-vmax-cp-load
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-bridge-worker-copper-supplement-as-diet-cu-x3p5-56d
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-3
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-88219ab720@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: |-
+  Yes, and it probably will. The model drives ceruloplasmin loading with hepatocyte copper, and loading is only half-saturated in health. More absorbed copper should therefore raise Cp_serum within weeks; the ceruloplasmin half-life is about 5.5 days and hepatic outflow takes weeks.
+
+  If the test disagrees, the likely cause is structural, not a parameter. In the model, ceruloplasmin copper is driven by copper supply. The claim fits the alternative that loading is limited by apo-ceruloplasmin supply, which the claim's own attached assumption names. Lowering K_Cp_load or Vmax_Cp_load to make this test pass would hide that problem and should not be done.
+
+  The size of the predicted rise also depends on the guessed dose and duration, so a small rise could fall inside the tolerance for "unchanged". That would be agreement for the wrong reason.

@@ -1,0 +1,193 @@
+id: test-0001747b95
+version: 2
+compares:
+  claim: claim-f67ae2d9f6@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic-regulated-ncc-clearance
+      parameter: Vmax_Cp_load
+      factor: 0.001
+    duration_days: 5.5
+    interval_days: 0.1375
+  source_context:
+    species: null
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    model: copper
+    evidence_source: COMPUTATIONAL
+  mapping: |-
+    The source is a computational model of Wilson disease. Its ceruloplasmin-copper elimination rate is fixed from a reported protein half-life of 5.5 days (Hellman and Gitlin, ref 14). Its Table 1 gives k_plCP_liv = 0.126 per day, described as conversion of CuCP to non-ceruloplasmin copper. Check: ln2 / 5.5 days = 0.693 / 5.5 = 0.126 per day, which equals k_Cp_turnover here.
+
+    To turn a rate into something the model can output:
+    - Healthy arm: the unperturbed healthy adult model at steady state.
+    - Perturbed arm: Vmax_Cp_load in copper-hepatic-systemic multiplied by 0.001, so almost no new copper is loaded onto ceruloplasmin.
+    - Run length: 5.5 days, one half-life.
+    - Expected: with loading close to zero, Cu_plasma_Cp should decay as exp(-0.126 × 5.5) = exp(-0.693) ≈ 0.50 of its healthy value. Leftover loading is about 0.001 × 0.34 mg/day (more if hepatocyte copper rises once loading stops), which is small next to the 2.74 mg pool.
+
+    What is lost:
+    - The source model has a tissue ceruloplasmin-copper compartment that exchanges with plasma (k_plCP_tisCP = 0.380 per day, k_tisCP_plCP = 0.800 per day, from Waldmann et al.). This model has only one plasma pool. In the source model, plasma CuCP would not decay as one 5.5-day exponential after loading stops. So the test checks only the elimination rate, not the source model's plasma decay curve.
+    - The model has no apo-ceruloplasmin pool, and it tracks copper bound to ceruloplasmin rather than the labelled protein. Protein half-life and copper-elimination half-life are treated as the same thing.
+    - Shutting off loading is a device to expose the rate. It is not a condition described in the source.
+    - Species, patients and study design from the original half-life measurement were not read. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+  source_details:
+  - 'TABLE 1 (Parameters of the copper model.) :: k_plCP_liv (day−1) :: Description = Rate of conversion
+    of CuCP to NCC; Estimate a = 0.126; RSE% = Fixed; Comment = Fixed to biological half‐life of CP ~5.5
+    days (Hellman and Gitlin [14])'
+  - 'TABLE 1 (Parameters of the copper model.) :: k_plCP_tisCP (day−1) :: Description = Plasma → tissue
+    distribution rate of CuCP; Estimate a = 0.380; RSE% = Fixed; Comment = Fixed to value reported in
+    Waldmann et al. [13]'
+  - 'TABLE 1 (Parameters of the copper model.) :: k_tisCP_plCP (day−1) :: Description = Tissue → plasma
+    distribution rate of CuCP; Estimate a = 0.800; RSE% = Fixed; Comment = Fixed to value reported in
+    Waldmann et al. [13]'
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.738095907993936
+  perturbed: 1.39465687663417
+  ratio: 0.509352821631425
+observed:
+  statement: In the model, elimination of ceruloplasmin-bound copper is based on a reported ceruloplasmin
+    half-life of 5.5 days.
+  supports: null
+  passage: Cu‐CP kinetics are governed by the kinetics of the protein itself, with distribution rates
+    taken from studies of labeled protein and elimination based on a reported half‐life of 5.5 days [13,
+    14].
+  span: elimination based on a reported half‐life of 5.5 days
+  expected:
+    low: 0.45
+    high: 0.55
+  reading: 'The words "elimination based on a reported half-life of 5.5 days" were read as this: with
+    new loading removed, ceruloplasmin-bound plasma copper should fall to about half its healthy value
+    in 5.5 days (exp(-0.126 × 5.5) ≈ 0.50). The ±0.05 band is our own tolerance. It allows for leftover
+    loading and for rounding of the half-life. It does not come from the source.'
+method:
+  kind: ratio_range
+  low: 0.45
+  high: 0.55
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-computational-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-turnover
+- assume-bridge-computational-hypothesis-63c9a73f5a-3
+- assume-bridge-worker-cp-protein-half-life-as-cu-plasma-cp-decay
+- assume-hypothesis-63c9a73f5a-3
+run:
+  timestamp: '2026-12-23T15:23:41+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v2
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-f67ae2d9f6
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The source is a computational model of Wilson disease. Its ceruloplasmin-copper elimination rate is fixed from a reported protein half-life of 5.5 days (Hellman and Gitlin, ref 14). Its Table 1 gives k_plCP_liv = 0.126 per day, described as conversion of CuCP to non-ceruloplasmin copper. Check: ln2 / 5.5 days = 0.693 / 5.5 = 0.126 per day, which equals k_Cp_turnover here.
+
+        To turn a rate into something the model can output:
+        - Healthy arm: the unperturbed healthy adult model at steady state.
+        - Perturbed arm: Vmax_Cp_load in copper-hepatic-systemic multiplied by 0.001, so almost no new copper is loaded onto ceruloplasmin.
+        - Run length: 5.5 days, one half-life.
+        - Expected: with loading close to zero, Cu_plasma_Cp should decay as exp(-0.126 × 5.5) = exp(-0.693) ≈ 0.50 of its healthy value. Leftover loading is about 0.001 × 0.34 mg/day (more if hepatocyte copper rises once loading stops), which is small next to the 2.74 mg pool.
+
+        What is lost:
+        - The source model has a tissue ceruloplasmin-copper compartment that exchanges with plasma (k_plCP_tisCP = 0.380 per day, k_tisCP_plCP = 0.800 per day, from Waldmann et al.). This model has only one plasma pool. In the source model, plasma CuCP would not decay as one 5.5-day exponential after loading stops. So the test checks only the elimination rate, not the source model's plasma decay curve.
+        - The model has no apo-ceruloplasmin pool, and it tracks copper bound to ceruloplasmin rather than the labelled protein. Protein half-life and copper-elimination half-life are treated as the same thing.
+        - Shutting off loading is a device to expose the rate. It is not a condition described in the source.
+        - Species, patients and study design from the original half-life measurement were not read. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic.
+      source_details:
+      - 'TABLE 1 (Parameters of the copper model.) :: k_plCP_liv (day−1) :: Description = Rate of conversion
+        of CuCP to NCC; Estimate a = 0.126; RSE% = Fixed; Comment = Fixed to biological half‐life of CP
+        ~5.5 days (Hellman and Gitlin [14])'
+      - 'TABLE 1 (Parameters of the copper model.) :: k_plCP_tisCP (day−1) :: Description = Plasma → tissue
+        distribution rate of CuCP; Estimate a = 0.380; RSE% = Fixed; Comment = Fixed to value reported
+        in Waldmann et al. [13]'
+      - 'TABLE 1 (Parameters of the copper model.) :: k_tisCP_plCP (day−1) :: Description = Tissue → plasma
+        distribution rate of CuCP; Estimate a = 0.800; RSE% = Fixed; Comment = Fixed to value reported
+        in Waldmann et al. [13]'
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic-regulated-ncc-clearance
+          parameter: Vmax_Cp_load
+          factor: 0.001
+        duration_days: 5.5
+        interval_days: 0.1375
+      comparison:
+        kind: ratio_range
+        observable: Cu_plasma_Cp
+        low: 0.45
+        high: 0.55
+        reading: 'The words "elimination based on a reported half-life of 5.5 days" were read as this:
+          with new loading removed, ceruloplasmin-bound plasma copper should fall to about half its healthy
+          value in 5.5 days (exp(-0.126 × 5.5) ≈ 0.50). The ±0.05 band is our own tolerance. It allows
+          for leftover loading and for rounding of the half-life. It does not come from the source.'
+      could_have_disagreed: |-
+        Barely. k_Cp_turnover = 0.126 per day was already set from a 5.5-day ceruloplasmin half-life, so agreement is mostly by construction. The test could fail only for structural reasons:
+        - Cu_plasma_Cp gains or loses copper through some route other than k_Cp_turnover and the loading flux.
+        - Loading does not scale with Vmax_Cp_load.
+        - Hepatocyte copper rises enough after loading stops to drive meaningful residual loading.
+
+        A pass shows the rate is wired as intended and gives the parameter a cited source. It is not independent support for the half-life. The source is itself a model that took the value from the same older literature, and assume-bridge-computational-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-turnover, which would treat it as independent, is unexamined.
+      assumptions:
+      - assume-bridge-computational-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-turnover
+      - assume-bridge-computational-hypothesis-63c9a73f5a-3
+      - assume-bridge-worker-cp-protein-half-life-as-cu-plasma-cp-decay
+      - assume-hypothesis-63c9a73f5a-3
+    claim: claim-f67ae2d9f6@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic-regulated-ncc-clearance@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Barely. k_Cp_turnover = 0.126 per day was already set from a 5.5-day ceruloplasmin half-life, so agreement is mostly by construction. The test could fail only for structural reasons:
+  - Cu_plasma_Cp gains or loses copper through some route other than k_Cp_turnover and the loading flux.
+  - Loading does not scale with Vmax_Cp_load.
+  - Hepatocyte copper rises enough after loading stops to drive meaningful residual loading.
+
+  A pass shows the rate is wired as intended and gives the parameter a cited source. It is not independent support for the half-life. The source is itself a model that took the value from the same older literature, and assume-bridge-computational-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-turnover, which would treat it as independent, is unexamined.

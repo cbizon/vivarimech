@@ -1,0 +1,195 @@
+id: test-e9197d40ba
+version: 1
+compares:
+  claim: claim-28cb71030e@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 0.5
+    duration_days: 5000.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    **Source setting.** One row of a review table (ref. [91] in PMID:42884567). It describes a before–after study of 15 non-anemic, iron-depleted women given oral iron for 5 weeks, with 12 iron-adequate women for comparison. Serum copper rose after iron repletion. The paper's full text was not read, so the iron dose, baseline ferritin and serum copper values are not known.
+
+    **Translation into the model.** Test arms can differ only by parameter multipliers, so the before–after change cannot be run as written. It is turned into a comparison between two steady states:
+    - **Healthy arm (unperturbed):** iron-replete. It stands for the women after repletion. It is also close to the iron-adequate comparison group.
+    - **Perturbed arm:** iron-depleted, with diet_Fe in copper-iron-status-signal multiplied by 0.5 and held for 5000 days (about 5 time constants of the iron store).
+      - At steady state this gives Fe_store = 500 mg, Fe_status = 0.5 and Cu_uptake_iron_factor = 1 + 1.0 × (1 − 0.5) = 1.5.
+      - "Non-anemic iron-depleted" is read as moderate store depletion. The 0.5 factor is a worker choice; the source gives no ferritin values.
+    - **Reading the claim:** "serum Cu increased after Fe repletion" becomes "Cu_plasma_total is lower in the iron-depleted arm than in the replete arm."
+
+    **Why the 5 weeks are not simulated.** The model's iron store has a time constant of 1/k_Fe_loss = 1000 days. Even doubling diet_Fe from a depleted steady state would close only about 1 − e^(−0.035) ≈ 3% of the gap in 35 days. The model cannot represent repletion within 5 weeks. Simulating 35 days would test the model's slow iron kinetics, not the claim.
+
+    **What is lost:**
+    - The within-subject design, and the lack of an untreated iron-depleted control.
+    - The iron dose.
+    - Sex. The model is a generic adult.
+    - Serum copper is a concentration; Cu_plasma_total is a mass with no plasma volume.
+    - The ceruloplasmin and erythrocyte SOD outcomes. These belong to other claims.
+
+    **Hand estimate (not run):**
+    - The factor of 1.5 on uptake raises J_absorbed and Cu_enterocyte by about 1.3× (r² + r − 3 = 0 gives r ≈ 1.30, per the iron component's note). J_absorbed is about 0.78 mg/day against 0.6.
+    - Cu_plasma_NCC follows (0.6×1.3 + 0.005 × Cu_hepatocyte)/2.167, so it rises by about 1.3×.
+    - Cu_hepatocyte rises. Cp loading is saturable, so Cu_plasma_Cp rises by less.
+    - Cu_plasma_total in the depleted arm is therefore **higher** than in the replete arm. The model is expected to **disagree** with the claim. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.896996531892906
+  perturbed: 3.613833961738078
+  ratio: 1.247441590610669
+  direction: increased
+observed:
+  statement: In non-anemic iron-depleted women given oral iron for 5 weeks, serum copper increased after
+    iron repletion.
+  supports: null
+  passage: 'Table 1 (Human evidence evaluating copper-related outcomes during oral iron supplementation
+    or oral iron exposure.) :: Non-anemic iron-depleted women, n = 15; iron-adequate comparison, n = 12;
+    [91] :: Study Design = Before–after supplementation study; Iron (Fe) Regimen = Oral Fe for 5 wk; Copper
+    (Cu)-Related Outcomes = Serum Cu; ceruloplasmin; erythrocyte SOD; Key Findings = Serum Cu increased
+    after Fe repletion; ceruloplasmin also increased in participants with the lowest ferritin; Main Methodological
+    Limitation = Small sample; no untreated Fe-depleted control'
+  span: Serum Cu increased after Fe repletion
+  expected: decreased
+  reading: '''Serum Cu increased after Fe repletion'' is read as: serum copper is lower in the iron-depleted
+    state than in the iron-replete state. The perturbed arm (iron-depleted) is expected to have lower
+    Cu_plasma_total than the healthy (replete) arm. ''Serum Cu'' is read as Cu_plasma_total, using the
+    existing total-plasma-copper bridge. Direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-bridge-worker-worker-iron-repletion-before-after-as-depleted-vs-replete-steady-state
+- assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+- assume-struct-worker-iron-status-signal-2
+- assume-struct-worker-iron-status-signal-4
+run:
+  timestamp: '2026-12-23T14:41:49+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-regulated-ncc-clearance@v1
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-28cb71030e
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-regulated-ncc-clearance
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        **Source setting.** One row of a review table (ref. [91] in PMID:42884567). It describes a before–after study of 15 non-anemic, iron-depleted women given oral iron for 5 weeks, with 12 iron-adequate women for comparison. Serum copper rose after iron repletion. The paper's full text was not read, so the iron dose, baseline ferritin and serum copper values are not known.
+
+        **Translation into the model.** Test arms can differ only by parameter multipliers, so the before–after change cannot be run as written. It is turned into a comparison between two steady states:
+        - **Healthy arm (unperturbed):** iron-replete. It stands for the women after repletion. It is also close to the iron-adequate comparison group.
+        - **Perturbed arm:** iron-depleted, with diet_Fe in copper-iron-status-signal multiplied by 0.5 and held for 5000 days (about 5 time constants of the iron store).
+          - At steady state this gives Fe_store = 500 mg, Fe_status = 0.5 and Cu_uptake_iron_factor = 1 + 1.0 × (1 − 0.5) = 1.5.
+          - "Non-anemic iron-depleted" is read as moderate store depletion. The 0.5 factor is a worker choice; the source gives no ferritin values.
+        - **Reading the claim:** "serum Cu increased after Fe repletion" becomes "Cu_plasma_total is lower in the iron-depleted arm than in the replete arm."
+
+        **Why the 5 weeks are not simulated.** The model's iron store has a time constant of 1/k_Fe_loss = 1000 days. Even doubling diet_Fe from a depleted steady state would close only about 1 − e^(−0.035) ≈ 3% of the gap in 35 days. The model cannot represent repletion within 5 weeks. Simulating 35 days would test the model's slow iron kinetics, not the claim.
+
+        **What is lost:**
+        - The within-subject design, and the lack of an untreated iron-depleted control.
+        - The iron dose.
+        - Sex. The model is a generic adult.
+        - Serum copper is a concentration; Cu_plasma_total is a mass with no plasma volume.
+        - The ceruloplasmin and erythrocyte SOD outcomes. These belong to other claims.
+
+        **Hand estimate (not run):**
+        - The factor of 1.5 on uptake raises J_absorbed and Cu_enterocyte by about 1.3× (r² + r − 3 = 0 gives r ≈ 1.30, per the iron component's note). J_absorbed is about 0.78 mg/day against 0.6.
+        - Cu_plasma_NCC follows (0.6×1.3 + 0.005 × Cu_hepatocyte)/2.167, so it rises by about 1.3×.
+        - Cu_hepatocyte rises. Cp loading is saturable, so Cu_plasma_Cp rises by less.
+        - Cu_plasma_total in the depleted arm is therefore **higher** than in the replete arm. The model is expected to **disagree** with the claim. Run against copper-hepatic-systemic-regulated-ncc-clearance in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 0.5
+        duration_days: 5000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: '''Serum Cu increased after Fe repletion'' is read as: serum copper is lower in the iron-depleted
+          state than in the iron-replete state. The perturbed arm (iron-depleted) is expected to have
+          lower Cu_plasma_total than the healthy (replete) arm. ''Serum Cu'' is read as Cu_plasma_total,
+          using the existing total-plasma-copper bridge. Direction only.'
+      could_have_disagreed: |-
+        Yes. The model's structure is expected to give the opposite sign:
+        - In the model, iron acts on copper only by raising enterocyte copper uptake as iron stores fall (assume-struct-worker-iron-scaled-uptake-intestinal-absorption, assume-struct-worker-iron-status-signal-2).
+        - So for any g_Cu_uptake > 0 and any diet_Fe factor below 1, iron depletion raises J_absorbed and plasma copper.
+        - The test should therefore come out "increased" against an expected "decreased". That would be an open conflict.
+
+        The conflict should not be resolved by retuning g_Cu_uptake or the diet_Fe factor. No positive g changes the sign, and making g negative would contradict the rat enterocyte claim the iron component was written for.
+
+        If the source holds, the conflict points to missing structure. Iron status would have to act on hepatic or plasma copper handling, for example ceruloplasmin synthesis or loading (the passage also reports ceruloplasmin rising in the women with the lowest ferritin). That is exactly what assume-struct-worker-iron-status-signal-2 excludes.
+
+        The source is weak evidence: small sample, no untreated control, and the full text was not read.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-bridge-worker-worker-iron-repletion-before-after-as-depleted-vs-replete-steady-state
+      - assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+      - assume-struct-worker-iron-status-signal-2
+      - assume-struct-worker-iron-status-signal-4
+    claim: claim-28cb71030e@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-regulated-ncc-clearance@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: |-
+  Yes. The model's structure is expected to give the opposite sign:
+  - In the model, iron acts on copper only by raising enterocyte copper uptake as iron stores fall (assume-struct-worker-iron-scaled-uptake-intestinal-absorption, assume-struct-worker-iron-status-signal-2).
+  - So for any g_Cu_uptake > 0 and any diet_Fe factor below 1, iron depletion raises J_absorbed and plasma copper.
+  - The test should therefore come out "increased" against an expected "decreased". That would be an open conflict.
+
+  The conflict should not be resolved by retuning g_Cu_uptake or the diet_Fe factor. No positive g changes the sign, and making g negative would contradict the rat enterocyte claim the iron component was written for.
+
+  If the source holds, the conflict points to missing structure. Iron status would have to act on hepatic or plasma copper handling, for example ceruloplasmin synthesis or loading (the passage also reports ceruloplasmin rising in the women with the lowest ferritin). That is exactly what assume-struct-worker-iron-status-signal-2 excludes.
+
+  The source is weak evidence: small sample, no untreated control, and the full text was not read.

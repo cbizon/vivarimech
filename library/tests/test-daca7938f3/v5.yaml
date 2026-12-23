@@ -1,0 +1,159 @@
+id: test-daca7938f3
+version: 5
+compares:
+  claim: claim-f6acc0a56c@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v8
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    model: copper
+    evidence_source: IN_VITRO
+  mapping: |-
+    The source is a cell study (PMID:18974300, tagged IN_VITRO). Only one abstract sentence was used. The claim is a general statement of what ATP7B normally does in the liver, not a finding about the paper's own system. It is mapped onto the healthy adult human model by a loss-of-function test:
+    - ATP7B_activity in copper-hepatic-systemic is held at 5% of normal for 3650 days.
+    - The result is compared with the unperturbed model.
+    - 5% and 3650 days follow the Wilson convention used in earlier tests from this library (assume-bridge-wilson-as-residual-atp7b). The source gives neither number.
+
+    What is lost:
+    - The paper's subject is not represented. That subject is copper-induced translocation of ATP7B from the Golgi to vesicles, and whether it depends on Murr1/COMMD1 and Rab7. The model has no Golgi compartment, no trafficking, no COMMD1 and no bile canaliculus. Biliary excretion is one lumped flux.
+    - The model cannot represent "excess" copper as something separate from basal copper. In this model, bile carries most absorbed copper even in health (about 0.57 of 0.6 mg/day). So the test reads "ATP7B excretes copper into bile", not anything specific to an excess load.
+    - "One of the two major functions" is not tested as a ranking. The other function, ceruloplasmin loading, is a separate claim.
+    - Human in vivo stands in for the in-vitro and cell-based evidence, through assume-bridge-in-vitro-struct-single-atp7b-activity.
+
+    Expected result (hand estimate, not run): the component's own note predicts J_biliary of about 0.16 mg/day against 0.57 in health, a ratio of about 0.29. At any time the ratio cannot exceed 0.30, because the biliary maximum is 0.057*0.05*60 = 0.171 mg/day.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+prediction:
+  observable: J_biliary
+  healthy: 0.584109935462418
+  perturbed: 0.16066451128574047
+  ratio: 0.27505868592792965
+  direction: decreased
+observed:
+  statement: In hepatocytes (liver), one of the two major functions of ATP7B is excreting excess copper
+    into the bile.
+  supports: null
+  passage: The two major functions of ATP7B in the liver are the copper loading of ceruloplasmin in the
+    Golgi apparatus, and the excretion of excess copper into the bile.
+  span: the excretion of excess copper into the bile
+  expected: decreased
+  reading: '"one of the two major functions of ATP7B is excreting excess copper into the bile" is read
+    as: if ATP7B activity is lost, biliary copper excretion (J_biliary) falls compared with the healthy
+    model. "Excess" and "one of the two major" are not read, because the model cannot tell excess copper
+    from basal copper and the test does not rank functions.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-in-vitro-struct-single-atp7b-activity
+- assume-bridge-wilson-as-residual-atp7b
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T18:04:28+00:00'
+  code_version:
+    commit: 3d18ff4c7767d38c4e7b7d5bd707e8b29ba6e466
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v8
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  inputs:
+    spec:
+      claim: claim-f6acc0a56c
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The source is a cell study (PMID:18974300, tagged IN_VITRO). Only one abstract sentence was used. The claim is a general statement of what ATP7B normally does in the liver, not a finding about the paper's own system. It is mapped onto the healthy adult human model by a loss-of-function test:
+        - ATP7B_activity in copper-hepatic-systemic is held at 5% of normal for 3650 days.
+        - The result is compared with the unperturbed model.
+        - 5% and 3650 days follow the Wilson convention used in earlier tests from this library (assume-bridge-wilson-as-residual-atp7b). The source gives neither number.
+
+        What is lost:
+        - The paper's subject is not represented. That subject is copper-induced translocation of ATP7B from the Golgi to vesicles, and whether it depends on Murr1/COMMD1 and Rab7. The model has no Golgi compartment, no trafficking, no COMMD1 and no bile canaliculus. Biliary excretion is one lumped flux.
+        - The model cannot represent "excess" copper as something separate from basal copper. In this model, bile carries most absorbed copper even in health (about 0.57 of 0.6 mg/day). So the test reads "ATP7B excretes copper into bile", not anything specific to an excess load.
+        - "One of the two major functions" is not tested as a ranking. The other function, ceruloplasmin loading, is a separate claim.
+        - Human in vivo stands in for the in-vitro and cell-based evidence, through assume-bridge-in-vitro-struct-single-atp7b-activity.
+
+        Expected result (hand estimate, not run): the component's own note predicts J_biliary of about 0.16 mg/day against 0.57 in health, a ratio of about 0.29. At any time the ratio cannot exceed 0.30, because the biliary maximum is 0.057*0.05*60 = 0.171 mg/day.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: '"one of the two major functions of ATP7B is excreting excess copper into the bile" is
+          read as: if ATP7B activity is lost, biliary copper excretion (J_biliary) falls compared with
+          the healthy model. "Excess" and "one of the two major" are not read, because the model cannot
+          tell excess copper from basal copper and the test does not rank functions.'
+      could_have_disagreed: |-
+        Barely. In copper-hepatic-systemic v4, bile flux is k_bile*ATP7B_activity*Cu_hepatocyte*(K_bile+Cu_hep_ref)/(K_bile+Cu_hepatocyte). Its maximum is proportional to ATP7B_activity by construction. For any K_bile below about 170 mg, the 5% perturbation keeps J_biliary below 0.9 of healthy at every duration, so this test agrees by construction. The saturable form was itself written to fit an earlier misfit (test-56c16bb06b). The structural choice does matter:
+        - Under the earlier linear-bile structure (assume-struct-biliary-excretion-linear), the 3650-day ratio was 0.929. That reads as "unchanged", so this claim would have disagreed.
+        - Agreement here therefore restates assume-struct-worker-saturable-biliary-excretion-hepatic-systemic. It is not independent evidence for it.
+        - It also says nothing about the paper's actual subject, ATP7B translocation and its dependence on COMMD1 and Rab7.
+      assumptions:
+      - assume-bridge-in-vitro-struct-single-atp7b-activity
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-f6acc0a56c@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v8
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v2
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Barely. In copper-hepatic-systemic v4, bile flux is k_bile*ATP7B_activity*Cu_hepatocyte*(K_bile+Cu_hep_ref)/(K_bile+Cu_hepatocyte). Its maximum is proportional to ATP7B_activity by construction. For any K_bile below about 170 mg, the 5% perturbation keeps J_biliary below 0.9 of healthy at every duration, so this test agrees by construction. The saturable form was itself written to fit an earlier misfit (test-56c16bb06b). The structural choice does matter:
+  - Under the earlier linear-bile structure (assume-struct-biliary-excretion-linear), the 3650-day ratio was 0.929. That reads as "unchanged", so this claim would have disagreed.
+  - Agreement here therefore restates assume-struct-worker-saturable-biliary-excretion-hepatic-systemic. It is not independent evidence for it.
+  - It also says nothing about the paper's actual subject, ATP7B translocation and its dependence on COMMD1 and Rab7.

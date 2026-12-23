@@ -1,0 +1,208 @@
+id: test-13c284e5ca
+version: 8
+compares:
+  claim: claim-aa29dd1dcd@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v10
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Patients with Wilson disease, sampled at diagnosis before treatment (as the paper states), are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed, which stands for the controls with no ATP7B variants. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The single deterministic model stands for the typical patient behind a median.
+
+    What is lost:
+    - Clinical Cp was measured by immunonephelometry as a protein concentration in g/L. That assay detects both apo- and holo-ceruloplasmin. The model has only copper bound to ceruloplasmin, as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. So no unit conversion is possible, and only the direction carries over.
+    - The heterozygous carrier group (0.25 g/L) is not represented. It would need a separate test, for example ATP7B_activity at about 0.5, against a 'unchanged' expectation.
+    - Not represented: variation between patients, age, genotype, disease stage, hepatic or neurological presentation, and how long the disease ran before diagnosis. Ten years is a convention, not a value from the source.
+    - The total-copper result in the same sentence is a separate claim.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - All participants were fully informed and provided written consent for genetic testing.
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - Cp levels and 24-h UCE were also recorded when available.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott, Rungis,
+    France).
+  - Because of the non-normal distribution of variables, intergroup comparisons were conducted using the
+    Kruskal–Wallis ANOVA (Mann-Whitney U test).
+  - Compared with healthy HTZ carriers and controls, patients with WD had significantly lower median total
+    Cu levels (5.3 vs. 14.9 μmol/L and 16 μmol/L; p <0.0001) and median Cp levels (0.06 g/L vs. 0.25 and
+    0.26 g/L; p <0.0001).
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959054582443
+  perturbed: 0.136641784315633
+  ratio: 0.04990394384771004
+  direction: decreased
+observed:
+  statement: Patients with Wilson disease have significantly lower median ceruloplasmin (0.06 g/L) than
+    healthy heterozygous ATP7B carriers (0.25 g/L) and controls (0.26 g/L) (p <0.0001).
+  supports: null
+  passage: Compared with healthy HTZ carriers and controls, patients with WD had significantly lower median
+    total Cu levels (5.3 vs. 14.9 μmol/L and 16 μmol/L; p <0.0001) and median Cp levels (0.06 g/L vs.
+    0.25 and 0.26 g/L; p <0.0001).
+  span: median Cp levels (0.06 g/L vs. 0.25 and 0.26 g/L; p <0.0001)
+  expected: decreased
+  reading: '''Patients with Wilson disease have significantly lower median ceruloplasmin (0.06 g/L) than
+    ... controls (0.26 g/L)'' is read as Cu_plasma_Cp being lower in the ATP7B-reduced arm than in the
+    healthy arm. The observed ratio of about 0.23 (0.06/0.26) is not used as a bound. The bridge to Cu_plasma_Cp
+    covers direction only, and the assay measures protein (apo plus holo), not bound copper.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-worker-total-plasma-copper-ratio-as-clinical-total-serum-copper-ratio
+- assume-bridge-human-clinical-struct-cp-loading-linear
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T20:16:19+00:00'
+  code_version:
+    commit: 6c3c33d4e9aed312d4f0ff600b98036af5c5ee2e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v10
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-aa29dd1dcd
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Patients with Wilson disease, sampled at diagnosis before treatment (as the paper states), are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. They are compared with the same model unperturbed, which stands for the controls with no ATP7B variants. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The single deterministic model stands for the typical patient behind a median.
+
+        What is lost:
+        - Clinical Cp was measured by immunonephelometry as a protein concentration in g/L. That assay detects both apo- and holo-ceruloplasmin. The model has only copper bound to ceruloplasmin, as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. So no unit conversion is possible, and only the direction carries over.
+        - The heterozygous carrier group (0.25 g/L) is not represented. It would need a separate test, for example ATP7B_activity at about 0.5, against a 'unchanged' expectation.
+        - Not represented: variation between patients, age, genotype, disease stage, hepatic or neurological presentation, and how long the disease ran before diagnosis. Ten years is a convention, not a value from the source.
+        - The total-copper result in the same sentence is a separate claim.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - All participants were fully informed and provided written consent for genetic testing.
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - Cp levels and 24-h UCE were also recorded when available.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott,
+        Rungis, France).
+      - Because of the non-normal distribution of variables, intergroup comparisons were conducted using
+        the Kruskal–Wallis ANOVA (Mann-Whitney U test).
+      - Compared with healthy HTZ carriers and controls, patients with WD had significantly lower median
+        total Cu levels (5.3 vs. 14.9 μmol/L and 16 μmol/L; p <0.0001) and median Cp levels (0.06 g/L
+        vs. 0.25 and 0.26 g/L; p <0.0001).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '''Patients with Wilson disease have significantly lower median ceruloplasmin (0.06 g/L)
+          than ... controls (0.26 g/L)'' is read as Cu_plasma_Cp being lower in the ATP7B-reduced arm
+          than in the healthy arm. The observed ratio of about 0.23 (0.06/0.26) is not used as a bound.
+          The bridge to Cu_plasma_Cp covers direction only, and the assay measures protein (apo plus holo),
+          not bound copper.'
+      could_have_disagreed: Barely. In copper-hepatic-systemic v4, ceruloplasmin loading saturates in
+        hepatocyte copper and its maximum is proportional to ATP7B_activity (assume-struct-cp-loading-saturable).
+        That structure was adopted specifically so that losing ATP7B lowers Cu_plasma_Cp. Hepatocyte copper
+        cannot make up for the loss, so the decrease follows by construction for any substantial cut in
+        ATP7B. The component description estimates a Cu_plasma_Cp ratio of about 0.10 (hand estimate,
+        not run). Under the earlier linear-loading structure (assume-struct-cp-loading-linear), accumulating
+        hepatocyte copper pushed loading back up, and the model could have disagreed. That is why the
+        claim was found through that assumption. Agreement here therefore restates the structural choice
+        rather than testing it. The one informative point is that the model's predicted fall (about 10-fold
+        in bound copper) is larger than the observed fall in protein (about 4-fold). That gap is consistent
+        with apo-ceruloplasmin still being detected by the assay, but the model cannot check this because
+        it has no apo-ceruloplasmin.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-worker-total-plasma-copper-ratio-as-clinical-total-serum-copper-ratio
+      - assume-bridge-human-clinical-struct-cp-loading-linear
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-aa29dd1dcd@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v10
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: Barely. In copper-hepatic-systemic v4, ceruloplasmin loading saturates in hepatocyte
+  copper and its maximum is proportional to ATP7B_activity (assume-struct-cp-loading-saturable). That
+  structure was adopted specifically so that losing ATP7B lowers Cu_plasma_Cp. Hepatocyte copper cannot
+  make up for the loss, so the decrease follows by construction for any substantial cut in ATP7B. The
+  component description estimates a Cu_plasma_Cp ratio of about 0.10 (hand estimate, not run). Under the
+  earlier linear-loading structure (assume-struct-cp-loading-linear), accumulating hepatocyte copper pushed
+  loading back up, and the model could have disagreed. That is why the claim was found through that assumption.
+  Agreement here therefore restates the structural choice rather than testing it. The one informative
+  point is that the model's predicted fall (about 10-fold in bound copper) is larger than the observed
+  fall in protein (about 4-fold). That gap is consistent with apo-ceruloplasmin still being detected by
+  the assay, but the model cannot check this because it has no apo-ceruloplasmin.

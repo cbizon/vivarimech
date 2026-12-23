@@ -1,0 +1,86 @@
+id: test-33adb23583
+version: 1
+compares:
+  claim: claim-a44b8c24bd@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions: null
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: No mapping was made. The claim's setting is NHANES 2011-2016, unweighted, non-pregnant women
+    aged 20 and over, n=2559, serum zinc. It would map to the unperturbed healthy adult model, read in
+    the healthy arm. The model has no serum zinc quantity to read, so nothing was mapped.
+prediction: null
+observed:
+  statement: In NHANES 2011-2016 (unweighted), serum zinc in non-pregnant women aged 20 and over (n=2559)
+    had a 2.5th to 97.5th percentile range of 55.4 to 110.5 microgram/dL.
+  supports: null
+  passage: 'NHANES 2011-2016, unweighted, women aged 20 and over who were not pregnant (n=2559): serum
+    zinc was mean 79.8 microgram/dL (SD 14.3), median 78.8, 25th to 75th percentile 70.1 to 88.3, 2.5th
+    to 97.5th percentile 55.4 to 110.5 microgram/dL.'
+  span: 2.5th to 97.5th percentile 55.4 to 110.5 microgram/dL
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-data-nhanes-unweighted
+run:
+  timestamp: '2026-12-23T05:04:33+00:00'
+  code_version:
+    commit: 840d602846258d7844cdca6c4da1c75a9e5a6276
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-a44b8c24bd
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: No mapping was made. The claim's setting is NHANES 2011-2016, unweighted, non-pregnant
+        women aged 20 and over, n=2559, serum zinc. It would map to the unperturbed healthy adult model,
+        read in the healthy arm. The model has no serum zinc quantity to read, so nothing was mapped.
+      uninformative_because: |-
+        The claim gives a reference range for serum zinc concentration in healthy US women. The model has no serum or plasma zinc. Zinc appears in only one component, copper-intestinal-zinc-absorption, and its outputs are all in the gut: Zn_enterocyte (mg), J_Zn_absorbed (mg/day), J_Zn_fecal_gut (mg/day) and frac_Zn_absorbed (fraction). That component's own description says it has "no systemic zinc pools". copper-plasma-concentrations turns plasma copper masses into concentrations but does nothing for zinc. No observable here is serum zinc, and none could be turned into it without inventing a systemic zinc pool and a distribution volume. The model contains no such pool or volume.
+
+        A test would also fail for a second reason. The claim is a population spread (2.5th to 97.5th percentile), while the model is one deterministic individual. With a serum zinc observable, the most a test could check is whether the healthy value falls inside 55.4 to 110.5 microgram/dL. That would need a value_range check on the healthy arm.
+
+        To make this claim testable, a systemic zinc component would be needed: a plasma zinc pool fed by J_Zn_absorbed and drained to tissues and excretion, converted to a concentration through a volume. Its healthy value must not be hand-set to land in this range. If it were, the test could not disagree.
+    claim: claim-a44b8c24bd@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+uninformative_because: |-
+  The claim gives a reference range for serum zinc concentration in healthy US women. The model has no serum or plasma zinc. Zinc appears in only one component, copper-intestinal-zinc-absorption, and its outputs are all in the gut: Zn_enterocyte (mg), J_Zn_absorbed (mg/day), J_Zn_fecal_gut (mg/day) and frac_Zn_absorbed (fraction). That component's own description says it has "no systemic zinc pools". copper-plasma-concentrations turns plasma copper masses into concentrations but does nothing for zinc. No observable here is serum zinc, and none could be turned into it without inventing a systemic zinc pool and a distribution volume. The model contains no such pool or volume.
+
+  A test would also fail for a second reason. The claim is a population spread (2.5th to 97.5th percentile), while the model is one deterministic individual. With a serum zinc observable, the most a test could check is whether the healthy value falls inside 55.4 to 110.5 microgram/dL. That would need a value_range check on the healthy arm.
+
+  To make this claim testable, a systemic zinc component would be needed: a plasma zinc pool fed by J_Zn_absorbed and drained to tissues and excretion, converted to a concentration through a volume. Its healthy value must not be hand-set to land in this range. If it were, the test could not disagree.

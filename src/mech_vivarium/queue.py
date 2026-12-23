@@ -14,7 +14,7 @@ Within a category, items are ordered by a count over the record graph. Nothing h
 scores belief.
 """
 
-from mech_vivarium import records
+from mech_vivarium import compare, records
 from mech_vivarium.changes import stale_tests
 from mech_vivarium.resolutions import conflicts
 
@@ -54,19 +54,6 @@ def _diseases_by_component(root) -> dict[str, set]:
     return found
 
 
-def separating_tests(root, alternative: dict) -> list[dict]:
-    """Claims tested against both a component and its alternative, with different outcomes."""
-    by_claim: dict[str, dict] = {}
-    for test in records.latest(root, "tests"):
-        ids = {reference.rpartition("@v")[0] for reference in test["compares"]["model"]}
-        for side, component_id in (("base", alternative["alternative_to"]), ("alternative", alternative["id"])):
-            if component_id in ids and test["outcome"] != "uninformative":
-                by_claim.setdefault(test["compares"]["claim"], {})[side] = test
-    return [{"claim": claim, "base": records.ref(sides["base"]), "alternative": records.ref(sides["alternative"])}
-            for claim, sides in by_claim.items()
-            if len(sides) == 2 and sides["base"]["outcome"] != sides["alternative"]["outcome"]]
-
-
 def queue(root) -> list[dict]:
     components = records.latest(root, "components")
     items = []
@@ -92,6 +79,28 @@ def queue(root) -> list[dict]:
                           "why": "A cause was identified for an open conflict and nothing fixes it yet. Its reasoning "
                                  "holds hypotheses about what the model is missing; none has been drawn out."})
 
+    # What the model lacks. Claims that could not be tested are sorted by the one thing each waits
+    # on; a need is then ranked by how many claims it would make testable, alongside the conflicts.
+    untestable_claims = {test["compares"]["claim"].rpartition("@v")[0]: test for test in records.latest(root, "tests")
+                         if test["outcome"] == "uninformative"}
+    sorted_claims = set()
+    for need in records.latest(root, "needs"):
+        sorted_claims |= set(need["claims"])
+        waiting = [claim for claim in need["claims"] if claim in untestable_claims]
+        if need["kind"] != "out_of_scope" and waiting:
+            items.append({"category": 1, "kind": "need", "target": records.ref(need), "score": len(waiting),
+                          "why": f"{len(waiting)} claims cannot be tested for lack of {need['name']}: {need['description']}"})
+    all_models = records.latest(root, "models")
+    first = min(all_models, key=lambda m: (records.read(root, "models", m["id"], 1)["created"], m["id"]))["id"] if all_models else None
+    for model in all_models:
+        tagged = [claim for claim, test in untestable_claims.items() if claim not in sorted_claims
+                  and (test["context"]["source_context"].get("model") or first) == model["id"]]
+        if tagged:
+            # Its target carries the count, so the item comes back as more claims turn out untestable.
+            items.append({"category": 1, "kind": "sort", "target": f"{model['id']}@v{len(tagged)}", "score": 0.6,
+                          "why": f"{len(tagged)} claims that could not be tested against {model['id']} have not been "
+                                 "sorted by what the model lacks."})
+
     views = records.assumption_views(root)
     for assumption in records.latest(root, "assumptions"):
         view = views[assumption["id"]]
@@ -113,14 +122,15 @@ def queue(root) -> list[dict]:
                           "why": f"Named as the cause of {len(blamed)} misfits, and no alternative component drops "
                                  "it. A different structure has to be written before those conflicts can close."})
 
+    stale_comparisons = {alternative["id"] for alternative in compare.out_of_date(root)}  # reads the tests once
     for component in components:
         if component.get("adopted_as"):
             continue
-        if component.get("alternative_to") and not separating_tests(root, component):
+        if component.get("alternative_to") and component["id"] in stale_comparisons:
             items.append({"category": 3, "kind": "alternative", "target": records.ref(component), "score": 1,
                           "why": f"Alternative to {component['alternative_to']} "
-                                 f"(differs by {component.get('differs_by')}); no claim has been tested against "
-                                 "both with different outcomes."})
+                                 f"(differs by {component.get('differs_by')}); it has not been compared with the "
+                                 "model on the tests as they stand."})
 
     tested = {test["compares"]["claim"].rpartition("@v")[0] for test in records.latest(root, "tests")}
     diseases = _diseases_by_component(root)

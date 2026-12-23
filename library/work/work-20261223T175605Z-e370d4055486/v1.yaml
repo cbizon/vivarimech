@@ -1,0 +1,35 @@
+id: work-20261223T175605Z-e370d4055486
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-86571f9c4b@v1
+  score: -2
+  why: A claim found untestable against a model that has grown since.
+fingerprint: e370d4055486
+actions: []
+notes: |-
+  Still not testable against the wider model. The model holds the observable the claim is about: hepatic copper, as Cu_hepatocyte, and as Cu_liver_wet or Cu_liver_dry. It has no valid way to represent the claim's setting, which is dietary iron at 20 times requirement.
+  - The only iron input is copper-iron-status-signal. It writes Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status), and that factor multiplies copper uptake in copper-intestinal-absorption.
+  - The component's own condition says it holds only for Fe_status between 0 and about 1 and "does not apply to iron overload".
+  - Multiplying diet_Fe by 20 gives Fe_status = 20 at steady state, so the factor is 1 + 1.0*(1 - 20) = -18, which means negative copper uptake. Even doubling iron intake gives a factor of 0, meaning no copper uptake at all.
+  - A run would probably show hepatic copper falling, but only because uptake had become physically impossible. It would not show a represented mechanism.
+  - Lowering f_uptake by hand, with a factor chosen to stand for iron excess, would be a parameter change that hides the structural gap. It would agree by construction, and the size could only be matched by tuning.
+
+  What would make this testable: give copper-iron-status-signal a bounded form for Fe_status above 1, for example a saturating inhibition of copper uptake that stays positive. This is a deliberate edit to a component and needs review. Even then, the direction would agree by construction. Only the size ("more than 3-fold lower") would be a real test, and only if the strength of the iron effect were set without reference to this claim.
+llm:
+  calls: 1
+  cost_usd: 0.3766114
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T17:56:05+00:00'
+  code_version:
+    commit: f8768e8a4c129e5361a4ebf67848e61543f33118
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

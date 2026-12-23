@@ -1,0 +1,184 @@
+id: test-9152c38a1d
+version: 1
+compares:
+  claim: claim-946726f1a8@v1
+  model:
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-hepatic-systemic@v6
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: NHANES 2011-2016, US men aged 20 and over with a reliable 24-hour dietary recall, middle third of copper intake (0.98 to 1.47 mg/day, median 1.20, n=777). Statistics are unweighted.
+
+    How it maps onto the model:
+    - The group is represented by the unperturbed healthy adult model. Both arms are unperturbed, and Cu_serum is read in the healthy arm.
+    - Intake: the group's median, 1.20 mg/day, equals the model's default diet_Cu of 1.2 mg/day. So no intake multiplier is needed (factor 1).
+    - NHANES counts copper from food and beverages only, from one day's recall. Supplements and day-to-day variation are not represented (assume-data-nhanes-one-day-recall). diet_Cu was hand-set from general knowledge, not fitted to these data.
+    - Units: the claim and Cu_serum are both in microgram/dL, so no conversion is needed.
+    - Duration: 365 days, starting from the healthy steady state. The run only confirms the steady value; it is not taken from the study.
+
+    What is lost:
+    - Sex and body size. The model is a generic 70 kg adult with V_plasma = 3 L. US men are on average heavier and probably have a larger plasma volume, which would dilute the same copper mass.
+    - Spread between people. The model is one deterministic individual, while the claim describes a distribution. The model's value is compared with the cohort's 25th to 75th percentile band (92.5 to 118.2 microgram/dL).
+    - Serum and plasma are treated as the same.
+    - Survey weighting, and conditions that raise serum copper such as inflammation or estrogen. None of these is represented.
+
+    Hand estimate, not run: the note in copper-plasma-concentrations gives a healthy Cu_serum of 96.6 microgram/dL. That figure was computed before k_hepatic_uptake in copper-hepatic-systemic was raised from 2.067 to 4.0/day. The change should lower non-ceruloplasmin plasma copper and so lower Cu_serum somewhat. The current value may therefore sit near or below the lower edge of the band. Run the test rather than rely on this estimate. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_serum
+  healthy: 96.56654835337713
+  perturbed: 96.56654835337713
+  ratio: 1.0
+observed:
+  statement: In NHANES 2011-2016 men aged 20 and over (unweighted, reliable 24-hour recall), those in
+    the middle third of dietary copper intake (0.98 to 1.47 mg/day, median 1.20; n=777) had serum copper
+    of mean 107.4 microgram/dL (SD 20.4), median 104.4, 25th to 75th percentile 92.5 to 118.2, 2.5th to
+    97.5th percentile 75.8 to 157.0 microgram/dL.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, men aged 20 and over with a reliable 24-hour dietary recall (n=2337),
+    grouped by thirds of dietary copper intake from food and beverages. In the lowest third of dietary
+    copper intake (0.03 to 0.98 mg/day, median 0.74; n=781), serum copper was mean 108.8 microgram/dL
+    (SD 20.5), median 107.0, 25th to 75th percentile 94.6 to 120.6, 2.5th to 97.5th percentile 75.2 to
+    153.6 microgram/dL. In the middle third of dietary copper intake (0.98 to 1.47 mg/day, median 1.20;
+    n=777), serum copper was mean 107.4 microgram/dL (SD 20.4), median 104.4, 25th to 75th percentile
+    92.5 to 118.2, 2.5th to 97.5th percentile 75.8 to 157.0 microgram/dL. In the highest third of dietary
+    copper intake (1.47 to 14.84 mg/day, median 1.91; n=779), serum copper was mean 104.8 microgram/dL
+    (SD 21.0), median 103.0, 25th to 75th percentile 90.5 to 115.5, 2.5th to 97.5th percentile 71.9 to
+    149.8 microgram/dL.
+  span: In the middle third of dietary copper intake (0.98 to 1.47 mg/day, median 1.20; n=777), serum
+    copper was mean 107.4 microgram/dL (SD 20.4), median 104.4, 25th to 75th percentile 92.5 to 118.2,
+    2.5th to 97.5th percentile 75.8 to 157.0 microgram/dL.
+  expected:
+    low: 92.5
+    high: 118.2
+  reading: 'Read from: ''serum copper was ... median 104.4, 25th to 75th percentile 92.5 to 118.2 ...
+    microgram/dL'', for men whose copper intake had a median of 1.20 mg/day. The model''s diet_Cu is already
+    1.2 mg/day. The healthy arm''s Cu_serum must fall within the interquartile range, 92.5 to 118.2 microgram/dL.
+    No unit conversion is needed, because Cu_serum is in microgram/dL. The 2.5th to 97.5th percentile
+    band (75.8 to 157.0) was not used. It is about twice as wide and would make the test nearly unable
+    to fail. The mean (107.4, SD 20.4) is not used as a bound.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 92.5
+  high: 118.2
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-healthy-model-within-cohort-iqr
+- assume-data-nhanes-one-day-recall
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-23T11:59:59+00:00'
+  code_version:
+    commit: 1f8abb270dcda13702b6c67d1789c4fb888bdf0b
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v6
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-plasma-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-946726f1a8
+      model:
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Setting: NHANES 2011-2016, US men aged 20 and over with a reliable 24-hour dietary recall, middle third of copper intake (0.98 to 1.47 mg/day, median 1.20, n=777). Statistics are unweighted.
+
+        How it maps onto the model:
+        - The group is represented by the unperturbed healthy adult model. Both arms are unperturbed, and Cu_serum is read in the healthy arm.
+        - Intake: the group's median, 1.20 mg/day, equals the model's default diet_Cu of 1.2 mg/day. So no intake multiplier is needed (factor 1).
+        - NHANES counts copper from food and beverages only, from one day's recall. Supplements and day-to-day variation are not represented (assume-data-nhanes-one-day-recall). diet_Cu was hand-set from general knowledge, not fitted to these data.
+        - Units: the claim and Cu_serum are both in microgram/dL, so no conversion is needed.
+        - Duration: 365 days, starting from the healthy steady state. The run only confirms the steady value; it is not taken from the study.
+
+        What is lost:
+        - Sex and body size. The model is a generic 70 kg adult with V_plasma = 3 L. US men are on average heavier and probably have a larger plasma volume, which would dilute the same copper mass.
+        - Spread between people. The model is one deterministic individual, while the claim describes a distribution. The model's value is compared with the cohort's 25th to 75th percentile band (92.5 to 118.2 microgram/dL).
+        - Serum and plasma are treated as the same.
+        - Survey weighting, and conditions that raise serum copper such as inflammation or estrogen. None of these is represented.
+
+        Hand estimate, not run: the note in copper-plasma-concentrations gives a healthy Cu_serum of 96.6 microgram/dL. That figure was computed before k_hepatic_uptake in copper-hepatic-systemic was raised from 2.067 to 4.0/day. The change should lower non-ceruloplasmin plasma copper and so lower Cu_serum somewhat. The current value may therefore sit near or below the lower edge of the band. Run the test rather than rely on this estimate. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_serum
+        arm: healthy
+        low: 92.5
+        high: 118.2
+        reading: 'Read from: ''serum copper was ... median 104.4, 25th to 75th percentile 92.5 to 118.2
+          ... microgram/dL'', for men whose copper intake had a median of 1.20 mg/day. The model''s diet_Cu
+          is already 1.2 mg/day. The healthy arm''s Cu_serum must fall within the interquartile range,
+          92.5 to 118.2 microgram/dL. No unit conversion is needed, because Cu_serum is in microgram/dL.
+          The 2.5th to 97.5th percentile band (75.8 to 157.0) was not used. It is about twice as wide
+          and would make the test nearly unable to fail. The mean (107.4, SD 20.4) is not used as a bound.'
+      could_have_disagreed: Yes, partly. Cu_serum is the hand-set plasma copper mass divided by a guessed
+        3 L plasma volume. Neither value was fitted to serum copper data, so the model's value is a real
+        prediction, and the note in copper-plasma-concentrations says it should first be checked against
+        measured reference values. The earlier estimate of 96.6 microgram/dL is close to the lower edge
+        of the band. The later change to k_hepatic_uptake may have moved it below 92.5, so the test can
+        fail. Agreement would still show little. It would mean that two hand-set guesses (the plasma copper
+        mass and V_plasma) combine to give a value within the range of normal men. It would not test any
+        mechanism. If the test disagrees, V_plasma can be tuned to make it pass, and that would hide whether
+        the plasma copper masses are wrong. Any fix should look at the hepatic plasma pools as well as
+        the volume.
+      assumptions:
+      - assume-bridge-worker-healthy-model-within-cohort-iqr
+      - assume-data-nhanes-one-day-recall
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-946726f1a8@v1
+    components:
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-hepatic-systemic@v6
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+could_have_disagreed: Yes, partly. Cu_serum is the hand-set plasma copper mass divided by a guessed 3
+  L plasma volume. Neither value was fitted to serum copper data, so the model's value is a real prediction,
+  and the note in copper-plasma-concentrations says it should first be checked against measured reference
+  values. The earlier estimate of 96.6 microgram/dL is close to the lower edge of the band. The later
+  change to k_hepatic_uptake may have moved it below 92.5, so the test can fail. Agreement would still
+  show little. It would mean that two hand-set guesses (the plasma copper mass and V_plasma) combine to
+  give a value within the range of normal men. It would not test any mechanism. If the test disagrees,
+  V_plasma can be tuned to make it pass, and that would hide whether the plasma copper masses are wrong.
+  Any fix should look at the hepatic plasma pools as well as the volume.

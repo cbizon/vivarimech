@@ -1,0 +1,100 @@
+id: copper-hepatic-systemic-limited-storage
+version: 4
+name: Hepatic and plasma copper handling, limited hepatocyte storage
+description: |
+  Absorbed copper enters plasma as non-ceruloplasmin copper, is taken up by
+  hepatocytes, and leaves them by ATP7B-dependent biliary excretion, by
+  ATP7B-dependent loading onto ceruloplasmin, or by release back to plasma. Plasma
+  non-ceruloplasmin copper is also lost in urine. Release to plasma accelerates once hepatocyte copper exceeds a storage capacity; other rates are linear, no
+  peripheral tissues, no explicit hepatocyte death.
+alternative_to: copper-hepatic-systemic
+differs_by:
+- assume-struct-no-hepatocyte-injury
+model:
+  file: v4.ant
+  format: antimony
+  sha256: 1712d39083dc45d2e1a74445c7d9f331f0333262ac90a2b2141d8ab68c37a8bc
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: urinary_clearance_factor
+  units: relative
+  description: Read from the model.
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: Hand-set to balance the healthy steady state. No source.
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_load
+  units: 1/day
+  basis: Hand-set to hold 2.7 mg plasma ceruloplasmin copper at steady state.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: Cu_storage_capacity
+  units: mg
+  basis: 'Guess: five times the healthy hepatocyte copper content. No source.'
+- name: CTR1_hepatic_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 0.5, half of hepatic copper uptake depends on CTR1. From general knowledge
+    that mice lacking Ctr1 in the liver keep roughly half their liver copper; no source checked.'
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+evidence:
+- Changed on 2026-12-22 to read body-wide gene function, as copper-hepatic-systemic@v5 does.
+- Changed on 2026-12-22 to read body-wide gene function, as copper-hepatic-systemic@v6 does.
+- Changed on 2026-12-23 to read urinary_clearance_factor, as copper-hepatic-systemic@v7 does.
+created: '2026-12-23'

@@ -1,0 +1,208 @@
+id: test-5f9cb132c9
+version: 2
+compares:
+  claim: claim-7a92d37ecb@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    **Setting.** Symptomatic Wilson disease patients are represented by the standing Wilson mapping (assume-bridge-wilson-as-residual-atp7b). The healthy adult model has ATP7B_activity in copper-hepatic-systemic (v4, saturable biliary excretion) held at 5% of normal for 3650 days. Ten years is the convention used in earlier tests from this source. Here it also stands for the copper loading present by the time symptoms appear. The passage gives no age, disease duration, genotype or treatment status, and none of these is represented. The claim is about basal (untreated) excretion, which fits an untreated model run.
+
+    **Units.** 100 µg/24 h = 0.100 mg/day. The paper's equivalent, 1.6 µmol/24 h × 63.55 µg/µmol = 101.7 µg/24 h ≈ 0.10 mg/day, agrees. The model's J_urinary is already a 24-hour flux in mg/day, so no volume conversion is needed.
+
+    **Hand estimate, not run.** With k_hepatic_uptake = 4.0 (the current value, not the 2.067 used in the component's calibration note):
+    - Healthy steady state: Cu_hepatocyte ≈ 10.25 mg, Cu_plasma_NCC ≈ 0.159 mg, J_urinary ≈ 0.016 mg/day (about 16 µg/day).
+    - Under ATP7B × 0.05, the biliary maximum is 0.057 × 0.05 × 60 = 0.171 mg/day.
+    - Treating NCC as quasi-steady: dH/dt ≈ 0.585 − 0.000122·H − 0.171·H/(50+H). This gives H ≈ 1200 mg at 3650 days.
+    - Then Cu_plasma_NCC ≈ (0.6 + 0.005 × 1200)/4.1 ≈ 1.6 mg, so J_urinary ≈ 0.16 mg/day (about 160 µg/day, roughly 10× healthy).
+    - At 365 days the same estimate gives only about 0.03 mg/day, so the result depends strongly on run length.
+
+    **What is lost:**
+    - Variation between patients. The cutoff is a diagnostic threshold, not a statement that every patient exceeds it. One deterministic run stands for the typical symptomatic patient.
+    - Hepatic or neurological presentation, and hepatocyte injury and necrosis. These release copper in real patients but are absent from the model (assume-struct-no-hepatocyte-injury).
+    - Renal handling beyond a single linear k_urine.
+    - Collection artefacts, which the passage warns about.
+
+    The heterozygote figure (<40 µg/day) and the general "often elevated" statement are separate claims and are not tested here.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - 24-hour urinary copper is often elevated (over 100 µg/day) in patients with WD, especially those with
+    neuropsychiatric WD.
+  - The conventional cutoff taken as diagnostic of WD is >100 μg/24 h (>1.6 μmol/24 h) in symptomatic
+    patients [26].
+  - It usually does not exceed 40 µg/ day in asymptomatic heterozygous variant carriers.
+  - It is essential to ensure that the urine is collected in an appropriate copper-free container and
+    that complete urine over 24 hours is collected rather than calculating the estimated 24-hour urine
+    copper by measuring the concentration of a single-time urine sample.
+prediction:
+  observable: J_urinary
+  healthy: 0.015890062456281197
+  perturbed: 0.1332636363872126
+  ratio: 8.386602428647768
+observed:
+  statement: In Wilson's disease (ATP7B deficiency, humans), the conventional diagnostic cutoff for basal
+    24-hour urinary copper excretion in symptomatic patients is greater than 100 μg/24 h (greater than
+    1.6 μmol/24 h).
+  supports: null
+  passage: The conventional cutoff taken as diagnostic of WD is >100 μg/24 h (>1.6 μmol/24 h) in symptomatic
+    patients [26].
+  span: The conventional cutoff taken as diagnostic of WD is >100 μg/24 h (>1.6 μmol/24 h) in symptomatic
+    patients [26].
+  expected:
+    low: 0.1
+    high: null
+  reading: 'The words "The conventional cutoff taken as diagnostic of WD is >100 µg/24 h (>1.6 µmol/24
+    h) in symptomatic patients" are read as: the typical symptomatic Wilson patient excretes more than
+    100 µg/day. Conversion: 100 µg/24 h = 0.100 mg/day, and 1.6 µmol × 63.55 µg/µmol = 101.7 µg ≈ 0.10
+    mg/day. So the perturbed arm''s J_urinary must exceed 0.1 mg/day. There is no upper bound, because
+    the claim gives none.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 0.1
+  high: null
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-9708463d
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-urinary-copper-magnitude-as-24h-collection
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:05:24+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v7
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-7a92d37ecb
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        **Setting.** Symptomatic Wilson disease patients are represented by the standing Wilson mapping (assume-bridge-wilson-as-residual-atp7b). The healthy adult model has ATP7B_activity in copper-hepatic-systemic (v4, saturable biliary excretion) held at 5% of normal for 3650 days. Ten years is the convention used in earlier tests from this source. Here it also stands for the copper loading present by the time symptoms appear. The passage gives no age, disease duration, genotype or treatment status, and none of these is represented. The claim is about basal (untreated) excretion, which fits an untreated model run.
+
+        **Units.** 100 µg/24 h = 0.100 mg/day. The paper's equivalent, 1.6 µmol/24 h × 63.55 µg/µmol = 101.7 µg/24 h ≈ 0.10 mg/day, agrees. The model's J_urinary is already a 24-hour flux in mg/day, so no volume conversion is needed.
+
+        **Hand estimate, not run.** With k_hepatic_uptake = 4.0 (the current value, not the 2.067 used in the component's calibration note):
+        - Healthy steady state: Cu_hepatocyte ≈ 10.25 mg, Cu_plasma_NCC ≈ 0.159 mg, J_urinary ≈ 0.016 mg/day (about 16 µg/day).
+        - Under ATP7B × 0.05, the biliary maximum is 0.057 × 0.05 × 60 = 0.171 mg/day.
+        - Treating NCC as quasi-steady: dH/dt ≈ 0.585 − 0.000122·H − 0.171·H/(50+H). This gives H ≈ 1200 mg at 3650 days.
+        - Then Cu_plasma_NCC ≈ (0.6 + 0.005 × 1200)/4.1 ≈ 1.6 mg, so J_urinary ≈ 0.16 mg/day (about 160 µg/day, roughly 10× healthy).
+        - At 365 days the same estimate gives only about 0.03 mg/day, so the result depends strongly on run length.
+
+        **What is lost:**
+        - Variation between patients. The cutoff is a diagnostic threshold, not a statement that every patient exceeds it. One deterministic run stands for the typical symptomatic patient.
+        - Hepatic or neurological presentation, and hepatocyte injury and necrosis. These release copper in real patients but are absent from the model (assume-struct-no-hepatocyte-injury).
+        - Renal handling beyond a single linear k_urine.
+        - Collection artefacts, which the passage warns about.
+
+        The heterozygote figure (<40 µg/day) and the general "often elevated" statement are separate claims and are not tested here.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - 24-hour urinary copper is often elevated (over 100 µg/day) in patients with WD, especially those
+        with neuropsychiatric WD.
+      - The conventional cutoff taken as diagnostic of WD is >100 μg/24 h (>1.6 μmol/24 h) in symptomatic
+        patients [26].
+      - It usually does not exceed 40 µg/ day in asymptomatic heterozygous variant carriers.
+      - It is essential to ensure that the urine is collected in an appropriate copper-free container
+        and that complete urine over 24 hours is collected rather than calculating the estimated 24-hour
+        urine copper by measuring the concentration of a single-time urine sample.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: J_urinary
+        arm: perturbed
+        low: 0.1
+        high: null
+        reading: 'The words "The conventional cutoff taken as diagnostic of WD is >100 µg/24 h (>1.6 µmol/24
+          h) in symptomatic patients" are read as: the typical symptomatic Wilson patient excretes more
+          than 100 µg/day. Conversion: 100 µg/24 h = 0.100 mg/day, and 1.6 µmol × 63.55 µg/µmol = 101.7
+          µg ≈ 0.10 mg/day. So the perturbed arm''s J_urinary must exceed 0.1 mg/day. There is no upper
+          bound, because the claim gives none.'
+      could_have_disagreed: |-
+        Yes, and more readily than the direction tests. The perturbed J_urinary is set by guessed values: k_release (0.005), k_urine (0.1), K_bile (50 mg), k_hepatic_uptake (4.0), plus the 5% residual activity and the 3650-day duration. None of these is constrained by data.
+
+        - The hand estimate (about 0.16 mg/day) clears the bound by only about 1.6×.
+        - At one year the estimate is about 0.03 mg/day, which would fail.
+        - Under the earlier linear-bile structure, urinary copper rose only about 2.35× from a healthy 0.03 mg/day, to about 0.07 mg/day, which would also fail.
+
+        So a pass would only show that this combination of guesses lands above the clinical threshold at ten years. It would not support the passive-release route specifically, since a model with hepatocyte injury could pass by a different route. A fail would point to the release/urine route or the run length as too weak to reproduce the clinical level.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-9708463d
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-urinary-copper-magnitude-as-24h-collection
+      - assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-7a92d37ecb@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v7
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, and more readily than the direction tests. The perturbed J_urinary is set by guessed values: k_release (0.005), k_urine (0.1), K_bile (50 mg), k_hepatic_uptake (4.0), plus the 5% residual activity and the 3650-day duration. None of these is constrained by data.
+
+  - The hand estimate (about 0.16 mg/day) clears the bound by only about 1.6×.
+  - At one year the estimate is about 0.03 mg/day, which would fail.
+  - Under the earlier linear-bile structure, urinary copper rose only about 2.35× from a healthy 0.03 mg/day, to about 0.07 mg/day, which would also fail.
+
+  So a pass would only show that this combination of guesses lands above the clinical threshold at ten years. It would not support the passive-release route specifically, since a model with hepatocyte injury could pass by a different route. A fail would point to the release/urine route or the run length as too weak to reproduce the clinical level.

@@ -1,0 +1,132 @@
+id: test-8218e0a701
+version: 3
+compares:
+  claim: claim-138806208a@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v6
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    Wilson disease patients are represented as the healthy adult model with ATP7B_activity held at 5% of normal for ten years (3650 days), run on copper-hepatic-systemic (v2, saturable ceruloplasmin loading) and compared with the same model unperturbed. This matches the mapping used in earlier tests from this source. The source is a review sentence about diagnosed patients. It gives no age, variant, treatment status or numbers, and none of these is represented. Clinical serum ceruloplasmin is a protein concentration. The model only has the copper bound to ceruloplasmin, as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. So only the direction of change carries over. The parts of the claim about urinary and hepatic copper are not tested here. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.73809590898179
+  perturbed: 0.2677300232783321
+  ratio: 0.0977796367176533
+  direction: decreased
+observed:
+  statement: In Wilson disease, low serum ceruloplasmin is a typical clinical/laboratory finding used
+    to make the diagnosis.
+  supports: null
+  passage: The diagnosis of WD is commonly made on the basis of typical clinical and laboratory findings,
+    including low serum ceruloplasmin, increased urinary copper excretion, and increased hepatic copper
+    content.
+  span: low serum ceruloplasmin
+  expected: decreased
+  reading: '''low serum ceruloplasmin'' as a typical finding in WD is read as ceruloplasmin-bound plasma
+    copper being lower in the perturbed (Wilson) arm than in the healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-struct-cp-loading-linear
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-23T14:47:34+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v6
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-138806208a
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      mapping: |-
+        Wilson disease patients are represented as the healthy adult model with ATP7B_activity held at 5% of normal for ten years (3650 days), run on copper-hepatic-systemic (v2, saturable ceruloplasmin loading) and compared with the same model unperturbed. This matches the mapping used in earlier tests from this source. The source is a review sentence about diagnosed patients. It gives no age, variant, treatment status or numbers, and none of these is represented. Clinical serum ceruloplasmin is a protein concentration. The model only has the copper bound to ceruloplasmin, as a mass in mg, with no apo-ceruloplasmin pool and no plasma volume. So only the direction of change carries over. The parts of the claim about urinary and hepatic copper are not tested here. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '''low serum ceruloplasmin'' as a typical finding in WD is read as ceruloplasmin-bound
+          plasma copper being lower in the perturbed (Wilson) arm than in the healthy arm.'
+      could_have_disagreed: Hardly. In copper-hepatic-systemic v2, ceruloplasmin loading is Vmax_Cp_load
+        × ATP7B_activity × saturating term. With ATP7B at 5%, loading cannot exceed 0.034 mg/day against
+        0.34 mg/day in health, however much copper builds up in hepatocytes. Turnover is first-order,
+        so Cu_plasma_Cp has to fall to roughly a tenth of normal or less. This result is built into the
+        saturable form, which was adopted partly so that extra hepatocyte copper cannot make up for lost
+        ATP7B. Agreement therefore confirms the model's construction, not something learned from it. The
+        test would only have been informative under the older linear-loading assumption (assume-struct-cp-loading-linear,
+        v1), where hepatocyte copper accumulation could push loading back toward normal. Because the claim
+        carries no numbers, the size of the fall is not tested either.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-struct-cp-loading-linear
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-138806208a@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v6
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+could_have_disagreed: Hardly. In copper-hepatic-systemic v2, ceruloplasmin loading is Vmax_Cp_load × ATP7B_activity
+  × saturating term. With ATP7B at 5%, loading cannot exceed 0.034 mg/day against 0.34 mg/day in health,
+  however much copper builds up in hepatocytes. Turnover is first-order, so Cu_plasma_Cp has to fall to
+  roughly a tenth of normal or less. This result is built into the saturable form, which was adopted partly
+  so that extra hepatocyte copper cannot make up for lost ATP7B. Agreement therefore confirms the model's
+  construction, not something learned from it. The test would only have been informative under the older
+  linear-loading assumption (assume-struct-cp-loading-linear, v1), where hepatocyte copper accumulation
+  could push loading back toward normal. Because the claim carries no numbers, the size of the fall is
+  not tested either.

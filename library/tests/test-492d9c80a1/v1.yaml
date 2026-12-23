@@ -1,0 +1,154 @@
+id: test-492d9c80a1
+version: 1
+compares:
+  claim: claim-1cb24f8086@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    Wilson disease is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic (v4, saturable biliary excretion) held at 5% of normal for 3650 days. It is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source, for example claim-f5842e89c2 and claim-9a87870486 (assume-bridge-wilson-as-residual-atp7b).
+
+    The source is a one-sentence abstract of a review in French. The full text was not read, and the abstract gives no species, numbers, ages, genotypes, disease stage or treatment status. None of these is represented, so no study conditions could be carried over. The 5% residual and the ten-year duration are conventions from earlier tests, not values from the source.
+
+    What is lost:
+    - The model has a single ATP7B dial that scales both biliary excretion and ceruloplasmin loading. It has no trans-Golgi relocalization, no canalicular vesicles and no bile flow. 'Defective transport' collapses into one multiplier.
+    - Wilson disease is autosomal recessive, but genetics is not represented.
+    - Hepatocyte injury and its effect on bile are not modelled (assume-struct-no-hepatocyte-injury).
+
+    Hand estimate, not run, taken from the component description:
+    - The biliary maximum under the perturbation is 0.057 × 0.05 × (50 + 10) = 0.171 mg/day.
+    - The healthy J_biliary is about 0.57 mg/day.
+    - So the perturbed/healthy ratio can be at most about 0.30 at any time, and the description puts it near 0.29 at 3650 days.
+    - k_hepatic_uptake has since been changed from 2.067 to 4.0. That shifts the healthy plasma and hepatic split, but it does not change the ceiling on bile flux under reduced ATP7B.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_biliary
+  healthy: 0.584109935462418
+  perturbed: 0.1628029316070079
+  ratio: 0.27871967539487735
+  direction: decreased
+observed:
+  statement: In Wilson's disease, defective hepatic copper transport leads to inhibition of biliary excretion
+    of copper.
+  supports: null
+  passage: Wilson's disease is a rare autosomal recessive disorder of hepatic copper transport leading
+    to a biliary excretion inhibition of copper.
+  span: leading to a biliary excretion inhibition of copper
+  expected: decreased
+  reading: '''defective hepatic copper transport'' is read as ATP7B_activity × 0.05. ''leading to a biliary
+    excretion inhibition of copper'' is read as J_biliary lower in the perturbed arm than in the healthy
+    arm. The claim gives no size, so the comparison is by direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T12:16:45+00:00'
+  code_version:
+    commit: 1f8abb270dcda13702b6c67d1789c4fb888bdf0b
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v1
+  - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-1cb24f8086
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption-enterocyte-atp7b-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Wilson disease is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic (v4, saturable biliary excretion) held at 5% of normal for 3650 days. It is compared with the same model unperturbed. This is the Wilson mapping used in earlier tests from this source, for example claim-f5842e89c2 and claim-9a87870486 (assume-bridge-wilson-as-residual-atp7b).
+
+        The source is a one-sentence abstract of a review in French. The full text was not read, and the abstract gives no species, numbers, ages, genotypes, disease stage or treatment status. None of these is represented, so no study conditions could be carried over. The 5% residual and the ten-year duration are conventions from earlier tests, not values from the source.
+
+        What is lost:
+        - The model has a single ATP7B dial that scales both biliary excretion and ceruloplasmin loading. It has no trans-Golgi relocalization, no canalicular vesicles and no bile flow. 'Defective transport' collapses into one multiplier.
+        - Wilson disease is autosomal recessive, but genetics is not represented.
+        - Hepatocyte injury and its effect on bile are not modelled (assume-struct-no-hepatocyte-injury).
+
+        Hand estimate, not run, taken from the component description:
+        - The biliary maximum under the perturbation is 0.057 × 0.05 × (50 + 10) = 0.171 mg/day.
+        - The healthy J_biliary is about 0.57 mg/day.
+        - So the perturbed/healthy ratio can be at most about 0.30 at any time, and the description puts it near 0.29 at 3650 days.
+        - k_hepatic_uptake has since been changed from 2.067 to 4.0. That shifts the healthy plasma and hepatic split, but it does not change the ceiling on bile flux under reduced ATP7B.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-enterocyte-atp7b-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: '''defective hepatic copper transport'' is read as ATP7B_activity × 0.05. ''leading to
+          a biliary excretion inhibition of copper'' is read as J_biliary lower in the perturbed arm than
+          in the healthy arm. The claim gives no size, so the comparison is by direction only.'
+      could_have_disagreed: |-
+        Only in principle, under the current component.
+
+        Under the old linear bile structure (assume-struct-biliary-excretion-linear), this claim did disagree. Steady-state bile was fixed by mass balance, and test-56c16bb06b gave a ratio of 0.929. Saturable excretion was then introduced specifically to fit that misfit. Its maximum is proportional to ATP7B_activity by construction, so for any K_bile below 170 mg the ratio stays under 0.9 at every duration.
+
+        The agreement therefore restates the structural choice in assume-struct-worker-saturable-biliary-excretion-hepatic-systemic. It is not independent evidence for that choice, and it adds almost nothing beyond test-56c16bb06b, which tests the same proposition. The one thing that could still make this test fail is a change to the bile structure or a K_bile above about 170 mg.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-1cb24f8086@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v1
+    - copper-intestinal-absorption-enterocyte-atp7b-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+could_have_disagreed: |-
+  Only in principle, under the current component.
+
+  Under the old linear bile structure (assume-struct-biliary-excretion-linear), this claim did disagree. Steady-state bile was fixed by mass balance, and test-56c16bb06b gave a ratio of 0.929. Saturable excretion was then introduced specifically to fit that misfit. Its maximum is proportional to ATP7B_activity by construction, so for any K_bile below 170 mg the ratio stays under 0.9 at every duration.
+
+  The agreement therefore restates the structural choice in assume-struct-worker-saturable-biliary-excretion-hepatic-systemic. It is not independent evidence for that choice, and it adds almost nothing beyond test-56c16bb06b, which tests the same proposition. The one thing that could still make this test fail is a change to the bile structure or a K_bile above about 170 mg.

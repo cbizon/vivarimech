@@ -1,0 +1,179 @@
+id: test-9b37a34f22
+version: 10
+compares:
+  claim: claim-3c302649ba@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v11
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.2
+    duration_days: 730.0
+    interval_days: 18.25
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a human clinical study of mixed liver disease (PMID:834974). Only one sentence of the abstract was read. The paper gives no diagnoses, patient numbers, durations or copper values in the material, so none of these is set from the paper.
+
+    How the cohort is mapped:
+    - The patients are represented as the healthy adult model with k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 730 days, compared with the same model unperturbed.
+    - Reduced biliary excretion was chosen as the way liver disease raises hepatic copper. Cholestasis is the usual textbook route to hepatic copper retention, and the same sentence links hepatic copper to alkaline phosphatase. Both points are interpretation. The source sentence names no mechanism.
+    - The 0.2 factor and the 730-day duration are worker choices.
+
+    Rough timing (hand estimate, not run):
+    - At the perturbed state, the per-mg bile rate near healthy copper is 0.057*0.2 = 0.0114 per day.
+    - The biliary maximum is 0.0114*(50 + 10) = 0.684 mg/day. That is above the 0.6 mg/day absorbed, so a steady state exists, with Cu_hepatocyte many times its healthy value.
+    - The hepatocyte pool responds on a timescale of roughly 100 days or more, slowed by saturation. By 730 days the direction is settled, although the pool may not have reached steady state.
+
+    What is lost:
+    - The correlation across patients, and the passage's point that raised hepatic copper "did not always coincide" with raised urinary copper. The model has no variation between patients.
+    - Other causes of liver disease: hepatocyte injury, cirrhosis, and changes in uptake or release. The model has no hepatocyte injury (assume-struct-no-hepatocyte-injury).
+    - Hepatic copper as a concentration per gram of dry liver. The model reads it as a mass, direction only.
+    - Urinary copper as a 24-hour concentration. The model reads it as a flux in mg/day, direction only.
+
+    The test compares J_urinary alone. The rise in Cu_hepatocyte is the premise of the mapping, not the thing being tested.
+prediction:
+  observable: J_urinary
+  healthy: 0.015890062456274466
+  perturbed: 0.06099135014595174
+  ratio: 3.838332940086604
+  direction: increased
+observed:
+  statement: In human liver disease, hepatic copper content is significantly correlated with urinary copper
+    excretion.
+  supports: null
+  passage: Raised heaptic copper content did not always coincide with enhanced urinary copper excretion,
+    but was significantly correlated with this parameter and also with ceruloplasmin, alkaline phosphatases,
+    and vitamin-K-dependent clotting factors, but not with ALAT.
+  span: was significantly correlated with this parameter
+  expected: increased
+  reading: '''Raised hepatic copper content ... was significantly correlated with this parameter [urinary
+    copper excretion]'' is read as follows: in a liver-disease state where hepatic copper is raised, urinary
+    copper excretion is higher than in health. The correlation''s strength and its exceptions (''did not
+    always coincide'') are not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-saturable
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-bridge-worker-liver-disease-cohort-as-reduced-k-bile
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T20:27:05+00:00'
+  code_version:
+    commit: 6c3c33d4e9aed312d4f0ff600b98036af5c5ee2e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v11
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-3c302649ba
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Source: a human clinical study of mixed liver disease (PMID:834974). Only one sentence of the abstract was read. The paper gives no diagnoses, patient numbers, durations or copper values in the material, so none of these is set from the paper.
+
+        How the cohort is mapped:
+        - The patients are represented as the healthy adult model with k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 730 days, compared with the same model unperturbed.
+        - Reduced biliary excretion was chosen as the way liver disease raises hepatic copper. Cholestasis is the usual textbook route to hepatic copper retention, and the same sentence links hepatic copper to alkaline phosphatase. Both points are interpretation. The source sentence names no mechanism.
+        - The 0.2 factor and the 730-day duration are worker choices.
+
+        Rough timing (hand estimate, not run):
+        - At the perturbed state, the per-mg bile rate near healthy copper is 0.057*0.2 = 0.0114 per day.
+        - The biliary maximum is 0.0114*(50 + 10) = 0.684 mg/day. That is above the 0.6 mg/day absorbed, so a steady state exists, with Cu_hepatocyte many times its healthy value.
+        - The hepatocyte pool responds on a timescale of roughly 100 days or more, slowed by saturation. By 730 days the direction is settled, although the pool may not have reached steady state.
+
+        What is lost:
+        - The correlation across patients, and the passage's point that raised hepatic copper "did not always coincide" with raised urinary copper. The model has no variation between patients.
+        - Other causes of liver disease: hepatocyte injury, cirrhosis, and changes in uptake or release. The model has no hepatocyte injury (assume-struct-no-hepatocyte-injury).
+        - Hepatic copper as a concentration per gram of dry liver. The model reads it as a mass, direction only.
+        - Urinary copper as a 24-hour concentration. The model reads it as a flux in mg/day, direction only.
+
+        The test compares J_urinary alone. The rise in Cu_hepatocyte is the premise of the mapping, not the thing being tested.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.2
+        duration_days: 730.0
+        interval_days: 18.25
+      comparison:
+        kind: direction
+        observable: J_urinary
+        expected: increased
+        tolerance: 0.1
+        reading: '''Raised hepatic copper content ... was significantly correlated with this parameter
+          [urinary copper excretion]'' is read as follows: in a liver-disease state where hepatic copper
+          is raised, urinary copper excretion is higher than in health. The correlation''s strength and
+          its exceptions (''did not always coincide'') are not tested.'
+      could_have_disagreed: |-
+        Practically no.
+        - In copper-hepatic-systemic, plasma non-ceruloplasmin copper is fed by k_release*Cu_hepatocyte. Urine drains it linearly through k_urine.
+        - So any perturbation that raises Cu_hepatocyte without lowering k_release, k_urine or hepatic uptake must raise J_urinary. Lowering k_bile is such a perturbation.
+        - The direction follows from k_release > 0, and k_release is an unconstrained guess.
+
+        The model would have disagreed only if liver disease had been mapped to a cause that raises hepatic copper by cutting release, for example a lower k_release. The worker chose the cause, so it was not forced by the claim.
+
+        Agreement therefore says only that the model's routing of retained hepatic copper to urine is consistent with the reported correlation. It is not evidence for that routing.
+      assumptions:
+      - assume-bridge-human-clinical-struct-cp-loading-saturable
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-bridge-worker-liver-disease-cohort-as-reduced-k-bile
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-3c302649ba@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v11
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Practically no.
+  - In copper-hepatic-systemic, plasma non-ceruloplasmin copper is fed by k_release*Cu_hepatocyte. Urine drains it linearly through k_urine.
+  - So any perturbation that raises Cu_hepatocyte without lowering k_release, k_urine or hepatic uptake must raise J_urinary. Lowering k_bile is such a perturbation.
+  - The direction follows from k_release > 0, and k_release is an unconstrained guess.
+
+  The model would have disagreed only if liver disease had been mapped to a cause that raises hepatic copper by cutting release, for example a lower k_release. The worker chose the cause, so it was not forced by the claim.
+
+  Agreement therefore says only that the model's routing of retained hepatic copper to urine is consistent with the reported correlation. It is not evidence for that routing.

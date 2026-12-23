@@ -1,0 +1,187 @@
+id: test-8975080a83
+version: 3
+compares:
+  claim: claim-ad0a5e8916@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.01
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Atp7b-/- mice (C57BL6 background, per the paper's stated conditions) are mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic set to 1% of normal and held for 180 days. This reuses the existing knockout-mouse mapping (assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b). The result is compared with the unperturbed model.
+
+    The paper's conditions give no mouse age, diet or duration. They describe plasma samples sent from other labs and copper measured by graphite furnace atomic absorption. So there is no study intake, dose or duration to carry over. The 1% residual and 180 days are the existing bridge's choices, not values from the source.
+
+    What is lost:
+    - The model is human-sized with human rate constants. It has no mouse-specific copper handling.
+    - A knockout is a null, not 1% residual activity.
+    - The source's subject is plasma and urinary copper and the small copper carrier (SCC). None of these is represented here, and the model has no SCC.
+    - The span is a background sentence in the abstract. The source's own data were not read.
+
+    Hand estimate, not run. With saturable bile (v4), the biliary maximum at 1% ATP7B is 0.057*0.01*(50 + 10.00008) = 0.0342 mg/day, against a healthy J_biliary of 0.570 mg/day. So at 180 days the perturbed/healthy ratio is at most about 0.06, whatever the hepatocyte pool is.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.01. Now: ATP7B_germline in copper-gene-function x0.01. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+  source_details:
+  - Heparinized blood plasma from Wilson disease (Atp7b−/−) model mice (on a C57BL6 background) was kindly
+    provided by Abigael Muchenditsi, in the laboratory of Svetlana Lutsenko (Department of Physiology,
+    Johns Hopkins Medical Institute, Baltimore, MD), and that of wild-type (C57BL6) mice by Christopher
+    Vulpe and Brie Fuqua (Department of Nutrition and Toxicology, University of California Berkeley, Berkeley,
+    CA), under IACUC protocols approved by the respective universities.
+  - As shown below, blood plasma samples from two of the same Wilson disease model mice were then analyzed
+    for total Cu as well as Cu in 3 kDa ultrafiltrates (Fig. 1A).
+  - Cu was quantitated with a graphite furnace atomic absorption spectrometer (PerkinElmer AAnalystTM
+    600), with copper standards (SPEX CertiPrep®) diluted in 2% trace element grade nitric acid.
+  - Volumes of plasma or urine filtered were usually 2 ml, and half the volume of the filtrate was collected.
+  - Data are presented as mean ± SD (N).
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099354660308
+  perturbed: 0.02316149391717278
+  ratio: 0.03965262788877822
+  direction: decreased
+observed:
+  statement: In Wilson disease model mice, a dysfunctional ATP7B copper pump causes decreased biliary
+    copper excretion, leading to excessive copper accumulation.
+  supports: null
+  passage: Studies with Wilson disease model mice that accumulate excessive copper, due to a dysfunctional
+    ATP7B "copper pump" resulting in decreased biliary excretion, showed that the compensatory increase
+    in urinary copper loss was due to a small copper carrier (∼1 kDa) (SCC).
+  span: Wilson disease model mice that accumulate excessive copper, due to a dysfunctional ATP7B "copper
+    pump" resulting in decreased biliary excretion
+  expected: decreased
+  reading: '"a dysfunctional ATP7B ''copper pump'' resulting in decreased biliary excretion" is read as
+    J_biliary lower in the ATP7B-deficient arm than in the healthy arm. "leading to excessive copper accumulation"
+    is the downstream consequence. It is not the observable here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-struct-biliary-excretion-linear
+- assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:28:57+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-ad0a5e8916
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Atp7b-/- mice (C57BL6 background, per the paper's stated conditions) are mapped to the healthy adult human model with ATP7B_activity in copper-hepatic-systemic set to 1% of normal and held for 180 days. This reuses the existing knockout-mouse mapping (assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b). The result is compared with the unperturbed model.
+
+        The paper's conditions give no mouse age, diet or duration. They describe plasma samples sent from other labs and copper measured by graphite furnace atomic absorption. So there is no study intake, dose or duration to carry over. The 1% residual and 180 days are the existing bridge's choices, not values from the source.
+
+        What is lost:
+        - The model is human-sized with human rate constants. It has no mouse-specific copper handling.
+        - A knockout is a null, not 1% residual activity.
+        - The source's subject is plasma and urinary copper and the small copper carrier (SCC). None of these is represented here, and the model has no SCC.
+        - The span is a background sentence in the abstract. The source's own data were not read.
+
+        Hand estimate, not run. With saturable bile (v4), the biliary maximum at 1% ATP7B is 0.057*0.01*(50 + 10.00008) = 0.0342 mg/day, against a healthy J_biliary of 0.570 mg/day. So at 180 days the perturbed/healthy ratio is at most about 0.06, whatever the hepatocyte pool is.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.01. Now: ATP7B_germline in copper-gene-function x0.01. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      source_details:
+      - Heparinized blood plasma from Wilson disease (Atp7b−/−) model mice (on a C57BL6 background) was
+        kindly provided by Abigael Muchenditsi, in the laboratory of Svetlana Lutsenko (Department of
+        Physiology, Johns Hopkins Medical Institute, Baltimore, MD), and that of wild-type (C57BL6) mice
+        by Christopher Vulpe and Brie Fuqua (Department of Nutrition and Toxicology, University of California
+        Berkeley, Berkeley, CA), under IACUC protocols approved by the respective universities.
+      - As shown below, blood plasma samples from two of the same Wilson disease model mice were then
+        analyzed for total Cu as well as Cu in 3 kDa ultrafiltrates (Fig. 1A).
+      - Cu was quantitated with a graphite furnace atomic absorption spectrometer (PerkinElmer AAnalystTM
+        600), with copper standards (SPEX CertiPrep®) diluted in 2% trace element grade nitric acid.
+      - Volumes of plasma or urine filtered were usually 2 ml, and half the volume of the filtrate was
+        collected.
+      - Data are presented as mean ± SD (N).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.01
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: '"a dysfunctional ATP7B ''copper pump'' resulting in decreased biliary excretion" is
+          read as J_biliary lower in the ATP7B-deficient arm than in the healthy arm. "leading to excessive
+          copper accumulation" is the downstream consequence. It is not the observable here.'
+      could_have_disagreed: Essentially no. In copper-hepatic-systemic v4, the maximum biliary flux is
+        proportional to ATP7B_activity by construction (assume-struct-worker-saturable-biliary-excretion-hepatic-systemic).
+        For any K_bile below 170 mg the direction is fixed, and at 1% activity the ratio cannot exceed
+        about 0.06. At 180 days even the older linear-bile structure gave a decrease (about 0.43 at 5%
+        in test-37cd9563b2), because the hepatocyte pool had not yet grown enough to restore the flux.
+        So over this duration the direction does not depend much on structure either. Agreement restates
+        how ATP7B was wired into bile and is not independent evidence for the mechanism. A long run under
+        the linear form could have disagreed, but that form is no longer the component.
+      assumptions:
+      - assume-bridge-model-organism-struct-biliary-excretion-linear
+      - assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-ad0a5e8916@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: Essentially no. In copper-hepatic-systemic v4, the maximum biliary flux is proportional
+  to ATP7B_activity by construction (assume-struct-worker-saturable-biliary-excretion-hepatic-systemic).
+  For any K_bile below 170 mg the direction is fixed, and at 1% activity the ratio cannot exceed about
+  0.06. At 180 days even the older linear-bile structure gave a decrease (about 0.43 at 5% in test-37cd9563b2),
+  because the hepatocyte pool had not yet grown enough to restore the flux. So over this duration the
+  direction does not depend much on structure either. Agreement restates how ATP7B was wired into bile
+  and is not independent evidence for the mechanism. A long run under the linear form could have disagreed,
+  but that form is no longer the component.
+retired: A stored run against an alternative component (copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover,
+  copper-intestinal-absorption-status-regulated-uptake). Alternatives are now compared with the model
+  in comparison records, which are computed, not stored as tests.

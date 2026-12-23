@@ -13,9 +13,9 @@ from pathlib import Path
 
 import antimony
 
-from mech_vivarium import composite, records, worker
+from mech_vivarium import compare, composite, records, worker
 from mech_vivarium.changes import stale_tests
-from mech_vivarium.queue import queue, separating_tests
+from mech_vivarium.queue import queue
 from mech_vivarium.records import FIELDS
 from mech_vivarium.resolutions import conflicts
 
@@ -51,12 +51,14 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
         if not conditions or not set(test["run"]["inputs"]["spec"]["model"]) <= set(ids):
             continue
         perturbation = conditions.get("perturbation") or []
+        if conditions.get("reference"):  # the time courses are drawn against the model as written
+            continue
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
         entry = found.setdefault(key, {"perturbation": perturbation, "duration": conditions["duration_days"], "tests": []})
         entry["tests"].append(records.ref(test))
     scenarios = sorted(found.values(), key=lambda entry: -len(entry["tests"]))[:MAX_SCENARIOS]
     for entry in scenarios:
-        changes = ", ".join(f"{m['parameter']} x {m['factor']:g}" for m in entry["perturbation"]) or "no perturbation"
+        changes = ", ".join(composite.setting_text(m) for m in entry["perturbation"]) or "no perturbation"
         entry["label"] = f"{changes}, {entry['duration']:g} days"
         entry["series"] = composite.trajectory(root, model, entry["perturbation"], float(entry["duration"]))
     return scenarios
@@ -110,7 +112,7 @@ def build_data(root, model_id: str | None = None) -> dict:
                                               for p in c["parameters"]}
                              for c in components},
         "assumption_views": records.assumption_views(root),
-        "separating": {records.ref(c): separating_tests(root, c)
+        "separating": {records.ref(c): compare.separating(root, c)
                        for c in records.latest(root, "components") if c.get("alternative_to")},
         "conflicts": conflicts(root),
         "stale": [records.ref(test) for test in stale_tests(root)],

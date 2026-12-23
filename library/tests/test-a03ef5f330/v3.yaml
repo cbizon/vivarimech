@@ -1,0 +1,174 @@
+id: test-a03ef5f330
+version: 3
+compares:
+  claim: claim-76549b763b@v1
+  model:
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption-status-regulated-uptake
+      parameter: diet_Cu
+      factor: 0.654
+    duration_days: 6.0
+    interval_days: 0.15
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Young men on a controlled low-copper diet are represented by the healthy adult model with diet_Cu in copper-intestinal-absorption multiplied by 0.785/1.2 = 0.654. That is 0.785 mg/day, the study's stated intake, against the model's 1.2 mg/day default. The run lasts 6 days, the period the claim covers.
+
+    The unperturbed model at 1.2 mg/day stands in for the subjects' copper status before the low-copper period. The paper's earlier intake was not read. If it was not near 1.2 mg/day, the size of the early loss would differ.
+
+    Retention (intake minus fecal and urinary losses, in mg/day) is read as the difference in Cu_hepatocyte between the arms at day 6. This works because the healthy arm is at steady state, so it does not drift.
+
+    Hand estimate, not run:
+    - Enterocyte steady state at 0.785 mg/day: 7.2C^2 + 0.72C - 0.0942 = 0, so C ≈ 0.075 mg and J_absorbed ≈ 0.45 mg/day, against 0.6 in health. The enterocyte settles within about a day.
+    - Cu_plasma_NCC falls to about 0.23 mg. Hepatic uptake falls to about 0.48 mg/day, while biliary plus release loss stays near 0.62 mg/day.
+    - So hepatocyte copper falls by about 0.14 mg/day at first, roughly 0.75 mg over 6 days. That is a ratio of about 0.92–0.93.
+
+    The reported 0.316 mg/day (about 1.9 mg over 6 days) is roughly twice the model's rate.
+
+    What is lost:
+    - The model's absolute body copper (about 13 mg in all pools) is far below real human body copper, so magnitudes should not be compared.
+    - The model has no endogenous intestinal secretion other than bile.
+    - Tracer protocol details and between-subject spread are not represented.
+    - The 55.6% absorption and the later positive retention (0.093 mg/day for 36 days) in the same passage are separate claims and are not tested here. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512559977196
+  perturbed: 9.751924078716083
+  ratio: 0.9469254925817828
+  direction: unchanged
+observed:
+  statement: In young men on a low-copper diet (0.785 mg/d), copper retention was negative, averaging
+    -0.316 mg/d, during the first 6 days.
+  supports: null
+  passage: Absorption averaged 55.6 +/- 0.9% and retention averaged -0.316 mg/d for 6 d and 0.093 mg/d
+    for the next 36 d of a low-Cu diet (0.785 mg/d).
+  span: retention averaged -0.316 mg/d for 6 d
+  expected: decreased
+  reading: '''copper retention was negative, averaging -0.316 mg/d, during the first 6 days'' on ''a low-copper
+    diet (0.785 mg/d)'' is read as body copper falling over 6 days. Hepatocyte copper is the model''s
+    main body-copper pool, so this appears as perturbed Cu_hepatocyte below the steady healthy arm at
+    day 6. The number -0.316 mg/d is not used, because the model''s body copper pools are not on a human
+    scale.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+- assume-bridge-worker-negative-retention-as-hepatocyte-fall-below-steady-healthy-arm
+- assume-bridge-worker-retention-as-hepatocyte-copper
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:29:56+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+  - copper-intestinal-absorption-status-regulated-uptake@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-76549b763b
+      model:
+      - copper-intestinal-absorption-status-regulated-uptake
+      - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Young men on a controlled low-copper diet are represented by the healthy adult model with diet_Cu in copper-intestinal-absorption multiplied by 0.785/1.2 = 0.654. That is 0.785 mg/day, the study's stated intake, against the model's 1.2 mg/day default. The run lasts 6 days, the period the claim covers.
+
+        The unperturbed model at 1.2 mg/day stands in for the subjects' copper status before the low-copper period. The paper's earlier intake was not read. If it was not near 1.2 mg/day, the size of the early loss would differ.
+
+        Retention (intake minus fecal and urinary losses, in mg/day) is read as the difference in Cu_hepatocyte between the arms at day 6. This works because the healthy arm is at steady state, so it does not drift.
+
+        Hand estimate, not run:
+        - Enterocyte steady state at 0.785 mg/day: 7.2C^2 + 0.72C - 0.0942 = 0, so C ≈ 0.075 mg and J_absorbed ≈ 0.45 mg/day, against 0.6 in health. The enterocyte settles within about a day.
+        - Cu_plasma_NCC falls to about 0.23 mg. Hepatic uptake falls to about 0.48 mg/day, while biliary plus release loss stays near 0.62 mg/day.
+        - So hepatocyte copper falls by about 0.14 mg/day at first, roughly 0.75 mg over 6 days. That is a ratio of about 0.92–0.93.
+
+        The reported 0.316 mg/day (about 1.9 mg over 6 days) is roughly twice the model's rate.
+
+        What is lost:
+        - The model's absolute body copper (about 13 mg in all pools) is far below real human body copper, so magnitudes should not be compared.
+        - The model has no endogenous intestinal secretion other than bile.
+        - Tracer protocol details and between-subject spread are not represented.
+        - The 55.6% absorption and the later positive retention (0.093 mg/day for 36 days) in the same passage are separate claims and are not tested here. Run against copper-intestinal-absorption-status-regulated-uptake in place of copper-intestinal-absorption. Run against copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover in place of copper-hepatic-systemic.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption-status-regulated-uptake
+          parameter: diet_Cu
+          factor: 0.654
+        duration_days: 6.0
+        interval_days: 0.15
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: decreased
+        tolerance: 0.1
+        reading: '''copper retention was negative, averaging -0.316 mg/d, during the first 6 days'' on
+          ''a low-copper diet (0.785 mg/d)'' is read as body copper falling over 6 days. Hepatocyte copper
+          is the model''s main body-copper pool, so this appears as perturbed Cu_hepatocyte below the
+          steady healthy arm at day 6. The number -0.316 mg/d is not used, because the model''s body copper
+          pools are not on a human scale.'
+      could_have_disagreed: |-
+        On direction, no. Any diet_Cu factor below 1 lowers J_absorbed. Bile and release are fixed by the existing hepatocyte pool in the short term, so Cu_hepatocyte must fall. Agreement on direction therefore restates mass balance and teaches little.
+
+        On size, yes. The hand estimate gives only about a 7–8% fall by day 6 (net loss about 0.14 mg/day, against 0.316 reported). If the test's tolerance for "unchanged" is 10%, the model may be read as "unchanged", and the test would disagree. That outcome would carry real information: the model loses copper on a cut in intake about half as fast as reported. It would point at the guessed hepatic rate constants (k_bile, k_hepatic_uptake), the guessed pool sizes, or the missing endogenous gut secretion. It should not be fixed by retuning a parameter just to pass this test.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+      - assume-bridge-worker-negative-retention-as-hepatocyte-fall-below-steady-healthy-arm
+      - assume-bridge-worker-retention-as-hepatocyte-copper
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-76549b763b@v1
+    components:
+    - copper-intestinal-absorption-status-regulated-uptake@v1
+    - copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover@v2
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  On direction, no. Any diet_Cu factor below 1 lowers J_absorbed. Bile and release are fixed by the existing hepatocyte pool in the short term, so Cu_hepatocyte must fall. Agreement on direction therefore restates mass balance and teaches little.
+
+  On size, yes. The hand estimate gives only about a 7–8% fall by day 6 (net loss about 0.14 mg/day, against 0.316 reported). If the test's tolerance for "unchanged" is 10%, the model may be read as "unchanged", and the test would disagree. That outcome would carry real information: the model loses copper on a cut in intake about half as fast as reported. It would point at the guessed hepatic rate constants (k_bile, k_hepatic_uptake), the guessed pool sizes, or the missing endogenous gut secretion. It should not be fixed by retuning a parameter just to pass this test.
+retired: A stored run against an alternative component (copper-hepatic-systemic-iron-dependent-ceruloplasmin-turnover,
+  copper-intestinal-absorption-status-regulated-uptake). Alternatives are now compared with the model
+  in comparison records, which are computed, not stored as tests.

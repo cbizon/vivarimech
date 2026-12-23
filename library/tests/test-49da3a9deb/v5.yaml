@@ -1,0 +1,176 @@
+id: test-49da3a9deb
+version: 5
+compares:
+  claim: claim-f3143efe31@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v8
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    The source is a review of Wilson disease (PMID:16382340). Only the abstract sentence was read. It describes normal human hepatocyte physiology and gives no species, numbers or conditions to carry over.
+
+    The test removes most ATP7B function:
+    - ATP7B_activity in copper-hepatic-systemic is held at 5% of normal for 3650 days.
+    - The result is compared with the unperturbed model.
+    - This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b), kept so results can be compared across tests.
+
+    What is lost:
+    - The model has no trans-Golgi network or secretory-pathway compartment.
+    - It has no apoceruloplasmin pool, no secretion or breakdown of copper-free apoceruloplasmin, and no plasma volume.
+    - "Transporting copper into the secretory pathway for incorporation into apoceruloplasmin" therefore collapses into one term. That term is the ATP7B-dependent saturable loading term, Vmax_Cp_load*ATP7B_activity, saturating in Cu_hepatocyte. It feeds Cu_plasma_Cp, a mass in mg.
+    - The observable is ceruloplasmin-bound copper itself, not clinical ceruloplasmin protein concentration, so the ceruloplasmin-concentration bridge is not needed.
+    - The passage's mention of biliary excretion is a separate claim and is not tested here.
+
+    Hand estimate, not run:
+    - Loading cannot exceed 0.68*0.05 = 0.034 mg/day, against a healthy rate of about 0.34 mg/day.
+    - So Cu_plasma_Cp falls to about 0.1 of its healthy value. The component description gives a ratio of about 0.10.
+    - k_hepatic_uptake has since been changed to 4.0. That changes the healthy pool sizes but not the direction.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7380959054565155
+  perturbed: 0.2664114523742621
+  ratio: 0.09729807193508222
+  direction: decreased
+observed:
+  statement: ATP7B transports copper into the secretory pathway of hepatocytes for incorporation into
+    apoceruloplasmin.
+  supports: null
+  passage: ATP7B is the gene product of the Wilson disease gene located on chromosome 13 and resides in
+    hepatocytes in the trans-Golgi network, transporting copper into the secretory pathway for incorporation
+    into apoceruloplasmin and excretion into the bile.
+  span: transporting copper into the secretory pathway for incorporation into apoceruloplasmin
+  expected: decreased
+  reading: '''ATP7B transports copper into the secretory pathway ... for incorporation into apoceruloplasmin''
+    is read as: copper incorporated into ceruloplasmin depends on ATP7B, so reducing ATP7B lowers ceruloplasmin-bound
+    plasma copper (Cu_plasma_Cp) in the perturbed arm compared with the healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-wilson-as-residual-atp7b
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-23T18:04:13+00:00'
+  code_version:
+    commit: 3d18ff4c7767d38c4e7b7d5bd707e8b29ba6e466
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v8
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  inputs:
+    spec:
+      claim: claim-f3143efe31
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The source is a review of Wilson disease (PMID:16382340). Only the abstract sentence was read. It describes normal human hepatocyte physiology and gives no species, numbers or conditions to carry over.
+
+        The test removes most ATP7B function:
+        - ATP7B_activity in copper-hepatic-systemic is held at 5% of normal for 3650 days.
+        - The result is compared with the unperturbed model.
+        - This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b), kept so results can be compared across tests.
+
+        What is lost:
+        - The model has no trans-Golgi network or secretory-pathway compartment.
+        - It has no apoceruloplasmin pool, no secretion or breakdown of copper-free apoceruloplasmin, and no plasma volume.
+        - "Transporting copper into the secretory pathway for incorporation into apoceruloplasmin" therefore collapses into one term. That term is the ATP7B-dependent saturable loading term, Vmax_Cp_load*ATP7B_activity, saturating in Cu_hepatocyte. It feeds Cu_plasma_Cp, a mass in mg.
+        - The observable is ceruloplasmin-bound copper itself, not clinical ceruloplasmin protein concentration, so the ceruloplasmin-concentration bridge is not needed.
+        - The passage's mention of biliary excretion is a separate claim and is not tested here.
+
+        Hand estimate, not run:
+        - Loading cannot exceed 0.68*0.05 = 0.034 mg/day, against a healthy rate of about 0.34 mg/day.
+        - So Cu_plasma_Cp falls to about 0.1 of its healthy value. The component description gives a ratio of about 0.10.
+        - k_hepatic_uptake has since been changed to 4.0. That changes the healthy pool sizes but not the direction.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '''ATP7B transports copper into the secretory pathway ... for incorporation into apoceruloplasmin''
+          is read as: copper incorporated into ceruloplasmin depends on ATP7B, so reducing ATP7B lowers
+          ceruloplasmin-bound plasma copper (Cu_plasma_Cp) in the perturbed arm compared with the healthy
+          arm.'
+      could_have_disagreed: No, not in any meaningful way. In copper-hepatic-systemic, ceruloplasmin loading
+        is multiplied by ATP7B_activity by construction (assume-struct-single-atp7b-activity), and its
+        maximum, Vmax_Cp_load*ATP7B_activity, is also proportional to it (assume-struct-cp-loading-saturable).
+        Lowering ATP7B_activity therefore caps loading at 5% of its healthy maximum. Accumulating hepatocyte
+        copper cannot make up for it, so Cu_plasma_Cp must fall for any factor well below 1 and any duration
+        beyond a few ceruloplasmin half-lives. Agreement restates how the model was written. It is not
+        evidence that ATP7B delivers copper through the secretory pathway, a pathway the model does not
+        represent. Only under the older linear loading assumption (assume-struct-cp-loading-linear), no
+        longer in use, could a rising hepatocyte pool have pushed loading back toward normal.
+      assumptions:
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-f3143efe31@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v8
+    - copper-intestinal-absorption@v5
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v2
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: No, not in any meaningful way. In copper-hepatic-systemic, ceruloplasmin loading
+  is multiplied by ATP7B_activity by construction (assume-struct-single-atp7b-activity), and its maximum,
+  Vmax_Cp_load*ATP7B_activity, is also proportional to it (assume-struct-cp-loading-saturable). Lowering
+  ATP7B_activity therefore caps loading at 5% of its healthy maximum. Accumulating hepatocyte copper cannot
+  make up for it, so Cu_plasma_Cp must fall for any factor well below 1 and any duration beyond a few
+  ceruloplasmin half-lives. Agreement restates how the model was written. It is not evidence that ATP7B
+  delivers copper through the secretory pathway, a pathway the model does not represent. Only under the
+  older linear loading assumption (assume-struct-cp-loading-linear), no longer in use, could a rising
+  hepatocyte pool have pushed loading back toward normal.

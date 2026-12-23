@@ -1,0 +1,194 @@
+id: test-4754749abe
+version: 1
+compares:
+  claim: claim-4d79f17c67@v1
+  model:
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-gene-function@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The 215 controls (no ATP7B variants; sampled at first screening, before any treatment, between 2009 and 2025) are mapped to the single unperturbed healthy adult model, using copper-hepatic-systemic. The model starts at steady state, so the duration of 365 days only needs to be long enough to confirm it stays there.
+
+    Units: the passage's values are REC in percent. The paper states a median REC of 5.1%, which matches the table's median of 5.10. Following assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total, the REC bounds are multiplied by the model's healthy Cu_plasma_total of 2.99838 mg:
+    - lower: 0.0220 × 2.99838 = 0.06596 mg
+    - upper: 0.1910 × 2.99838 = 0.57269 mg
+
+    The model's healthy Cu_plasma_NCC is 0.29995 mg (base calibration in copper-hepatic-systemic). That is an REC of 0.29995 / 2.99838 = 10.0%.
+
+    What is lost:
+    - The spread between individuals: the model is one deterministic subject.
+    - Serum versus plasma.
+    - The EDTA exchange and ultrafiltration step: the model's NCC pool is not defined by an assay.
+    - The change of instrument during the study.
+    - The age and sex of the controls, and the fact that they were relatives of index cases.
+    - The model has no plasma volume, so only the ratio carries over.
+
+    The existing bridge was written with the 2.5th and 97.5th percentiles as bounds. Here it is used with the minimum and maximum, which are a much wider range and depend on sample size. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - The method used for determining CuEXC was as previously described.10 The ultrafiltration step, used
+    to isolate the NCC fraction, was rigorously standardized.
+  - Serum samples were diluted 1:1 with EDTA (3 g/L) and incubated for exactly 1 h at room temperature
+    before ultrafiltration using Amicon Ultra-4 units (Millipore, Molsheim, France).
+  - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+    using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000® and
+    Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+  - The REC was calculated as the ratio of CuEXC to total serum Cu levels.
+  - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+    mean, median, maximum, minimum, and percentile.
+  - The median REC value was 5.1% with a calculated reference interval of 2.6–9.5%.
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.15890062491290532
+  perturbed: 0.15890062491290532
+  ratio: 1.0
+observed:
+  statement: In 215 healthy control subjects, the copper measure in Table 2 (relative exchangeable copper
+    per the citing note) ranged from a minimum of 2.20 to a maximum of 19.10.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Controls :: No. = 215; Mean = 5.47; Median = 5.10; Minimum = 2.20; Maximum = 19.10; 2.5% percentile
+    = 2.60; 97.5% percentile = 9.48; p value (vs. controls) = —'
+  span: Minimum = 2.20; Maximum = 19.10
+  expected:
+    low: 0.06596
+    high: 0.57269
+  reading: '''In 215 healthy control subjects ... ranged from a minimum of 2.20 to a maximum of 19.10''
+    is read as: the healthy model''s REC lies between 2.20% and 19.10%. Through the bridge (REC = Cu_plasma_NCC
+    / Cu_plasma_total, with healthy Cu_plasma_total = 2.99838 mg), this becomes Cu_plasma_NCC between
+    0.022 × 2.99838 = 0.06596 mg and 0.191 × 2.99838 = 0.57269 mg.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.06596
+  high: 0.57269
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total
+run:
+  timestamp: '2026-12-23T14:40:26+00:00'
+  code_version:
+    commit: 4373ff3101ec64e5a7b87d87e187ee76a4d9af01
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  inputs:
+    spec:
+      claim: claim-4d79f17c67
+      model:
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-hepatic-systemic-iron-gated-hepatic-release
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The 215 controls (no ATP7B variants; sampled at first screening, before any treatment, between 2009 and 2025) are mapped to the single unperturbed healthy adult model, using copper-hepatic-systemic. The model starts at steady state, so the duration of 365 days only needs to be long enough to confirm it stays there.
+
+        Units: the passage's values are REC in percent. The paper states a median REC of 5.1%, which matches the table's median of 5.10. Following assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total, the REC bounds are multiplied by the model's healthy Cu_plasma_total of 2.99838 mg:
+        - lower: 0.0220 × 2.99838 = 0.06596 mg
+        - upper: 0.1910 × 2.99838 = 0.57269 mg
+
+        The model's healthy Cu_plasma_NCC is 0.29995 mg (base calibration in copper-hepatic-systemic). That is an REC of 0.29995 / 2.99838 = 10.0%.
+
+        What is lost:
+        - The spread between individuals: the model is one deterministic subject.
+        - Serum versus plasma.
+        - The EDTA exchange and ultrafiltration step: the model's NCC pool is not defined by an assay.
+        - The change of instrument during the study.
+        - The age and sex of the controls, and the fact that they were relatives of index cases.
+        - The model has no plasma volume, so only the ratio carries over.
+
+        The existing bridge was written with the 2.5th and 97.5th percentiles as bounds. Here it is used with the minimum and maximum, which are a much wider range and depend on sample size. Run against copper-hepatic-systemic-iron-gated-hepatic-release in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - The method used for determining CuEXC was as previously described.10 The ultrafiltration step,
+        used to isolate the NCC fraction, was rigorously standardized.
+      - Serum samples were diluted 1:1 with EDTA (3 g/L) and incubated for exactly 1 h at room temperature
+        before ultrafiltration using Amicon Ultra-4 units (Millipore, Molsheim, France).
+      - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+        using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000®
+        and Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+      - The REC was calculated as the ratio of CuEXC to total serum Cu levels.
+      - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+        mean, median, maximum, minimum, and percentile.
+      - The median REC value was 5.1% with a calculated reference interval of 2.6–9.5%.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cu_plasma_NCC
+        arm: healthy
+        low: 0.06596
+        high: 0.57269
+        reading: '''In 215 healthy control subjects ... ranged from a minimum of 2.20 to a maximum of
+          19.10'' is read as: the healthy model''s REC lies between 2.20% and 19.10%. Through the bridge
+          (REC = Cu_plasma_NCC / Cu_plasma_total, with healthy Cu_plasma_total = 2.99838 mg), this becomes
+          Cu_plasma_NCC between 0.022 × 2.99838 = 0.06596 mg and 0.191 × 2.99838 = 0.57269 mg.'
+      could_have_disagreed: |-
+        In principle yes, but only weakly. The model's healthy REC (10.0%) comes from hand-set rates (k_hepatic_uptake, k_urine, Vmax_Cp_load, K_Cp_load, k_Cp_turnover) and was not fitted to this source. It would have disagreed if those rates had put REC below 2.2% or above 19.1%. That range is nearly nine-fold wide and is set by the most extreme of 215 people; the top value (19.10) is twice the 97.5th percentile (9.48). So agreement says little.
+
+        The model's 10.0% is above the source's 97.5th percentile. Under the percentile bounds used by the existing bridge for claim-03d3df457b, the healthy model sits at or beyond the edge of the control population. Agreement with the minimum–maximum range should not be read as easing that.
+      assumptions:
+      - assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total
+    claim: claim-4d79f17c67@v1
+    components:
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-hepatic-systemic-iron-gated-hepatic-release@v1
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-gene-function@v1
+could_have_disagreed: |-
+  In principle yes, but only weakly. The model's healthy REC (10.0%) comes from hand-set rates (k_hepatic_uptake, k_urine, Vmax_Cp_load, K_Cp_load, k_Cp_turnover) and was not fitted to this source. It would have disagreed if those rates had put REC below 2.2% or above 19.1%. That range is nearly nine-fold wide and is set by the most extreme of 215 people; the top value (19.10) is twice the 97.5th percentile (9.48). So agreement says little.
+
+  The model's 10.0% is above the source's 97.5th percentile. Under the percentile bounds used by the existing bridge for claim-03d3df457b, the healthy model sits at or beyond the edge of the control population. Agreement with the minimum–maximum range should not be read as easing that.

@@ -1,0 +1,160 @@
+id: test-ebdd694c06
+version: 2
+compares:
+  claim: claim-194397e33c@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.01
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    The Atp7b-/- mouse is represented by the existing knockout bridge, assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b. The healthy adult human model is run with ATP7B_activity in copper-hepatic-systemic set to 1% of normal for 180 days, with nothing else changed, and compared with the same model unperturbed. I reused this bridge rather than the 5%, 3650-day Wilson-patient mapping because the claim is about the knockout mouse, not about patients.
+
+    What is lost:
+    - Species. The model has human pool sizes and human rate constants, with no mouse-specific copper handling.
+    - Genotype. A knockout is a true null; 1% stands in for it.
+    - Age and exposure time. The paper's full text was not read, so the age of the mice and the length of exposure are unknown. 180 days is a worker choice carried over from the bridge.
+    - Method. The span does not say how biliary excretion was measured (bile cannulation, isotope, or other), so only the direction carries over.
+
+    Hand estimate, not run:
+    - Healthy J_biliary is 0.570 mg/day.
+    - In the perturbed arm, the biliary maximum is 0.057 × 0.01 × (50 + 10) = 0.034 mg/day.
+    - Over 180 days, Cu_hepatocyte grows by roughly 0.55 mg/day, to about 100–110 mg.
+    - That gives J_biliary ≈ 0.00057 × 110 × 60/160 ≈ 0.024 mg/day, a ratio of about 0.04.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.01. Now: ATP7B_germline in copper-gene-function x0.01. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099367257125
+  perturbed: 0.023747344511669065
+  ratio: 0.04065560782065652
+  direction: decreased
+observed:
+  statement: Atp7b-/- mice (a mouse model of Wilson disease) show impaired biliary excretion of copper,
+    consistent with human Wilson disease.
+  supports: null
+  passage: Consistent with human WD, Atp7b−/− mice show impaired biliary excretion of copper, defective
+    copper incorporation into ceruloplasmin, and increased urinary copper excretion (Buiakova et al. 1999;
+    Gray et al. 2012; Huster et al. 2006).
+  span: Atp7b−/− mice show impaired biliary excretion of copper
+  expected: decreased
+  reading: '"Atp7b−/− mice show impaired biliary excretion of copper" is read as J_biliary being lower
+    in the ATP7B_activity x0.01 arm than in the healthy arm at 180 days. The source gives no number, so
+    only the direction is compared. "Consistent with human WD" is not part of the comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-bridge-model-organism-e6fef446
+- assume-bridge-model-organism-d6ddc3aa
+- assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-23T15:32:55+00:00'
+  code_version:
+    commit: d8a17a608fa7e99a405ecfb1be07d90c7961e11e
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic-split-atp7b-dials@v2
+  - copper-intestinal-absorption-saturable-luminal-uptake@v2
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v1
+  inputs:
+    spec:
+      claim: claim-194397e33c
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic-split-atp7b-dials
+      - copper-intestinal-absorption-saturable-luminal-uptake
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The Atp7b-/- mouse is represented by the existing knockout bridge, assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b. The healthy adult human model is run with ATP7B_activity in copper-hepatic-systemic set to 1% of normal for 180 days, with nothing else changed, and compared with the same model unperturbed. I reused this bridge rather than the 5%, 3650-day Wilson-patient mapping because the claim is about the knockout mouse, not about patients.
+
+        What is lost:
+        - Species. The model has human pool sizes and human rate constants, with no mouse-specific copper handling.
+        - Genotype. A knockout is a true null; 1% stands in for it.
+        - Age and exposure time. The paper's full text was not read, so the age of the mice and the length of exposure are unknown. 180 days is a worker choice carried over from the bridge.
+        - Method. The span does not say how biliary excretion was measured (bile cannulation, isotope, or other), so only the direction carries over.
+
+        Hand estimate, not run:
+        - Healthy J_biliary is 0.570 mg/day.
+        - In the perturbed arm, the biliary maximum is 0.057 × 0.01 × (50 + 10) = 0.034 mg/day.
+        - Over 180 days, Cu_hepatocyte grows by roughly 0.55 mg/day, to about 100–110 mg.
+        - That gives J_biliary ≈ 0.00057 × 110 × 60/160 ≈ 0.024 mg/day, a ratio of about 0.04.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.01. Now: ATP7B_germline in copper-gene-function x0.01. Every tissue that reads the gene is affected, including tissues this test did not name when it was written. Run against copper-hepatic-systemic-split-atp7b-dials in place of copper-hepatic-systemic. Run against copper-intestinal-absorption-saturable-luminal-uptake in place of copper-intestinal-absorption.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.01
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Atp7b−/− mice show impaired biliary excretion of copper" is read as J_biliary being
+          lower in the ATP7B_activity x0.01 arm than in the healthy arm at 180 days. The source gives
+          no number, so only the direction is compared. "Consistent with human WD" is not part of the
+          comparison.'
+      could_have_disagreed: |-
+        In practice, no. In copper-hepatic-systemic v3, biliary excretion saturates, and its maximum, k_bile × ATP7B_activity × (K_bile + Cu_hep_ref), is proportional to ATP7B_activity by construction. At 1% activity the maximum is about 0.034 mg/day against a healthy flux of 0.570, so J_biliary can never exceed about 6% of healthy at any duration. The component's own note says the claim cannot disagree for any K_bile below 170 mg. The saturable form was added to fit an earlier Wilson test with the same direction (test-56c16bb06b), so agreement here restates that structural choice and gives no independent support.
+
+        The test could have failed under the older linear bile structure (assume-struct-biliary-excretion-linear). There, long runs bring biliary flux back to the absorption rate, so the result depended on run length. At 180 days that structure would probably still have given "decreased" (the earlier 180-day test gave a ratio of about 0.43 at 5% activity), so even then the test was weak.
+      assumptions:
+      - assume-bridge-model-organism-bridge-model-organism-e6fef446
+      - assume-bridge-model-organism-d6ddc3aa
+      - assume-bridge-worker-atp7b-knockout-mouse-as-near-zero-atp7b
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-194397e33c@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic-split-atp7b-dials@v2
+    - copper-intestinal-absorption-saturable-luminal-uptake@v2
+    - copper-intestinal-zinc-absorption@v1
+    - copper-iron-status-signal@v1
+    - copper-oestrogen-status@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  In practice, no. In copper-hepatic-systemic v3, biliary excretion saturates, and its maximum, k_bile × ATP7B_activity × (K_bile + Cu_hep_ref), is proportional to ATP7B_activity by construction. At 1% activity the maximum is about 0.034 mg/day against a healthy flux of 0.570, so J_biliary can never exceed about 6% of healthy at any duration. The component's own note says the claim cannot disagree for any K_bile below 170 mg. The saturable form was added to fit an earlier Wilson test with the same direction (test-56c16bb06b), so agreement here restates that structural choice and gives no independent support.
+
+  The test could have failed under the older linear bile structure (assume-struct-biliary-excretion-linear). There, long runs bring biliary flux back to the absorption rate, so the result depended on run length. At 180 days that structure would probably still have given "decreased" (the earlier 180-day test gave a ratio of about 0.43 at 5% activity), so even then the test was weak.

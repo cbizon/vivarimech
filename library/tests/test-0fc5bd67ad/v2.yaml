@@ -1,0 +1,179 @@
+id: test-0fc5bd67ad
+version: 2
+compares:
+  claim: claim-c51c7eca5e@v1
+  model:
+  - copper-intestinal-absorption@v5
+  - copper-hepatic-systemic@v8
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+  - copper-brain-copper@v2
+  - copper-plasma-concentrations@v1
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v2
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: COMPUTATIONAL
+  mapping: |-
+    The claim is a reference value for normal adult human liver. The source sentence cites it ([18]) while discussing a Wilson disease model; the paper's full text was not read. It maps to the unperturbed adult human model, read on the healthy arm. No perturbation is needed. The perturbed arm has no multipliers, so it is identical to the healthy arm, and only the healthy arm is read.
+
+    Unit conversion:
+    - Cu_liver_dry = Cu_hepatocyte (mg) × 1000 / (liver_mass × liver_dry_fraction) = Cu_hepatocyte × 1000 / (1500 g × 0.29) = Cu_hepatocyte × 1000 / 435 g.
+    - The claim's threshold of 50 microgram/g dry corresponds to 50 × 435 / 1000 = 21.75 mg of hepatocyte copper.
+    - The component notes give a healthy value of 10.2985 mg, which is 23.7 microgram/g dry.
+
+    Duration: 3650 days, the convention used in earlier tests from this source. The notes put healthy hepatocyte copper at 10.2985 mg, while Cu_hep_ref is 10.00008 mg. That gap suggests the start state may no longer be exactly steady since k_hepatic_uptake changed to 4.0. A long run lets it settle; the hepatic pool relaxes over tens of days.
+
+    What is lost:
+    - The claim is a population reference limit ("can be considered normal"). The model is one deterministic subject.
+    - Biopsy sampling variation, age, sex and body size are not represented.
+    - The model treats all liver copper as the hepatocyte pool, spread evenly through a liver of fixed mass and dry fraction.
+    - The claim names an assumption about Vmax_Cp_load (assume-bridge-computational-param-copper-hepatic-systemic-vmax-cp-load). That assumption does not bear on this bound and is not invoked. The value depends on the size of the hepatocyte pool, not on the ceruloplasmin loading maximum. The COMPUTATIONAL tag also looks wrong for a cited clinical reference value.
+prediction:
+  observable: Cu_liver_dry
+  healthy: 23.674741512105687
+  perturbed: 23.674741512105687
+  ratio: 1.0
+observed:
+  statement: Liver copper below about 50 μg/g dry tissue can be considered normal in humans.
+  supports: null
+  passage: Values below ~50 μg/g dry tissue can be considered normal [18], while values in (untreated)
+    WD patients often exceed 250 μg/g [19], suggesting that our model tends to underpredict the amount
+    in the liver in this population (~75 μg/g).
+  span: Values below ~50 μg/g dry tissue can be considered normal [18]
+  expected:
+    low: null
+    high: 50
+  reading: '"Values below ~50 μg/g dry tissue can be considered normal" is read as: the healthy model''s
+    liver copper per gram of dry liver should be below 50 microgram/g dry weight. This is a one-sided
+    upper bound, with no lower bound, because the sentence gives none. The "~" is not widened into a tolerance.
+    Conversion: 50 microgram/g × 1500 g × 0.29 = 21,750 microgram = 21.75 mg of Cu_hepatocyte. The expected
+    model value is about 23.7 microgram/g dry (10.3 mg).'
+method:
+  kind: value_range
+  arm: healthy
+  low: null
+  high: 50
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-computational-param-copper-hepatic-systemic-vmax-cp-load
+- assume-bridge-worker-reference-upper-limit-as-healthy-subject-bound
+- assume-struct-hand-tissue-concentrations-1
+run:
+  timestamp: '2026-12-23T18:04:08+00:00'
+  code_version:
+    commit: 3d18ff4c7767d38c4e7b7d5bd707e8b29ba6e466
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v2
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v8
+  - copper-intestinal-absorption@v5
+  - copper-intestinal-zinc-absorption@v1
+  - copper-iron-status-signal@v1
+  - copper-oestrogen-status@v2
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-c51c7eca5e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        The claim is a reference value for normal adult human liver. The source sentence cites it ([18]) while discussing a Wilson disease model; the paper's full text was not read. It maps to the unperturbed adult human model, read on the healthy arm. No perturbation is needed. The perturbed arm has no multipliers, so it is identical to the healthy arm, and only the healthy arm is read.
+
+        Unit conversion:
+        - Cu_liver_dry = Cu_hepatocyte (mg) × 1000 / (liver_mass × liver_dry_fraction) = Cu_hepatocyte × 1000 / (1500 g × 0.29) = Cu_hepatocyte × 1000 / 435 g.
+        - The claim's threshold of 50 microgram/g dry corresponds to 50 × 435 / 1000 = 21.75 mg of hepatocyte copper.
+        - The component notes give a healthy value of 10.2985 mg, which is 23.7 microgram/g dry.
+
+        Duration: 3650 days, the convention used in earlier tests from this source. The notes put healthy hepatocyte copper at 10.2985 mg, while Cu_hep_ref is 10.00008 mg. That gap suggests the start state may no longer be exactly steady since k_hepatic_uptake changed to 4.0. A long run lets it settle; the hepatic pool relaxes over tens of days.
+
+        What is lost:
+        - The claim is a population reference limit ("can be considered normal"). The model is one deterministic subject.
+        - Biopsy sampling variation, age, sex and body size are not represented.
+        - The model treats all liver copper as the hepatocyte pool, spread evenly through a liver of fixed mass and dry fraction.
+        - The claim names an assumption about Vmax_Cp_load (assume-bridge-computational-param-copper-hepatic-systemic-vmax-cp-load). That assumption does not bear on this bound and is not invoked. The value depends on the size of the hepatocyte pool, not on the ceruloplasmin loading maximum. The COMPUTATIONAL tag also looks wrong for a cited clinical reference value.
+      conditions:
+        perturbation: []
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: Cu_liver_dry
+        arm: healthy
+        low: null
+        high: 50
+        reading: '"Values below ~50 μg/g dry tissue can be considered normal" is read as: the healthy
+          model''s liver copper per gram of dry liver should be below 50 microgram/g dry weight. This
+          is a one-sided upper bound, with no lower bound, because the sentence gives none. The "~" is
+          not widened into a tolerance. Conversion: 50 microgram/g × 1500 g × 0.29 = 21,750 microgram
+          = 21.75 mg of Cu_hepatocyte. The expected model value is about 23.7 microgram/g dry (10.3 mg).'
+      could_have_disagreed: |-
+        In principle yes: the model would fail if healthy hepatocyte copper rose above about 21.75 mg. In practice the test can show very little:
+        - The healthy value comes from hand-set values with no sources: a 10 mg hepatocyte pool, a 1500 g liver and a dry fraction of 0.29. No mechanism produces it.
+        - copper-tissue-concentrations was written knowing the healthy result (23.7) and already notes that "reference values are below about 50". The calibration was made with this bound in view, so agreement is close to built in.
+        - The model sits about 2-fold below the limit. Agreement shows only that the guessed pool size is plausible. It says nothing about how copper is handled in the liver.
+      assumptions:
+      - assume-bridge-worker-reference-upper-limit-as-healthy-subject-bound
+      - assume-struct-hand-tissue-concentrations-1
+    claim: claim-c51c7eca5e@v1
+    components:
+    - copper-intestinal-absorption@v5
+    - copper-hepatic-systemic@v8
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+    - copper-brain-copper@v2
+    - copper-plasma-concentrations@v1
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v2
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  In principle yes: the model would fail if healthy hepatocyte copper rose above about 21.75 mg. In practice the test can show very little:
+  - The healthy value comes from hand-set values with no sources: a 10 mg hepatocyte pool, a 1500 g liver and a dry fraction of 0.29. No mechanism produces it.
+  - copper-tissue-concentrations was written knowing the healthy result (23.7) and already notes that "reference values are below about 50". The calibration was made with this bound in view, so agreement is close to built in.
+  - The model sits about 2-fold below the limit. Agreement shows only that the guessed pool size is plausible. It says nothing about how copper is handled in the liver.

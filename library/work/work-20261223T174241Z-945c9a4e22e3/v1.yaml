@@ -1,0 +1,37 @@
+id: work-20261223T174241Z-945c9a4e22e3
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-4f347da081@v1
+  score: -2
+  why: A claim found untestable against a model that has grown since.
+fingerprint: 945c9a4e22e3
+actions: []
+notes: |-
+  Still not testable against the wider model. The claim reports dietary iron intake, which is a model input, compared between groups of women sorted by iron status. In the model, iron intake is the parameter diet_Fe in copper-iron-status-signal. No observable is iron intake, so the model cannot produce the quantity the claim measures.
+
+  The only test I could build would run backwards: lower diet_Fe by the claim's ratio (11.1/13.6 ≈ 0.82) and check that Fe_store or Fe_status falls. That test could not fail. Iron absorption in this component is a fixed share of intake with no feedback (assume-struct-worker-iron-status-signal-4), and iron loss is linear. So the steady-state Fe_store is exactly 1000 × the diet_Fe multiplier, and any cut in intake lowers iron status by construction.
+
+  That reverse test would also misread the claim in three ways:
+  - The study grouped women by iron status (ferritin, and haemoglobin for anaemia) and then compared their intakes. It did not set intakes and then measure status.
+  - A cut to 0.82 gives Fe_status = 0.82. The model has no ferritin threshold or haemoglobin that would make that iron deficiency or anaemia.
+  - The result is a cross-sectional association between groups (p < 0.0005). Things the model does not have may sit behind it, such as menstrual losses, how much iron is absorbed from haem versus non-haem sources, and errors in reported intake.
+
+  Agreeing with that test would teach nothing, so I am not writing one.
+llm:
+  calls: 1
+  cost_usd: 0.34856739999999997
+  models:
+  - opus
+run:
+  timestamp: '2026-12-23T17:42:41+00:00'
+  code_version:
+    commit: d006f16763704fbdbb8607a5054548792d91384a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
