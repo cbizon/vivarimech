@@ -17,6 +17,9 @@ import antimony
 from mech_vivarium import composite, records
 
 FIELDS = ("reaction", "readable_as", "label", "meaning", "from", "to", "units", "measured_as")
+# ``leaves_body`` names the substance a flux carries out of the body for good ("copper"), so that the
+# routes out can be set side by side. A flux that returns material the model does not track is not one.
+OPTIONAL = ("leaves_body",)
 
 
 def reactions(text: str) -> dict[str, str]:
@@ -50,7 +53,8 @@ def check(fluxes: list[dict], needed: set[str], readable: set[str]) -> None:
 def record(root, component_id: str, fluxes: list[dict]) -> dict:
     return records.append(root, "definitions", {
         "id": f"definition-{component_id}", "component": component_id,
-        "fluxes": [{field: flux[field] for field in FIELDS} for flux in fluxes], "created": datetime.date.today().isoformat()})
+        "fluxes": [{**{field: flux[field] for field in FIELDS}, **{field: flux[field] for field in OPTIONAL if flux.get(field)}}
+                   for flux in fluxes], "created": datetime.date.today().isoformat()})
 
 
 def define(root, component_id: str, fluxes: list[dict]) -> list[dict]:
