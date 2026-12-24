@@ -1,0 +1,194 @@
+id: test-d5f23fcedf
+version: 18
+compares:
+  claim: claim-e61703dc16@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v16
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v5
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v4
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-ceruloplasmin-gene
+      parameter: CP_germline
+      factor: 0.05
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0011426
+      label: aceruloplasminemia
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    genes:
+    - id: hgnc:2295
+      label: CP
+    biological_processes:
+    - id: GO:0006826
+      label: iron ion transport
+    - id: GO:0006879
+      label: intracellular iron ion homeostasis
+    molecular_functions:
+    - id: GO:0004322
+      label: ferroxidase activity
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a case report of aceruloplasminemia in a Turkish boy (PMID:36308763). Only the background sentence was read. The full text was not read, so the variant, age and lab values are unknown.
+
+    Mapping:
+    - Aceruloplasminemia is inherited loss of CP. It is set once, body-wide, as CP_germline in copper-ceruloplasmin-gene multiplied by 0.05.
+    - copper-ceruloplasmin-gene says only to use "a small factor". The 0.05 residual follows the earlier knockout and Wilson tests from this library for consistency. It does not come from the source. Any factor well below 1 gives the same direction.
+    - CP_function reaches the liver through Cp_synthesis_factor (copper-oestrogen-status v2). That factor multiplies Vmax_Cp_load in copper-hepatic-systemic v7, so maximal ceruloplasmin copper loading falls to 5%.
+    - Duration is 365 days. Ceruloplasmin turnover (k_Cp_turnover 0.126/day, half-life about 5.5 days) settles within weeks, so a year is well past that transient. It is not the patient's age.
+    - Hand estimate, not run: loading is at most 0.68 × 0.05 = 0.034 mg/day at hepatocyte copper K_Cp_load, and below 0.068 mg/day at any hepatocyte copper. So Cu_plasma_Cp ≤ 0.068/0.126 ≈ 0.54 mg, against 2.74 mg healthy. That puts ferroxidase_activity at about 0.2 or lower.
+
+    What is lost:
+    - A child is mapped onto an adult-sized model.
+    - The model has no iron pools, no iron overload in brain or liver, and no anaemia. ferroxidase_activity has no downstream reader, so the "iron metabolism" part reaches only the model's interface to iron, not iron itself.
+    - There is no apo-ceruloplasmin and no membrane-bound (astrocyte) ceruloplasmin.
+    - The "copper metabolism" part is represented only through ceruloplasmin-bound copper. ferroxidase_activity is Cu_plasma_Cp divided by a constant, so this one observable covers both parts of the claim.
+prediction:
+  observable: ferroxidase_activity
+  healthy: 0.9952506439599812
+  perturbed: 0.04976244357460758
+  ratio: 0.049999910953695915
+  direction: decreased
+observed:
+  statement: Ceruloplasmin protein is involved in copper and iron metabolism.
+  supports: null
+  passage: Ceruloplasmin gene encodes ceruloplasmin protein, which has ferroxidase activity and is involved
+    in copper and iron metabolism.
+  span: is involved in copper and iron metabolism
+  expected: decreased
+  reading: '"is involved in copper and iron metabolism" was read as: losing ceruloplasmin lowers the copper-loaded
+    ceruloplasmin that the model passes to iron handling as ferroxidase_activity. "Involved" has no direction,
+    so the expected direction comes from the loss-of-function setting (aceruloplasminemia) and not from
+    the claim''s words.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-217e41a5
+- assume-bridge-worker-involvement-in-iron-metabolism-as-ferroxidase-output
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-ceruloplasmin-gene-1
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-ferroxidase-activity-1
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-24T17:23:19+00:00'
+  code_version:
+    commit: 7d4a7cfadccbc2b6d4928cd906e3a60e5826269c
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-ferroxidase-activity@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v5
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-e61703dc16
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a case report of aceruloplasminemia in a Turkish boy (PMID:36308763). Only the background sentence was read. The full text was not read, so the variant, age and lab values are unknown.
+
+        Mapping:
+        - Aceruloplasminemia is inherited loss of CP. It is set once, body-wide, as CP_germline in copper-ceruloplasmin-gene multiplied by 0.05.
+        - copper-ceruloplasmin-gene says only to use "a small factor". The 0.05 residual follows the earlier knockout and Wilson tests from this library for consistency. It does not come from the source. Any factor well below 1 gives the same direction.
+        - CP_function reaches the liver through Cp_synthesis_factor (copper-oestrogen-status v2). That factor multiplies Vmax_Cp_load in copper-hepatic-systemic v7, so maximal ceruloplasmin copper loading falls to 5%.
+        - Duration is 365 days. Ceruloplasmin turnover (k_Cp_turnover 0.126/day, half-life about 5.5 days) settles within weeks, so a year is well past that transient. It is not the patient's age.
+        - Hand estimate, not run: loading is at most 0.68 × 0.05 = 0.034 mg/day at hepatocyte copper K_Cp_load, and below 0.068 mg/day at any hepatocyte copper. So Cu_plasma_Cp ≤ 0.068/0.126 ≈ 0.54 mg, against 2.74 mg healthy. That puts ferroxidase_activity at about 0.2 or lower.
+
+        What is lost:
+        - A child is mapped onto an adult-sized model.
+        - The model has no iron pools, no iron overload in brain or liver, and no anaemia. ferroxidase_activity has no downstream reader, so the "iron metabolism" part reaches only the model's interface to iron, not iron itself.
+        - There is no apo-ceruloplasmin and no membrane-bound (astrocyte) ceruloplasmin.
+        - The "copper metabolism" part is represented only through ceruloplasmin-bound copper. ferroxidase_activity is Cu_plasma_Cp divided by a constant, so this one observable covers both parts of the claim.
+      conditions:
+        perturbation:
+        - component: copper-ceruloplasmin-gene
+          parameter: CP_germline
+          factor: 0.05
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: ferroxidase_activity
+        expected: decreased
+        tolerance: 0.1
+        reading: '"is involved in copper and iron metabolism" was read as: losing ceruloplasmin lowers
+          the copper-loaded ceruloplasmin that the model passes to iron handling as ferroxidase_activity.
+          "Involved" has no direction, so the expected direction comes from the loss-of-function setting
+          (aceruloplasminemia) and not from the claim''s words.'
+      could_have_disagreed: In practice, no. ferroxidase_activity is defined as Cu_plasma_Cp over its
+        healthy value. Cu_plasma_Cp is fed only by ceruloplasmin loading, whose maximum is multiplied
+        by CP_function. Lowering CP_germline must therefore lower the observable, by construction. The
+        test could fail only if the wiring were broken, for example if Cp_synthesis_factor did not read
+        CP_function or hepatic v7 did not read Cp_synthesis_factor. Agreement checks that wiring and nothing
+        about biology. It says nothing about iron metabolism, because no model component reads ferroxidase_activity.
+      assumptions:
+      - assume-bridge-human-clinical-217e41a5
+      - assume-bridge-worker-involvement-in-iron-metabolism-as-ferroxidase-output
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-ceruloplasmin-gene-1
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-ferroxidase-activity-1
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-e61703dc16@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v16
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v5
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v4
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: In practice, no. ferroxidase_activity is defined as Cu_plasma_Cp over its healthy
+  value. Cu_plasma_Cp is fed only by ceruloplasmin loading, whose maximum is multiplied by CP_function.
+  Lowering CP_germline must therefore lower the observable, by construction. The test could fail only
+  if the wiring were broken, for example if Cp_synthesis_factor did not read CP_function or hepatic v7
+  did not read Cp_synthesis_factor. Agreement checks that wiring and nothing about biology. It says nothing
+  about iron metabolism, because no model component reads ferroxidase_activity.

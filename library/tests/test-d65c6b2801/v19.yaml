@@ -1,0 +1,208 @@
+id: test-d65c6b2801
+version: 19
+compares:
+  claim: claim-510c1a4efa@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v16
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v5
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v4
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: 204 patients with Wilson disease, Table 2 of PMID:40980162. The full text was not read, so their ages, genotypes, disease stage, treatment status and time since onset are unknown. None of these is represented.
+
+    Model: the healthy adult human model with ATP7B_germline in copper-gene-function multiplied by 0.05, run for 3650 days. The residual of 0.05 and the 10-year duration are the conventions used in earlier Wilson tests from this source (claim-ba3f498067, claim-f5842e89c2). They are not taken from this paper. The defect is inherited, so it is set once, body-wide. ATP7B_activity in copper-hepatic-systemic is left alone.
+
+    Observable: CuEXC (µmol/L) is read as Cu_serum_NCC_molar. In the model this is Cu_plasma_NCC (mg) / V_plasma (3 L) / 63.546 g/mol, converted to µmol/L. For scale, the component notes give a healthy value of 0.15890 mg / 3 L = 53.0 µg/L, and 53.0 / 63.546 = 0.83 µmol/L. That figure may predate the change of k_hepatic_uptake to 4.0, so it is not relied on.
+
+    What is lost:
+    - The model is one deterministic subject. The claim is a mean and a median over a heterogeneous cohort that ranges from 0.18 to 23.49 µmol/L.
+    - CuEXC is measured by exchange of labile copper with EDTA. The model has no albumin or ligand pool, and treats exchangeable copper as all of non-ceruloplasmin copper.
+    - The model has no hepatocyte injury (assume-struct-no-hepatocyte-injury). Copper released from damaged liver, which may drive high CuEXC in some patients, is absent.
+    - If patients were on treatment, chelation is not represented (chelator_clearance is left at 1).
+prediction:
+  observable: Cu_serum_NCC_molar
+  healthy: 0.833520996317594
+  perturbed: 3.692010636966623
+  ratio: 4.429415279612065
+observed:
+  statement: In patients with Wilson disease (n = 204), the copper measure in Table 2 ("Cu assessment";
+    the cited-from note gives it as exchangeable copper, CuEXC, in µmol/L) has a mean of 2.49 and a median
+    of 1.80.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Patients with WD :: No. = 204; Mean = 2.49; Median = 1.80; Minimum = 0.18; Maximum = 23.49; 2.5%
+    percentile = 0.34; 97.5% percentile = 14.28; p value (vs. controls) = <0.0001'
+  span: No. = 204; Mean = 2.49; Median = 1.80
+  expected:
+    low: 0.9
+    high: 4.98
+  reading: '"mean of 2.49 and a median of 1.80" µmol/L, read as the central value of a typical untreated
+    patient. The units already match the observable (µmol/L), so no conversion is needed. A single simulated
+    subject cannot match a cohort statistic exactly. The bounds are my choice of tolerance: half the median
+    (1.80/2 = 0.90) to twice the mean (2.49 x 2 = 4.98). The paper does not give these bounds. The cohort''s
+    own 2.5–97.5% range (0.34–14.28) is far wider and would make the test nearly unfalsifiable, so it
+    is not used.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 0.9
+  high: 4.98
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+- assume-bridge-worker-cuexc-concentration-as-serum-ncc-molar
+- assume-hypothesis-65c9748031-3
+- assume-hypothesis-966166c9c2-3
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T17:23:19+00:00'
+  code_version:
+    commit: 7d4a7cfadccbc2b6d4928cd906e3a60e5826269c
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v5
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      claim: claim-510c1a4efa
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: 204 patients with Wilson disease, Table 2 of PMID:40980162. The full text was not read, so their ages, genotypes, disease stage, treatment status and time since onset are unknown. None of these is represented.
+
+        Model: the healthy adult human model with ATP7B_germline in copper-gene-function multiplied by 0.05, run for 3650 days. The residual of 0.05 and the 10-year duration are the conventions used in earlier Wilson tests from this source (claim-ba3f498067, claim-f5842e89c2). They are not taken from this paper. The defect is inherited, so it is set once, body-wide. ATP7B_activity in copper-hepatic-systemic is left alone.
+
+        Observable: CuEXC (µmol/L) is read as Cu_serum_NCC_molar. In the model this is Cu_plasma_NCC (mg) / V_plasma (3 L) / 63.546 g/mol, converted to µmol/L. For scale, the component notes give a healthy value of 0.15890 mg / 3 L = 53.0 µg/L, and 53.0 / 63.546 = 0.83 µmol/L. That figure may predate the change of k_hepatic_uptake to 4.0, so it is not relied on.
+
+        What is lost:
+        - The model is one deterministic subject. The claim is a mean and a median over a heterogeneous cohort that ranges from 0.18 to 23.49 µmol/L.
+        - CuEXC is measured by exchange of labile copper with EDTA. The model has no albumin or ligand pool, and treats exchangeable copper as all of non-ceruloplasmin copper.
+        - The model has no hepatocyte injury (assume-struct-no-hepatocyte-injury). Copper released from damaged liver, which may drive high CuEXC in some patients, is absent.
+        - If patients were on treatment, chelation is not represented (chelator_clearance is left at 1).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: Cu_serum_NCC_molar
+        arm: perturbed
+        low: 0.9
+        high: 4.98
+        reading: '"mean of 2.49 and a median of 1.80" µmol/L, read as the central value of a typical untreated
+          patient. The units already match the observable (µmol/L), so no conversion is needed. A single
+          simulated subject cannot match a cohort statistic exactly. The bounds are my choice of tolerance:
+          half the median (1.80/2 = 0.90) to twice the mean (2.49 x 2 = 4.98). The paper does not give
+          these bounds. The cohort''s own 2.5–97.5% range (0.34–14.28) is far wider and would make the
+          test nearly unfalsifiable, so it is not used.'
+      could_have_disagreed: 'Yes. The direction (NCC rises when ATP7B is lost) is built in, but the size
+        is not. In this model, Wilson-disease NCC is set mainly by k_release times a hepatocyte copper
+        pool that grows without limit, balanced against k_hepatic_uptake (4.0/day) plus k_urine. All three
+        are guesses or hand-set values. With hepatocyte copper far above healthy after 10 years (the tissue
+        component notes about 123x under older parameters), a rough estimate gives several µmol/L, possibly
+        above the upper bound. The result could land inside the range, above it or below it. One caution:
+        k_hepatic_uptake was changed by a proposal that cites exchangeable copper. If that change was
+        fitted to this paper''s Wilson-disease values rather than to controls, agreement here would be
+        partly by construction. The material does not say which values it used.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+      - assume-bridge-worker-cuexc-concentration-as-serum-ncc-molar
+      - assume-hypothesis-65c9748031-3
+      - assume-hypothesis-966166c9c2-3
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-510c1a4efa@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v16
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v5
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v4
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes. The direction (NCC rises when ATP7B is lost) is built in, but the size is
+  not. In this model, Wilson-disease NCC is set mainly by k_release times a hepatocyte copper pool that
+  grows without limit, balanced against k_hepatic_uptake (4.0/day) plus k_urine. All three are guesses
+  or hand-set values. With hepatocyte copper far above healthy after 10 years (the tissue component notes
+  about 123x under older parameters), a rough estimate gives several µmol/L, possibly above the upper
+  bound. The result could land inside the range, above it or below it. One caution: k_hepatic_uptake was
+  changed by a proposal that cites exchangeable copper. If that change was fitted to this paper''s Wilson-disease
+  values rather than to controls, agreement here would be partly by construction. The material does not
+  say which values it used.'

@@ -496,9 +496,12 @@ def test_changes_in_one_proposal_are_evaluated_together(tested):
 
 def test_a_parameter_change_keeps_every_digit_of_its_value(tested):
     """A value with more than six significant digits is written in full; it used to be cut and then fail its own check."""
-    accept(tested, proposal(0.0051234567891234))
+    value = 0.0051589006245628119  # seventeen digits: more than the model loader keeps
+    accept(tested, proposal(value))
     component = records.read(tested, "components", HEPATIC)
-    assert composite.parameter_value(tested, component, "k_release") == 0.0051234567891234
+    assert composite.parameter_value(tested, component, "k_release") == pytest.approx(value, rel=1e-12)
+    assert f"k_release = {value!r};" in composite.model_text(tested, component)
+    assert not stale_tests(tested)
 
 
 def test_accepting_a_parameter_change_writes_versions_and_reconciles(tested):

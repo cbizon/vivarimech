@@ -1,0 +1,225 @@
+id: test-5856167321
+version: 9
+compares:
+  claim: claim-595dad97f9@v1
+  model:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-ferroxidase-activity@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  - copper-tissue-concentrations@v1
+context:
+  conditions:
+    duration_days: 365.0
+    interval_days: 9.125
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      factor: 0.645
+      parameter: diet_Zn
+    - component: copper-oestrogen-status
+      parameter: CRP
+      value: 1.6
+    reference:
+    - component: copper-oestrogen-status
+      parameter: CRP
+      value: 1.6
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |
+    Men aged 20 and over in NHANES 2011-2016 in the lowest third of zinc intake are represented by the healthy adult human model with dietary zinc lowered to the group's median.
+
+    Intake conversion: the model's diet_Zn is 10 mg/day, a guess. The group's median one-day zinc intake is 6.45 mg/day, so diet_Zn is multiplied by 6.45/10 = 0.645. The run lasts 365 days, so the hepatic and plasma copper pools reach steady state. The zinc pool turns over in under a day. Hepatic copper turns over on a timescale of weeks. Cu_serum is read in the perturbed arm.
+
+    Hand estimate, not run: Zn_enterocyte falls from 0.694 to about 0.448 mg. With K_Zn_MT = 5 mg, the zinc trapping factor on ATP7A export changes by only a few percent. Cu_serum is therefore expected to rise slightly above its healthy 96.6 microgram/dL (2.897 mg / 3 L), to roughly 97 to 100 microgram/dL.
+
+    What is lost:
+    - diet_Cu stays at its default of 1.2 mg/day. The group's copper intake is not given. People who eat little zinc probably also eat less copper, so a confounder is ignored.
+    - Body size and plasma volume in men are not represented beyond the fixed 3 L.
+    - Age spread, inflammation, supplement use and the survey design are not represented.
+    - A population distribution is compared with one deterministic individual.
+    - Serum is treated as plasma.
+
+    Inflammation, added by hand on 2026-12-23:
+    - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (men aged 20 and over, median 1.6 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+    - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+prediction:
+  observable: Cu_serum
+  healthy: 108.2849011492712
+  perturbed: 108.64865496199974
+  ratio: 1.0033592293003721
+observed:
+  statement: In US men aged 20 and over in NHANES 2011-2016 (unweighted, reliable 24-hour recall, n=2337),
+    those in the lowest third of dietary zinc intake (0.00 to 8.67 mg/day, median 6.45; n=780) had serum
+    copper of mean 108.1 microgram/dL (SD 20.6), median 106.1, 25th-75th percentile 93.5 to 119.6, 2.5th-97.5th
+    percentile 75.3 to 154.8.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, men aged 20 and over with a reliable 24-hour dietary recall (n=2337),
+    grouped by thirds of dietary zinc intake from food and beverages. In the lowest third of dietary zinc
+    intake (0.00 to 8.67 mg/day, median 6.45; n=780), serum copper was mean 108.1 microgram/dL (SD 20.6),
+    median 106.1, 25th to 75th percentile 93.5 to 119.6, 2.5th to 97.5th percentile 75.3 to 154.8 microgram/dL.
+    In the middle third of dietary zinc intake (8.67 to 14.10 mg/day, median 11.06; n=778), serum copper
+    was mean 107.8 microgram/dL (SD 21.0), median 105.0, 25th to 75th percentile 93.9 to 118.8, 2.5th
+    to 97.5th percentile 74.8 to 155.7 microgram/dL. In the highest third of dietary zinc intake (14.10
+    to 55.68 mg/day, median 18.33; n=779), serum copper was mean 105.2 microgram/dL (SD 20.2), median
+    103.5, 25th to 75th percentile 90.8 to 116.2, 2.5th to 97.5th percentile 70.7 to 150.8 microgram/dL.
+  span: In the lowest third of dietary zinc intake (0.00 to 8.67 mg/day, median 6.45; n=780), serum copper
+    was mean 108.1 microgram/dL (SD 20.6), median 106.1, 25th to 75th percentile 93.5 to 119.6, 2.5th
+    to 97.5th percentile 75.3 to 154.8 microgram/dL.
+  expected:
+    low: 93.5
+    high: 119.6
+  reading: '''serum copper ... 25th-75th percentile 93.5 to 119.6'' microgram/dL. This is read as the
+    band holding the central half of men in the lowest zinc third. A single model standing for a typical
+    member of the group should fall inside it. The units already match Cu_serum (microgram/dL), so no
+    conversion is needed. The mean (108.1) and the 2.5th–97.5th band (75.3–154.8) were not used. The IQR
+    is tighter than the 95% band and still describes a typical person, not only the group mean.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 93.5
+  high: 119.6
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-hand-group-median-crp
+- assume-bridge-worker-nhanes-tertile-median-as-diet-zn
+- assume-bridge-worker-single-model-within-population-iqr
+- assume-data-nhanes-one-day-recall
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-worker-intestinal-zinc-absorption-1
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-24T17:29:38+00:00'
+  code_version:
+    commit: 7d4a7cfadccbc2b6d4928cd906e3a60e5826269c
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      assumptions:
+      - assume-bridge-hand-group-median-crp
+      - assume-bridge-worker-nhanes-tertile-median-as-diet-zn
+      - assume-bridge-worker-single-model-within-population-iqr
+      - assume-data-nhanes-one-day-recall
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-worker-intestinal-zinc-absorption-1
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+      comparison:
+        arm: perturbed
+        high: 119.6
+        kind: value_range
+        low: 93.5
+        observable: Cu_serum
+        reading: '''serum copper ... 25th-75th percentile 93.5 to 119.6'' microgram/dL. This is read as
+          the band holding the central half of men in the lowest zinc third. A single model standing for
+          a typical member of the group should fall inside it. The units already match Cu_serum (microgram/dL),
+          so no conversion is needed. The mean (108.1) and the 2.5th–97.5th band (75.3–154.8) were not
+          used. The IQR is tighter than the 95% band and still describes a typical person, not only the
+          group mean.'
+      conditions:
+        duration_days: 365.0
+        interval_days: 9.125
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          factor: 0.645
+          parameter: diet_Zn
+        - component: copper-oestrogen-status
+          parameter: CRP
+          value: 1.6
+        reference:
+        - component: copper-oestrogen-status
+          parameter: CRP
+          value: 1.6
+      could_have_disagreed: Yes, but only on absolute level. The healthy model gives 96.6 microgram/dL,
+        just 3 microgram/dL above the band's lower edge. A lower plasma volume or a smaller hand-set plasma
+        copper mass would have put it outside. The zinc perturbation itself can hardly matter. K_Zn_MT
+        = 5 mg was chosen so that zinc changes copper handling by under 10%, so any result inside the
+        band would equally have been inside it without the perturbation. Agreement therefore supports
+        the calibration of Cu_serum (plasma copper masses and V_plasma) against a male population. It
+        does not support the zinc–copper mechanism. How serum copper differs across the zinc thirds is
+        a separate claim.
+      mapping: |
+        Men aged 20 and over in NHANES 2011-2016 in the lowest third of zinc intake are represented by the healthy adult human model with dietary zinc lowered to the group's median.
+
+        Intake conversion: the model's diet_Zn is 10 mg/day, a guess. The group's median one-day zinc intake is 6.45 mg/day, so diet_Zn is multiplied by 6.45/10 = 0.645. The run lasts 365 days, so the hepatic and plasma copper pools reach steady state. The zinc pool turns over in under a day. Hepatic copper turns over on a timescale of weeks. Cu_serum is read in the perturbed arm.
+
+        Hand estimate, not run: Zn_enterocyte falls from 0.694 to about 0.448 mg. With K_Zn_MT = 5 mg, the zinc trapping factor on ATP7A export changes by only a few percent. Cu_serum is therefore expected to rise slightly above its healthy 96.6 microgram/dL (2.897 mg / 3 L), to roughly 97 to 100 microgram/dL.
+
+        What is lost:
+        - diet_Cu stays at its default of 1.2 mg/day. The group's copper intake is not given. People who eat little zinc probably also eat less copper, so a confounder is ignored.
+        - Body size and plasma volume in men are not represented beyond the fixed 3 L.
+        - Age spread, inflammation, supplement use and the survey design are not represented.
+        - A population distribution is compared with one deterministic individual.
+        - Serum is treated as plasma.
+
+        Inflammation, added by hand on 2026-12-23:
+        - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (men aged 20 and over, median 1.6 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+        - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+      model:
+      - copper-brain-copper
+      - copper-ceruloplasmin-gene
+      - copper-chelation
+      - copper-ferroxidase-activity
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      - copper-oestrogen-status
+      - copper-plasma-concentrations
+      - copper-tissue-concentrations
+      claim: claim-595dad97f9
+    claim: claim-595dad97f9@v1
+    components:
+    - copper-brain-copper@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+    - copper-ferroxidase-activity@v1
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v16
+    - copper-intestinal-absorption@v10
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-plasma-concentrations@v2
+    - copper-tissue-concentrations@v1
+could_have_disagreed: Yes, but only on absolute level. The healthy model gives 96.6 microgram/dL, just
+  3 microgram/dL above the band's lower edge. A lower plasma volume or a smaller hand-set plasma copper
+  mass would have put it outside. The zinc perturbation itself can hardly matter. K_Zn_MT = 5 mg was chosen
+  so that zinc changes copper handling by under 10%, so any result inside the band would equally have
+  been inside it without the perturbation. Agreement therefore supports the calibration of Cu_serum (plasma
+  copper masses and V_plasma) against a male population. It does not support the zinc–copper mechanism.
+  How serum copper differs across the zinc thirds is a separate claim.
