@@ -466,11 +466,12 @@ const DETAIL = {
     const untried = name => COMPONENTS.filter(o => o.alternative_to && !o.adopted_as && reads(o, name)).length;
     const readCell = name => (readers(name).map(o => link(refOf(o))).join("<br>") || '<span class="muted">nothing in the model</span>') + (untried(name) ? `<br><span class="muted">and ${untried(name)} alternative${untried(name) > 1 ? "s" : ""} not yet decided</span>` : "");
     const readBy = c.outputs.flatMap(port => readers(port.name).map(o => [port.name, o]));
-    return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
+    const [first, ...adopted] = c.name.split(", ");
+    return `<h1>${esc(first)}</h1>${adopted.length ? `<p class="muted">With, as adopted over time: ${esc(adopted.join("; "))}.</p>` : ""}<p class="sub"><span class="id">${ref}</span> · component${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
     ${c.written_by ? `<div class="card">Written by ${c.written_by === "worker" ? "the worker" : esc(c.written_by)}${c.written_for && c.written_for.length ? `, with these claims in view: ${c.written_for.map(r => link(r)).join("; ")}. Tests of those claims against it are not independent.` : "."}${c.adopted_as ? (c.adopted_as === "rejected" ? " It failed its checks and was never used." : ` It was adopted and is now ${link(c.adopted_as)}.`) : ""}</div>` : ""}
     ${c.written_by ? `<p class="muted">The text below was written with the component and has not changed since. In the model as it stands now: ${readBy.length ? readBy.map(([name, o]) => `${link(refOf(o))} reads <b>${esc(name)}</b>`).join("; ") + "." : "no component in the model reads anything this one writes, so it does not affect the rest of the model."}</p>` : ""}
     <p class="prose">${linkify(c.description)}</p>
-    ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>` : ""}
+    ${D.structure[ref] ? `<div class="card">${modelDiagram([ref], null)}</div>${hasLabel(ref) ? '<p class="muted">The pools and fluxes of a labelled dose are left out of the diagram: they mirror the copper pools one for one. They are listed under Fluxes below.</p>' : ""}` : ""}
     ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p>${(() => { const cmp = ((R.comparisons || {})["comparison-" + c.id] || []).at(-1); if (!cmp) return '<p class="muted">Not yet compared with the model.</p>'; const s = cmp.summary;
       return `<h3>Against the model's tests</h3><div class="card">Run on ${s.compared} tests of the model that depend on ${link(cmp.base)}. It comes out the same as the model on ${s.same} and differently on ${s.differs}: ${s.better} where only this alternative agrees with the claim, ${s.worse} where only the model does.${s.not_runnable ? ` ${s.not_runnable} tests could not be run against it.` : ""} These runs are computed for the comparison and are not stored as tests.</div>
       ${table(["Claim", "Observable", "Expected", "Model", "This alternative", "Test"], cmp.differs.map(d => [link(d.claim), esc(d.observable), esc(typeof d.expected === "object" && d.expected ? `${d.expected.low ?? ""} to ${d.expected.high ?? ""}` : d.expected), `${fmt(d.model.value)} ${badge(d.model.outcome)}`, `${fmt(d.alternative.value)} ${badge(d.alternative.outcome)}`, link(d.test)]))}`; })()}` : ""}
@@ -720,8 +721,13 @@ const fluxDef = (ref, reaction) => (FLUX_DEFS[parseRef(ref).id] || {})[reaction]
 const fluxLabel = (ref, reaction) => (fluxDef(ref, reaction) || {}).label || String(reaction).replace(/_/g, " ");
 const fluxTip = (ref, reaction, rate) => { const d = fluxDef(ref, reaction);
   return d ? `${d.label}: ${d.meaning} From ${d.from} to ${d.to}, in ${d.units}. Measured as: ${d.measured_as} A test reads it as ${d.readable_as}. Rate = ${rate}` : `${reaction}: no definition recorded. Rate = ${rate}`; };
+// The pools of a labelled dose mirror the copper pools one for one. Drawn, they double the diagram and say nothing new.
+const isLabel = name => /^label_/.test(name);
+const hasLabel = ref => !!D.structure[ref] && D.structure[ref].species.some(sp => isLabel(sp.id));
+const withoutLabel = st => ({...st, species: st.species.filter(sp => !isLabel(sp.id)),
+  reactions: st.reactions.filter(rx => ![...rx.reactants, ...rx.products].some(isLabel) && !isLabel(rx.id))});
 function modelGraph(refs) {
-  const nodes = {}, edges = [], parts = refs.map(ref => ({ref, comp: get(ref), st: D.structure[ref]})).filter(p => p.st);
+  const nodes = {}, edges = [], parts = refs.map(ref => ({ref, comp: get(ref), st: D.structure[ref] && withoutLabel(D.structure[ref])})).filter(p => p.st);
   for (const p of parts) for (const sp of p.st.species) nodes[sp.id] = {id: sp.id, kind: "species", sub: sp.compartment, ref: p.ref, comp: p.comp};
   // A component with no pools holds values: a setting for the whole body, or a readout computed from
   // pools elsewhere. Each of its outputs is drawn as a value, in a lane of its own.
