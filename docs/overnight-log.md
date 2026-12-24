@@ -602,7 +602,41 @@ Fixed on the way:
 - An alternative that keeps a parameter under a new value now has to restate its basis; before,
   the base's basis was carried over unchanged.
 
-Drafted, not yet in the library:
+A labelled dose (new region):
 
-- A labelled copper dose, oral or intravenous, followed through gut, liver, ceruloplasmin, bile
-  and urine as fractions of the dose. 64 claims wait on it.
+- Gut and liver carry a dose of labelled copper, by mouth or by vein, as fractions of the dose:
+  plasma, ceruloplasmin, hepatocytes, bile, urine, stool. It moves with the same fractional rates
+  as unlabelled copper. With no dose given nothing changes (295 tests unchanged at each step).
+- The classical picture comes out without tuning: three days after a dose, 6% of it is back in
+  plasma on ceruloplasmin in a healthy person and 0.3% with ATP7B at 5%.
+- Tests can now give people a history. `history_days` runs first at a coarse interval; settings
+  marked `after_history` are applied when it ends. Before, a "patient" given a dose was a healthy
+  person whose ATP7B had just been switched off. The same form will serve for a treatment started
+  after years of disease; the existing treatment tests have not been re-mapped to it.
+- 13 tracer tests written by hand, 2 claims recorded as not testable yet. 6 agree, 7 disagree.
+- Agreeing for a reason that needs the history: a patient's liver takes up less of an intravenous
+  dose and plasma clears it more slowly, because ten years of disease has cost hepatocytes.
+- The disagreements, which hang together:
+  - Liver takes copper from plasma at 4 per day; PET gives 26 to 60.
+  - Liver copper leaves at 0.1 per day; PET over 90 minutes gives 1.4 to 7.2.
+  - 2% of an intravenous dose reaches urine in 20 hours; measured 0.001%.
+  - The liver holds 60% of the dose at 6 hours; measured 47%, the rest in other organs.
+  - Excretion of a dose falls a little as copper intake rises; two studies report it rising.
+  - Ceruloplasmin half-life 5.5 days against 3.7 (2.3 to 5.1).
+- What they point at, not built: plasma copper outside ceruloplasmin and liver copper are each
+  more than one pool. A small part exchanges between plasma and liver within minutes; urine does
+  not draw on it; stored liver copper turns over slowly. And biliary excretion is regulated up
+  with copper status, where the model has it saturating. Tissues other than liver and brain take
+  up none of a dose.
+
+What went wrong with the tracer, all numerical:
+
+- A dose that empties exponentially underflows 1.4 days after injection and stalls the solver.
+- The first correction could divide by zero when the solver let the nearly empty pool slip below
+  zero. It showed up intermittently, at quarter-day intervals, as thousands of doses in bile.
+- Each correction is a new component version and a full adoption, about three minutes when the
+  machine is free and thirty when it is not.
+- Still open: label passes from gut to liver as a rate sampled once per coupling interval. An
+  oral dose is over in hours, so at intervals above about 0.02 days the liver receives the wrong
+  amount (0.19, 0.15, 0.07 and 0.01 of the dose reach bile by day 12 at intervals of 0.05, 0.25,
+  0.5 and 1 day). Tests of oral doses use 0.02. Handing over the running total would be exact.

@@ -1,0 +1,215 @@
+id: test-e2d62e1e83
+version: 10
+compares:
+  claim: claim-99a990dc81@v1
+  model:
+  - copper-brain-copper@v4
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-plasma-concentrations@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.5
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: IN_VITRO
+  mapping: |-
+    Source: rat IEC-6 intestinal epithelial cells, stably transfected with Atp7a shRNA or non-specific shRNA, grown under basal conditions in DMEM with 10% FBS (no added CuCl2). Copper was measured by atomic absorption and groups compared by Student's t-test.
+
+    Mapped to the healthy adult human model as follows:
+    - The knockdown is a manipulation of these cells only, not an inherited defect. So it is put on the gut component's own dial: ATP7A_activity in copper-intestinal-absorption x0.5. The body-wide ATP7A_germline in copper-gene-function is not touched, and brain ATP7A is unaffected.
+    - The knockdown efficiency is not in the material. The 0.5 factor is a choice recorded in a new assumption. Any factor below 1 gives the same direction.
+    - Cell copper content is read as Cu_enterocyte (mg). The model has no cell number or protein normaliser, so only direction carries over.
+    - Basal culture medium is stood in for by the default dietary supply (diet_Cu = 1.2 mg/day). The medium's copper concentration is not given and cannot be converted.
+    - Duration is 30 days. The enterocyte pool turns over at (k_ATP7A_export + k_shed) = 7.2/day in health, so 30 days is far past steady state. Stable knockdown lines are maintained over many passages, so steady state is the fair reading.
+
+    What is lost:
+    - Species (rat vs human-labelled parameters).
+    - The culture setting. The model has shedding and export to portal blood. A dish has neither shedding nor portal blood, and its copper is exported into the medium.
+    - Within-group variance. A deterministic model has no p-value.
+    - Any compensation in the knockdown cells (the same paper reports cyclin D1 and proliferation changes). The model holds gene function fixed.
+    - Fig. 3 magnitudes, which were not in the material.
+
+    Hand estimate, not run: with the mucosal block (K_block = Cu_ent_ref = 0.1 mg), steady state satisfies r(1+r) = 14.4/(6a + 1.2), where r is Cu_enterocyte relative to healthy and a is the ATP7A factor. At a = 0.5 this gives r(1+r) = 3.43 and r ≈ 1.42.
+
+    Re-mapped on 2026-12-23. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.5. Now: ATP7A_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - The rat intestinal epithelial (IEC-6) cell line was purchased from American Type Culture Collection.
+  - Cells were stably transfected with Atp7a-specific or non-specific shRNA-expressing plasmids [22].
+  - Cells were maintained in DMEM medium with 10% fetal bovine serum, 1% penicillin/streptomycin and 0.1%
+    insulin.
+  - Cells were grown in the presence of zeocin (25 μg/mL) to maintain expression of the shRNAs.
+  - In some experiments, cells were incubated with 100 μmol/L CuCl2 for 48 h to induce copper overload.
+  - Intracellular copper levels were measured by atomic absorption spectroscopy.
+  - Results are expressed as mean ± SE.
+  - Student’s t-test was used to compare groups.
+  - Atp7a KD cells, grown under basal conditions, accumulated more copper, but the differences did not
+    reach statistical significance (p = 0.31; Fig. 3).
+prediction:
+  observable: Cu_enterocyte
+  healthy: 0.10250389781587708
+  perturbed: 0.15659676773485282
+  ratio: 1.5277152486058647
+  direction: increased
+observed:
+  statement: In rat IEC-6 intestinal epithelial cells grown under basal conditions, Atp7a knockdown cells
+    had a higher mean copper content than control cells, but the difference was not statistically significant
+    (p = 0.31).
+  supports: null
+  passage: Atp7a KD cells, grown under basal conditions, accumulated more copper, but the differences
+    did not reach statistical significance (p = 0.31; Fig. 3).
+  span: Atp7a KD cells, grown under basal conditions, accumulated more copper, but the differences did
+    not reach statistical significance (p = 0.31; Fig. 3).
+  expected: increased
+  reading: '"Atp7a knockdown cells had a higher mean copper content than control cells" is read as Cu_enterocyte
+    increased in the perturbed arm. "The difference was not statistically significant (p = 0.31)" is not
+    encoded. It means the source does not firmly establish the increase. It also does not establish that
+    copper is unchanged, so "unchanged" would overstate the null result just as "increased" leans on a
+    non-significant mean.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-in-vitro-hypothesis-0754f6d21b-1
+- assume-bridge-worker-bridge-iec6-atp7a-knockdown-as-local-atp7a-activity
+- assume-hypothesis-0754f6d21b-1
+- assume-struct-hand-body-wide-gene-function-intestinal-absorption
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-24T06:30:03+00:00'
+  code_version:
+    commit: 104ba01da0f2aa6c3ab57d5ede309f1aa9653853
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-99a990dc81
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      - copper-plasma-concentrations
+      mapping: |-
+        Source: rat IEC-6 intestinal epithelial cells, stably transfected with Atp7a shRNA or non-specific shRNA, grown under basal conditions in DMEM with 10% FBS (no added CuCl2). Copper was measured by atomic absorption and groups compared by Student's t-test.
+
+        Mapped to the healthy adult human model as follows:
+        - The knockdown is a manipulation of these cells only, not an inherited defect. So it is put on the gut component's own dial: ATP7A_activity in copper-intestinal-absorption x0.5. The body-wide ATP7A_germline in copper-gene-function is not touched, and brain ATP7A is unaffected.
+        - The knockdown efficiency is not in the material. The 0.5 factor is a choice recorded in a new assumption. Any factor below 1 gives the same direction.
+        - Cell copper content is read as Cu_enterocyte (mg). The model has no cell number or protein normaliser, so only direction carries over.
+        - Basal culture medium is stood in for by the default dietary supply (diet_Cu = 1.2 mg/day). The medium's copper concentration is not given and cannot be converted.
+        - Duration is 30 days. The enterocyte pool turns over at (k_ATP7A_export + k_shed) = 7.2/day in health, so 30 days is far past steady state. Stable knockdown lines are maintained over many passages, so steady state is the fair reading.
+
+        What is lost:
+        - Species (rat vs human-labelled parameters).
+        - The culture setting. The model has shedding and export to portal blood. A dish has neither shedding nor portal blood, and its copper is exported into the medium.
+        - Within-group variance. A deterministic model has no p-value.
+        - Any compensation in the knockdown cells (the same paper reports cyclin D1 and proliferation changes). The model holds gene function fixed.
+        - Fig. 3 magnitudes, which were not in the material.
+
+        Hand estimate, not run: with the mucosal block (K_block = Cu_ent_ref = 0.1 mg), steady state satisfies r(1+r) = 14.4/(6a + 1.2), where r is Cu_enterocyte relative to healthy and a is the ATP7A factor. At a = 0.5 this gives r(1+r) = 3.43 and r ≈ 1.42.
+
+        Re-mapped on 2026-12-23. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.5. Now: ATP7A_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - The rat intestinal epithelial (IEC-6) cell line was purchased from American Type Culture Collection.
+      - Cells were stably transfected with Atp7a-specific or non-specific shRNA-expressing plasmids [22].
+      - Cells were maintained in DMEM medium with 10% fetal bovine serum, 1% penicillin/streptomycin and
+        0.1% insulin.
+      - Cells were grown in the presence of zeocin (25 μg/mL) to maintain expression of the shRNAs.
+      - In some experiments, cells were incubated with 100 μmol/L CuCl2 for 48 h to induce copper overload.
+      - Intracellular copper levels were measured by atomic absorption spectroscopy.
+      - Results are expressed as mean ± SE.
+      - Student’s t-test was used to compare groups.
+      - Atp7a KD cells, grown under basal conditions, accumulated more copper, but the differences did
+        not reach statistical significance (p = 0.31; Fig. 3).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.5
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: direction
+        observable: Cu_enterocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"Atp7a knockdown cells had a higher mean copper content than control cells" is read
+          as Cu_enterocyte increased in the perturbed arm. "The difference was not statistically significant
+          (p = 0.31)" is not encoded. It means the source does not firmly establish the increase. It also
+          does not establish that copper is unchanged, so "unchanged" would overstate the null result
+          just as "increased" leans on a non-significant mean.'
+      could_have_disagreed: 'Practically no. In copper-intestinal-absorption, ATP7A export is the main
+        route out of the enterocyte pool. The mucosal block lowers uptake as the pool grows, but it cannot
+        reverse the rise. So any ATP7A_activity factor below 1 raises Cu_enterocyte by construction, and
+        agreement teaches almost nothing. The source''s own result is also non-significant (p = 0.31),
+        so agreement rests on weak evidence. The informative point is about size: the model predicts about
+        a 1.4-fold rise at half activity and about 2-fold at a factor of 0.2, against a small, non-significant
+        difference in the cells. Checking that gap needs the Fig. 3 values and the knockdown efficiency,
+        and neither is in the material.'
+      assumptions:
+      - assume-bridge-in-vitro-hypothesis-0754f6d21b-1
+      - assume-bridge-worker-bridge-iec6-atp7a-knockdown-as-local-atp7a-activity
+      - assume-hypothesis-0754f6d21b-1
+      - assume-struct-hand-body-wide-gene-function-intestinal-absorption
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-99a990dc81@v1
+    components:
+    - copper-brain-copper@v4
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v16
+    - copper-intestinal-absorption@v10
+    - copper-intestinal-zinc-absorption@v3
+    - copper-iron-status-signal@v2
+    - copper-plasma-concentrations@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Practically no. In copper-intestinal-absorption, ATP7A export is the main route
+  out of the enterocyte pool. The mucosal block lowers uptake as the pool grows, but it cannot reverse
+  the rise. So any ATP7A_activity factor below 1 raises Cu_enterocyte by construction, and agreement teaches
+  almost nothing. The source''s own result is also non-significant (p = 0.31), so agreement rests on weak
+  evidence. The informative point is about size: the model predicts about a 1.4-fold rise at half activity
+  and about 2-fold at a factor of 0.2, against a small, non-significant difference in the cells. Checking
+  that gap needs the Fig. 3 values and the knockdown efficiency, and neither is in the material.'
