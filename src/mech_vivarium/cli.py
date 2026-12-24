@@ -113,7 +113,7 @@ def main(argv=None):
     cmd.add_argument("--around", type=int, default=0, help="read --full --grep: lines of context either side")
     cmd = commands.add_parser("cite", help="record citations and differences from a findings file, checking each quote against its paper")
     cmd.add_argument("findings", type=Path)
-    cmd.add_argument("--by", default="hand", choices=["hand", "worker"])
+    cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"], help="who found them: a person, the worker, or a literature reader")
     cmd.add_argument("--check", action="store_true", help="only say what would be turned away; write nothing")
     cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
     cmd.add_argument("--model", required=True)
