@@ -590,7 +590,8 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         "inputs": [*base["inputs"], *[{"name": name, "units": written_elsewhere[name]["units"],
                                        "description": "Read from the model."} for name in new_inputs]],
         "id": alt_id, "name": f"{base['name']}, {proposal['name']}",
-        "description": f"Alternative to {base['id']} written {by}: {proposal['name']}. {proposal['reason']}",
+        "description": f"Alternative to {base['id']} written {by}: {proposal['name']}. {proposal['reason']}"
+                       + ("".join(f"\nMeant to differ in health: {name}. {why}" for name, why in (proposal.get("changes_in_health") or {}).items())),
         "alternative_to": base["id"], "differs_by": [assumption["id"]], "written_by": author,
         # Claims it was written with in view: those blamed on the assumption it drops, and any the proposal names.
         "written_for": sorted({*(test["compares"]["claim"] for test in blamed_tests(root, assumption["id"])),
@@ -611,8 +612,14 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     try:
         reference, late, early = healthy(model, 3650.0), healthy(swapped, 3650.0), healthy(swapped, 1800.0)
         reference_early = healthy(model, 1800.0)
-        off = {name: (late[name], reference[name]) for name in reference
-               if abs(late[name] - reference[name]) > max(0.1 * abs(reference[name]), NEGLIGIBLE)}
+        # A proposal may say that a healthy value is meant to move, and why: a rate the literature contradicts,
+        # changed with the levels held. Those are left out of the comparison and named in the description.
+        meant = proposal.get("changes_in_health") or {}
+        absent = sorted(set(meant) - set(reference))
+        if absent:
+            raise ValueError(f"changes_in_health names outputs the base does not write: {absent}")
+        off = {name: (late[name], reference[name]) for name in reference if name not in meant
+               and abs(late[name] - reference[name]) > max(0.1 * abs(reference[name]), NEGLIGIBLE)}
         base_drift = {name: reference[name] - reference_early[name] for name in reference}
         drifting = {name: (early[name], late[name]) for name in late
                     if abs(late[name] - early[name] - base_drift.get(name, 0.0)) > max(0.02 * abs(late[name]), NEGLIGIBLE)}

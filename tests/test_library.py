@@ -494,6 +494,13 @@ def test_changes_in_one_proposal_are_evaluated_together(tested):
 
 # --- accepting a change ----------------------------------------------------
 
+def test_a_parameter_change_keeps_every_digit_of_its_value(tested):
+    """A value with more than six significant digits is written in full; it used to be cut and then fail its own check."""
+    accept(tested, proposal(0.0051234567891234))
+    component = records.read(tested, "components", HEPATIC)
+    assert composite.parameter_value(tested, component, "k_release") == 0.0051234567891234
+
+
 def test_accepting_a_parameter_change_writes_versions_and_reconciles(tested):
     old = {test["id"]: test for test in records.latest(tested, "tests")}
     change = accept(tested, proposal(0.05))

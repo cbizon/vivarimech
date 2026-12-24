@@ -95,7 +95,12 @@ def _apply_parameter(root, change: dict, note: str) -> dict:
         raise ValueError(f"expected exactly one assignment of {name} in the model of {records.ref(component)}")
     parameters = [{**p, "basis": f"{note} Was {old:g}; before that: {p['basis']}"} if p["name"] == name else p
                   for p in component["parameters"]]
-    written = _write_component(root, component, pattern.sub(rf"\g<1>{value:g}\g<3>", text), parameters=parameters)
+    # The value is written in full. Six significant digits, as ":g" gives, lost the rest of a value that had more,
+    # and the check below then failed with the new version already in the store.
+    new_text = pattern.sub(rf"\g<1>{value!r}\g<3>", text)
+    if float(pattern.search(new_text).group(2)) != value:
+        raise RuntimeError(f"the model text of {records.ref(component)} would not carry {name} = {value!r}")
+    written = _write_component(root, component, new_text, parameters=parameters)
     if composite.parameter_value(root, written, name) != value:
         raise RuntimeError(f"{records.ref(written)} does not carry {name} = {value}")
     return written
