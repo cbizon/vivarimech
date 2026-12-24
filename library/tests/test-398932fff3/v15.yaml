@@ -1,0 +1,177 @@
+id: test-398932fff3
+version: 15
+compares:
+  claim: claim-c39ce743b1@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v17
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 1.4
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy young men on a controlled adequate-copper diet of 1.68 mg/day are mapped onto the healthy adult model with diet_Cu in copper-intestinal-absorption set to the study's intake.
+    - Conversion: 1.68 / 1.2 (model default) = 1.4. So diet_Cu is multiplied by 1.4. No other parameter changes.
+    - The unperturbed arm (1.2 mg/day) is not compared. Only the perturbed arm's value is read.
+    - Apparent absorption of 36.3% at 1.68 mg/day is read as J_absorbed = 0.363 × 1.68 = 0.6098 mg/day.
+    - Duration: 30 days. The enterocyte copper pool has a time constant of about 1/7.2 day, so J_absorbed is at steady state well before then. J_absorbed does not read any hepatic pool, so the slow hepatic dynamics do not matter. The study's diet-period length was not read, and the 30 days is not taken from it.
+    - Zinc intake: diet_Zn stays at its 10 mg/day default. The zinc factor on ATP7A export is therefore exactly 1. The study's zinc intake is not in the material.
+
+    What is lost:
+    - The tracer protocol, and whether 'apparent' absorption subtracts endogenous fecal copper. The full text was not read.
+    - Variation between subjects. The SEM of ±1.3% is far narrower than the tolerance used here.
+    - The retention figure (0.17 mg/day) in the same sentence. That is a separate claim.
+
+    Hand estimate, not run. Under the mucosal block, steady state is 0.144 × 1.4 / (0.1 + C) = 7.2C, so 7.2C² + 0.72C − 0.2016 = 0. That gives C ≈ 0.1246 mg and J_absorbed ≈ 6 × 0.1246 ≈ 0.748 mg/day, a fraction of about 44.5%. This is about 1.23 times the claim's value, just above the +20% bound. The test is therefore expected to disagree narrowly. The bounds were not adjusted to avoid this.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5999999982041043
+  perturbed: 0.7257164458744891
+  ratio: 1.2095274134111236
+observed:
+  statement: In young men eating an adequate-copper diet (1.68 mg/d), apparent copper absorption averaged
+    36.3 +/- 1.3%.
+  supports: null
+  passage: Absorption and retention averaged 36.3 +/- 1.3% and 0.17 mg/d, respectively, with an adequate-Cu
+    diet (1.68 mg/d).
+  span: Absorption and retention averaged 36.3 +/- 1.3%
+  expected:
+    low: 0.488
+    high: 0.732
+  reading: '''apparent copper absorption averaged 36.3 +/- 1.3%'' with ''an adequate-copper diet (1.68
+    mg/d)''. Read as J_absorbed = 0.363 × 1.68 mg/day = 0.6098 mg/day in the arm with diet_Cu = 1.68 mg/day.
+    The bounds are ±20% of that value (0.488–0.732 mg/day). That tolerance is the worker choice recorded
+    in the reused bridge assumption, not the source''s spread; the source''s SEM of 1.3 percentage points
+    would give about ±0.022 mg/day.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 0.488
+  high: 0.732
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+- assume-bridge-worker-worker-tracer-apparent-absorption-at-study-intake
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-zinc-trapped-export-intestinal-absorption
+run:
+  timestamp: '2026-12-24T18:07:53+00:00'
+  code_version:
+    commit: 4e49def60ad54e5c0d50bb4a8c48d9c2a4a3d021
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v17
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-c39ce743b1
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Healthy young men on a controlled adequate-copper diet of 1.68 mg/day are mapped onto the healthy adult model with diet_Cu in copper-intestinal-absorption set to the study's intake.
+        - Conversion: 1.68 / 1.2 (model default) = 1.4. So diet_Cu is multiplied by 1.4. No other parameter changes.
+        - The unperturbed arm (1.2 mg/day) is not compared. Only the perturbed arm's value is read.
+        - Apparent absorption of 36.3% at 1.68 mg/day is read as J_absorbed = 0.363 × 1.68 = 0.6098 mg/day.
+        - Duration: 30 days. The enterocyte copper pool has a time constant of about 1/7.2 day, so J_absorbed is at steady state well before then. J_absorbed does not read any hepatic pool, so the slow hepatic dynamics do not matter. The study's diet-period length was not read, and the 30 days is not taken from it.
+        - Zinc intake: diet_Zn stays at its 10 mg/day default. The zinc factor on ATP7A export is therefore exactly 1. The study's zinc intake is not in the material.
+
+        What is lost:
+        - The tracer protocol, and whether 'apparent' absorption subtracts endogenous fecal copper. The full text was not read.
+        - Variation between subjects. The SEM of ±1.3% is far narrower than the tolerance used here.
+        - The retention figure (0.17 mg/day) in the same sentence. That is a separate claim.
+
+        Hand estimate, not run. Under the mucosal block, steady state is 0.144 × 1.4 / (0.1 + C) = 7.2C, so 7.2C² + 0.72C − 0.2016 = 0. That gives C ≈ 0.1246 mg and J_absorbed ≈ 6 × 0.1246 ≈ 0.748 mg/day, a fraction of about 44.5%. This is about 1.23 times the claim's value, just above the +20% bound. The test is therefore expected to disagree narrowly. The bounds were not adjusted to avoid this.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 1.4
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: value_range
+        observable: J_absorbed
+        arm: perturbed
+        low: 0.488
+        high: 0.732
+        reading: '''apparent copper absorption averaged 36.3 +/- 1.3%'' with ''an adequate-copper diet
+          (1.68 mg/d)''. Read as J_absorbed = 0.363 × 1.68 mg/day = 0.6098 mg/day in the arm with diet_Cu
+          = 1.68 mg/day. The bounds are ±20% of that value (0.488–0.732 mg/day). That tolerance is the
+          worker choice recorded in the reused bridge assumption, not the source''s spread; the source''s
+          SEM of 1.3 percentage points would give about ±0.022 mg/day.'
+      could_have_disagreed: 'Yes. Fractional absorption at this intake is set by guessed parameters: f_uptake
+        = 0.6, the export/shed split of 6.0/1.2, and K_block = 0.1. None of them was fitted to this claim.
+        By hand estimate the model gives about 44.5% absorption, just outside the ±20% band around 36.3%,
+        so a disagreement is the expected outcome. Either way, the result says something about how close
+        the hand-set baseline (50% at 1.2 mg/day, falling a little with intake through the mucosal block)
+        is to this one measurement. It does not say anything about the mechanism. If the result disagrees,
+        it should not be fixed by retuning f_uptake to this number: that would make this test unable to
+        disagree, and it would move the other healthy value-range tests too.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-k-shed
+      - assume-bridge-worker-worker-tracer-apparent-absorption-at-study-intake
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-zinc-trapped-export-intestinal-absorption
+    claim: claim-c39ce743b1@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v17
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: 'Yes. Fractional absorption at this intake is set by guessed parameters: f_uptake
+  = 0.6, the export/shed split of 6.0/1.2, and K_block = 0.1. None of them was fitted to this claim. By
+  hand estimate the model gives about 44.5% absorption, just outside the ±20% band around 36.3%, so a
+  disagreement is the expected outcome. Either way, the result says something about how close the hand-set
+  baseline (50% at 1.2 mg/day, falling a little with intake through the mucosal block) is to this one
+  measurement. It does not say anything about the mechanism. If the result disagrees, it should not be
+  fixed by retuning f_uptake to this number: that would make this test unable to disagree, and it would
+  move the other healthy value-range tests too.'

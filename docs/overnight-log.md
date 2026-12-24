@@ -744,3 +744,52 @@ Limits of the sourcing:
 - A stale number in the liver's model text was found by two readers: the stated healthy value of
   plasma non-ceruloplasmin copper predates the uptake refit. Not corrected yet.
 - No model change has been made from any of this.
+
+### The liver rebuilt from two human fits (2026-12-24)
+
+- **Three liver pools.** A fast pool trades with plasma within minutes; an exchangeable pool
+  inside hepatocytes trades with the fast pool within hours, and bile and ceruloplasmin draw on
+  it; a deep store trades with the exchangeable pool over days. Peripheral tissue has a fast and a
+  slow pool. Absorbed copper arrives in the liver first.
+- **Where each part comes from.** The four exchange constants are the PET fit's (PMID:37886434).
+  The pools, the draw of bile and ceruloplasmin on the middle one, the store and the fast tissue
+  pool follow the published kinetic model (PMID:41251113). Each parameter carries a citation
+  marking it as taken from that source.
+- **Healthy levels and net fluxes are unchanged.** What changes is rates and where a dose goes.
+- **The sources disagree in two places, and both are recorded as differences.**
+  - The kinetic model has no return from hepatocytes in health; PET has one. PET is followed:
+    without a return, the measured plasma pool and the measured uptake rate would need 9 mg a
+    day of net uptake against 0.6 absorbed.
+  - With that return, the kinetic model's rate into deep tissue takes too much of a dose. It is
+    set to 12 per day against 42.9, fitted to the liver's share at 6 hours and to stool recovery.
+- **Wilson disease needed one more thing from PET.** With fast exchange and nothing else, liver
+  copper stays locked to plasma copper and a liver with ATP7B at 5% only reached 4.7 times
+  normal. PET reports the return from hepatocytes about six times slower in patients. With that,
+  the liver reaches 17 times normal (15 to 19 measured; the old model gave 20). Why ATP7B should
+  govern that return is not established.
+- **Result.** 297 tests unchanged, 8 newly agreeing, 3 newly disagreeing. Tracer tests are now 7
+  agreeing and 6 disagreeing, from 6 and 7.
+  - Now agreeing: hepatic clearance (58 per day; 26 to 60 measured), loss rate of liver copper
+    (4.8 per day; 1.4 to 7.2), the liver's share of a dose at 6 hours (48%; 44 to 50%).
+  - Two of the three new disagreements are a 1971 report of four patients that a Wilson liver
+    takes up less of a dose. PET in 2023 shows the opposite and the model now agrees with it
+    (liver 52% against 45% at 6 hours; blood 1.7% against 3.6%). Resolved with the model unchanged.
+  - The third: liver copper no longer falls late in the disease as the LEC rat's does.
+- **Still wrong.** Blood holds 41% of a dose at 10 minutes (21% measured). The healthy liver's
+  share does not fall between 6 and 20 hours. Urine takes 0.3% of a dose (0.001% measured; it
+  was 2%). Excretion against intake still goes the wrong way. Ceruloplasmin half-life is unchanged.
+
+Found on the way:
+
+- **The zinc component's healthy reference was stale.** It used the liver's old starting value of
+  plasma copper, so in a long healthy run zinc absorption drifted to 55% and held copper
+  absorption 1% low. A stored test ran for a single 30-day step and missed it. Corrected; the
+  whole model is back at the healthy state its reference values were written for (0.6 mg a day
+  absorbed, 10.30 mg of liver copper). The drift had been put down to regulated uptake.
+- **A parameter change with many digits failed after writing.** Twice: first the value was cut to
+  six digits, then the read-back check was exact where the loader keeps fifteen. The second
+  failure was missed and a commit said it had succeeded; a later commit corrects that. Zinc
+  component versions 4 and 5 are orphans of those attempts.
+- An alternative may now declare healthy values that are meant to move, with the reason.
+- Three recordings of the liver alternative are kept as rejected: one without the slowed return,
+  one written on the uncorrected healthy state, and the first two-pool draft was never recorded.

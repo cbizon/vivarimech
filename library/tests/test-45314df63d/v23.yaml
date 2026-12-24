@@ -1,0 +1,249 @@
+id: test-45314df63d
+version: 23
+compares:
+  claim: claim-2e582dc170@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v17
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source setting: 204 patients with Wilson disease (Leipzig score ≥4, expert-confirmed), compared with 215 controls who carry no ATP7B variant (French cohort, 2009–2025). All samples were taken at diagnosis or screening, before any treatment.
+
+    Simulation: the healthy adult model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.05 and held for 3650 days, compared with the unperturbed model. This is the same Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The 3650 days is a convention, not the patients' disease duration, which the material does not give. Untreated at diagnosis fits a run with no treatment arm. The unperturbed model stands for the controls, and the single deterministic model stands for the typical patient.
+
+    What is lost:
+    - The spread between patients (2.5th–97.5th percentiles 9.73–69.53).
+    - Age, genotype, clinical presentation and disease stage.
+    - Serum vs plasma.
+    - The EDTA-exchange and ultrafiltration assay, and the change from atomic absorption to ICP-MS over the study period.
+    - The Mann–Whitney statistic. The model has no between-subject variance, so 'significant' can only be read as a change in direction.
+
+    Observable: the model has no REC output. REC = CuEXC / total serum Cu is mapped to Cu_plasma_NCC / Cu_plasma_total (existing bridge). Only Cu_plasma_NCC is compared, as a direction.
+
+    Hand estimate, not run, from the copper-hepatic-systemic v3 description:
+    - Healthy arm: NCC = 0.29995 mg and Cp = 2.6984 mg, so total = 2.998 mg and model REC ≈ 10%.
+    - Wilson arm at 3650 days: NCC rises about 8.8x to ≈2.64 mg and Cp ≈0.27 mg, so total ≈2.91 mg (slightly lower) and model REC ≈ 91%.
+    - Total does not rise, so a rise in NCC implies a rise in the ratio.
+    - The ≈91% model REC lies above the cohort's 97.5th percentile (69.53%). This proposition does not test that, but a value-range claim on the same table row would.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the French
+    National Reference Centre for Wilson Disease.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - Serum samples were diluted 1:1 with EDTA (3 g/L) and incubated for exactly 1 h at room temperature
+    before ultrafiltration using Amicon Ultra-4 units (Millipore, Molsheim, France).
+  - The REC was calculated as the ratio of CuEXC to total serum Cu levels.
+  - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+    using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000® and
+    Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+  - Because of the non-normal distribution of variables, intergroup comparisons were conducted using the
+    Kruskal–Wallis ANOVA (Mann-Whitney U test).
+  - Diagnostic tests for controls (green, n = 215), healthy HTZ carriers (orange, n = 359) and patients
+    with WD (purple, n = 204)
+  - All p values were based on two-tailed tests, and results with p <0.05 were considered statistically
+    significant.
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.15890062461345292
+  perturbed: 0.6827456429282737
+  ratio: 4.296683191706414
+  direction: increased
+observed:
+  statement: The copper assessment value (relative exchangeable copper) in patients with Wilson disease
+    differs significantly from that in controls (p < 0.0001).
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Patients with WD :: No. = 204; Mean = 36.15; Median = 35.25; Minimum = 3.65; Maximum = 87.27; 2.5%
+    percentile = 9.73; 97.5% percentile = 69.53; p value (vs. controls) = <0.0001'
+  span: p value (vs. controls) = <0.0001
+  expected: increased
+  reading: '''differs significantly from that in controls (p < 0.0001)'', read as REC higher in Wilson
+    disease than in controls. The span gives only a p value. The direction ''higher'' is taken from the
+    paper''s framing of REC as a diagnostic marker that is raised in Wilson disease, and from the WD mean
+    of 36.15. The control values are not in this passage. REC is read through its numerator, Cu_plasma_NCC,
+    under the condition that Cu_plasma_total does not rise.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total
+- assume-bridge-worker-ncc-copper-as-clinical-free-copper
+- assume-bridge-worker-rec-direction-via-ncc-when-total-not-rising
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T18:08:04+00:00'
+  code_version:
+    commit: 4e49def60ad54e5c0d50bb4a8c48d9c2a4a3d021
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v17
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-2e582dc170
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Source setting: 204 patients with Wilson disease (Leipzig score ≥4, expert-confirmed), compared with 215 controls who carry no ATP7B variant (French cohort, 2009–2025). All samples were taken at diagnosis or screening, before any treatment.
+
+        Simulation: the healthy adult model with ATP7B_activity in copper-hepatic-systemic multiplied by 0.05 and held for 3650 days, compared with the unperturbed model. This is the same Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b). The 3650 days is a convention, not the patients' disease duration, which the material does not give. Untreated at diagnosis fits a run with no treatment arm. The unperturbed model stands for the controls, and the single deterministic model stands for the typical patient.
+
+        What is lost:
+        - The spread between patients (2.5th–97.5th percentiles 9.73–69.53).
+        - Age, genotype, clinical presentation and disease stage.
+        - Serum vs plasma.
+        - The EDTA-exchange and ultrafiltration assay, and the change from atomic absorption to ICP-MS over the study period.
+        - The Mann–Whitney statistic. The model has no between-subject variance, so 'significant' can only be read as a change in direction.
+
+        Observable: the model has no REC output. REC = CuEXC / total serum Cu is mapped to Cu_plasma_NCC / Cu_plasma_total (existing bridge). Only Cu_plasma_NCC is compared, as a direction.
+
+        Hand estimate, not run, from the copper-hepatic-systemic v3 description:
+        - Healthy arm: NCC = 0.29995 mg and Cp = 2.6984 mg, so total = 2.998 mg and model REC ≈ 10%.
+        - Wilson arm at 3650 days: NCC rises about 8.8x to ≈2.64 mg and Cp ≈0.27 mg, so total ≈2.91 mg (slightly lower) and model REC ≈ 91%.
+        - Total does not rise, so a rise in NCC implies a rise in the ratio.
+        - The ≈91% model REC lies above the cohort's 97.5th percentile (69.53%). This proposition does not test that, but a value-range claim on the same table row would.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the
+        French National Reference Centre for Wilson Disease.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - Serum samples were diluted 1:1 with EDTA (3 g/L) and incubated for exactly 1 h at room temperature
+        before ultrafiltration using Amicon Ultra-4 units (Millipore, Molsheim, France).
+      - The REC was calculated as the ratio of CuEXC to total serum Cu levels.
+      - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+        using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000®
+        and Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+      - Because of the non-normal distribution of variables, intergroup comparisons were conducted using
+        the Kruskal–Wallis ANOVA (Mann-Whitney U test).
+      - Diagnostic tests for controls (green, n = 215), healthy HTZ carriers (orange, n = 359) and patients
+        with WD (purple, n = 204)
+      - All p values were based on two-tailed tests, and results with p <0.05 were considered statistically
+        significant.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_NCC
+        expected: increased
+        tolerance: 0.1
+        reading: '''differs significantly from that in controls (p < 0.0001)'', read as REC higher in
+          Wilson disease than in controls. The span gives only a p value. The direction ''higher'' is
+          taken from the paper''s framing of REC as a diagnostic marker that is raised in Wilson disease,
+          and from the WD mean of 36.15. The control values are not in this passage. REC is read through
+          its numerator, Cu_plasma_NCC, under the condition that Cu_plasma_total does not rise.'
+      could_have_disagreed: 'Barely. In copper-hepatic-systemic, lowering ATP7B makes hepatocyte copper
+        accumulate. A fixed fraction of it (k_release > 0) returns to plasma as non-ceruloplasmin copper,
+        so Cu_plasma_NCC must rise. Saturable ceruloplasmin loading also pushes copper away from Cp. The
+        direction follows from the structure for any ATP7B factor well below 1. It repeats earlier Wilson
+        NCC tests (see assume-bridge-worker-wilson-hepatic-overflow-as-ncc-direction-only), so agreement
+        adds little independent support. The test would fail only if NCC failed to rise. The ratio reading
+        could also mislead if Cu_plasma_total rose more than NCC, but by hand estimate it falls slightly.
+        The more informative check is the size: the model''s Wilson REC is about 91% against the cohort''s
+        97.5th percentile of 69.53%. That belongs to a separate value-range claim.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-exchangeable-copper-fraction-as-ncc-over-total
+      - assume-bridge-worker-ncc-copper-as-clinical-free-copper
+      - assume-bridge-worker-rec-direction-via-ncc-when-total-not-rising
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-2e582dc170@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v17
+    - copper-intestinal-absorption@v10
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: 'Barely. In copper-hepatic-systemic, lowering ATP7B makes hepatocyte copper accumulate.
+  A fixed fraction of it (k_release > 0) returns to plasma as non-ceruloplasmin copper, so Cu_plasma_NCC
+  must rise. Saturable ceruloplasmin loading also pushes copper away from Cp. The direction follows from
+  the structure for any ATP7B factor well below 1. It repeats earlier Wilson NCC tests (see assume-bridge-worker-wilson-hepatic-overflow-as-ncc-direction-only),
+  so agreement adds little independent support. The test would fail only if NCC failed to rise. The ratio
+  reading could also mislead if Cu_plasma_total rose more than NCC, but by hand estimate it falls slightly.
+  The more informative check is the size: the model''s Wilson REC is about 91% against the cohort''s 97.5th
+  percentile of 69.53%. That belongs to a separate value-range claim.'
