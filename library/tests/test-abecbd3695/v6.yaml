@@ -1,0 +1,172 @@
+id: test-abecbd3695
+version: 6
+compares:
+  claim: claim-59fcd2e3f1@v1
+  model:
+  - copper-intestinal-absorption@v7
+  - copper-hepatic-systemic@v13
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v3
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v3
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 4.875
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy men on long-term high copper intake are represented as the healthy adult model with diet_Cu multiplied by 4.875, compared with the unperturbed model. This reuses assume-bridge-worker-high-copper-intake-as-scaled-diet-cu.
+    - Intake ratio: 7.8 / 1.6 = 4.875, giving 1.2 × 4.875 = 5.85 mg/day in the model against the 1.2 mg/day default.
+    - Where the intakes come from: the existing assumption, which took them from an earlier claim's relevance note. This material says the paper's full text was not read, so the study's actual intakes, phase lengths and isotope protocol are unverified.
+    - Duration: 180 days. The enterocyte copper pool relaxes with a time constant well under a day (losses about 7.2 per day), so J_absorbed is at steady state long before then. The study's real duration is not in the material.
+    - Run against copper-intestinal-absorption v4. diet_Zn stays at its default, so the zinc factor is 1. The iron factor is also 1.
+
+    What is lost:
+    - The paper measured tracer-based fractional absorption. The model's quantity is net steady-state export to portal blood.
+    - The model has no regulation by body copper status. Its only intake-dependent damping is the mucosal block.
+    - No statistics or variation between subjects are represented.
+
+    Hand estimate, not run: with K_block = Cu_ent_ref = 0.1, the steady state satisfies r² + r − 2D = 0 with D = 4.875. That gives r ≈ 2.66, so the J_absorbed ratio is about 2.66 and the fractional-absorption ratio is about 0.55.
+prediction:
+  observable: J_absorbed
+  healthy: 0.592388494311464
+  perturbed: 1.247832221268099
+  ratio: 2.1064423655264615
+observed:
+  statement: In men on long-term high copper intake, fractional copper absorption was significantly lower
+    than at lower intake.
+  supports: null
+  passage: fractional copper absorption was significantly lower, but the amount absorbed was significantly
+    higher
+  span: fractional copper absorption was significantly lower
+  expected:
+    low: null
+    high: 4.8
+  reading: '''fractional copper absorption was significantly lower'' at high intake: the perturbed fraction
+    (J_absorbed / 5.85) is below the healthy fraction (J_absorbed / 1.2). That is the same as a J_absorbed
+    perturbed/healthy ratio below 4.875. The upper bound of 4.8 is the worker tolerance already recorded
+    in assume-bridge-worker-high-copper-intake-as-scaled-diet-cu, so a ratio indistinguishable from proportional
+    does not count as agreement. It does not come from the source. The passage''s other half, ''amount
+    absorbed was significantly higher'' (ratio > 1), is a separate claim and is not tested here.'
+method:
+  kind: ratio_range
+  low: null
+  high: 4.8
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-k-block
+- assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-24T02:56:30+00:00'
+  code_version:
+    commit: d0e415d07f4ea0e38b8e7e9f42fd08e2e735259a
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-59fcd2e3f1
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Healthy men on long-term high copper intake are represented as the healthy adult model with diet_Cu multiplied by 4.875, compared with the unperturbed model. This reuses assume-bridge-worker-high-copper-intake-as-scaled-diet-cu.
+        - Intake ratio: 7.8 / 1.6 = 4.875, giving 1.2 × 4.875 = 5.85 mg/day in the model against the 1.2 mg/day default.
+        - Where the intakes come from: the existing assumption, which took them from an earlier claim's relevance note. This material says the paper's full text was not read, so the study's actual intakes, phase lengths and isotope protocol are unverified.
+        - Duration: 180 days. The enterocyte copper pool relaxes with a time constant well under a day (losses about 7.2 per day), so J_absorbed is at steady state long before then. The study's real duration is not in the material.
+        - Run against copper-intestinal-absorption v4. diet_Zn stays at its default, so the zinc factor is 1. The iron factor is also 1.
+
+        What is lost:
+        - The paper measured tracer-based fractional absorption. The model's quantity is net steady-state export to portal blood.
+        - The model has no regulation by body copper status. Its only intake-dependent damping is the mucosal block.
+        - No statistics or variation between subjects are represented.
+
+        Hand estimate, not run: with K_block = Cu_ent_ref = 0.1, the steady state satisfies r² + r − 2D = 0 with D = 4.875. That gives r ≈ 2.66, so the J_absorbed ratio is about 2.66 and the fractional-absorption ratio is about 0.55.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 4.875
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: ratio_range
+        observable: J_absorbed
+        low: null
+        high: 4.8
+        reading: '''fractional copper absorption was significantly lower'' at high intake: the perturbed
+          fraction (J_absorbed / 5.85) is below the healthy fraction (J_absorbed / 1.2). That is the same
+          as a J_absorbed perturbed/healthy ratio below 4.875. The upper bound of 4.8 is the worker tolerance
+          already recorded in assume-bridge-worker-high-copper-intake-as-scaled-diet-cu, so a ratio indistinguishable
+          from proportional does not count as agreement. It does not come from the source. The passage''s
+          other half, ''amount absorbed was significantly higher'' (ratio > 1), is a separate claim and
+          is not tested here.'
+      could_have_disagreed: In practice, no. In copper-intestinal-absorption v4 the mucosal copper block
+        was added to fit exactly this intake-damping behaviour. The component's own K_block note says
+        the ratio < 4.875 requirement "any finite K_block meets." The 4.8 bound tightens this only slightly;
+        the hand estimate of about 2.66 is far below it. The unregulated v1 component would have given
+        a ratio of exactly 4.875 and failed, which is why the structure was changed. Agreement here therefore
+        restates that structural choice. It does not tell the mucosal block apart from the alternative
+        of saturable luminal uptake, which was tuned to give the same x4.875 response.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-k-block
+      - assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-59fcd2e3f1@v1
+    components:
+    - copper-intestinal-absorption@v7
+    - copper-hepatic-systemic@v13
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v3
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v3
+    - copper-chelation@v1
+could_have_disagreed: In practice, no. In copper-intestinal-absorption v4 the mucosal copper block was
+  added to fit exactly this intake-damping behaviour. The component's own K_block note says the ratio
+  < 4.875 requirement "any finite K_block meets." The 4.8 bound tightens this only slightly; the hand
+  estimate of about 2.66 is far below it. The unregulated v1 component would have given a ratio of exactly
+  4.875 and failed, which is why the structure was changed. Agreement here therefore restates that structural
+  choice. It does not tell the mucosal block apart from the alternative of saturable luminal uptake, which
+  was tuned to give the same x4.875 response.

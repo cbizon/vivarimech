@@ -46,7 +46,8 @@ POPULATIONS = {
     "women": ("women aged 20 and over who were not pregnant", "RIAGENDR == 2 and RIDAGEYR >= 20 and RIDEXPRG != 1"),
     "women 20-44": ("women aged 20 to 44", "RIAGENDR == 2 and RIDAGEYR >= 20 and RIDAGEYR <= 44"),
 }
-MEASURES = {"LBXSCU": ("serum copper", "microgram/dL"), "LBXSZN": ("serum zinc", "microgram/dL")}
+MEASURES = {"LBXSCU": ("serum copper", "microgram/dL"), "LBXSZN": ("serum zinc", "microgram/dL"),
+            "LBXHSCRP": ("serum C-reactive protein", "mg/L")}
 # who, what is summarized, and how the people are grouped
 QUERIES = [
     {"id": "serum-copper-men", "population": "men", "measure": "LBXSCU"},
@@ -80,6 +81,19 @@ QUERIES = [
      "bands_of": ("RIDAGEYR", "age", "years", [20, 40, 60, 200])},
     {"id": "serum-copper-by-age-women", "population": "women", "measure": "LBXSCU",
      "bands_of": ("RIDAGEYR", "age", "years", [20, 50, 200])},
+    # added 2026-12-23: the inflammation a group carries, so a test of the group can set it
+    {"id": "crp-men", "population": "men", "measure": "LBXHSCRP", "cycles": "2015-2016"},
+    {"id": "crp-women", "population": "women", "measure": "LBXHSCRP", "cycles": "2015-2016"},
+    {"id": "crp-by-age-men", "population": "men", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "bands_of": ("RIDAGEYR", "age", "years", [20, 40, 60, 200])},
+    {"id": "crp-by-age-women", "population": "women", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "bands_of": ("RIDAGEYR", "age", "years", [20, 50, 200])},
+    {"id": "crp-by-body-weight-men", "population": "men", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "thirds_of": ("BMXWT", "body weight", "kg")},
+    {"id": "crp-by-body-weight-women", "population": "women", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "thirds_of": ("BMXWT", "body weight", "kg")},
+    {"id": "crp-by-pregnancy", "population": "women 20-44", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "split": ("RIDEXPRG == 1", "pregnant", "not pregnant")},
 ]
 TITLE = "National Health and Nutrition Examination Survey, 2011-2016"
 

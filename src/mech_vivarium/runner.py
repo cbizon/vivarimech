@@ -81,11 +81,12 @@ def _retarget(settings: list[dict], by_id: dict) -> list[dict]:
             for setting in settings]
 
 
-def _components(root, references: list[str], perturbation: list[dict], changes) -> tuple[list[dict], list, list]:
+def _components(root, references: list[str], perturbation: list[dict], reference: list[dict],
+                changes) -> tuple[list[dict], list, list, list]:
     """The pinned components with proposed changes applied: swaps first, then parameters.
 
     A change is ``{"component", "parameter", "value"}`` or ``{"replace", "with"}``.
-    After a swap, perturbations and parameter changes that name the replaced
+    After a swap, settings of either arm and parameter changes that name the replaced
     component apply to its replacement, which is what it would become if accepted.
     Changes aimed at components the test does not use are ignored.
     """
@@ -96,12 +97,12 @@ def _components(root, references: list[str], perturbation: list[dict], changes) 
             by_id[change["replace"]] = records.read(root, "components", change["with"])
     components = composite.with_providers(root, [by_id[component["id"]] for component in components])
     by_id.update({component["id"]: component for component in components if component["id"] not in by_id})
-    perturbation = _retarget(perturbation, by_id)
+    perturbation, reference = _retarget(perturbation, by_id), _retarget(reference, by_id)
     multipliers = [_factor(root, by_id[change["component"]], change)
                    for change in changes if "parameter" in change and change["component"] in by_id]
     for multiplier, change in zip(multipliers, [c for c in changes if "parameter" in c and c["component"] in by_id]):
         multiplier["component"] = by_id[change["component"]]["id"]
-    return components, perturbation, multipliers
+    return components, perturbation, reference, multipliers
 
 
 # How close to a bound counts as on it. The solver is good to about this much, so a value
@@ -161,11 +162,10 @@ def execute(root, inputs: dict, changes=()) -> dict:
     if comparison is None:
         return {"prediction": None, "outcome": "uninformative"}
     conditions = spec["conditions"]
-    components, perturbation, multipliers = _components(
-        root, inputs["components"], conditions.get("perturbation") or [], changes)
     # The reference arm has its own settings, and may be read at its own time: the same person
     # earlier, or an untreated patient against a treated one.
-    reference = _retarget(conditions.get("reference") or [], {component["id"]: component for component in components})
+    components, perturbation, reference, multipliers = _components(
+        root, inputs["components"], conditions.get("perturbation") or [], conditions.get("reference") or [], changes)
     duration, interval = float(conditions["duration_days"]), float(conditions["interval_days"])
     result = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
                            duration=duration, interval=interval)

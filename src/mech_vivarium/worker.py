@@ -583,7 +583,8 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     }
     written = records.append(root, "components", component)
 
-    # With nothing perturbed it must sit where the base model sits, and stay there.
+    # With nothing perturbed it must sit where the base model sits, and move no more than the base does: the base
+    # itself carries small transients from the coupling interval, and those are not the alternative's doing.
     def healthy(component_ids, duration):
         components = composite.with_providers(root, [records.read(root, "components", cid) for cid in component_ids])
         return composite.run(root, components, duration=duration, interval=30.0)["healthy"]
@@ -591,10 +592,12 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     swapped = [alt_id if component_id == base["id"] else component_id for component_id in model]
     try:
         reference, late, early = healthy(model, 3650.0), healthy(swapped, 3650.0), healthy(swapped, 1800.0)
+        reference_early = healthy(model, 1800.0)
         off = {name: (late[name], reference[name]) for name in reference
                if abs(late[name] - reference[name]) > 0.1 * max(abs(reference[name]), 1e-9)}
+        base_drift = {name: reference[name] - reference_early[name] for name in reference}
         drifting = {name: (early[name], late[name]) for name in late
-                    if abs(late[name] - early[name]) > 0.02 * max(abs(late[name]), 1e-9)}
+                    if abs(late[name] - early[name] - base_drift.get(name, 0.0)) > 0.02 * max(abs(late[name]), 1e-9)}
         if off or drifting:
             raise ValueError(f"with nothing perturbed the alternative does not sit at the base steady state: "
                              f"off {off}, still moving {drifting}")

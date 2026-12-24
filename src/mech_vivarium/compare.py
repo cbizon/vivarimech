@@ -38,9 +38,10 @@ def swapped_spec(spec: dict, base_id: str, alternative_id: str) -> dict:
     """A test's spec with the alternative in place of the base component."""
     swapped = json.loads(json.dumps(spec))
     swapped["model"] = [alternative_id if component_id == base_id else component_id for component_id in spec["model"]]
-    for multiplier in swapped["conditions"].get("perturbation") or []:
-        if multiplier["component"] == base_id:
-            multiplier["component"] = alternative_id
+    for arm in ("perturbation", "reference"):
+        for setting in swapped["conditions"].get(arm) or []:
+            if setting["component"] == base_id:
+                setting["component"] = alternative_id
     return swapped
 
 

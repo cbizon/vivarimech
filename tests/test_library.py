@@ -451,6 +451,17 @@ def test_regression_over_a_component_swap(tested):
         regress(tested, swap(INTESTINE))
 
 
+def test_a_swap_carries_the_reference_arm_settings_across(root):
+    """Settings of the first arm that name the replaced component follow it, as the compared arm's do."""
+    treated = spec("wilson-hepatic-copper")
+    treated["conditions"]["reference"] = [{"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.5}]
+    run_test(root, treated)
+    report = regress(root, swap(SATURABLE))
+    assert by_observable(report) == {"Cu_hepatocyte": "unchanged"}
+    swapped = compare.swapped_spec(treated, HEPATIC, SATURABLE)
+    assert {s["component"] for arm in ("perturbation", "reference") for s in swapped["conditions"][arm]} == {SATURABLE}
+
+
 def test_changes_in_one_proposal_are_evaluated_together(tested):
     release = {"component": HEPATIC, "parameter": "k_release", "value": 0.0002}
     alone = regress(tested, {"id": "p-release", "reason": "test", "changes": [release]})

@@ -1,0 +1,128 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-brain-copper
+name: neuron injury
+differs_by:
+  id: assume-struct-brain-unharmed-by-copper
+  claim: 'The brain is unharmed by having too much copper or too little: no neurons are lost.'
+  alternative: Brain copper beyond what astrocyte metallothionein can hold kills neurons, and so does loss of cytochrome
+    c oxidase activity when brain copper is too low. Lost neurons are not replaced.
+  standing: Never stated until now; it is how the brain component was written. Recorded by hand so the version with
+    neuron injury can be compared against it.
+  applies_to:
+  - copper-brain-copper
+reason: 'Same as copper-brain-copper v3 with injury to neurons added, by two routes.
+
+  - Too much copper. Astrocyte metallothionein buffers brain copper up to a capacity. The copper it cannot hold
+  kills neurons at a rate that rises with the excess and levels off.
+
+  - Too little copper. Cytochrome c oxidase loses its copper; below a reserve of activity, energy supply fails and
+  neurons are lost in proportion to the shortfall.
+
+  - Lost neurons are not replaced.
+
+  In health both routes are off and nothing changes.
+
+  WHY. 59 claims about neurological signs in Wilson disease, Menkes disease and CTR1 deficiency could not be tested:
+  the model had brain copper and nothing that copper does to the brain. A symptom is tested through the mechanism
+  that leads to it.
+
+  WHAT IT DOES NOT HAVE. Brain regions, which differ several-fold in copper and in vulnerability; neurological scores;
+  development; any recovery of function without regrowth of neurons.'
+new_inputs: []
+new_outputs:
+- name: neuron_mass
+  units: relative
+  description: Neurons of copper-sensitive brain regions relative to normal; 1 in health
+- name: Cu_brain_free
+  units: mg
+  description: Brain copper that astrocyte metallothionein does not hold
+- name: neuron_loss_rate
+  units: 1/day
+  description: Fraction of remaining neurons lost each day to copper excess or energy failure; 0 in health
+- name: J_neuron_loss
+  units: fraction of normal neurons per day
+  description: Neurons lost to copper excess or to energy failure
+new_parameters:
+- name: MT_brain_capacity
+  units: mg
+  basis: 'Guess: 30 mg, about 21 microgram per gram of brain and nearly four times healthy brain copper. No source.'
+- name: Kd_MT_brain
+  units: mg
+  basis: 'Guess: tight binding. No source.'
+- name: brain_injury_margin
+  units: relative
+  basis: '1.01. Not biology: it keeps the healthy state clear of the switch so the solver does not stall.'
+- name: K_neuron_toxic
+  units: mg
+  basis: Guess. No source.
+- name: k_neuron_toxic
+  units: 1/day
+  basis: 'Guess: at most 0.02% of neurons a day, so that damage takes years. No source.'
+- name: CCO_reserve
+  units: relative
+  basis: 'Guess: energy supply holds until cytochrome c oxidase activity falls below 60% of normal. No source.'
+- name: k_neuron_energy
+  units: 1/day
+  basis: 'Guess: 0.5% of neurons a day with no cytochrome c oxidase activity. No source.'
+fluxes:
+- reaction: neuron_death
+  readable_as: J_neuron_loss
+  label: neurons lost
+  meaning: Neurons of copper-sensitive regions lost to copper excess or to energy failure from copper deficiency.
+  from: neurons
+  to: lost
+  units: fraction of normal neurons per day
+  measured_as: Not measured as a rate. Loss of volume and signal change in the basal ganglia on imaging, and neuron
+    counts at autopsy, are its readouts.
+assumption:
+  claim: Neurons are lost to copper beyond what astrocyte metallothionein can hold, and to energy failure when cytochrome
+    c oxidase activity falls below a reserve; lost neurons are not replaced, and the whole brain behaves as one
+    region.
+  alternative: 'Injury is regional and partly reversible: signs improve on treatment without neurons regrowing,
+    which a count of lost neurons cannot show. Or the damage in copper deficiency runs through other copper enzymes.
+    Then neuron loss would overstate permanent damage and miss which signs appear.'
+  standing: Untested. Every rate and threshold is a guess. Claims about neurological deterioration and its reversal
+    on treatment bear on it.
+model: "// Brain copper: barrier cells, brain pool, CSF concentration, two copper-enzyme activities, reading\n//\
+  \ body-wide ATP7A and CTR1 function. Amounts in mg, time in days. Written by hand.\nmodel copper_brain_copper_neuron_injury()\n\
+  \  compartment barrier = 1;\n  compartment brain = 1;\n  species Cu_brain_barrier in barrier; Cu_brain_barrier\
+  \ = 0.049656445;  // healthy steady state\n  species Cu_brain in brain; Cu_brain = 7.945031;                 \
+  \      // healthy steady state\n  species neuron_mass in brain; neuron_mass = 1.0;                    // neurons\
+  \ of copper-sensitive regions, relative to normal\n\n  Cu_plasma_NCC = 0.15890062456281195;  // input: non-ceruloplasmin\
+  \ plasma copper, mg\n  ATP7A_function = 1.0;      // input from copper-gene-function: body-wide ATP7A function;\
+  \ 1 is normal\n  CTR1_function = 1.0;       // input from copper-gene-function: body-wide CTR1 function; 1 is\
+  \ normal\n  k_barrier_uptake = 0.25;   // plasma NCC -> barrier cells through CTR1, /day\n  CTR1_activity = 1.0;\
+  \       // local CTR1 function at the barrier, relative; 1 is normal\n  k_barrier_export = 0.64;   // barrier\
+  \ cells -> brain through ATP7A, /day\n  ATP7A_activity = 1.0;      // local ATP7A function at the barrier and\
+  \ in brain cells, relative; 1 is normal\n  k_barrier_return = 0.16;   // barrier cells -> plasma, /day\n  k_brain_efflux\
+  \ = 0.004;    // loss of brain copper, /day\n  f_efflux_via_CSF = 0.3;    // share of brain copper efflux that\
+  \ leaves through CSF\n  k_CSF_turnover = 4.0;      // CSF volumes replaced per day\n  V_CSF = 0.15;          \
+  \    // CSF volume, L\n  Cu_brain_ref = 7.945031;   // healthy brain copper; makes enzyme activities 1 in health,\
+  \ mg\n  K_DBH = 4.0;               // brain copper at which DBH copper loading is half-saturated, mg\n  K_CCO\
+  \ = 2.0;               // brain copper at which cytochrome c oxidase copper loading is half-saturated, mg\n\n\
+  \  barrier_uptake: -> Cu_brain_barrier; k_barrier_uptake * CTR1_activity * CTR1_function * Cu_plasma_NCC;\n  barrier_export:\
+  \ Cu_brain_barrier -> Cu_brain; k_barrier_export * ATP7A_activity * ATP7A_function * Cu_brain_barrier;\n  barrier_return:\
+  \ Cu_brain_barrier -> ; k_barrier_return * Cu_brain_barrier;\n  brain_efflux: Cu_brain -> ; k_brain_efflux * Cu_brain;\n\
+  \n  // Injury to neurons, by two routes. Too much copper: astrocyte metallothionein buffers brain copper up to\
+  \ a capacity,\n  // and what it cannot hold damages neurons. Too little: cytochrome c oxidase loses its copper\
+  \ and energy supply fails.\n  // Lost neurons are not replaced.\n  MT_brain_capacity = 30;    // brain copper\
+  \ that astrocyte metallothionein can hold, mg\n  Kd_MT_brain = 1;           // unbuffered brain copper at which\
+  \ metallothionein is half full, mg\n  brain_injury_margin = 1.01;  // unbuffered copper counts as excess from\
+  \ this multiple of its healthy level\n  K_neuron_toxic = 5;        // excess unbuffered copper at which copper-driven\
+  \ neuron loss is half its maximum, mg\n  k_neuron_toxic = 0.0002;   // maximal neuron loss from copper excess,\
+  \ /day\n  CCO_reserve = 0.6;         // cytochrome c oxidase activity below which energy supply fails\n  k_neuron_energy\
+  \ = 0.005;   // neuron loss when cytochrome c oxidase activity is nil, /day\n  Cu_brain_free := 2 * Kd_MT_brain\
+  \ * Cu_brain / ((MT_brain_capacity + Kd_MT_brain - Cu_brain) + sqrt((MT_brain_capacity + Kd_MT_brain - Cu_brain)^2\
+  \ + 4 * Kd_MT_brain * Cu_brain));\n  Cu_brain_free_healthy := 2 * Kd_MT_brain * Cu_brain_ref / ((MT_brain_capacity\
+  \ + Kd_MT_brain - Cu_brain_ref) + sqrt((MT_brain_capacity + Kd_MT_brain - Cu_brain_ref)^2 + 4 * Kd_MT_brain *\
+  \ Cu_brain_ref));\n  Cu_brain_excess := piecewise(Cu_brain_free - brain_injury_margin * Cu_brain_free_healthy,\
+  \ Cu_brain_free > brain_injury_margin * Cu_brain_free_healthy, 0);\n  energy_deficit := piecewise((CCO_reserve\
+  \ - CCO_activity_brain) / CCO_reserve, CCO_activity_brain < CCO_reserve, 0);\n  neuron_loss_rate := k_neuron_toxic\
+  \ * Cu_brain_excess / (K_neuron_toxic + Cu_brain_excess) + k_neuron_energy * energy_deficit;\n  neuron_death:\
+  \ neuron_mass -> ; neuron_loss_rate * neuron_mass;\n  J_neuron_loss := neuron_loss_rate * neuron_mass;\n  J_brain_uptake\
+  \ := k_barrier_export * ATP7A_activity * ATP7A_function * Cu_brain_barrier;\n  Cu_CSF := 1000 * f_efflux_via_CSF\
+  \ * k_brain_efflux * Cu_brain / (k_CSF_turnover * V_CSF);\n  DBH_activity := ATP7A_activity * ATP7A_function *\
+  \ (Cu_brain / Cu_brain_ref) * (K_DBH + Cu_brain_ref) / (K_DBH + Cu_brain);\n  CCO_activity_brain := (Cu_brain\
+  \ / Cu_brain_ref) * (K_CCO + Cu_brain_ref) / (K_CCO + Cu_brain);\n\n  // Fluxes made readable, so that a test\
+  \ can be made of each.\n  J_barrier_uptake := k_barrier_uptake*CTR1_activity*CTR1_function*Cu_plasma_NCC;\n  J_barrier_return\
+  \ := k_barrier_return*Cu_brain_barrier;\n  J_brain_efflux := k_brain_efflux*Cu_brain;\nend\n"
