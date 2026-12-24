@@ -425,6 +425,25 @@ def test_value_range_comparison_reads_one_arm(root):
         run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=9, high=2))
 
 
+def test_a_history_runs_first_and_held_back_settings_start_when_it_ends(root):
+    """A test may give its people a past; a setting marked after_history is applied when the past ends."""
+    plain = spec("wilson-hepatic-copper")  # ATP7B at 5% for 3650 days
+    year = dict(plain, conditions={**plain["conditions"], "duration_days": 365})
+    # The disease through nine years of history and one more year: the same ten years.
+    through = dict(plain, conditions={**plain["conditions"], "history_days": 3285, "duration_days": 365})
+    # The disease held back until a ten-year healthy history is over: one year of disease.
+    held = dict(year, conditions={**year["conditions"], "history_days": 3650,
+                                  "perturbation": [{**plain["conditions"]["perturbation"][0], "after_history": True}]})
+    ratio = {name: run_test(root, s)["prediction"]["ratio"] for name, s in
+             {"plain": plain, "year": year, "through": through, "held": held}.items()}
+    assert ratio["through"] == pytest.approx(ratio["plain"], rel=0.01)
+    assert ratio["held"] == pytest.approx(ratio["year"], rel=0.01)
+    assert ratio["year"] < 0.8 * ratio["plain"]  # the two cases are far enough apart to tell
+    assert len({identity("c", s) for s in (plain, year, through, held)}) == 4
+    with pytest.raises(ValueError, match="no history"):
+        run_test(root, dict(year, conditions={**year["conditions"], "perturbation": held["conditions"]["perturbation"]}))
+
+
 # --- alternatives and joint changes ----------------------------------------
 
 SATURABLE, LIMITED = f"{HEPATIC}-saturable-cp", f"{HEPATIC}-limited-storage"

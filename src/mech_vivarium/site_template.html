@@ -989,9 +989,10 @@ function settingsText(t, settings, short) {
     const ref = t.compares.model.find(r => parseRef(r).id === m.component), comp = ref && get(ref);
     const value = ref && (D.parameter_values[ref] || {})[m.parameter], units = comp && (comp.parameters.find(x => x.name === m.parameter) || {}).units;
     const where = comp ? `<a href="#/components/${comp.id}/v${comp.version}">${esc(comp.name)}</a>` : esc(m.component);
-    if (m.value != null) return short ? `${m.parameter} = ${fmt(m.value)}` : `set <b>${esc(m.parameter)}</b> to ${fmt(m.value)}${value != null ? ` (from ${fmt(value)}${units && !/ or /.test(units) ? " " + esc(units) : ""})` : ""} in ${where}`;
-    if (short) return `${m.parameter} × ${fmt(m.factor)}`;
-    return `multiply <b>${esc(m.parameter)}</b> by ${fmt(m.factor)}${value != null ? ` (from ${fmt(value)} to ${fmt(value * m.factor)} ${esc(units || "")})` : ""} in ${where}`;
+    const late = m.after_history ? (short ? " (after the history)" : ", once the history is over") : "";
+    if (m.value != null) return short ? `${m.parameter} = ${fmt(m.value)}${late}` : `set <b>${esc(m.parameter)}</b> to ${fmt(m.value)}${value != null ? ` (from ${fmt(value)}${units && !/ or /.test(units) ? " " + esc(units) : ""})` : ""} in ${where}${late}`;
+    if (short) return `${m.parameter} × ${fmt(m.factor)}${late}`;
+    return `multiply <b>${esc(m.parameter)}</b> by ${fmt(m.factor)}${value != null ? ` (from ${fmt(value)} to ${fmt(value * m.factor)} ${esc(units || "")})` : ""} in ${where}${late}`;
   });
 }
 const perturbationText = (t, short) => settingsText(t, t.context.conditions?.perturbation, short);
@@ -1005,6 +1006,8 @@ function plainTest(t) {
   const armName = a => !own ? a : a === "healthy" ? "reference" : "compared";
   const done = own ? `Take two copies of the model. In the reference arm, ${refs.join(" and ") || "change nothing"}${cond.reference_duration_days != null ? `, and read it at ${fmt(cond.reference_duration_days)} days` : ""}. In the compared arm, ${changes.join(" and ") || "change nothing"}, and read it at ${fmt(cond.duration_days)} days.`
     : changes.length ? `Take two copies of the model. Leave one alone (the healthy arm). In the other, ${changes.join(" and ")}. Run both for ${fmt(cond.duration_days)} days.` : `Run the model unchanged for ${fmt(cond.duration_days)} days.`;
+  // A history is the people's past: it runs first, and the times above count from its end.
+  const past = cond.history_days != null ? ` Both arms first live through ${fmt(cond.history_days)} days of history with the settings that are not held back; the times given count from the end of it.` : "";
   const what = `${esc(port.description)} <span class="id">${esc(p.observable)}</span>, in ${units}`;
   let measured, expect, got;
   if (m.kind === "value_range") {
@@ -1019,7 +1022,7 @@ function plainTest(t) {
   }
   const verdict = t.outcome === "agrees" ? "The model agrees with the claim." : "The model disagrees with the claim.";
   return `<div class="card testcard"><dl>
-    <dt>What is done</dt><dd>${done}</dd>
+    <dt>What is done</dt><dd>${done}${past}</dd>
     <dt>What is measured</dt><dd>${measured}</dd>
     <dt>What the claim expects</dt><dd>${expect}</dd>
     <dt>What the model gave</dt><dd><b>${got}</b>${p.on_bound ? " — exactly on the bound, which means no effect at all" : ""}</dd>

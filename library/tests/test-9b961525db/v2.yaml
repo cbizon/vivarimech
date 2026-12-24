@@ -1,0 +1,84 @@
+id: test-9b961525db
+version: 2
+compares:
+  claim: claim-ca38273c07@v1
+  model:
+  - copper-intestinal-absorption@v1
+  - copper-hepatic-systemic@v2
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: human (men)
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: Not mapped. The source compares healthy men on about 7.8 mg/day versus 1.6 mg/day copper, and
+    the intakes come from the claim's relevance note, not the paper. This could be represented by scaling
+    diet_Cu, as in assume-bridge-worker-high-copper-intake-as-scaled-diet-cu. But the model has no observable
+    for the quantity the claim measures, which is the clearance rate of an infused isotope.
+prediction: null
+observed:
+  statement: In men on long-term high copper intake compared with low copper intake, excretion of infused
+    (63)Cu was significantly faster.
+  supports: null
+  passage: fractional copper absorption was significantly lower, but the amount absorbed was significantly
+    higher; excretion of the infused (63)Cu was significantly faster; and total retention was significantly
+    higher.
+  span: excretion of the infused (63)Cu was significantly faster
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-atp7a-activity
+run:
+  timestamp: '2026-12-22T06:18:18+00:00'
+  code_version:
+    commit: cf596ebae88b3afcea92b7bfddaf0e6fc3f8eec6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-ca38273c07
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: Not mapped. The source compares healthy men on about 7.8 mg/day versus 1.6 mg/day copper,
+        and the intakes come from the claim's relevance note, not the paper. This could be represented
+        by scaling diet_Cu, as in assume-bridge-worker-high-copper-intake-as-scaled-diet-cu. But the model
+        has no observable for the quantity the claim measures, which is the clearance rate of an infused
+        isotope.
+      uninformative_because: |-
+        The claim is about how quickly an intravenously infused copper tracer is cleared from the body. That is a fractional turnover rate: the share of a labelled dose lost per day. The model has no tracer species, so it cannot follow a labelled dose apart from body copper. It also has no output for fractional excretion rate. Its outputs are pool masses (Cu_plasma_NCC, Cu_hepatocyte, and so on) and absolute fluxes (J_biliary, J_urinary).
+
+        The nearest available test would ask whether J_biliary rises when diet_Cu is scaled up. It would, but only because of mass balance: more copper in means more copper out. That says nothing about the tracer leaving faster, and the model could not have disagreed.
+
+        There is also a structural point here, and it should not be hidden behind a parameter change. In this model, every exit from the hepatocyte and plasma pools is first order with a fixed rate constant: k_bile × ATP7B_activity, k_urine and k_release. None of these depends on intake or body copper status. A tracer pulse would therefore clear at the same fractional rate whatever diet_Cu is. Read at face value, the model predicts unchanged tracer kinetics, while the source reports faster excretion. That points to intake- or status-dependent upregulation of excretion, which the model does not represent. Related assumptions are assume-struct-biliary-excretion-linear and assume-struct-absorption-unregulated. This should be recorded as a known structural gap rather than tested. It could only become a test if the model gained a tracer pool or an observable for fractional excretion rate.
+    claim: claim-ca38273c07@v1
+    components:
+    - copper-intestinal-absorption@v1
+    - copper-hepatic-systemic@v2
+uninformative_because: |-
+  The claim is about how quickly an intravenously infused copper tracer is cleared from the body. That is a fractional turnover rate: the share of a labelled dose lost per day. The model has no tracer species, so it cannot follow a labelled dose apart from body copper. It also has no output for fractional excretion rate. Its outputs are pool masses (Cu_plasma_NCC, Cu_hepatocyte, and so on) and absolute fluxes (J_biliary, J_urinary).
+
+  The nearest available test would ask whether J_biliary rises when diet_Cu is scaled up. It would, but only because of mass balance: more copper in means more copper out. That says nothing about the tracer leaving faster, and the model could not have disagreed.
+
+  There is also a structural point here, and it should not be hidden behind a parameter change. In this model, every exit from the hepatocyte and plasma pools is first order with a fixed rate constant: k_bile × ATP7B_activity, k_urine and k_release. None of these depends on intake or body copper status. A tracer pulse would therefore clear at the same fractional rate whatever diet_Cu is. Read at face value, the model predicts unchanged tracer kinetics, while the source reports faster excretion. That points to intake- or status-dependent upregulation of excretion, which the model does not represent. Related assumptions are assume-struct-biliary-excretion-linear and assume-struct-absorption-unregulated. This should be recorded as a known structural gap rather than tested. It could only become a test if the model gained a tracer pool or an observable for fractional excretion rate.
+replaced_by:
+- test-6657e6259d@v1

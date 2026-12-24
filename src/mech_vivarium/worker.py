@@ -78,8 +78,8 @@ def _object(required: list[str], **properties) -> dict:
 
 
 # One setting of one parameter in an arm: multiply it by ``factor``, or set it to ``value``. One of the two is null.
-SETTING = _object(["component", "parameter", "factor", "value"], component=STRING, parameter=STRING,
-                  factor=NULLABLE_NUMBER, value=NULLABLE_NUMBER)
+SETTING = _object(["component", "parameter", "factor", "value", "after_history"], component=STRING, parameter=STRING,
+                  factor=NULLABLE_NUMBER, value=NULLABLE_NUMBER, after_history={"type": ["boolean", "null"]})
 
 
 def _settings(entries: list[dict]) -> list[dict]:
@@ -89,18 +89,20 @@ def _settings(entries: list[dict]) -> list[dict]:
         if (entry.get("factor") is None) == (entry.get("value") is None):
             raise ValueError(f"a setting needs exactly one of factor and value: {entry}")
         kind = "value" if entry.get("value") is not None else "factor"
-        cleaned.append({"component": entry["component"], "parameter": entry["parameter"], kind: float(entry[kind])})
+        cleaned.append({"component": entry["component"], "parameter": entry["parameter"], kind: float(entry[kind]),
+                        **({"after_history": True} if entry.get("after_history") else {})})
     return cleaned
 
 
 CLAIM_SCHEMA = _object(
-    ["decision", "reason", "mapping", "reference", "perturbation", "duration_days", "reference_duration_days", "comparison",
+    ["decision", "reason", "mapping", "reference", "perturbation", "history_days", "duration_days", "reference_duration_days", "comparison",
      "could_have_disagreed", "assumptions", "new_assumptions"],
     decision={"enum": ["test", "uninformative"]},
     reason=STRING,
     mapping=STRING,
     reference={"type": "array", "items": SETTING},
     perturbation={"type": "array", "items": SETTING},
+    history_days=NULLABLE_NUMBER,
     duration_days=NULLABLE_NUMBER,
     reference_duration_days=NULLABLE_NUMBER,
     comparison={"anyOf": [{"type": "null"}, _object(
@@ -274,6 +276,13 @@ switch such as female or pregnant, which is 0 or 1). Time is in days.
 - "reference_duration_days" reads the reference arm at an earlier or later time than the other
   arm, for a claim about the same person at two times; then both arms have the same settings.
   Leave it null otherwise.
+- "history_days" gives both arms a past before the period the claim is about. Every setting holds
+  through it except those marked "after_history": true, which are applied when it ends;
+  "duration_days" then counts from there. Use it when something is done to people who already
+  have their condition: a labelled dose given to a patient, a treatment started after years of
+  disease, a diet changed in someone settled on another. The disease is a plain setting, the dose
+  or treatment is marked after_history, and duration_days is the time from the dose or the start
+  of treatment to the measurement. Leave history_days null, and after_history null, otherwise.
 In records the reference arm is called "healthy" and the other "perturbed", whatever they hold.
 - decision "uninformative": the model has no observable the claim bears on, or the claim is not about
   something the model represents. Give the reason; leave perturbation empty and comparison null.
@@ -389,6 +398,7 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str], de
         spec["conditions"] = {"perturbation": _settings(decision["perturbation"]), "duration_days": duration,
                               "interval_days": coupling_interval(duration),
                               **({"reference": reference} if reference else {}),
+                              **({"history_days": float(decision["history_days"])} if decision.get("history_days") is not None else {}),
                               **({"reference_duration_days": float(decision["reference_duration_days"])}
                                  if decision.get("reference_duration_days") is not None else {})}
         spec["comparison"] = {"kind": comparison["kind"], "observable": comparison["observable"],
