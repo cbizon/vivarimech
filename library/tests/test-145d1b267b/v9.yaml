@@ -1,0 +1,180 @@
+id: test-145d1b267b
+version: 9
+compares:
+  claim: claim-401bb50bfc@v1
+  model:
+  - biomodels-biomd0000000736@v2
+  - copper-ferroxidase-activity@v1
+  - copper-hepatic-systemic@v13
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-intestinal-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-brain-copper@v3
+  - copper-intestinal-zinc-absorption@v2
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: biomodels-biomd0000000736
+      parameter: Ki
+      factor: 1000
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0006507
+      label: hereditary hemochromatosis
+    species: null
+    model: iron
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0000235
+      label: macrophage
+    genes:
+    - id: hgnc:10909
+      label: SLC40A1
+    biological_processes:
+    - id: GO:1903988
+      label: iron ion export across plasma membrane
+    molecular_functions:
+    - id: GO:0015093
+      label: ferrous iron transmembrane transporter activity
+    evidence_source: OTHER
+  mapping: |-
+    Source: a human review sentence about type 4 haemochromatosis from gain-of-function SLC40A1 variants. The full text was not read and no numbers are given. Model: mouse whole-body iron distribution on an adequate diet (BIOMD0000000736), imported unchanged.
+
+    How the setting was mapped:
+    - Hepcidin resistance is represented by multiplying Ki in biomodels-biomd0000000736 by 1000. The healthy model holds hepcidin at 1.1e-7 from t > 0 (a boundary species set by an event), so Hepcidin/Ki = 110 and each export runs at 1/111 of its uninhibited rate. With Ki ×1000, Hepcidin/Ki = 0.11 and each export runs at about 1/1.11 of its uninhibited rate. Export is then close to unregulated, which is how the word "unregulated" is read.
+    - Duration is 365 days. By hand estimate the slowest healthy pools turn over on time constants of roughly 40 to 80 days: liver export about 0.013/day, rest-of-body loss 0.0235/day, red cell turnover 0.0235/day. A year is several time constants. This was not run.
+    - The perturbed arm is compared with the unperturbed model.
+
+    What is lost:
+    - Ki is one parameter shared by all four export reactions. The perturbation therefore also makes export from liver and rest-of-body resistant to hepcidin. The claim names only enterocytes and macrophages. A real gain-of-function variant would affect ferroportin in every cell that expresses it, so this is probably not a distortion, but the test cannot isolate the two named cell types.
+    - Hepcidin is fixed in this model. There is no feedback from iron to hepcidin, so the high hepcidin seen in these patients is not reproduced. The claim's point that hepcidin is not deficient is kept only in the sense that hepcidin is left unchanged.
+    - The variant, residual hepcidin sensitivity, patient age and disease stage are not represented. Human patients are mapped onto a mouse model, and no existing assumption covers that bridge for this claim.
+    - "Systemic iron overload", from the same passage, is a separate claim and is not tested here.
+prediction:
+  observable: NTBI
+  healthy: 1.012584509455064e-11
+  perturbed: 1.7880143597725153e-05
+  ratio: 1765792.7245349225
+  direction: increased
+observed:
+  statement: Hepcidin-resistant ferroportin from gain-of-function SLC40A1 mutations leads to unregulated
+    iron export from enterocytes and macrophages.
+  supports: null
+  passage: In gain-of-function SLC40A1 mutations, ferroportin is resistant to hepcidin activity. This
+    leads to unregulated iron export from enterocytes and macrophages and thus, systemic iron overload.
+  span: This leads to unregulated iron export from enterocytes and macrophages
+  expected: increased
+  reading: '"unregulated iron export from enterocytes and macrophages" is read as more iron leaving the
+    duodenal and splenic pools into plasma once hepcidin no longer restrains export. In this model all
+    ferroportin export goes into NTBI, so the rise is read as increased NTBI in the perturbed arm against
+    the healthy arm. This reading pools export from all four sources and does not show the duodenal and
+    splenic contributions separately. A fall in FeDuo or FeSpleen would localise the effect and would
+    be a separate test.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-hepcidin-resistant-ferroportin-as-raised-ki
+- assume-bridge-worker-ntbi-as-ferroportin-export-readout
+run:
+  timestamp: '2026-12-24T00:09:44+00:00'
+  code_version:
+    commit: e85151c169057087edd5f305db7dac49b3141bb0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - biomodels-biomd0000000736@v2
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-ferroxidase-activity@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v6
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-401bb50bfc
+      model:
+      - biomodels-biomd0000000736
+      mapping: |-
+        Source: a human review sentence about type 4 haemochromatosis from gain-of-function SLC40A1 variants. The full text was not read and no numbers are given. Model: mouse whole-body iron distribution on an adequate diet (BIOMD0000000736), imported unchanged.
+
+        How the setting was mapped:
+        - Hepcidin resistance is represented by multiplying Ki in biomodels-biomd0000000736 by 1000. The healthy model holds hepcidin at 1.1e-7 from t > 0 (a boundary species set by an event), so Hepcidin/Ki = 110 and each export runs at 1/111 of its uninhibited rate. With Ki ×1000, Hepcidin/Ki = 0.11 and each export runs at about 1/1.11 of its uninhibited rate. Export is then close to unregulated, which is how the word "unregulated" is read.
+        - Duration is 365 days. By hand estimate the slowest healthy pools turn over on time constants of roughly 40 to 80 days: liver export about 0.013/day, rest-of-body loss 0.0235/day, red cell turnover 0.0235/day. A year is several time constants. This was not run.
+        - The perturbed arm is compared with the unperturbed model.
+
+        What is lost:
+        - Ki is one parameter shared by all four export reactions. The perturbation therefore also makes export from liver and rest-of-body resistant to hepcidin. The claim names only enterocytes and macrophages. A real gain-of-function variant would affect ferroportin in every cell that expresses it, so this is probably not a distortion, but the test cannot isolate the two named cell types.
+        - Hepcidin is fixed in this model. There is no feedback from iron to hepcidin, so the high hepcidin seen in these patients is not reproduced. The claim's point that hepcidin is not deficient is kept only in the sense that hepcidin is left unchanged.
+        - The variant, residual hepcidin sensitivity, patient age and disease stage are not represented. Human patients are mapped onto a mouse model, and no existing assumption covers that bridge for this claim.
+        - "Systemic iron overload", from the same passage, is a separate claim and is not tested here.
+      conditions:
+        perturbation:
+        - component: biomodels-biomd0000000736
+          parameter: Ki
+          factor: 1000
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: NTBI
+        expected: increased
+        tolerance: 0.1
+        reading: '"unregulated iron export from enterocytes and macrophages" is read as more iron leaving
+          the duodenal and splenic pools into plasma once hepcidin no longer restrains export. In this
+          model all ferroportin export goes into NTBI, so the rise is read as increased NTBI in the perturbed
+          arm against the healthy arm. This reading pools export from all four sources and does not show
+          the duodenal and splenic contributions separately. A fall in FeDuo or FeSpleen would localise
+          the effect and would be a separate test.'
+      could_have_disagreed: Only weakly. All four export reactions deliver iron to NTBI, and removing
+        hepcidin inhibition raises each export's capacity about 100-fold. NTBI is cleared by binding to
+        transferrin, and total transferrin is fixed, so higher inflow and less free Tf should both raise
+        NTBI. In this structure the direction follows almost entirely from the perturbation. Agreement
+        mainly confirms that the model wires hepcidin to export in the way the claim describes; it is
+        not independent support for the claim. The test would have failed only if the downstream redistribution
+        through Tf binding and tissue uptake cancelled the extra inflow, which is not expected given the
+        rate constants. A comparison on FeSpleen or FeDuo could disagree more readily, because there the
+        extra export has to outpace any rise in influx to those pools.
+      assumptions:
+      - assume-bridge-worker-hepcidin-resistant-ferroportin-as-raised-ki
+      - assume-bridge-worker-ntbi-as-ferroportin-export-readout
+    claim: claim-401bb50bfc@v1
+    components:
+    - biomodels-biomd0000000736@v2
+    - copper-ferroxidase-activity@v1
+    - copper-hepatic-systemic@v13
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-intestinal-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-brain-copper@v3
+    - copper-intestinal-zinc-absorption@v2
+    - copper-chelation@v1
+could_have_disagreed: Only weakly. All four export reactions deliver iron to NTBI, and removing hepcidin
+  inhibition raises each export's capacity about 100-fold. NTBI is cleared by binding to transferrin,
+  and total transferrin is fixed, so higher inflow and less free Tf should both raise NTBI. In this structure
+  the direction follows almost entirely from the perturbation. Agreement mainly confirms that the model
+  wires hepcidin to export in the way the claim describes; it is not independent support for the claim.
+  The test would have failed only if the downstream redistribution through Tf binding and tissue uptake
+  cancelled the extra inflow, which is not expected given the rate constants. A comparison on FeSpleen
+  or FeDuo could disagree more readily, because there the extra export has to outpace any rise in influx
+  to those pools.

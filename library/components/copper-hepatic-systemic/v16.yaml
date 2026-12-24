@@ -1,0 +1,323 @@
+id: copper-hepatic-systemic
+version: 16
+name: Hepatic and plasma copper handling, saturable ceruloplasmin loading, saturable biliary excretion,
+  body-wide gene function, CTR1-dependent hepatic uptake, chelation and oestrogen inputs, copper-driven
+  hepatocyte loss, metallothionein buffering and oxidative stress, injury switch clear of the healthy
+  state, brain copper charged to plasma, ceruloplasmin loaded cooperatively, labelled dose, labelled dose
+  pushed back from below zero
+description: |-
+  Alternative to copper-hepatic-systemic written by hand: labelled dose pushed back from below zero. Same as copper-hepatic-systemic v15 except for the last trace of a labelled dose.
+  - A pool that has nearly emptied can be put a hair below zero by the solver. The term that slows its emptying then changed sign and the pool ran away: with a quarter-day coupling interval after an intravenous dose, label in bile came out at 2.2 doses in one arm and minus 16,000 in the other.
+  - The term now uses the size of the pool, so a negative trace is pushed back to zero.
+  - With no dose given nothing changes. With a dose and a fine interval, results are as before.
+model:
+  file: v16.ant
+  format: antimony
+  sha256: fb91c4ef83ef47a896427faff86258b1e8d529a8da5a366984f2cfd60c1d6458
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: urinary_clearance_factor
+  units: relative
+  description: Read from the model.
+- name: Cp_synthesis_factor
+  units: relative
+  description: Read from the model.
+- name: J_barrier_uptake
+  units: mg/day
+  description: Read from the model.
+- name: J_barrier_return
+  units: mg/day
+  description: Read from the model.
+- name: J_brain_efflux
+  units: mg/day
+  description: Read from the model.
+- name: J_label_absorbed
+  units: fraction of dose per day
+  description: Read from the model.
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+- name: hepatocyte_mass
+  units: relative
+  description: Viable hepatocytes relative to a normal liver; 1 in health
+- name: liver_fibrosis
+  units: fraction
+  description: Share of the liver that is scar; 0 in health
+- name: hepatocyte_loss_rate
+  units: 1/day
+  description: Fraction of hepatocytes killed by copper each day; 0 in health
+- name: ALT_serum
+  units: U/L
+  description: Serum alanine aminotransferase
+- name: Cu_hepatocyte_free
+  units: mg
+  description: Copper per unit of hepatocyte mass that metallothionein does not hold
+- name: Cu_hepatocyte_MT
+  units: mg
+  description: Copper per unit of hepatocyte mass held by metallothionein
+- name: mitochondrial_Cu
+  units: relative
+  description: Mitochondrial copper load in hepatocytes; 1 in health
+- name: oxidative_stress
+  units: relative
+  description: Oxidative stress in hepatocytes; 1 in health
+- name: J_hepatic_uptake
+  units: mg/day
+  description: Non-ceruloplasmin copper taken from plasma into hepatocytes.
+- name: J_hepatic_release
+  units: mg/day
+  description: Copper leaving healthy hepatocytes back into plasma other than on ceruloplasmin.
+- name: J_Cp_load
+  units: mg/day
+  description: Copper put onto newly made ceruloplasmin by ATP7B and secreted into plasma with it.
+- name: J_Cp_turnover
+  units: mg/day
+  description: Copper returning to the liver when ceruloplasmin is taken up and broken down.
+- name: J_hepatocyte_death
+  units: fraction of a normal liver per day
+  description: Hepatocytes killed by copper, over and above their normal turnover.
+- name: J_injury_release
+  units: mg/day
+  description: Copper released into plasma by hepatocytes as they die.
+- name: J_hepatocyte_regeneration
+  units: fraction of a normal liver per day
+  description: New hepatocytes replacing lost ones, into whatever part of the liver is not scar.
+- name: J_scarring
+  units: fraction of a normal liver per day
+  description: Scar laid down where hepatocytes were lost to copper.
+- name: J_scar_resolution
+  units: fraction of a normal liver per day
+  description: Scar being removed.
+- name: J_brain_return
+  units: mg/day
+  description: Copper returned to plasma from the brain and its barrier cells
+- name: label_plasma_NCC
+  units: fraction of dose
+  description: Labelled copper in plasma not bound to ceruloplasmin
+- name: label_plasma_Cp
+  units: fraction of dose
+  description: Labelled copper in plasma ceruloplasmin
+- name: label_plasma
+  units: fraction of dose
+  description: Labelled copper in plasma, in ceruloplasmin or not
+- name: label_hepatocyte
+  units: fraction of dose
+  description: Labelled copper in hepatocytes
+- name: label_bile
+  units: fraction of dose
+  description: Labelled copper excreted in bile so far
+- name: label_urine
+  units: fraction of dose
+  description: Labelled copper excreted in urine so far
+- name: hepatic_copper_loss_rate
+  units: 1/day
+  description: Fraction of hepatocyte copper leaving each day, to bile, ceruloplasmin and plasma together;
+    what a tracer study reports as the rate constant of loss from liver
+- name: plasma_NCC_hepatic_clearance_rate
+  units: 1/day
+  description: Fraction of plasma copper outside ceruloplasmin taken up by the liver each day; what a
+    tracer study reports as hepatic clearance from blood
+- name: Cp_copper_half_life
+  units: days
+  description: Half-life of copper in plasma ceruloplasmin
+- name: J_label_injected
+  units: fraction of dose per day
+  description: The intravenous dose of labelled copper entering plasma.
+- name: J_label_hepatic_uptake
+  units: fraction of dose per day
+  description: Labelled copper leaving plasma for hepatocytes.
+- name: J_label_release
+  units: fraction of dose per day
+  description: Labelled copper returning from hepatocytes to plasma outside ceruloplasmin, including from
+    hepatocytes that die.
+- name: J_label_urinary
+  units: fraction of dose per day
+  description: Labelled copper excreted in urine.
+- name: J_label_biliary
+  units: fraction of dose per day
+  description: Labelled copper excreted in bile.
+- name: J_label_Cp_load
+  units: fraction of dose per day
+  description: Labelled copper loaded into ceruloplasmin and secreted.
+- name: J_label_Cp_turnover
+  units: fraction of dose per day
+  description: Labelled copper returning to hepatocytes as ceruloplasmin is broken down.
+- name: J_label_brain_draw
+  units: fraction of dose per day
+  description: Labelled copper taken from plasma by the brain barrier. It is not followed further.
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: 'Changed by proposal-constrain-hepatic-uptake-from-exchangeable-copper on 2026-12-22. Was 2.067;
+    before that: Hand-set to balance the healthy steady state. No source.'
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: K_bile
+  units: mg
+  basis: Written by the worker. Guess, no source. The healthy biliary maximum is 0.057*(50+10) = 3.42
+    mg/day, about 6x the healthy flux. The misfit (test-56c16bb06b) requires only K_bile < 170 mg. Smaller
+    values were not used because the healthy liver would then fail to clear the diet_Cu x4.875 intake
+    (1.6 mg/day absorbed) without a large hepatic build-up. That reasoning comes from model behaviour,
+    not from data.
+- name: Cu_hep_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_hepatocyte (10.000080632806263,
+    given here as 10.00008063). It makes the saturation factor exactly 1 at the healthy state, so k_bile
+    keeps its base meaning and value. The 10 mg pool size behind it is a hand-set value from the base
+    component.
+- name: CTR1_hepatic_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 0.5, half of hepatic copper uptake depends on CTR1. From general knowledge
+    that mice lacking Ctr1 in the liver keep roughly half their liver copper; no source checked.'
+- name: Cu_hep_healthy
+  units: mg
+  basis: Written by hand. Not a free value. It is the model's healthy hepatocyte copper; toxicity is counted
+    only above it, so the healthy liver is unchanged. A first recording used the older reference value
+    Cu_hep_ref (10.00 mg) and was rejected at validation because scar crept up in health.
+- name: k_Cu_death
+  units: 1/day
+  basis: 'Written by hand. Guess: at most 2% of hepatocytes a day. No source.'
+- name: k_regeneration
+  units: 1/day
+  basis: Written by hand. Guess from general knowledge that a liver regrows over a few weeks. No source
+    checked.
+- name: f_scar
+  units: fraction
+  basis: 'Written by hand. Guess: 5% of copper-driven loss becomes scar. A first guess of 50% scarred
+    most of the liver at any sustained injury. No source.'
+- name: k_scar_resolution
+  units: 1/day
+  basis: 'Written by hand. Guess: scar resolves over years. No source.'
+- name: k_turnover
+  units: 1/day
+  basis: Written by hand. From general knowledge that a hepatocyte lives 200 to 300 days. No source checked.
+- name: ALT_healthy
+  units: U/L
+  basis: Written by hand. A mid-normal serum ALT, from general knowledge. No source checked.
+- name: K_albumin_Cu
+  units: mg
+  basis: 'Written by hand. Guess: 1 mg in plasma, about 330 microgram/L. Chosen so that urinary copper
+    of several hundred microgram a day goes with non-ceruloplasmin copper of a few hundred microgram/L,
+    as in Wilson disease. No source checked.'
+- name: Cu_NCC_healthy
+  units: mg
+  basis: Written by hand. Not a free value. It is the model's healthy non-ceruloplasmin plasma copper
+    and makes the factor 1 in health.
+- name: MT_capacity
+  units: mg
+  basis: Written by hand. 400 mg per whole liver, about 920 microgram per gram dry weight. Set with the
+    library's liver copper values for Wilson disease in view. A guess within that range; no measurement
+    of metallothionein capacity was used.
+- name: Kd_MT
+  units: mg
+  basis: 'Written by hand. Guess: tight binding, half full at 5 mg of unbuffered copper. No source.'
+- name: K_oxidative
+  units: mg
+  basis: 'Written by hand. Guess: 20 mg of unbuffered copper above healthy doubles oxidative stress. No
+    source.'
+- name: K_damage
+  units: relative
+  basis: 'Written by hand. Guess: death is half its maximum when oxidative stress is three times healthy.
+    No source.'
+- name: injury_margin
+  units: relative
+  basis: 'Written by hand. 1.01. Not biology: it keeps the healthy state clear of the switch so the solver
+    does not stall. Small against the hundred-fold rise in unbuffered copper in disease.'
+- name: Vmax_Cp_load
+  units: mg/day
+  basis: 'Written by hand. Not free: 0.36346, set so that loading in the healthy liver equals what it
+    was (0.3425 mg/day).'
+- name: K_Cp_load
+  units: mg
+  basis: 'Written by hand. Guess: 4 mg, about 40% of healthy hepatocyte copper. Chosen with the steepness
+    so that loading is within 8% of healthy across the NHANES thirds of intake and below a tenth of healthy
+    at the liver copper of Menkes disease. No direct source.'
+- name: n_Cp_load
+  units: relative
+  basis: 'Written by hand. Guess: 3. Ceruloplasmin binds six coppers all-or-none, which bounds it at 6;
+    1 is no cooperativity. No direct source.'
+- name: tracer_iv
+  units: relative
+  basis: Written by hand. Setting. 1 gives one intravenous dose of labelled copper at the start of the
+    run; 0, as written, gives none.
+- name: k_inject
+  units: 1/day
+  basis: 'Written by hand. Not biology: 500 per day puts the dose in plasma within minutes.'
+- name: label_floor
+  units: fraction of dose
+  basis: 'Written by hand. Not biology: 1e-9. A pool that empties exponentially reaches numbers too small
+    to compute with after a day or two and stalls the solver; below this the last trace of the dose empties
+    more slowly.'
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+evidence:
+- Changed by proposal-worker-test-b6ab6834d7-ebf222 on 2026-12-21. Model taken from copper-hepatic-systemic-saturable-cp@v1.
+- Changed by proposal-worker-test-56c16bb06b-1116ca on 2026-12-22. Model taken from copper-hepatic-systemic-saturable-biliary-excretion@v1.
+- Changed by proposal-adopt-body-wide-gene-function on 2026-12-22. Model taken from copper-hepatic-systemic-body-wide-gene-function@v1.
+- Changed by proposal-adopt-ctr1-dependent-hepatic-uptake on 2026-12-22. Model taken from copper-hepatic-systemic-ctr1-dependent-hepatic-uptake@v1.
+- Changed by proposal-adopt-chelation-and-oestrogen-inputs on 2026-12-23. Model taken from copper-hepatic-systemic-chelation-and-oestrogen-inputs@v1.
+- Changed by proposal-adopt-loose-copper-filtered on 2026-12-23. Model taken from copper-hepatic-systemic-loosely-held-copper-filtered@v1.
+- Changed by proposal-adopt-hepatocyte-loss on 2026-12-23. Model taken from copper-hepatic-systemic-copper-driven-hepatocyte-loss@v2.
+- Changed by proposal-adopt-injury-chain on 2026-12-23. Model taken from copper-hepatic-systemic-metallothionein-buffering-and-oxidative-stress@v1.
+- Changed by proposal-adopt-injury-margin on 2026-12-23. Model taken from copper-hepatic-systemic-injury-switch-clear-of-the-healthy-state@v1.
+- 'Changed on 2026-12-23: fluxes made readable as J_hepatic_uptake, J_hepatic_release, J_Cp_load, J_Cp_turnover,
+  J_hepatocyte_death, J_injury_release, J_hepatocyte_regeneration, J_scarring, J_scar_resolution. Nothing
+  else changed.'
+- Changed by proposal-adopt-brain-copper-charged-to-plasma on 2026-12-23. Model taken from copper-hepatic-systemic-brain-copper-charged-to-plasma@v1.
+- Changed by proposal-adopt-cooperative-cp-loading on 2026-12-23. Model taken from copper-hepatic-systemic-ceruloplasmin-loaded-cooperatively@v1.
+- Changed by proposal-adopt-labelled-dose on 2026-12-24. Model taken from copper-hepatic-systemic-labelled-dose@v1.
+- Changed by proposal-adopt-labelled-dose-safe on 2026-12-24. Model taken from copper-hepatic-systemic-labelled-dose-pushed-back-from-below-zero@v1.
+created: '2026-12-24'

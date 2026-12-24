@@ -1,0 +1,182 @@
+id: test-c6c6e75877
+version: 18
+compares:
+  claim: claim-5f6b8497df@v1
+  model:
+  - copper-brain-copper@v4
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v15
+  - copper-intestinal-absorption@v9
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    disease:
+      id: MONDO:0010651
+      label: Menkes disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    cell_types:
+    - id: CL:0000540
+      label: neuron
+    anatomy:
+    - id: UBERON:0000955
+      label: brain
+    biological_processes:
+    - id: GO:0006825
+      label: copper ion transport
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Menkes disease patients (the source is about neonates) are mapped to the healthy adult human model with ATP7A_activity held at 5% of normal for 180 days. The 5% factor is applied to both ATP7A dials: the intestinal one in copper-intestinal-absorption and the barrier/neuronal one in copper-brain-copper. The run is compared with the same model unperturbed. The 5% residual and the 180 days follow assume-bridge-menkes-as-residual-atp7a, which lowers only intestinal ATP7A. copper-brain-copper says a Menkes claim has to lower both dials, so a new bridging assumption covers the brain dial. The paper's full text was not read, so there are no study ages, doses or durations to carry over.
+
+    What is lost:
+    - The patients are neonates, and the model is adult-sized with no development.
+    - The paper measured DBH deficiency indirectly, through plasma neurochemicals that mostly reflect peripheral sympathetic neurons and adrenal medulla. The model's DBH_activity is a brain activity only.
+    - There is no catecholamine substrate or product, so the diagnostic ratio cannot be computed.
+    - Copper histidine treatment and genotype are not represented.
+
+    Hand estimate, not run:
+    - Brain copper at 180 days is about 0.6x healthy from the brain ATP7A cut alone, and lower if plasma copper also falls.
+    - Assuming DBH saturates as (K_DBH + Cu_brain_ref)/Cu_brain_ref × Cu_brain/(K_DBH + Cu_brain), the saturation factor is about 0.82 at 0.6x brain copper.
+    - DBH_activity is then about 0.05 × 0.82 ≈ 0.04 of healthy.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05, ATP7A_activity in copper-brain-copper x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  informed_the_model:
+  - copper-brain-copper@v4
+prediction:
+  observable: DBH_activity
+  healthy: 1.000170605541979
+  perturbed: 0.03795137125656396
+  ratio: 0.0379448976467356
+  direction: decreased
+observed:
+  statement: Menkes disease involves deficiency of the copper enzyme dopamine-beta-hydroxylase, whose
+    deficiency can be exploited for diagnosis through plasma neurochemical levels.
+  supports: null
+  passage: Exploiting the deficiency of a copper enzyme, dopamine-beta-hydroxylase, we prospectively evaluated
+    the diagnostic usefulness of plasma neurochemical levels, assessed the clinical effect of early detection,
+    and investigated the molecular bases for treatment outcomes.
+  span: Exploiting the deficiency of a copper enzyme, dopamine-beta-hydroxylase
+  expected: decreased
+  reading: '"Menkes disease involves deficiency of the copper enzyme dopamine-beta-hydroxylase" is read
+    as lower DBH_activity in the perturbed (Menkes) arm than in the healthy arm. The words "can be exploited
+    for diagnosis through plasma neurochemical levels" are not read, because the model has no plasma neurochemicals.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-a119be63
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-bridge-menkes-as-residual-atp7a-gut-and-brain
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-5
+- assume-struct-hand-brain-copper-6
+run:
+  timestamp: '2026-12-24T05:32:40+00:00'
+  code_version:
+    commit: ab2508c88701120bbe454472b3c921dd1dd8391f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v15
+  - copper-intestinal-absorption@v9
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-5f6b8497df
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Menkes disease patients (the source is about neonates) are mapped to the healthy adult human model with ATP7A_activity held at 5% of normal for 180 days. The 5% factor is applied to both ATP7A dials: the intestinal one in copper-intestinal-absorption and the barrier/neuronal one in copper-brain-copper. The run is compared with the same model unperturbed. The 5% residual and the 180 days follow assume-bridge-menkes-as-residual-atp7a, which lowers only intestinal ATP7A. copper-brain-copper says a Menkes claim has to lower both dials, so a new bridging assumption covers the brain dial. The paper's full text was not read, so there are no study ages, doses or durations to carry over.
+
+        What is lost:
+        - The patients are neonates, and the model is adult-sized with no development.
+        - The paper measured DBH deficiency indirectly, through plasma neurochemicals that mostly reflect peripheral sympathetic neurons and adrenal medulla. The model's DBH_activity is a brain activity only.
+        - There is no catecholamine substrate or product, so the diagnostic ratio cannot be computed.
+        - Copper histidine treatment and genotype are not represented.
+
+        Hand estimate, not run:
+        - Brain copper at 180 days is about 0.6x healthy from the brain ATP7A cut alone, and lower if plasma copper also falls.
+        - Assuming DBH saturates as (K_DBH + Cu_brain_ref)/Cu_brain_ref × Cu_brain/(K_DBH + Cu_brain), the saturation factor is about 0.82 at 0.6x brain copper.
+        - DBH_activity is then about 0.05 × 0.82 ≈ 0.04 of healthy.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05, ATP7A_activity in copper-brain-copper x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: DBH_activity
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Menkes disease involves deficiency of the copper enzyme dopamine-beta-hydroxylase"
+          is read as lower DBH_activity in the perturbed (Menkes) arm than in the healthy arm. The words
+          "can be exploited for diagnosis through plasma neurochemical levels" are not read, because the
+          model has no plasma neurochemicals.'
+      could_have_disagreed: No. In copper-brain-copper, DBH_activity is proportional to ATP7A_activity
+        by construction (assume-struct-hand-brain-copper-5). Lowering the brain ATP7A dial lowers DBH_activity
+        to 5% or less immediately, whatever happens to brain copper. The intestinal perturbation can only
+        push it lower. The component was also written partly so that this claim could be tested. Agreement
+        restates the structural choice and is not evidence that the model's mechanism is right. A claim
+        giving the size or timing of the deficiency, or a claim about DBH under CTR1 loss (which acts
+        only through brain copper), could have failed.
+      assumptions:
+      - assume-bridge-human-clinical-a119be63
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-bridge-menkes-as-residual-atp7a-gut-and-brain
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-5
+      - assume-struct-hand-brain-copper-6
+    claim: claim-5f6b8497df@v1
+    components:
+    - copper-brain-copper@v4
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v15
+    - copper-intestinal-absorption@v9
+    - copper-intestinal-zinc-absorption@v3
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: No. In copper-brain-copper, DBH_activity is proportional to ATP7A_activity by construction
+  (assume-struct-hand-brain-copper-5). Lowering the brain ATP7A dial lowers DBH_activity to 5% or less
+  immediately, whatever happens to brain copper. The intestinal perturbation can only push it lower. The
+  component was also written partly so that this claim could be tested. Agreement restates the structural
+  choice and is not evidence that the model's mechanism is right. A claim giving the size or timing of
+  the deficiency, or a claim about DBH under CTR1 loss (which acts only through brain copper), could have
+  failed.

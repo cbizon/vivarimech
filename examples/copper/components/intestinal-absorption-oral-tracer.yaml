@@ -1,0 +1,106 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-intestinal-absorption
+name: oral tracer
+differs_by:
+  id: assume-struct-no-labelled-copper-in-the-gut
+  claim: 'The gut model carries only the copper already in the body and diet: a labelled dose cannot be given or followed.'
+  alternative: A labelled oral dose is followed as its own pool, moving with the same fractional rates as unlabelled copper.
+  standing: Never stated until now; it is how the gut component was written. Recorded by hand so the version with a
+    tracer can be named as differing from it.
+  applies_to:
+  - copper-intestinal-absorption
+reason: |-
+  Same as copper-intestinal-absorption v7 with an oral dose of labelled copper added.
+  - The dose is one unit, so every labelled quantity is a fraction of the dose, which is how tracer studies report.
+  - The dose reaches the gut wall over a few hours (k_transit). The share taken up is the share of dietary copper taken
+    up at that moment; the rest goes to stool.
+  - Label in enterocytes is exported to portal blood or shed to stool at the same fractional rates as enterocyte copper.
+  - The label adds no copper. With tracer_oral at 0, as written, no dose is given and nothing changes.
+  WHY. 64 claims follow a labelled copper dose: how much is absorbed, how fast it appears in blood, how much is
+  recovered in stool. The model had steady flows and no way to follow one dose.
+  WHAT IT DOES NOT HAVE. The stomach and gut segments; a dose large enough to change copper handling; a difference
+  between copper given fasting and copper in a meal; copper secreted into the gut other than by shedding and, in the
+  liver component, bile.
+new_inputs: []
+new_outputs:
+- {name: label_enterocyte, units: fraction of dose, description: Labelled copper held in enterocytes}
+- {name: label_absorbed, units: fraction of dose, description: Labelled copper exported to portal blood so far; true absorption of the dose}
+- {name: label_fecal, units: fraction of dose, description: 'Labelled copper lost to stool so far from the gut, unabsorbed or shed; label returned in bile is counted by the liver component'}
+- {name: J_label_uptake, units: fraction of dose per day, description: Labelled copper taken up by enterocytes}
+- {name: J_label_passed, units: fraction of dose per day, description: Labelled copper passing the gut wall without being taken up}
+- {name: J_label_absorbed, units: fraction of dose per day, description: Labelled copper exported to portal blood}
+- {name: J_label_shed, units: fraction of dose per day, description: Labelled copper lost with shed enterocytes}
+new_parameters:
+- {name: tracer_oral, units: relative, basis: 'Setting. 1 gives one oral dose of labelled copper at the start of the run; 0, as written, gives none.'}
+- {name: k_transit, units: 1/day, basis: 'Guess: 8 per day, so half the dose has reached and passed the absorbing gut wall in about 2 hours. No source.'}
+fluxes:
+- {reaction: label_uptake, readable_as: J_label_uptake, label: label taken up, meaning: Labelled copper from the oral dose entering enterocytes., from: oral dose, to: enterocytes, units: fraction of dose per day, measured_as: 'Not measured directly. Disappearance of label from the gut lumen in perfusion studies.'}
+- {reaction: label_pass, readable_as: J_label_passed, label: label not taken up, meaning: Labelled copper from the oral dose that passes the gut wall without entering enterocytes., from: oral dose, to: stool, units: fraction of dose per day, measured_as: Part of the label recovered in stool., leaves_body: true}
+- {reaction: label_export, readable_as: J_label_absorbed, label: label absorbed, meaning: Labelled copper exported from enterocytes into portal blood by ATP7A., from: enterocytes, to: portal blood, units: fraction of dose per day, measured_as: 'Its running total is true absorption: dose minus stool label, corrected for label re-excreted in bile, or whole-body retention.'}
+- {reaction: label_shed, readable_as: J_label_shed, label: label shed, meaning: Labelled copper lost to stool when enterocytes that hold it are shed., from: enterocytes, to: stool, units: fraction of dose per day, measured_as: Part of the label recovered in stool., leaves_body: true}
+assumption:
+  claim: A labelled oral dose is taken up, exported and shed with the same fractional rates as unlabelled dietary and enterocyte copper, and reaches the gut wall with a half-time of about 2 hours.
+  alternative: A tracer given fasting or in solution is absorbed differently from copper in food, and enterocyte copper is not one mixed pool, so newly taken-up label may leave faster or slower than the average.
+  standing: Untested. Claims that follow an oral labelled dose bear on it.
+model: |
+  // Intestinal copper absorption with mucosal block, uptake scaled by iron status and down-regulated by
+  // systemic (non-ceruloplasmin plasma) copper, export reduced by enterocyte zinc, reading body-wide ATP7A
+  // and CTR1 function, and carrying an oral dose of labelled copper. Amounts in mg, time in days; labelled
+  // copper as a fraction of the dose. Written by hand.
+  model copper_intestinal_absorption_oral_tracer()
+    compartment enterocyte = 1;
+    species Cu_enterocyte in enterocyte; Cu_enterocyte = 0.1;
+
+    diet_Cu = 1.2;           // dietary copper intake, mg/day
+    f_uptake = 0.6;          // fraction of dietary copper taken up by enterocytes when Cu_enterocyte = Cu_ent_ref, plasma copper, iron status and CTR1 are healthy
+    k_ATP7A_export = 6.0;    // basolateral export into portal blood at healthy zinc, /day
+    ATP7A_activity = 1.0;    // local ATP7A function in enterocytes, relative; 1 is normal
+    ATP7A_function = 1.0;    // input from copper-gene-function: body-wide ATP7A function; 1 is normal
+    CTR1_function = 1.0;     // input from copper-gene-function: body-wide CTR1 function; 1 is normal
+    CTR1_uptake_dependence = 1.0;  // share of enterocyte copper uptake that depends on CTR1 (guess)
+    k_shed = 1.2;            // loss of enterocyte copper by cell shedding, /day
+    K_block = 0.1;           // enterocyte copper giving half-maximal inhibition of uptake, mg (guess)
+    Cu_ent_ref = 0.1;        // healthy enterocyte copper; normalizes inhibition to 1 at healthy state, mg
+    Cu_uptake_iron_factor = 1.0; // input from copper-iron-status-signal: multiplier on f_uptake, relative; 1 in health
+    Zn_enterocyte = 0.6944444;   // input from copper-intestinal-zinc-absorption: enterocyte zinc, mg; healthy value 5/7.2
+    K_Zn_MT = 5.0;           // enterocyte zinc at which copper export is reduced to half its zinc-free value, mg (guess)
+    Zn_ent_ref = 0.6944444;  // healthy enterocyte zinc; makes the zinc factor 1 in health, mg
+    Cu_plasma_NCC = 0.15890062456281195;  // input from copper-hepatic-systemic: non-ceruloplasmin plasma copper, mg; healthy value
+    K_Cu_status = 0.15890062456281195;    // plasma NCC copper scale of status inhibition of uptake, mg (guess; equal to healthy NCC, so elasticity -0.5 in health)
+    Cu_NCC_ref = 0.15890062456281195;     // healthy non-ceruloplasmin plasma copper; makes the status factor 1 in health, mg
+
+    J_uptake := f_uptake * (1 - CTR1_uptake_dependence * (1 - CTR1_function)) * Cu_uptake_iron_factor * diet_Cu * (K_block + Cu_ent_ref) / (K_block + Cu_enterocyte) * (K_Cu_status + Cu_NCC_ref) / (K_Cu_status + Cu_plasma_NCC);
+
+    uptake: -> Cu_enterocyte; J_uptake;
+    export: Cu_enterocyte -> ; k_ATP7A_export * ATP7A_activity * ATP7A_function * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+    shed: Cu_enterocyte -> ; k_shed * Cu_enterocyte;
+
+    J_absorbed := k_ATP7A_export * ATP7A_activity * ATP7A_function * Cu_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+    J_fecal_gut := diet_Cu - J_uptake + k_shed * Cu_enterocyte;
+
+    // Fluxes made readable, so that a test can be made of each.
+    J_Cu_uptake := J_uptake;
+    J_Cu_shed := k_shed*Cu_enterocyte;
+
+    // An oral dose of labelled copper, as a fraction of the dose. The label is a trace: it adds no copper and moves
+    // with the same fractional rates as the copper already there. With tracer_oral at 0 no dose is given.
+    compartment lumen = 1;
+    species label_oral_dose in lumen; label_oral_dose = 1;        // the dose, not yet presented to the gut wall
+    species label_enterocyte in enterocyte; label_enterocyte = 0;  // label held in enterocytes
+    species label_absorbed in lumen; label_absorbed = 0;           // label exported to portal blood so far
+    species label_fecal in lumen; label_fecal = 0;                 // label lost to stool so far, unabsorbed or shed
+    tracer_oral = 0;         // setting: 1 gives one oral dose of labelled copper at the start, 0 gives none
+    k_transit = 8;           // rate at which the dose reaches and passes the absorbing gut wall, /day
+
+    fraction_taken_up := J_uptake / diet_Cu;
+    label_uptake: label_oral_dose -> label_enterocyte; tracer_oral * k_transit * label_oral_dose * fraction_taken_up;
+    label_pass: label_oral_dose -> label_fecal; tracer_oral * k_transit * label_oral_dose * (1 - fraction_taken_up);
+    label_export: label_enterocyte -> label_absorbed; k_ATP7A_export * ATP7A_activity * ATP7A_function * label_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+    label_shed: label_enterocyte -> label_fecal; k_shed * label_enterocyte;
+
+    J_label_uptake := tracer_oral * k_transit * label_oral_dose * fraction_taken_up;
+    J_label_passed := tracer_oral * k_transit * label_oral_dose * (1 - fraction_taken_up);
+    J_label_absorbed := k_ATP7A_export * ATP7A_activity * ATP7A_function * label_enterocyte * (K_Zn_MT + Zn_ent_ref) / (K_Zn_MT + Zn_enterocyte);
+    J_label_shed := k_shed * label_enterocyte;
+  end
+

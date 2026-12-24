@@ -51,7 +51,7 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
         if not conditions or not set(test["run"]["inputs"]["spec"]["model"]) <= set(ids):
             continue
         perturbation = conditions.get("perturbation") or []
-        if conditions.get("reference"):  # the time courses are drawn against the model as written
+        if conditions.get("reference") or conditions.get("history_days") is not None:  # the time courses are drawn against the model as written, from its start
             continue
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
         entry = found.setdefault(key, {"perturbation": perturbation, "duration": conditions["duration_days"], "tests": []})
@@ -92,10 +92,28 @@ def structure(root, component: dict) -> dict:
     }
 
 
+def drawable(root, components: list[dict]) -> dict:
+    """The structure of each component version, leaving out superseded versions whose model no longer loads.
+
+    The store is append-only, so a version written with a broken model stays. Its page then has no diagram. A
+    current version that does not load is an error.
+    """
+    current = {records.ref(c) for c in records.latest(root, "components")}
+    structures = {}
+    for component in components:
+        try:
+            structures[records.ref(component)] = structure(root, component)
+        except ValueError:
+            if records.ref(component) in current:
+                raise
+    return structures
+
+
 def build_data(root, model_id: str | None = None) -> dict:
     root = Path(root)
     all_records = {kind: _all_versions(root, kind) for kind in FIELDS}
     components = [version for versions in all_records["components"].values() for version in versions]
+    structures = drawable(root, components)
     model = _base_model(root, model_id)
     pending = {(item["kind"], item["target"]) for item in worker.pending(root)}
     commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
@@ -107,9 +125,9 @@ def build_data(root, model_id: str | None = None) -> dict:
         "model_id": model_id or worker.default_model(root),
         "models": [{"id": m["id"], "name": m["name"], "components": len(m["components"])} for m in records.latest(root, "models")],
         "model_source": {records.ref(c): composite.model_text(root, c) for c in components},
-        "structure": {records.ref(c): structure(root, c) for c in components},
+        "structure": structures,
         "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
-                                              for p in c["parameters"]}
+                                              for p in c["parameters"]} if records.ref(c) in structures else {}
                              for c in components},
         "assumption_views": records.assumption_views(root),
         "separating": {records.ref(c): compare.separating(root, c)

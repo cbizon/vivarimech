@@ -1,0 +1,48 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-oestrogen-status
+name: acute phase response
+differs_by: assume-struct-hand-sex-and-pregnancy-as-settings-oestrogen-status
+reason: |-
+  Same as copper-oestrogen-status v3 except that inflammation raises ceruloplasmin synthesis, and a woman's factor
+  is corrected for it.
+  - CRP is a setting of the person: serum C-reactive protein in mg/L. Ceruloplasmin is an acute-phase protein, so its
+    synthesis rises with inflammation. It is multiplied by 1 + Cp_per_ln_CRP * ln(CRP / CRP_ref).
+  - As written CRP equals CRP_ref, 0.5 mg/L, so the model as written is a man with little inflammation and nothing
+    changes for him.
+  - Cp_synthesis_female falls from 1.4 to 1.19.
+  WHERE THIS CAME FROM. NHANES 2015-2016, serum copper by third of C-reactive protein. In men: 95.2, 107.1 and 120.6
+  microgram/dL at median CRP of 0.5, 1.6 and 5.3 mg/L. Those are rises of 12.5% and 26.7% for 1.16 and 2.36 natural-log
+  units of CRP, about 11% per unit both times, so the effect is close to linear in the logarithm. With nearly all serum
+  copper on ceruloplasmin that puts Cp_per_ln_CRP at 0.115.
+  WHY THE WOMAN'S FACTOR CHANGES. The 1.4 was fitted to the mean of all women, 131. Women in NHANES have more
+  inflammation than the low-CRP men the model stands for: at the same low CRP, women are at 113.2 against 95.2 in men,
+  which is 1.19. The rest of the 1.4 was inflammation.
+  WHAT IS FITTED AND WHAT IS NOT. Cp_per_ln_CRP is fitted to the men's thirds. Cp_synthesis_female is fitted to the
+  lowest third of women. The middle and highest thirds of women are then predictions: 96.6 x 1.19 x (1 + 0.115 x ln(2.3/0.5))
+  = 135 against 128.7 measured in the middle third.
+  A test of a group of people now has to say what CRP it gave them.
+new_inputs: []
+new_parameters:
+- {name: CRP, units: mg/L, basis: "Setting. The person's serum C-reactive protein. As written 0.5, the median of the lowest third of NHANES men."}
+- {name: CRP_ref, units: mg/L, basis: "Not a free value. The CRP at which the inflammation factor is 1; 0.5, the model's own default."}
+- {name: Cp_per_ln_CRP, units: per natural-log unit, basis: "0.115, fitted to serum copper by third of C-reactive protein in NHANES 2015-2016 men (95.2, 107.1, 120.6 microgram/dL at 0.5, 1.6, 5.3 mg/L)."}
+assumption:
+  claim: Inflammation raises ceruloplasmin synthesis by 11.5% for each natural-log unit of C-reactive protein, the same in men and women, and a woman's synthesis at equal inflammation is 1.19 times a man's.
+  alternative: The link with C-reactive protein is not causal for ceruloplasmin (body weight, oestrogen use and liver fat move both), or it differs by sex. Then setting CRP would misstate serum copper in people whose inflammation has another cause, and the women's thirds would not follow the men's slope.
+  standing: Fitted to NHANES men and the lowest third of women. The women's middle and highest thirds, and serum copper by body weight, bear on it.
+model: |
+  // The person: sex, pregnancy and inflammation as settings, and what they change. Written by hand.
+  model copper_person_inflammation()
+    female = 0;                    // setting: 1 for a woman, 0 for a man
+    pregnant = 0;                  // setting: 1 in pregnancy, with female also 1
+    CRP = 0.5;                     // setting: serum C-reactive protein, mg/L
+    CRP_ref = 0.5;                 // C-reactive protein at which inflammation changes nothing, mg/L
+    Cp_per_ln_CRP = 0.115;         // rise in ceruloplasmin synthesis per natural-log unit of C-reactive protein
+    Cp_synthesis_female = 1.19;    // ceruloplasmin synthesis in a non-pregnant woman relative to a man, at equal inflammation
+    Cp_synthesis_pregnancy = 2.5;  // ceruloplasmin synthesis in pregnancy relative to a man
+    V_plasma_pregnancy = 1.45;     // plasma volume in pregnancy relative to not pregnant
+    oestrogen_Cp_synthesis = 1.0;  // further effect of oestrogen treatment on ceruloplasmin synthesis; 1 with none
+    CP_function = 1.0;             // input from copper-ceruloplasmin-gene: function of the ceruloplasmin gene; 1 is normal
+    Cp_synthesis_factor := oestrogen_Cp_synthesis * CP_function * (1 + female * (Cp_synthesis_female - 1) + pregnant * (Cp_synthesis_pregnancy - Cp_synthesis_female)) * (1 + Cp_per_ln_CRP * ln(CRP / CRP_ref));
+    plasma_volume_factor := 1 + pregnant * (V_plasma_pregnancy - 1);
+  end

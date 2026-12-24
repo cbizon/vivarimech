@@ -1,0 +1,355 @@
+# Tests of claims that follow a labelled copper dose, and two that cannot be tested yet.
+# Decided by hand on 2026-12-24. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-label-as-fraction-of-dose
+  claim: A labelled copper dose in a study is the model's unit dose, and a measured share of the dose, activity or enrichment in a tissue is the model's
+    fraction of the dose in that pool.
+  alternative: 'The label does not behave as a trace of the body''s copper: an injected ionic dose binds differently from copper already in plasma, enrichment
+    depends on the size of the unlabelled pool, and an organ''s counts include blood and cells the model does not have.'
+  standing: Unexamined. Written when tracer claims were first tested.
+- id: assume-bridge-hand-pet-rates-as-whole-pool-rates
+  claim: A rate constant fitted to a 90-minute PET scan is the model's rate for the whole pool, with a liver of 1.5 L and a blood volume of 5 L.
+  alternative: 'A short scan sees only the fastest part: newly arrived copper leaves the liver faster than stored copper, and an injected dose is cleared
+    faster than copper already bound in plasma. Then the PET rates are upper bounds on the whole-pool rates.'
+  standing: Unexamined. If the tests that use it disagree, this is the first thing to question, and it points at more than one pool in plasma and in liver.
+claims:
+- claim: claim-0db0fec818
+  spec:
+    model: &id002
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - &id003
+        component: copper-gene-function
+        parameter: ATP7B_germline
+        factor: 0.05
+      - &id001
+        component: copper-intestinal-absorption
+        parameter: tracer_oral
+        value: 1.0
+        after_history: true
+      reference:
+      - *id001
+      history_days: 3650.0
+      duration_days: 3.0
+      interval_days: 0.02
+    mapping: 'The patients are the model with body-wide ATP7B function at 5% for ten years before the dose, so that the liver is loaded and has lost hepatocytes
+      as a patient''s has. The controls are the model as written over the same ten years. The dose is given when the history ends and is one unit, so labelled
+      amounts are fractions of the dose. Both are read 72 hours after an oral dose. Lost: the claim is about enrichment, label as a share of plasma copper;
+      the model''s patient has less plasma copper, which raises enrichment for the same label, so the amount of label understates the patient''s enrichment
+      by about the ratio of plasma copper.'
+    comparison:
+      observable: label_plasma
+      expected: decreased
+      tolerance: 0.1
+      reading: No secondary rise at 72 hours in patients, unlike controls, is read as less label in plasma at 72 hours in the patient than in the control.
+    could_have_disagreed: Yes. It depends on label returning to plasma in ceruloplasmin, which needs ATP7B.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-825a96d59e
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - *id003
+      - *id001
+      reference:
+      - *id003
+      - *id001
+      history_days: 3650.0
+      duration_days: 3.0
+      interval_days: 0.02
+      reference_duration_days: 0.0833
+    mapping: 'The patients are the model with body-wide ATP7B function at 5% for ten years before the dose, so that the liver is loaded and has lost hepatocytes
+      as a patient''s has. The dose is given when the history ends and is one unit, so labelled amounts are fractions of the dose. Both arms are the same
+      patient: the reference is read 2 hours after the oral dose and the other arm at 72 hours.'
+    comparison:
+      observable: label_plasma
+      expected: decreased
+      tolerance: 0.1
+      reading: Enrichment initially high at 2 hours is read as more label in plasma at 2 hours than at 72 hours in the same patient.
+    could_have_disagreed: Yes, if label returned to plasma in ceruloplasmin as it does in health.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-58fb3c443f
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - &id004
+        component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 30.0
+      duration_days: 0.25
+      interval_days: 0.01
+    mapping: 'The healthy people are the model as written, given 30 days of history so that it has settled before the dose. The dose is given when the history
+      ends and is one unit, so labelled amounts are fractions of the dose. The dose is intravenous and the liver is read 6 hours later. The liver''s share
+      of the dose is the label in hepatocytes; liver blood and other liver cells are not counted. The band is the mean plus or minus two SD: 47 +/- 2.7%
+      of the dose, 0.443 to 0.497. The claim''s second number, 34% after an oral dose, is not tested here: one test per claim.'
+    comparison:
+      kind: value_range
+      observable: label_hepatocyte
+      arm: perturbed
+      low: 0.443
+      high: 0.497
+      reading: 47 +/- 1.35 %AD in the liver at 6 hours after intravenous administration is read as label in hepatocytes of 0.443 to 0.497 of the dose.
+    could_have_disagreed: Yes. The model sends plasma copper nowhere but liver, urine and brain, so it can overshoot; a slower uptake rate would undershoot.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-f22886ad5c
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - *id004
+      history_days: 30.0
+      duration_days: 0.83
+      interval_days: 0.01
+    mapping: 'The healthy people are the model as written, given 30 days of history so that it has settled before the dose. The dose is given when the history
+      ends and is one unit, so labelled amounts are fractions of the dose. The dose is intravenous. The study period is not given in the passage; it is
+      taken as 20 hours, the last scan of a 64Cu PET study. The band is the mean plus or minus two SD: 0.0013 +/- 0.0012% of the dose, as fractions 0.000001
+      to 0.000025.'
+    comparison:
+      kind: value_range
+      observable: label_urine
+      arm: perturbed
+      low: 1.0e-06
+      high: 2.5e-05
+      reading: Mean 0.0013 %AD in urine over the study period is read as cumulative label in urine at 20 hours.
+    could_have_disagreed: Yes. The model's urinary copper comes from the same plasma pool the dose enters, so a share of the dose goes with it.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-5a2d187323
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - *id004
+      reference:
+      - *id004
+      history_days: 30.0
+      duration_days: 0.0625
+      interval_days: 0.0025
+      reference_duration_days: 0.007
+    mapping: 'The healthy people are the model as written, given 30 days of history so that it has settled before the dose. The dose is given when the history
+      ends and is one unit, so labelled amounts are fractions of the dose. Both arms are the same person after an intravenous dose: the reference is read
+      at 10 minutes and the other arm at 90 minutes. Arterial whole blood is read as plasma.'
+    comparison:
+      observable: label_plasma
+      expected: decreased
+      tolerance: 0.1
+      reading: Rapidly cleared from the circulation is read as less label in plasma at 90 minutes than at 10 minutes.
+    could_have_disagreed: Barely. Any uptake from plasma gives a fall; the claim's 'rapidly' is tested by the clearance rate, a separate claim.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-94f475b7c0
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - *id004
+      reference:
+      - *id004
+      history_days: 30.0
+      duration_days: 0.0625
+      interval_days: 0.0025
+      reference_duration_days: 0.007
+    mapping: 'The healthy people are the model as written, given 30 days of history so that it has settled before the dose. The dose is given when the history
+      ends and is one unit, so labelled amounts are fractions of the dose. Both arms are the same person after an intravenous dose: the reference is read
+      at 10 minutes and the other arm at 90 minutes.'
+    comparison:
+      observable: label_hepatocyte
+      expected: increased
+      tolerance: 0.1
+      reading: Rapid hepatic uptake is read as more label in hepatocytes at 90 minutes than at 10 minutes.
+    could_have_disagreed: Barely. Any hepatic uptake gives a rise.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-92a8268316
+  spec:
+    model: *id002
+    conditions:
+      perturbation: []
+      duration_days: 365.0
+      interval_days: 9.125
+    mapping: 'The healthy adults are the model as written. The PET clearance K is volume of blood cleared per minute per volume of liver. With a liver of
+      1.5 L and a blood volume of 5 L (neither is in the passage) it is a fractional rate: 0.10 x 1500 / 5000 = 0.03 per minute = 43 per day. The band is
+      two SD, K of 0.06 to 0.14: 26 to 60 per day. It is compared with the fraction of plasma copper outside ceruloplasmin that the liver takes up each
+      day. Lost: label in blood cells, and that an injected dose may not mix with all of that plasma pool.'
+    comparison:
+      kind: value_range
+      observable: plasma_NCC_hepatic_clearance_rate
+      arm: healthy
+      low: 25.9
+      high: 60.5
+      reading: K = 0.10 +/- 0.02 mL blood/min/mL liver is read as a hepatic clearance rate of plasma non-ceruloplasmin copper of 26 to 60 per day.
+    could_have_disagreed: Yes. The model's rate was fitted to the size of the exchangeable copper pool, not to a clearance.
+    assumptions:
+    - assume-bridge-hand-pet-rates-as-whole-pool-rates
+- claim: claim-82b42dc6c4
+  spec:
+    model: *id002
+    conditions:
+      perturbation: []
+      duration_days: 365.0
+      interval_days: 9.125
+    mapping: 'The healthy adults are the model as written. kloss is the rate constant of loss of label from liver to bile or blood over a 90-minute scan:
+      0.003 +/- 0.002 per minute. Two SD below the mean is negative, so the band is one SD: 0.001 to 0.005 per minute, 1.44 to 7.2 per day. It is compared
+      with the fraction of all hepatocyte copper leaving each day. Lost: over 90 minutes the scan sees newly arrived copper, which may leave faster than
+      the stored copper that makes up most of the model''s one pool.'
+    comparison:
+      kind: value_range
+      observable: hepatic_copper_loss_rate
+      arm: healthy
+      low: 1.44
+      high: 7.2
+      reading: kloss = 0.003 +/- 0.002 per minute is read as a loss rate of hepatocyte copper of 1.44 to 7.2 per day.
+    could_have_disagreed: Yes. The model's hepatocyte copper is one pool turning over in about ten days.
+    assumptions:
+    - assume-bridge-hand-pet-rates-as-whole-pool-rates
+- claim: claim-d297c12265
+  spec:
+    model: *id002
+    conditions:
+      perturbation: []
+      duration_days: 365.0
+      interval_days: 9.125
+    mapping: 'The lymphoma patients are the model as written, a healthy adult: nothing about lymphoma or the antibody is represented. The half-life of labelled
+      ceruloplasmin in blood, 3.7 +/- 0.7 days, is compared with the half-life of copper in plasma ceruloplasmin. The band is two SD: 2.3 to 5.1 days. ''Effective''
+      is read as the observed half-life in blood, not corrected further.'
+    comparison:
+      kind: value_range
+      observable: Cp_copper_half_life
+      arm: healthy
+      low: 2.3
+      high: 5.1
+      reading: An effective clearance half-life of 3.7 +/- 0.7 days is read as a half-life of ceruloplasmin copper of 2.3 to 5.1 days.
+    could_have_disagreed: Yes. The model's value is a single parameter, 5.5 days, taken from elsewhere.
+    assumptions: []
+- claim: claim-a064764927
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - *id003
+      - *id004
+      reference:
+      - *id004
+      history_days: 3650.0
+      duration_days: 0.25
+      interval_days: 0.01
+    mapping: The patients are the model with body-wide ATP7B function at 5% for ten years before the dose, so that the liver is loaded and has lost hepatocytes
+      as a patient's has. The comparison is with the model as written over the same ten years. The dose is given when the history ends and is one unit,
+      so labelled amounts are fractions of the dose. Both are read 6 hours after an intravenous dose; the passage gives no time.
+    comparison:
+      observable: label_plasma
+      expected: increased
+      tolerance: 0.1
+      reading: Impaired plasma clearance is read as more of the dose still in plasma at 6 hours in the patient.
+    could_have_disagreed: Yes. In the model the liver's uptake falls only as hepatocytes are lost; a patient with a full complement of hepatocytes would
+      clear the dose normally.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-93aed78820
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - *id003
+      - *id004
+      reference:
+      - *id004
+      history_days: 3650.0
+      duration_days: 0.25
+      interval_days: 0.01
+    mapping: The patients are the model with body-wide ATP7B function at 5% for ten years before the dose, so that the liver is loaded and has lost hepatocytes
+      as a patient's has. The comparison is with the model as written over the same ten years. The dose is given when the history ends and is one unit,
+      so labelled amounts are fractions of the dose. Both are read 6 hours after an intravenous dose; the passage gives no time.
+    comparison:
+      observable: label_hepatocyte
+      expected: decreased
+      tolerance: 0.1
+      reading: Impaired liver uptake is read as less of the dose in hepatocytes at 6 hours in the patient.
+    could_have_disagreed: Yes. In the model the liver's uptake falls only as hepatocytes are lost.
+    assumptions:
+    - assume-bridge-hand-wilson-as-atp7b-5-percent-for-10-years
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-ca38273c07
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - component: copper-intestinal-absorption
+        parameter: diet_Cu
+        factor: 2.0
+      - *id004
+      reference:
+      - component: copper-intestinal-absorption
+        parameter: diet_Cu
+        factor: 0.5
+      - *id004
+      history_days: 365.0
+      duration_days: 12.0
+      interval_days: 0.05
+    mapping: Men on a high and on a low copper intake are the model with dietary copper doubled and halved for a year before the dose; the passage gives
+      no intakes, so these stand in for them. The dose is given when the history ends and is one unit, so labelled amounts are fractions of the dose. The
+      dose is intravenous. Excretion is read as cumulative label in bile 12 days later; label in urine is not added.
+    comparison:
+      observable: label_bile
+      expected: increased
+      tolerance: 0.1
+      reading: Excretion of the infused isotope significantly faster on high intake is read as more label excreted in bile by 12 days on the high intake
+        than on the low.
+    could_have_disagreed: Yes. In the model bile saturates with liver copper, so the share of liver copper excreted each day falls as intake rises.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-d4f58ad3d5
+  spec:
+    model: *id002
+    conditions:
+      perturbation:
+      - component: copper-intestinal-absorption
+        parameter: diet_Cu
+        factor: 0.5
+      - *id004
+      reference:
+      - *id004
+      history_days: 365.0
+      duration_days: 12.0
+      interval_days: 0.05
+    mapping: The low-copper period is the model with dietary copper halved for a year before the dose, compared with the model as written; the passage gives
+      no intakes, so the halving stands in for them. The dose is given when the history ends and is one unit, so labelled amounts are fractions of the dose.
+      The dose is intravenous. Excretion is read as cumulative label in bile 12 days later.
+    comparison:
+      observable: label_bile
+      expected: decreased
+      tolerance: 0.1
+      reading: Excretion of the infused isotope significantly lower in the low-copper period is read as less label excreted in bile by 12 days on the low
+        intake.
+    could_have_disagreed: Yes. In the model bile saturates with liver copper, so the share of liver copper excreted each day rises a little as intake falls.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+- claim: claim-89d0f0237d
+  untestable: 'The claim is label in stool over the study period after an intravenous dose. In the model that label is what the liver excretes in bile,
+    and the model has no passage through the gut: bile label reaches stool one to three days later, after the study has ended. A small amount in stool at
+    20 hours says nothing about bile either way. Needs gut transit of what bile delivers.'
+- claim: claim-8b5f5675e2
+  untestable: The blood radioactivity ratio is label in blood at a late time over label at an early time, compared between patients and others. A test compares
+    one observable between two arms; this needs a ratio over time inside each arm and then a comparison of the two ratios. The same content is tested through
+    the absent secondary rise (claim-0db0fec818).

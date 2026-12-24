@@ -552,3 +552,102 @@ What went wrong:
 - Diagram and component pages use the definitions: plain names, a fluxes table, and on each lane
   of values a line saying what it is computed from and what reads it.
 - Not done: the imported iron model's 22 fluxes have no definitions.
+
+### Second night run (2026-12-23 to 24), branch `night-run-2`
+
+Inflammation:
+
+- NHANES 2015-2016 has C-reactive protein. Serum copper rises with it more than with anything
+  else looked at: in men 95, 107 and 121 microgram/dL at CRP of 0.5, 1.6 and 5.3 mg/L.
+- The person component gained a CRP setting. Ceruloplasmin synthesis rises 11.5% per natural-log
+  unit of CRP, fitted to the men's thirds. A woman's factor fell from 1.4 to 1.19: the rest of the
+  1.4 had been inflammation, which women in the survey have more of.
+- CRP itself was then imported by sex, age, body weight and pregnancy, and each of the 19 tests of
+  an NHANES group was given its group's median. Not fitted to these: all men 108.0 against 106.9
+  measured, all women 132.5 against 131.2, pregnant women 200.9 against 211.2.
+- Two tests of women had been running a man and agreeing only because their bands were wide.
+
+Ceruloplasmin loading:
+
+- With inflammation out of the way, what was left disagreeing was copper intake: the survey is
+  flat across thirds of intake (109, 107, 105 in men) and the model gave 92, 108, 123. Four
+  supplementation studies say the same.
+- First try, a parameter change (loading 91% saturated in health): fixed intake, broke Menkes
+  disease, where ceruloplasmin does fall. 8 tests newly agreeing, 9 newly disagreeing. Not adopted.
+- Second try, a change of form: loading cooperative in copper per hepatocyte, as expected of a
+  protein that is stable only with all six of its coppers. Nearly flat above the healthy level,
+  steep below half of it. 6 newly agreeing, 7 newly disagreeing, Menkes kept. Adopted.
+- What it costs: five tests that cholestasis raises ceruloplasmin, one that iron deficiency raises
+  blood copper, one that 3 mg of supplement raised oxidase activity. The cholestasis tests are now
+  open conflicts. The candidate cause is that cholestatic disease raises ceruloplasmin through
+  inflammation, which the model can now represent; that needs data, not a re-mapping to make them
+  pass.
+
+Neuron injury:
+
+- The brain component loses neurons to copper beyond what astrocyte metallothionein holds, and
+  to energy failure when cytochrome c oxidase runs short of copper. No test changed.
+- The worker was asked again about 15 of the 58 claims that had waited for this. None became a
+  test: they are scores, ages at first symptom and seizures, and a count of neurons does not
+  stand for those. The round was stopped there. Neuron loss is in the model and nothing tests it.
+
+Fixed on the way:
+
+- An alternative was rejected for scar "still moving" in a healthy liver at one part in a
+  million. That is a start-up transient of the 30-day coupling interval in the base model. The
+  check now compares an alternative's drift with the base's own, and treats anything under 1e-5 as
+  zero.
+- A swap carried the compared arm's settings to the replacement and not the reference arm's, so a
+  regression over the person component failed once women became a setting of both arms.
+- An alternative that keeps a parameter under a new value now has to restate its basis; before,
+  the base's basis was carried over unchanged.
+
+A labelled dose (new region):
+
+- Gut and liver carry a dose of labelled copper, by mouth or by vein, as fractions of the dose:
+  plasma, ceruloplasmin, hepatocytes, bile, urine, stool. It moves with the same fractional rates
+  as unlabelled copper. With no dose given nothing changes (295 tests unchanged at each step).
+- The classical picture comes out without tuning: three days after a dose, 6% of it is back in
+  plasma on ceruloplasmin in a healthy person and 0.3% with ATP7B at 5%.
+- Tests can now give people a history. `history_days` runs first at a coarse interval; settings
+  marked `after_history` are applied when it ends. Before, a "patient" given a dose was a healthy
+  person whose ATP7B had just been switched off. The same form will serve for a treatment started
+  after years of disease; the existing treatment tests have not been re-mapped to it.
+- 13 tracer tests written by hand, 2 claims recorded as not testable yet. 6 agree, 7 disagree.
+- Agreeing for a reason that needs the history: a patient's liver takes up less of an intravenous
+  dose and plasma clears it more slowly, because ten years of disease has cost hepatocytes.
+- The disagreements, which hang together:
+  - Liver takes copper from plasma at 4 per day; PET gives 26 to 60.
+  - Liver copper leaves at 0.1 per day; PET over 90 minutes gives 1.4 to 7.2.
+  - 2% of an intravenous dose reaches urine in 20 hours; measured 0.001%.
+  - The liver holds 60% of the dose at 6 hours; measured 47%, the rest in other organs.
+  - Excretion of a dose falls a little as copper intake rises; two studies report it rising.
+  - Ceruloplasmin half-life 5.5 days against 3.7 (2.3 to 5.1).
+- What they point at, not built: plasma copper outside ceruloplasmin and liver copper are each
+  more than one pool. A small part exchanges between plasma and liver within minutes; urine does
+  not draw on it; stored liver copper turns over slowly. And biliary excretion is regulated up
+  with copper status, where the model has it saturating. Tissues other than liver and brain take
+  up none of a dose.
+
+What went wrong with the tracer, all numerical:
+
+- A dose that empties exponentially underflows 1.4 days after injection and stalls the solver.
+- The first correction could divide by zero when the solver let the nearly empty pool slip below
+  zero. It showed up intermittently, at quarter-day intervals, as thousands of doses in bile.
+- Each correction is a new component version and a full adoption, about three minutes when the
+  machine is free and thirty when it is not.
+- Still open: label passes from gut to liver as a rate sampled once per coupling interval. An
+  oral dose is over in hours, so at intervals above about 0.02 days the liver receives the wrong
+  amount (0.19, 0.15, 0.07 and 0.01 of the dose reach bile by day 12 at intervals of 0.05, 0.25,
+  0.5 and 1 day). Tests of oral doses use 0.02. Handing over the running total would be exact.
+
+Regulated biliary excretion, tried and not adopted:
+
+- The share of liver copper excreted each day was made to rise with liver copper, up to four
+  times its healthy value. The two tracer tests of excretion against intake then agree, and six
+  others.
+- 19 tests newly disagree. A liver with ATP7B at 5% clears most of its copper (6.5 times healthy
+  where it was 20), so injury, urinary copper and low ceruloplasmin in Wilson disease go.
+- The 5% that stands for Wilson disease was settled under the old form of excretion. Regulated
+  excretion needs that number settled again with it. Not done; the two tests stay open with their
+  cause recorded.

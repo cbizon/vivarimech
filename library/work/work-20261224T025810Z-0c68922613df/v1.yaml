@@ -1,0 +1,44 @@
+id: work-20261224T025810Z-0c68922613df
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-3f332af2ae@v14
+  score: 0
+  why: Decided by hand.
+fingerprint: 0c68922613df
+actions:
+- wrote: test
+  ref: test-126f499a5d@v1
+  outcome: agrees
+notes: |
+  Decided by hand. US men aged 20 and over in NHANES 2011-2016 (unweighted, n=2539) are represented by the unperturbed healthy adult copper model. Both arms are unperturbed. Cu_serum is read in the healthy arm after 365 days, starting from the healthy steady state; the run length only confirms the value is steady.
+
+  Units: the claim is already in microgram/dL, the units of Cu_serum. No conversion is needed.
+
+  What is lost:
+  - The model is one deterministic adult, so it has no spread between people. Comparing one value with a 25th-75th percentile band treats the model as a typical member of the population (new assumption below). The model's value is not expected to match the median (104.4).
+  - The model is not sex-specific. V_plasma = 3 L is a general-knowledge value for a 70 kg adult and is not set for men. Plasma volume differs with body size and sex, and serum copper scales inversely with it.
+  - Diet, age, inflammation, smoking, supplements and NHANES survey weighting are not represented. The model's diet_Cu stays at its default 1.2 mg/day.
+  - Serum is treated as plasma.
+
+  Hand estimate, not run. The component lists healthy Cu_serum as 2.8970 mg / 3 L = 96.6 microgram/dL. That was computed when k_hepatic_uptake was 2.067; it is now 4.0. With absorption unchanged, hepatic uptake balances the same inflow, so Cu_plasma_NCC should fall roughly as 0.1589 x 2.067/4.0 ≈ 0.082 mg. Ceruloplasmin-bound copper should stay near 2.738 mg if hepatocyte copper is unchanged. That gives about (2.738 + 0.082)/3 ≈ 0.94 mg/L ≈ 94 microgram/dL. This is inside 92.5-118.0 but close to the lower bound. The run should confirm it.
+
+  Inflammation, added by hand on 2026-12-23:
+  - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (men aged 20 and over, median 1.6 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+  - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+llm:
+  calls: 0
+  cost_usd: 0
+  models: []
+run:
+  timestamp: '2026-12-24T02:58:10+00:00'
+  code_version:
+    commit: d0e415d07f4ea0e38b8e7e9f42fd08e2e735259a
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

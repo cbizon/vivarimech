@@ -1,0 +1,84 @@
+id: copper-oestrogen-status-inflammation
+version: 1
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: An adult; constant over the run.
+outputs:
+- name: Cp_synthesis_factor
+  units: relative
+  description: Ceruloplasmin synthesis relative to an adult man; 1 in men
+- name: plasma_volume_factor
+  units: relative
+  description: Plasma volume relative to the model's adult; 1 unless pregnant
+inputs:
+- name: CP_function
+  units: relative
+  description: Read from the model.
+name: Oestrogen status, reading the ceruloplasmin gene, sex and pregnancy as settings, inflammation
+description: |-
+  Alternative to copper-oestrogen-status written by hand: inflammation. Same as copper-oestrogen-status v3 except that inflammation raises ceruloplasmin synthesis, and a woman's factor
+  is corrected for it.
+  - CRP is a setting of the person: serum C-reactive protein in mg/L. Ceruloplasmin is an acute-phase protein, so its
+    synthesis rises with inflammation. It is multiplied by 1 + Cp_per_ln_CRP * ln(CRP / CRP_ref).
+  - As written CRP equals CRP_ref, 0.5 mg/L, so the model as written is a man with little inflammation and nothing
+    changes for him.
+  - Cp_synthesis_female falls from 1.4 to 1.19.
+  WHERE THIS CAME FROM. NHANES 2015-2016, serum copper by third of C-reactive protein. In men: 95.2, 107.1 and 120.6
+  microgram/dL at median CRP of 0.5, 1.6 and 5.3 mg/L. Those are rises of 12.5% and 26.7% for 1.16 and 2.36 natural-log
+  units of CRP, about 11% per unit both times, so the effect is close to linear in the logarithm. With nearly all serum
+  copper on ceruloplasmin that puts Cp_per_ln_CRP at 0.115.
+  WHY THE WOMAN'S FACTOR CHANGES. The 1.4 was fitted to the mean of all women, 131. Women in NHANES have more
+  inflammation than the low-CRP men the model stands for: at the same low CRP, women are at 113.2 against 95.2 in men,
+  which is 1.19. The rest of the 1.4 was inflammation.
+  WHAT IS FITTED AND WHAT IS NOT. Cp_per_ln_CRP is fitted to the men's thirds. Cp_synthesis_female is fitted to the
+  lowest third of women. The middle and highest thirds of women are then predictions: 96.6 x 1.19 x (1 + 0.115 x ln(2.3/0.5))
+  = 135 against 128.7 measured in the middle third.
+  A test of a group of people now has to say what CRP it gave them.
+alternative_to: copper-oestrogen-status
+differs_by:
+- assume-struct-hand-sex-and-pregnancy-as-settings-oestrogen-status
+written_by: hand
+written_for: []
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 9692dcfefac8f7e69687216ca235544d83a5a466f0f3687ce432e1fa5d988f72
+parameters:
+- name: oestrogen_Cp_synthesis
+  units: relative
+  basis: Written by hand. Dial for oestrogen's effect on ceruloplasmin synthesis. 1 is an adult man by
+    definition.
+- name: female
+  units: 0 or 1
+  basis: Written by hand. Setting. 1 for a woman, 0 for a man. The model as written is a man.
+- name: pregnant
+  units: 0 or 1
+  basis: Written by hand. Setting. 1 in pregnancy, with female also 1.
+- name: Cp_synthesis_female
+  units: relative
+  basis: Written by hand. 1.4, chosen so that serum copper in a woman is near the NHANES 2011-2016 mean
+    for non-pregnant women, 131 microgram/dL against 107 in men. Fitted, not measured.
+- name: Cp_synthesis_pregnancy
+  units: relative
+  basis: Written by hand. 2.5, from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy.
+    No source checked.
+- name: V_plasma_pregnancy
+  units: relative
+  basis: Written by hand. 1.45, from general knowledge that plasma volume rises by 40 to 50% in pregnancy.
+    No source checked.
+- name: CRP
+  units: mg/L
+  basis: Written by hand. Setting. The person's serum C-reactive protein. As written 0.5, the median of
+    the lowest third of NHANES men.
+- name: CRP_ref
+  units: mg/L
+  basis: Written by hand. Not a free value. The CRP at which the inflammation factor is 1; 0.5, the model's
+    own default.
+- name: Cp_per_ln_CRP
+  units: per natural-log unit
+  basis: Written by hand. 0.115, fitted to serum copper by third of C-reactive protein in NHANES 2015-2016
+    men (95.2, 107.1, 120.6 microgram/dL at 0.5, 1.6, 5.3 mg/L).
+evidence: []
+created: '2026-12-23'

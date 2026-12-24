@@ -38,6 +38,7 @@ disagreement. They are made by whoever resolves it, not by the runner.
 import datetime
 import hashlib
 import json
+import math
 import subprocess
 import sys
 from importlib.metadata import version
@@ -81,11 +82,12 @@ def _retarget(settings: list[dict], by_id: dict) -> list[dict]:
             for setting in settings]
 
 
-def _components(root, references: list[str], perturbation: list[dict], changes) -> tuple[list[dict], list, list]:
+def _components(root, references: list[str], perturbation: list[dict], reference: list[dict],
+                changes) -> tuple[list[dict], list, list, list]:
     """The pinned components with proposed changes applied: swaps first, then parameters.
 
     A change is ``{"component", "parameter", "value"}`` or ``{"replace", "with"}``.
-    After a swap, perturbations and parameter changes that name the replaced
+    After a swap, settings of either arm and parameter changes that name the replaced
     component apply to its replacement, which is what it would become if accepted.
     Changes aimed at components the test does not use are ignored.
     """
@@ -96,12 +98,12 @@ def _components(root, references: list[str], perturbation: list[dict], changes) 
             by_id[change["replace"]] = records.read(root, "components", change["with"])
     components = composite.with_providers(root, [by_id[component["id"]] for component in components])
     by_id.update({component["id"]: component for component in components if component["id"] not in by_id})
-    perturbation = _retarget(perturbation, by_id)
+    perturbation, reference = _retarget(perturbation, by_id), _retarget(reference, by_id)
     multipliers = [_factor(root, by_id[change["component"]], change)
                    for change in changes if "parameter" in change and change["component"] in by_id]
     for multiplier, change in zip(multipliers, [c for c in changes if "parameter" in c and c["component"] in by_id]):
         multiplier["component"] = by_id[change["component"]]["id"]
-    return components, perturbation, multipliers
+    return components, perturbation, reference, multipliers
 
 
 # How close to a bound counts as on it. The solver is good to about this much, so a value
@@ -154,6 +156,23 @@ def _judge(comparison: dict, healthy: float, perturbed: float) -> tuple[dict, bo
     raise ValueError(f"unknown comparison kind {kind!r}")
 
 
+def history_of(conditions: dict) -> tuple[float, float] | None:
+    """The past a test gives its people before the period it reads: ``(days, coupling interval)``, or None.
+
+    ``history_days`` is run first, with every setting not marked ``after_history``. Settings so marked are applied
+    when it ends, and ``duration_days`` counts from there: a labelled dose given to a patient of ten years, a
+    treatment started after years of disease. The history runs at ``history_interval_days``, by default the
+    largest interval of at most 30 days that divides it, however fine the period that follows.
+    """
+    if conditions.get("history_days") is None:
+        return None
+    days = float(conditions["history_days"])
+    if days <= 0:
+        raise ValueError(f"history_days must be positive, got {days}")
+    interval = conditions.get("history_interval_days")
+    return days, float(interval) if interval is not None else days / math.ceil(days / 30.0)
+
+
 def execute(root, inputs: dict, changes=()) -> dict:
     """Prediction and outcome from stored inputs, optionally under proposed changes."""
     spec = inputs["spec"]
@@ -161,18 +180,18 @@ def execute(root, inputs: dict, changes=()) -> dict:
     if comparison is None:
         return {"prediction": None, "outcome": "uninformative"}
     conditions = spec["conditions"]
-    components, perturbation, multipliers = _components(
-        root, inputs["components"], conditions.get("perturbation") or [], changes)
     # The reference arm has its own settings, and may be read at its own time: the same person
     # earlier, or an untreated patient against a treated one.
-    reference = _retarget(conditions.get("reference") or [], {component["id"]: component for component in components})
+    components, perturbation, reference, multipliers = _components(
+        root, inputs["components"], conditions.get("perturbation") or [], conditions.get("reference") or [], changes)
     duration, interval = float(conditions["duration_days"]), float(conditions["interval_days"])
+    history = history_of(conditions)
     result = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
-                           duration=duration, interval=interval)
+                           duration=duration, interval=interval, history=history)
     earlier = conditions.get("reference_duration_days")
     if earlier is not None and float(earlier) != duration:
         first = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
-                              duration=float(earlier), interval=min(interval, float(earlier) / MIN_INTERVALS))
+                              duration=float(earlier), interval=min(interval, float(earlier) / MIN_INTERVALS), history=history)
         result = {"healthy": first["healthy"], "perturbed": result["perturbed"]}
     observable = comparison["observable"]
     healthy, perturbed = result["healthy"][observable], result["perturbed"][observable]
@@ -237,9 +256,10 @@ def _expected(comparison: dict):
 
 
 def _setting_key(setting: dict) -> list:
+    late = ["after_history"] if setting.get("after_history") else []  # left out when not, so older tests keep their identity
     if setting.get("value") is not None:
-        return [setting["component"], setting["parameter"], "=", float(setting["value"])]
-    return [setting["component"], setting["parameter"], float(setting["factor"])]
+        return [setting["component"], setting["parameter"], "=", float(setting["value"]), *late]
+    return [setting["component"], setting["parameter"], float(setting["factor"]), *late]
 
 
 def identity(claim_id: str, spec: dict) -> str:
@@ -264,6 +284,7 @@ def identity(claim_id: str, spec: dict) -> str:
            if conditions.get("reference_duration_days") is not None else {}),
         "duration": number(conditions.get("duration_days")),
         "interval": number(conditions.get("interval_days")),
+        **({"history": [number(value) for value in history_of(conditions)]} if conditions.get("history_days") is not None else {}),
         "comparison": [comparison.get("kind", "direction") if comparison else None, comparison.get("observable"),
                        comparison.get("expected"), number(comparison.get("low")), number(comparison.get("high")),
                        comparison.get("arm"), number(comparison.get("tolerance"))],

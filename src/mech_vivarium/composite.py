@@ -145,9 +145,10 @@ def _arm(root, components: list[dict], multipliers: list[dict], interval: float)
 
 def setting_text(setting: dict) -> str:
     """A setting as words: ``ATP7B_germline x 0.05`` or ``female = 1``."""
+    late = " after the history" if setting.get("after_history") else ""
     if setting.get("value") is not None:
-        return f"{setting['parameter']} = {float(setting['value']):g}"
-    return f"{setting['parameter']} x {float(setting['factor']):g}"
+        return f"{setting['parameter']} = {float(setting['value']):g}{late}"
+    return f"{setting['parameter']} x {float(setting['factor']):g}{late}"
 
 
 def build_document(root, components, perturbation=(), change=(), interval=1.0, reference=()) -> dict:
@@ -157,10 +158,56 @@ def build_document(root, components, perturbation=(), change=(), interval=1.0, r
     }
 
 
-def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0, reference=()) -> dict:
-    """Final observables of both arms after ``duration`` (model time units)."""
-    composite = Composite({"state": build_document(root, components, perturbation, change, interval, reference)}, core=make_core())
-    composite.run(duration)
+SLACK = 1e-6  # of one coupling interval; see run
+
+
+def _apply_after_history(arm_state: dict, components: list[dict], settings: list[dict], interval: float) -> None:
+    """Apply settings to the running processes of one arm, and give them the interval of the period that follows."""
+    known = {component["id"] for component in components}
+    for setting in settings:
+        if setting["component"] not in known:
+            raise KeyError(f"multiplier targets {setting['component']!r}, which is not in the model")
+    for component in components:
+        runner = arm_state[component["id"]]["instance"].runner
+        mine = [setting for setting in settings if setting["component"] == component["id"]]
+        for setting in mine:
+            if setting["parameter"] not in runner.model.getGlobalParameterIds():
+                raise KeyError(f"{setting['parameter']!r} is not a parameter of {ref(component)}")
+        for setting in mine:  # set first, then multiply, as at the start of a run
+            if setting.get("value") is not None:
+                runner[setting["parameter"]] = float(setting["value"])
+        for setting in mine:
+            if setting.get("value") is None:
+                runner[setting["parameter"]] = runner[setting["parameter"]] * float(setting["factor"])
+        arm_state[component["id"]]["interval"] = interval
+
+
+def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0, reference=(), history=None) -> dict:
+    """Final observables of both arms after ``duration`` (model time units).
+
+    ``history`` is ``(days, interval)``: the person's past, run first at its own, usually coarser, interval. A setting
+    marked ``after_history`` is applied when the history ends, as a dose given or a treatment started in someone
+    who has had a disease for years; the others hold from the start. ``duration`` then counts from the end of the
+    history.
+    """
+    late = {"healthy": [s for s in reference if s.get("after_history")], "perturbed": [s for s in perturbation if s.get("after_history")]}
+    if history is None:
+        if late["healthy"] or late["perturbed"]:
+            raise ValueError("a setting is marked after_history and the run has no history")
+        composite = Composite({"state": build_document(root, components, perturbation, change, interval, reference)}, core=make_core())
+        composite.run(duration)
+        return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
+    days, coarse = history
+    document = build_document(root, components, [s for s in perturbation if not s.get("after_history")], change, coarse,
+                              [s for s in reference if not s.get("after_history")])
+    composite = Composite({"state": document}, core=make_core())
+    # A process takes a step only if it ends by the end of the run, and steps that should add up to the run's
+    # length can overshoot it by a rounding error. Without the slack the last step of the history may be left
+    # out, and the held-back settings would then reach a process still a whole coarse interval in the past.
+    composite.run(days + coarse * SLACK)
+    for arm in ARMS:
+        _apply_after_history(composite.state[arm], components, late[arm], interval)
+    composite.run(duration + interval * SLACK)
     return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
 
 

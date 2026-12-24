@@ -1,0 +1,15 @@
+// The person: sex, pregnancy and inflammation as settings, and what they change. Written by hand.
+model copper_person_inflammation()
+  female = 0;                    // setting: 1 for a woman, 0 for a man
+  pregnant = 0;                  // setting: 1 in pregnancy, with female also 1
+  CRP = 0.5;                     // setting: serum C-reactive protein, mg/L
+  CRP_ref = 0.5;                 // C-reactive protein at which inflammation changes nothing, mg/L
+  Cp_per_ln_CRP = 0.115;         // rise in ceruloplasmin synthesis per natural-log unit of C-reactive protein
+  Cp_synthesis_female = 1.19;    // ceruloplasmin synthesis in a non-pregnant woman relative to a man, at equal inflammation
+  Cp_synthesis_pregnancy = 2.5;  // ceruloplasmin synthesis in pregnancy relative to a man
+  V_plasma_pregnancy = 1.45;     // plasma volume in pregnancy relative to not pregnant
+  oestrogen_Cp_synthesis = 1.0;  // further effect of oestrogen treatment on ceruloplasmin synthesis; 1 with none
+  CP_function = 1.0;             // input from copper-ceruloplasmin-gene: function of the ceruloplasmin gene; 1 is normal
+  Cp_synthesis_factor := oestrogen_Cp_synthesis * CP_function * (1 + female * (Cp_synthesis_female - 1) + pregnant * (Cp_synthesis_pregnancy - Cp_synthesis_female)) * (1 + Cp_per_ln_CRP * ln(CRP / CRP_ref));
+  plasma_volume_factor := 1 + pregnant * (V_plasma_pregnancy - 1);
+end

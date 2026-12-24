@@ -32,13 +32,22 @@ FILES = {
         {"name": "DR1TCOPP", "units": "mg", "meaning": "Copper from food and beverages on the recall day"},
         {"name": "DR1TZINC", "units": "mg", "meaning": "Zinc from food and beverages on the recall day"},
         {"name": "DR1TIRON", "units": "mg", "meaning": "Iron from food and beverages on the recall day"}]),
+    "BMX": ("Body measures", [
+        {"name": "BMXWT", "units": "kg", "meaning": "Body weight"}]),
+    "HSCRP": ("High-sensitivity C-reactive protein", [
+        {"name": "LBXHSCRP", "units": "mg/L", "meaning": "Serum C-reactive protein, a marker of inflammation"}]),
+    "FERTIN": ("Ferritin", [
+        {"name": "LBXFER", "units": "ng/mL", "meaning": "Serum ferritin, a marker of iron stores; measured in women and children only"}]),
 }
+# Files that exist only in some cycles. The rest exist in all three.
+ONLY_IN = {"HSCRP": {"2015-2016"}, "FERTIN": {"2015-2016"}}
 POPULATIONS = {
     "men": ("men aged 20 and over", "RIAGENDR == 1 and RIDAGEYR >= 20"),
     "women": ("women aged 20 and over who were not pregnant", "RIAGENDR == 2 and RIDAGEYR >= 20 and RIDEXPRG != 1"),
     "women 20-44": ("women aged 20 to 44", "RIAGENDR == 2 and RIDAGEYR >= 20 and RIDAGEYR <= 44"),
 }
-MEASURES = {"LBXSCU": ("serum copper", "microgram/dL"), "LBXSZN": ("serum zinc", "microgram/dL")}
+MEASURES = {"LBXSCU": ("serum copper", "microgram/dL"), "LBXSZN": ("serum zinc", "microgram/dL"),
+            "LBXHSCRP": ("serum C-reactive protein", "mg/L")}
 # who, what is summarized, and how the people are grouped
 QUERIES = [
     {"id": "serum-copper-men", "population": "men", "measure": "LBXSCU"},
@@ -52,6 +61,38 @@ QUERIES = [
     {"id": "serum-copper-by-zinc-intake-men", "population": "men", "measure": "LBXSCU",
      "thirds_of": ("DR1TZINC", "dietary zinc intake", "mg/day")},
     {"id": "serum-copper-by-pregnancy", "population": "women 20-44", "measure": "LBXSCU",
+     "split": ("RIDEXPRG == 1", "pregnant", "not pregnant")},
+    # added 2026-12-24
+    {"id": "serum-zinc-by-zinc-intake-men", "population": "men", "measure": "LBXSZN",
+     "thirds_of": ("DR1TZINC", "dietary zinc intake", "mg/day")},
+    {"id": "serum-copper-by-iron-intake-men", "population": "men", "measure": "LBXSCU",
+     "thirds_of": ("DR1TIRON", "dietary iron intake", "mg/day")},
+    {"id": "serum-copper-by-body-weight-men", "population": "men", "measure": "LBXSCU",
+     "thirds_of": ("BMXWT", "body weight", "kg")},
+    {"id": "serum-copper-by-body-weight-women", "population": "women", "measure": "LBXSCU",
+     "thirds_of": ("BMXWT", "body weight", "kg")},
+    {"id": "serum-copper-by-crp-men", "population": "men", "measure": "LBXSCU", "cycles": "2015-2016",
+     "thirds_of": ("LBXHSCRP", "serum C-reactive protein", "mg/L")},
+    {"id": "serum-copper-by-crp-women", "population": "women", "measure": "LBXSCU", "cycles": "2015-2016",
+     "thirds_of": ("LBXHSCRP", "serum C-reactive protein", "mg/L")},
+    {"id": "serum-copper-by-ferritin-women", "population": "women 20-44", "measure": "LBXSCU", "cycles": "2015-2016",
+     "thirds_of": ("LBXFER", "serum ferritin", "ng/mL")},
+    {"id": "serum-copper-by-age-men", "population": "men", "measure": "LBXSCU",
+     "bands_of": ("RIDAGEYR", "age", "years", [20, 40, 60, 200])},
+    {"id": "serum-copper-by-age-women", "population": "women", "measure": "LBXSCU",
+     "bands_of": ("RIDAGEYR", "age", "years", [20, 50, 200])},
+    # added 2026-12-23: the inflammation a group carries, so a test of the group can set it
+    {"id": "crp-men", "population": "men", "measure": "LBXHSCRP", "cycles": "2015-2016"},
+    {"id": "crp-women", "population": "women", "measure": "LBXHSCRP", "cycles": "2015-2016"},
+    {"id": "crp-by-age-men", "population": "men", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "bands_of": ("RIDAGEYR", "age", "years", [20, 40, 60, 200])},
+    {"id": "crp-by-age-women", "population": "women", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "bands_of": ("RIDAGEYR", "age", "years", [20, 50, 200])},
+    {"id": "crp-by-body-weight-men", "population": "men", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "thirds_of": ("BMXWT", "body weight", "kg")},
+    {"id": "crp-by-body-weight-women", "population": "women", "measure": "LBXHSCRP", "cycles": "2015-2016",
+     "thirds_of": ("BMXWT", "body weight", "kg")},
+    {"id": "crp-by-pregnancy", "population": "women 20-44", "measure": "LBXHSCRP", "cycles": "2015-2016",
      "split": ("RIDEXPRG == 1", "pregnant", "not pregnant")},
 ]
 TITLE = "National Health and Nutrition Examination Survey, 2011-2016"
@@ -73,17 +114,30 @@ def render(people: pandas.DataFrame, query: dict) -> str:
     who, condition = POPULATIONS[query["population"]]
     measure, units = MEASURES[query["measure"]]
     included = people.query(condition).dropna(subset=[query["measure"]])
-    lead = f"NHANES 2011-2016, unweighted, {who}"
+    lead = f"NHANES {query.get('cycles', '2011-2016')}, unweighted, {who}"
+    if "bands_of" in query:
+        column, label, column_units, edges = query["bands_of"]
+        parts = []
+        for low, high in zip(edges, edges[1:]):
+            group = included[(included[column] >= low) & (included[column] < high)]
+            span = f"{low} and over" if high >= 200 else f"{low} to {high - 1}"
+            parts.append(f"In those aged {span} (n={len(group)}), {measure} was {_summary(group[query['measure']], units)}.")
+        return f"{lead} (n={len(included)}), by {label}. " + " ".join(parts)
     if "thirds_of" in query:
         column, label, column_units = query["thirds_of"]
-        included = included[included["DR1DRSTZ"] == 1].dropna(subset=[column])
+        from_recall = column.startswith("DR1")
+        if from_recall:
+            included = included[included["DR1DRSTZ"] == 1]
+        included = included.dropna(subset=[column])
         thirds = pandas.qcut(included[column], 3, labels=["lowest", "middle", "highest"])
         parts = []
         for third in ("lowest", "middle", "highest"):
             group = included[thirds == third]
             parts.append(f"In the {third} third of {label} ({group[column].min():.2f} to {group[column].max():.2f} {column_units}, "
                          f"median {group[column].median():.2f}; n={len(group)}), {measure} was {_summary(group[query['measure']], units)}.")
-        return f"{lead} with a reliable 24-hour dietary recall (n={len(included)}), grouped by thirds of {label} from food and beverages. " + " ".join(parts)
+        how = (f"with a reliable 24-hour dietary recall (n={len(included)}), grouped by thirds of {label} from food and beverages"
+               if from_recall else f"with a measured {label} (n={len(included)}), grouped by thirds of {label}")
+        return f"{lead} {how}. " + " ".join(parts)
     if "split" in query:
         condition, yes, no = query["split"]
         inside = included.query(condition)
@@ -99,8 +153,9 @@ def join(frames: dict) -> pandas.DataFrame:
     cycles = []
     for tables in frames.values():
         people = tables["DEMO"]
-        for name in ("CUSEZN", "DR1TOT"):
-            people = people.merge(tables[name][["SEQN", *[c["name"] for c in FILES[name][1]]]], on="SEQN", how="left")
+        for name in FILES:
+            if name != "DEMO" and name in tables:  # a file a cycle does not have leaves its columns empty
+                people = people.merge(tables[name][["SEQN", *[c["name"] for c in FILES[name][1]]]], on="SEQN", how="left")
         cycles.append(people)
     return pandas.concat(cycles, ignore_index=True)
 
@@ -111,6 +166,8 @@ def register_files(root, get=datasets.fetch) -> dict:
     for cycle, (year, suffix) in CYCLES.items():
         registered[cycle] = {}
         for file, (label, columns) in FILES.items():
+            if cycle not in ONLY_IN.get(file, CYCLES):
+                continue
             url = URL.format(year=year, file=file, suffix=suffix)
             dataset_id = f"dataset-nhanes-{file.lower()}-{suffix.lower()}"
             if records.versions(root, "datasets", dataset_id) and datasets.cache_path(root, records.read(root, "datasets", dataset_id)).exists():
@@ -156,7 +213,7 @@ def import_nhanes(root, model: str | None = None, get=datasets.fetch) -> list[di
         passage, state = datasets.observe(
             root, render(table, query), reference=f"NHANES:{query['id']}", title=TITLE, datasets=used,
             query={key: list(value) if isinstance(value, tuple) else value for key, value in query.items()},
-            context=context, assumptions=assumptions if "thirds_of" in query else assumptions[:1],
+            context=context, assumptions=assumptions if str(query.get("thirds_of", [""])[0]).startswith("DR1") else assumptions[:1],
             explanation="Computed from the per-person files; the query names who was included and how they were grouped.")
         actions.append({"wrote": "passage", "ref": records.ref(passage), "status": state})
     return actions

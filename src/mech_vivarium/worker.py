@@ -78,8 +78,8 @@ def _object(required: list[str], **properties) -> dict:
 
 
 # One setting of one parameter in an arm: multiply it by ``factor``, or set it to ``value``. One of the two is null.
-SETTING = _object(["component", "parameter", "factor", "value"], component=STRING, parameter=STRING,
-                  factor=NULLABLE_NUMBER, value=NULLABLE_NUMBER)
+SETTING = _object(["component", "parameter", "factor", "value", "after_history"], component=STRING, parameter=STRING,
+                  factor=NULLABLE_NUMBER, value=NULLABLE_NUMBER, after_history={"type": ["boolean", "null"]})
 
 
 def _settings(entries: list[dict]) -> list[dict]:
@@ -89,18 +89,20 @@ def _settings(entries: list[dict]) -> list[dict]:
         if (entry.get("factor") is None) == (entry.get("value") is None):
             raise ValueError(f"a setting needs exactly one of factor and value: {entry}")
         kind = "value" if entry.get("value") is not None else "factor"
-        cleaned.append({"component": entry["component"], "parameter": entry["parameter"], kind: float(entry[kind])})
+        cleaned.append({"component": entry["component"], "parameter": entry["parameter"], kind: float(entry[kind]),
+                        **({"after_history": True} if entry.get("after_history") else {})})
     return cleaned
 
 
 CLAIM_SCHEMA = _object(
-    ["decision", "reason", "mapping", "reference", "perturbation", "duration_days", "reference_duration_days", "comparison",
+    ["decision", "reason", "mapping", "reference", "perturbation", "history_days", "duration_days", "reference_duration_days", "comparison",
      "could_have_disagreed", "assumptions", "new_assumptions"],
     decision={"enum": ["test", "uninformative"]},
     reason=STRING,
     mapping=STRING,
     reference={"type": "array", "items": SETTING},
     perturbation={"type": "array", "items": SETTING},
+    history_days=NULLABLE_NUMBER,
     duration_days=NULLABLE_NUMBER,
     reference_duration_days=NULLABLE_NUMBER,
     comparison={"anyOf": [{"type": "null"}, _object(
@@ -274,6 +276,13 @@ switch such as female or pregnant, which is 0 or 1). Time is in days.
 - "reference_duration_days" reads the reference arm at an earlier or later time than the other
   arm, for a claim about the same person at two times; then both arms have the same settings.
   Leave it null otherwise.
+- "history_days" gives both arms a past before the period the claim is about. Every setting holds
+  through it except those marked "after_history": true, which are applied when it ends;
+  "duration_days" then counts from there. Use it when something is done to people who already
+  have their condition: a labelled dose given to a patient, a treatment started after years of
+  disease, a diet changed in someone settled on another. The disease is a plain setting, the dose
+  or treatment is marked after_history, and duration_days is the time from the dose or the start
+  of treatment to the measurement. Leave history_days null, and after_history null, otherwise.
 In records the reference arm is called "healthy" and the other "perturbed", whatever they hold.
 - decision "uninformative": the model has no observable the claim bears on, or the claim is not about
   something the model represents. Give the reason; leave perturbation empty and comparison null.
@@ -389,6 +398,7 @@ def apply_claim_decision(root, claim: dict, decision: dict, model: list[str], de
         spec["conditions"] = {"perturbation": _settings(decision["perturbation"]), "duration_days": duration,
                               "interval_days": coupling_interval(duration),
                               **({"reference": reference} if reference else {}),
+                              **({"history_days": float(decision["history_days"])} if decision.get("history_days") is not None else {}),
                               **({"reference_duration_days": float(decision["reference_duration_days"])}
                                  if decision.get("reference_duration_days") is not None else {})}
         spec["comparison"] = {"kind": comparison["kind"], "observable": comparison["observable"],
@@ -508,6 +518,12 @@ def decide_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> t
     return ask(SYSTEM, prompt, STRUCTURE_SCHEMA, effort="high")
 
 
+# A difference smaller than this, in the quantity's own units, is no difference when an alternative is checked against its base.
+# Scar in a healthy liver sits near one part in a million, left by the start-up transient of a coarsely coupled run;
+# no quantity of the models is meaningfully that small.
+NEGLIGIBLE = 1e-5
+
+
 def build_alternative(root, model: list[str], base: dict, assumption: dict, proposal: dict,
                       author: str = "worker") -> tuple[dict, list[dict]]:
     """Check a proposed alternative component and write it, with its assumption.
@@ -557,9 +573,11 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     given = {flux["reaction"]: flux for flux in proposal.get("fluxes") or []}
     alt_fluxes = [given.get(name) or inherited[name] for name in sorted(its_fluxes) if name in given or name in inherited]
     definitions.check(alt_fluxes, added_fluxes, {*ids["readable"]})
-    kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
-    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
-             and p["name"] not in {k["name"] for k in kept}]
+    # A parameter the proposal describes is taken from the proposal, also when the base has one of that name: an
+    # alternative that gives a kept parameter a new value has to say what the new value rests on.
+    described = {p["name"] for p in proposal["new_parameters"]}
+    kept = [p for p in base["parameters"] if p["name"] in ids["parameters"] and p["name"] not in described]
+    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs]
     unknown = [p["name"] for p in proposal["new_parameters"] if p["name"] not in ids["parameters"]]
     if unknown:
         raise ValueError(f"new_parameters names parameters the model does not have: {unknown}")
@@ -583,7 +601,8 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     }
     written = records.append(root, "components", component)
 
-    # With nothing perturbed it must sit where the base model sits, and stay there.
+    # With nothing perturbed it must sit where the base model sits, and move no more than the base does: the base
+    # itself carries small transients from the coupling interval, and those are not the alternative's doing.
     def healthy(component_ids, duration):
         components = composite.with_providers(root, [records.read(root, "components", cid) for cid in component_ids])
         return composite.run(root, components, duration=duration, interval=30.0)["healthy"]
@@ -591,10 +610,12 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     swapped = [alt_id if component_id == base["id"] else component_id for component_id in model]
     try:
         reference, late, early = healthy(model, 3650.0), healthy(swapped, 3650.0), healthy(swapped, 1800.0)
+        reference_early = healthy(model, 1800.0)
         off = {name: (late[name], reference[name]) for name in reference
-               if abs(late[name] - reference[name]) > 0.1 * max(abs(reference[name]), 1e-9)}
+               if abs(late[name] - reference[name]) > max(0.1 * abs(reference[name]), NEGLIGIBLE)}
+        base_drift = {name: reference[name] - reference_early[name] for name in reference}
         drifting = {name: (early[name], late[name]) for name in late
-                    if abs(late[name] - early[name]) > 0.02 * max(abs(late[name]), 1e-9)}
+                    if abs(late[name] - early[name] - base_drift.get(name, 0.0)) > max(0.02 * abs(late[name]), NEGLIGIBLE)}
         if off or drifting:
             raise ValueError(f"with nothing perturbed the alternative does not sit at the base steady state: "
                              f"off {off}, still moving {drifting}")

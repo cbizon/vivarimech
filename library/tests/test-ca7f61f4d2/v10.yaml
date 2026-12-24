@@ -1,0 +1,247 @@
+id: test-ca7f61f4d2
+version: 10
+compares:
+  claim: claim-6faaafb0aa@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v16
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v3
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 2.67
+    duration_days: 36.0
+    interval_days: 0.9
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: Sprague Dawley rat dams, studied during pregnancy and lactation. A 4 mCi oral 64CuCl2 dose was given after a ~16 h fast at pup age 13-14 days, and carcass radioactivity without the GI tract was counted 48 h later. This is mapped onto the healthy adult human copper model, with only diet_Fe in copper-iron-status-signal perturbed.
+
+    Iron dose. Measured dietary iron was 88 ppm (1x), 235 (3x), 422 (5x), 886 (10x) and 1598 (20x). The claim says absorption fell in all excess groups. I use the lowest excess group, the strictest reading of 'all': 235/88 = 2.67, so diet_Fe is multiplied by 2.67 (10 to 26.7 mg/day). Rat diet ppm cannot be turned into the model's human mg/day, so only the ratio to the control diet carries over.
+
+    Duration. The conditions do not say when the diets started. I assume they started near conception, since the dams arrived timed-pregnant. That gives about 21 days of gestation + 13-14 days of lactation + 2 days to sacrifice, about 36 days.
+
+    Hand estimate, not run:
+    - Iron gained: (0.1 x 26.7 - 0.001 x ~1000) = about 1.67 mg/day x 36 days = about 60 mg, so Fe_status is about 1.06.
+    - Cu_uptake_iron_factor is about 0.94.
+    - Through the mucosal block (r^2 + r - 2D = 0 with D = 0.94), r is about 0.96, so J_absorbed falls by only about 4%.
+    - For comparison, the 10x group (factor 10.07) gives Fe_status about 1.32 and a ratio of about 0.77. The 20x group (18.16) gives Fe_status about 1.6 and a ratio of about 0.52.
+    - So the model predicts a dose-dependent fall. The paper reports a similar ~36% fall across all excess groups.
+
+    What is lost:
+    - Species: rat against a human-scale model, with a 1000-day iron time constant (assume-struct-worker-iron-status-signal-6). This alone makes the model's response slow.
+    - Pregnancy and lactation, including the copper drain into milk, are not represented.
+    - The 64Cu method measures fractional absorption of one gavage dose over 48 h, after a fast and then refeeding. The model gives steady-flux J_absorbed at a fixed diet_Cu. At fixed diet_Cu, the perturbed/healthy ratio of J_absorbed is read as the ratio of fractional absorption.
+    - The model has no mechanism by which luminal iron competes directly with copper (for example at DMT1). Iron acts only through body iron status.
+    - The run must not be read at steady state. At steady state with diet_Fe x2.67, Fe_status reaches 2.67 and the linear factor goes negative (1 - 1.67 = -0.67), which is non-physical. The 36-day reading avoids that only because the iron store is slow. That is a structural limit of the component for iron excess, not a feature.
+  source_details:
+  - In experiment two, nine-week-old, timed pregnant (i.e., vaginal plug positive) Sprague Dawley rats
+    were obtained from Envigo.
+  - The target iron concentrations in the 5 experimental diets were (in ppm) 80, 240, 400, 800, and 1600.
+  - Dietary iron and copper concentrations were measured by ICP-MS.
+  - 'Diets contained iron and copper close to target values (described above), as follows (in mg/kg (or
+    ppm)): iron content—88 (1×), 235 (3×), 422 (5×), 886 (10×), and 1598 (20×); copper content varied
+    between 2.44 and 3.01 (Table 2).'
+  - For experiment two, the number of pups was adjusted to 8 in each litter (by euthanizing the remaining
+    pups from larger litters).
+  - When pups were 13–14 days old, dams were fasted overnight (~16 h) with free access to purified water,
+    and then administered 4 mCi 64CuCl2 (4314 mCi/mL; Washington University; St. Louis, MO, USA) diluted
+    into PBS containing 0.1 N HCl by oral, intragastric gavage.
+  - Immediately thereafter, rats were given unrestricted access to their respective experimental diets
+    (to stimulate digestion/absorption), and then killed 48 h later.
+  - Subsequently, the amount of radioactivity in each carcass (after the GI tract was removed) was quantified
+    at a fixed distance using a Ram DA Gamma Counter with a PM-11 tube (Rotem Industries; Arava, Israel).
+  - All radioactivity counts were corrected for the short half-life of 64Cu (i.e., 12.7 h).
+  - Total counts in each carcass then logically reflect the magnitude of copper absorption.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5924143225450934
+  perturbed: 0.5741731905852926
+  ratio: 0.9692088268875162
+observed:
+  statement: In Sprague Dawley rat dams, copper (64Cu) absorption, measured as whole-body radioactivity
+    excluding the GI tract, was significantly lower (about 36%) in dams fed excess dietary iron than in
+    dams fed the 1× iron diet.
+  supports: null
+  passage: Results showed that copper (64Cu) absorption (i.e., whole-body radioactivity (minus the GI
+    tract)) was significantly decreased (~36%) in all dams consuming excess iron (as compared to the 1×
+    group) (Figure 5A).
+  span: copper (64Cu) absorption (i.e., whole-body radioactivity (minus the GI tract)) was significantly
+    decreased (~36%) in all dams consuming excess iron (as compared to the 1× group)
+  expected:
+    low: 0.5
+    high: 0.8
+  reading: '''copper (64Cu) absorption (i.e., whole-body radioactivity (minus the GI tract)) was significantly
+    decreased (~36%) in all dams consuming excess iron (as compared to the 1x group)'' is read as perturbed/healthy
+    J_absorbed of about 0.64. The bounds 0.5-0.8 allow for the ''~'' and for spread between groups. The
+    paper does not give the per-group variance, so these bounds are my choice. ''All dams'' is read as
+    including the lowest excess group (3x), which is the group simulated.'
+method:
+  kind: ratio_range
+  low: 0.5
+  high: 0.8
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-model-organism-hypothesis-63c9a73f5a-2
+- assume-bridge-worker-bridge-excess-dietary-iron-as-diet-fe-multiplier
+- assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+- assume-struct-worker-iron-status-signal-2
+- assume-struct-worker-iron-status-signal-3
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-24T06:29:59+00:00'
+  code_version:
+    commit: 104ba01da0f2aa6c3ab57d5ede309f1aa9653853
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-6faaafb0aa
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: Sprague Dawley rat dams, studied during pregnancy and lactation. A 4 mCi oral 64CuCl2 dose was given after a ~16 h fast at pup age 13-14 days, and carcass radioactivity without the GI tract was counted 48 h later. This is mapped onto the healthy adult human copper model, with only diet_Fe in copper-iron-status-signal perturbed.
+
+        Iron dose. Measured dietary iron was 88 ppm (1x), 235 (3x), 422 (5x), 886 (10x) and 1598 (20x). The claim says absorption fell in all excess groups. I use the lowest excess group, the strictest reading of 'all': 235/88 = 2.67, so diet_Fe is multiplied by 2.67 (10 to 26.7 mg/day). Rat diet ppm cannot be turned into the model's human mg/day, so only the ratio to the control diet carries over.
+
+        Duration. The conditions do not say when the diets started. I assume they started near conception, since the dams arrived timed-pregnant. That gives about 21 days of gestation + 13-14 days of lactation + 2 days to sacrifice, about 36 days.
+
+        Hand estimate, not run:
+        - Iron gained: (0.1 x 26.7 - 0.001 x ~1000) = about 1.67 mg/day x 36 days = about 60 mg, so Fe_status is about 1.06.
+        - Cu_uptake_iron_factor is about 0.94.
+        - Through the mucosal block (r^2 + r - 2D = 0 with D = 0.94), r is about 0.96, so J_absorbed falls by only about 4%.
+        - For comparison, the 10x group (factor 10.07) gives Fe_status about 1.32 and a ratio of about 0.77. The 20x group (18.16) gives Fe_status about 1.6 and a ratio of about 0.52.
+        - So the model predicts a dose-dependent fall. The paper reports a similar ~36% fall across all excess groups.
+
+        What is lost:
+        - Species: rat against a human-scale model, with a 1000-day iron time constant (assume-struct-worker-iron-status-signal-6). This alone makes the model's response slow.
+        - Pregnancy and lactation, including the copper drain into milk, are not represented.
+        - The 64Cu method measures fractional absorption of one gavage dose over 48 h, after a fast and then refeeding. The model gives steady-flux J_absorbed at a fixed diet_Cu. At fixed diet_Cu, the perturbed/healthy ratio of J_absorbed is read as the ratio of fractional absorption.
+        - The model has no mechanism by which luminal iron competes directly with copper (for example at DMT1). Iron acts only through body iron status.
+        - The run must not be read at steady state. At steady state with diet_Fe x2.67, Fe_status reaches 2.67 and the linear factor goes negative (1 - 1.67 = -0.67), which is non-physical. The 36-day reading avoids that only because the iron store is slow. That is a structural limit of the component for iron excess, not a feature.
+      source_details:
+      - In experiment two, nine-week-old, timed pregnant (i.e., vaginal plug positive) Sprague Dawley
+        rats were obtained from Envigo.
+      - The target iron concentrations in the 5 experimental diets were (in ppm) 80, 240, 400, 800, and
+        1600.
+      - Dietary iron and copper concentrations were measured by ICP-MS.
+      - 'Diets contained iron and copper close to target values (described above), as follows (in mg/kg
+        (or ppm)): iron content—88 (1×), 235 (3×), 422 (5×), 886 (10×), and 1598 (20×); copper content
+        varied between 2.44 and 3.01 (Table 2).'
+      - For experiment two, the number of pups was adjusted to 8 in each litter (by euthanizing the remaining
+        pups from larger litters).
+      - When pups were 13–14 days old, dams were fasted overnight (~16 h) with free access to purified
+        water, and then administered 4 mCi 64CuCl2 (4314 mCi/mL; Washington University; St. Louis, MO,
+        USA) diluted into PBS containing 0.1 N HCl by oral, intragastric gavage.
+      - Immediately thereafter, rats were given unrestricted access to their respective experimental diets
+        (to stimulate digestion/absorption), and then killed 48 h later.
+      - Subsequently, the amount of radioactivity in each carcass (after the GI tract was removed) was
+        quantified at a fixed distance using a Ram DA Gamma Counter with a PM-11 tube (Rotem Industries;
+        Arava, Israel).
+      - All radioactivity counts were corrected for the short half-life of 64Cu (i.e., 12.7 h).
+      - Total counts in each carcass then logically reflect the magnitude of copper absorption.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 2.67
+        duration_days: 36.0
+        interval_days: 0.9
+      comparison:
+        kind: ratio_range
+        observable: J_absorbed
+        low: 0.5
+        high: 0.8
+        reading: '''copper (64Cu) absorption (i.e., whole-body radioactivity (minus the GI tract)) was
+          significantly decreased (~36%) in all dams consuming excess iron (as compared to the 1x group)''
+          is read as perturbed/healthy J_absorbed of about 0.64. The bounds 0.5-0.8 allow for the ''~''
+          and for spread between groups. The paper does not give the per-group variance, so these bounds
+          are my choice. ''All dams'' is read as including the lowest excess group (3x), which is the
+          group simulated.'
+      could_have_disagreed: 'Yes, and by my hand estimate it is expected to disagree. Direction alone
+        could not have disagreed: any diet_Fe multiplier above 1 raises Fe_status and lowers the uptake
+        factor, so ''decreased'' is built in once the linear factor is extended past Fe_status = 1. The
+        size can disagree. With the human-scale 1000-day iron time constant, 36 days at 2.67x iron gives
+        only about a 4% fall, against about 36% reported. A failure would point first at the timescale
+        mismatch (assume-struct-worker-iron-status-signal-6). Next it would point at the assumption that
+        iron acts on copper only through body iron status (and not through luminal competition, which
+        would be fast and could plateau across doses as the data do), and at the linear factor. Tuning
+        g_Cu_uptake or k_Fe_loss to make this pass would hide those structural questions. It would also
+        make the factor go negative even sooner at the higher iron doses.'
+      assumptions:
+      - assume-bridge-model-organism-hypothesis-63c9a73f5a-2
+      - assume-bridge-worker-bridge-excess-dietary-iron-as-diet-fe-multiplier
+      - assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+      - assume-struct-worker-iron-status-signal-2
+      - assume-struct-worker-iron-status-signal-3
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-6faaafb0aa@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v16
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v3
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes, and by my hand estimate it is expected to disagree. Direction alone could
+  not have disagreed: any diet_Fe multiplier above 1 raises Fe_status and lowers the uptake factor, so
+  ''decreased'' is built in once the linear factor is extended past Fe_status = 1. The size can disagree.
+  With the human-scale 1000-day iron time constant, 36 days at 2.67x iron gives only about a 4% fall,
+  against about 36% reported. A failure would point first at the timescale mismatch (assume-struct-worker-iron-status-signal-6).
+  Next it would point at the assumption that iron acts on copper only through body iron status (and not
+  through luminal competition, which would be fast and could plateau across doses as the data do), and
+  at the linear factor. Tuning g_Cu_uptake or k_Fe_loss to make this pass would hide those structural
+  questions. It would also make the factor go negative even sooner at the higher iron doses.'

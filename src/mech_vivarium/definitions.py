@@ -15,6 +15,7 @@ import datetime
 import antimony
 
 from mech_vivarium import composite, records
+from mech_vivarium.roadrunner_process import model_ids
 
 FIELDS = ("reaction", "readable_as", "label", "meaning", "from", "to", "units", "measured_as")
 # ``leaves_body`` names the substance a flux carries out of the body for good ("copper"), so that the
@@ -77,10 +78,12 @@ def define(root, component_id: str, fluxes: list[dict]) -> list[dict]:
     check(fluxes, set(rates), have | {flux["readable_as"] for flux in wanted})
     actions = []
     if wanted:
+        # A model may already compute the quantity under that name without writing it; then it only needs writing.
+        computed = model_ids(str(composite.model_path(root, component)))["readable"] if component["model"]["format"] == "antimony" else frozenset()
         lines = text.rstrip().splitlines()
         end = max(i for i, line in enumerate(lines) if line.strip() == "end")
         lines[end:end] = ["", "  // Fluxes made readable, so that a test can be made of each."] + [
-            f"  {flux['readable_as']} := {rates[flux['reaction']]};" for flux in wanted]
+            f"  {flux['readable_as']} := {rates[flux['reaction']]};" for flux in wanted if flux["readable_as"] not in computed]
         before = composite.run(root, composite.with_providers(root, [component]), duration=365.0, interval=10.0)["healthy"]
         new = _write_component(
             root, component, "\n".join(lines) + "\n",
@@ -96,3 +99,30 @@ def define(root, component_id: str, fluxes: list[dict]) -> list[dict]:
         actions.append({"wrote": "component", "ref": records.ref(new), "readable": [flux["readable_as"] for flux in wanted]})
     actions.append({"wrote": "definition", "ref": records.ref(record(root, component_id, fluxes))})
     return actions
+
+
+def bring_along(root) -> list[dict]:
+    """Give each undecided alternative its base's flux definitions and readable fluxes.
+
+    An alternative written before its base's fluxes were made readable lacks those outputs, and
+    adopting it would take them away. An alternative with a flux of its own that nobody has
+    defined is reported and left as it is.
+    """
+    done = []
+    for alternative in records.latest(root, "components"):
+        base_id = alternative.get("alternative_to")
+        if not base_id or alternative.get("adopted_as"):
+            continue
+        inherited = {flux["reaction"]: flux for flux in fluxes_of(root, base_id)}
+        own = {flux["reaction"]: flux for flux in fluxes_of(root, alternative["id"])}
+        rates = reactions(composite.model_text(root, alternative))
+        undefined = sorted(set(rates) - inherited.keys() - own.keys())
+        if not inherited or undefined:
+            done.append({"left": alternative["id"], "why": f"fluxes with no definition: {undefined}" if undefined else "its base has no definitions"})
+            continue
+        fluxes = [own.get(name) or inherited[name] for name in rates]
+        have = {port["name"] for port in [*alternative["inputs"], *alternative["outputs"]]}
+        if own and all(flux["readable_as"] in have for flux in fluxes):
+            continue
+        done.extend({**action, "alternative": alternative["id"]} for action in define(root, alternative["id"], fluxes))
+    return done

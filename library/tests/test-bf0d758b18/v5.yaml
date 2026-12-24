@@ -1,0 +1,160 @@
+id: test-bf0d758b18
+version: 5
+compares:
+  claim: claim-6e9d18db71@v1
+  model:
+  - copper-intestinal-absorption@v7
+  - copper-hepatic-systemic@v13
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-iron-status-signal@v2
+  - copper-brain-copper@v3
+  - copper-intestinal-zinc-absorption@v3
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 0.317
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: human (young men)
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Young men on a controlled low-copper diet are represented by the healthy adult model with diet_Cu scaled from the 1.2 mg/day default to 0.38 mg/day, a factor of 0.38/1.2 ≈ 0.317. The healthy arm at 1.2 mg/day stands in for 'either period with higher dietary copper'. The 0.38 mg/day figure comes from the claim's relevance note ('0.38 to 2.49 mg/d'), not from the passage or the paper, which was not read. The 1.2 mg/day default falls inside that range but is not one of the study's own higher intakes. Several things are lost:
+    - the order and length of the dietary periods;
+    - the isotope method (fecal monitoring of 65Cu);
+    - variation between subjects;
+    - any change in body copper status during the low period.
+    The model has no body copper status to change, and the absorption component takes no input from it. The intestinal pool comes to steady state within days (export plus shedding ≈ 7.2/day), so 30 days is well past steady state. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5924192813553641
+  perturbed: 0.31170135465288573
+  ratio: 0.5261499152082981
+observed:
+  statement: In young men eating a low-copper diet, fractional copper absorption was significantly higher
+    during the low-copper period than during either period with higher dietary copper.
+  supports: null
+  passage: Fractional absorption was significantly higher during the low-copper period than in either
+    period with higher dietary copper and excretion of the infused isotope was significantly lower in
+    the low-copper period.
+  span: Fractional absorption was significantly higher during the low-copper period than in either period
+    with higher dietary copper
+  expected:
+    low: 0.33
+    high: null
+  reading: '''Fractional absorption was significantly higher during the low-copper period than in either
+    period with higher dietary copper.'' Fractional absorption is J_absorbed / diet_Cu. Intake is multiplied
+    by 0.317. If fractional absorption is higher in the low-copper arm, the perturbed/healthy ratio of
+    J_absorbed must be above 0.317. The lower bound of 0.33, about 4% above the intake ratio, is a tolerance
+    I chose so that numerical noise cannot count as agreement. It is not a size taken from the source.
+    The source says only ''significantly higher'' and gives no size for the effect.'
+method:
+  kind: ratio_range
+  low: 0.33
+  high: null
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-atp7a-activity
+- assume-bridge-worker-low-copper-intake-as-scaled-diet-cu
+- assume-struct-absorption-unregulated
+run:
+  timestamp: '2026-12-24T00:53:37+00:00'
+  code_version:
+    commit: 101746b06ba5dc6cbd2b58af9640dab77966f914
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-6e9d18db71
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: |-
+        Young men on a controlled low-copper diet are represented by the healthy adult model with diet_Cu scaled from the 1.2 mg/day default to 0.38 mg/day, a factor of 0.38/1.2 ≈ 0.317. The healthy arm at 1.2 mg/day stands in for 'either period with higher dietary copper'. The 0.38 mg/day figure comes from the claim's relevance note ('0.38 to 2.49 mg/d'), not from the passage or the paper, which was not read. The 1.2 mg/day default falls inside that range but is not one of the study's own higher intakes. Several things are lost:
+        - the order and length of the dietary periods;
+        - the isotope method (fecal monitoring of 65Cu);
+        - variation between subjects;
+        - any change in body copper status during the low period.
+        The model has no body copper status to change, and the absorption component takes no input from it. The intestinal pool comes to steady state within days (export plus shedding ≈ 7.2/day), so 30 days is well past steady state. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 0.317
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: ratio_range
+        observable: J_absorbed
+        low: 0.33
+        high: null
+        reading: '''Fractional absorption was significantly higher during the low-copper period than in
+          either period with higher dietary copper.'' Fractional absorption is J_absorbed / diet_Cu. Intake
+          is multiplied by 0.317. If fractional absorption is higher in the low-copper arm, the perturbed/healthy
+          ratio of J_absorbed must be above 0.317. The lower bound of 0.33, about 4% above the intake
+          ratio, is a tolerance I chose so that numerical noise cannot count as agreement. It is not a
+          size taken from the source. The source says only ''significantly higher'' and gives no size
+          for the effect.'
+      could_have_disagreed: 'Yes, and it is expected to disagree. Absorption in this model is linear in
+        diet_Cu, with fixed f_uptake, k_ATP7A_export and k_shed, and no regulation by copper status. The
+        J_absorbed ratio will therefore equal the intake ratio (≈0.317) for any parameter values. Tuning
+        cannot rescue it either: no change to these parameters makes fractional absorption depend on intake.
+        A failure here points to the structure, mainly assume-struct-absorption-unregulated and linear
+        uptake, not to a wrong parameter value. Passing would need a mechanism the model does not have,
+        such as uptake that saturates or adapts to copper status.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-atp7a-activity
+      - assume-bridge-worker-low-copper-intake-as-scaled-diet-cu
+      - assume-struct-absorption-unregulated
+    claim: claim-6e9d18db71@v1
+    components:
+    - copper-intestinal-absorption@v7
+    - copper-hepatic-systemic@v13
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-iron-status-signal@v2
+    - copper-brain-copper@v3
+    - copper-intestinal-zinc-absorption@v3
+    - copper-chelation@v1
+could_have_disagreed: 'Yes, and it is expected to disagree. Absorption in this model is linear in diet_Cu,
+  with fixed f_uptake, k_ATP7A_export and k_shed, and no regulation by copper status. The J_absorbed ratio
+  will therefore equal the intake ratio (≈0.317) for any parameter values. Tuning cannot rescue it either:
+  no change to these parameters makes fractional absorption depend on intake. A failure here points to
+  the structure, mainly assume-struct-absorption-unregulated and linear uptake, not to a wrong parameter
+  value. Passing would need a mechanism the model does not have, such as uptake that saturates or adapts
+  to copper status.'

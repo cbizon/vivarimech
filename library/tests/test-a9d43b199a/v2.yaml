@@ -1,0 +1,90 @@
+id: test-a9d43b199a
+version: 2
+compares:
+  claim: claim-a064764927@v1
+  model:
+  - copper-intestinal-absorption@v4
+  - copper-hepatic-systemic@v4
+  - copper-iron-status-signal@v1
+  - copper-intestinal-zinc-absorption@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: 'No mapping was made. The source setting would be four Wilson disease patients given intravenous
+    64Cu, with the disappearance of plasma radioactivity measured over hours (PMID:5548560; only the abstract
+    sentence was read). The model''s Wilson mapping (assume-bridge-wilson-as-residual-atp7b: ATP7B_activity
+    x0.05) could be applied. But the model has no tracer compartment, no way to give a bolus, and no clearance
+    output, and a run on the scale of hours would not touch the pools the model does have. So nothing
+    the claim measures can be read out.'
+prediction: null
+observed:
+  statement: In patients with Wilson's disease, plasma clearance of intravenously administered 64Cu is
+    significantly impaired (four patients studied).
+  supports: null
+  passage: The plasma clearance and the liver uptake of intravenously administered (64)Cu were significantly
+    impaired in four patients with Wilson's disease.
+  span: The plasma clearance and the liver uptake of intravenously administered (64)Cu were significantly
+    impaired in four patients with Wilson's disease.
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-d6ddc3aa
+- assume-bridge-human-clinical-bridge-worker-pet-tracer-hepatic-retention-as-hepatocyte-copper
+run:
+  timestamp: '2026-12-22T19:21:57+00:00'
+  code_version:
+    commit: 6130d007816f14d5b1ee333a5e9e89f88681a55f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-a064764927
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: 'No mapping was made. The source setting would be four Wilson disease patients given intravenous
+        64Cu, with the disappearance of plasma radioactivity measured over hours (PMID:5548560; only the
+        abstract sentence was read). The model''s Wilson mapping (assume-bridge-wilson-as-residual-atp7b:
+        ATP7B_activity x0.05) could be applied. But the model has no tracer compartment, no way to give
+        a bolus, and no clearance output, and a run on the scale of hours would not touch the pools the
+        model does have. So nothing the claim measures can be read out.'
+      uninformative_because: |-
+        The claim is about how fast an intravenous 64Cu dose leaves plasma, which is a tracer disappearance rate. The model has no tracer and no specific-activity pool. A test can only multiply parameters, so it cannot give a bolus. None of the outputs is a plasma clearance rate or a fractional disappearance constant. The outputs are pool masses (Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, Cu_hepatocyte) and fluxes (J_biliary, J_urinary, J_absorbed, J_fecal_gut). So no observable carries the claim.
+
+        The nearest proxy is a rise in steady-state Cu_plasma_NCC under reduced ATP7B_activity, and it would be misleading. In copper-hepatic-systemic, the per-mg rate at which plasma copper is cleared is k_hepatic_uptake + k_urine. Neither term depends on ATP7B_activity or Cu_hepatocyte. Cu_plasma_NCC rises in the Wilson runs only because the larger hepatocyte pool releases more copper (k_release), not because clearance is impaired. A direction test on Cu_plasma_NCC would agree for a reason unrelated to the claim. That is a parameter-level pass covering a structural gap, so it should not be recorded as a test.
+
+        Structural point for whoever reviews this. As written, the model implies that fractional plasma clearance of copper is unchanged in Wilson disease. Hepatic uptake is linear, does not saturate, and does not depend on hepatocyte copper load or ATP7B. That conflicts with this claim, and with the companion claim in the same sentence that liver uptake is impaired. Representing it would need hepatic uptake that depends on hepatocyte copper or on ATP7B, plus an observable for clearance (for example, the hepatic uptake rate constant in effect, or a tracer sub-model). Nothing in the material says which.
+    claim: claim-a064764927@v1
+    components:
+    - copper-intestinal-absorption@v4
+    - copper-hepatic-systemic@v4
+    - copper-iron-status-signal@v1
+    - copper-intestinal-zinc-absorption@v1
+uninformative_because: |-
+  The claim is about how fast an intravenous 64Cu dose leaves plasma, which is a tracer disappearance rate. The model has no tracer and no specific-activity pool. A test can only multiply parameters, so it cannot give a bolus. None of the outputs is a plasma clearance rate or a fractional disappearance constant. The outputs are pool masses (Cu_plasma_NCC, Cu_plasma_Cp, Cu_plasma_total, Cu_hepatocyte) and fluxes (J_biliary, J_urinary, J_absorbed, J_fecal_gut). So no observable carries the claim.
+
+  The nearest proxy is a rise in steady-state Cu_plasma_NCC under reduced ATP7B_activity, and it would be misleading. In copper-hepatic-systemic, the per-mg rate at which plasma copper is cleared is k_hepatic_uptake + k_urine. Neither term depends on ATP7B_activity or Cu_hepatocyte. Cu_plasma_NCC rises in the Wilson runs only because the larger hepatocyte pool releases more copper (k_release), not because clearance is impaired. A direction test on Cu_plasma_NCC would agree for a reason unrelated to the claim. That is a parameter-level pass covering a structural gap, so it should not be recorded as a test.
+
+  Structural point for whoever reviews this. As written, the model implies that fractional plasma clearance of copper is unchanged in Wilson disease. Hepatic uptake is linear, does not saturate, and does not depend on hepatocyte copper load or ATP7B. That conflicts with this claim, and with the companion claim in the same sentence that liver uptake is impaired. Representing it would need hepatic uptake that depends on hepatocyte copper or on ATP7B, plus an observable for clearance (for example, the hepatic uptake rate constant in effect, or a tracer sub-model). Nothing in the material says which.
+replaced_by:
+- test-24afb70e1d@v1

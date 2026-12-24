@@ -425,6 +425,25 @@ def test_value_range_comparison_reads_one_arm(root):
         run_test(root, ranged("wilson-hepatic-copper", kind="ratio_range", low=9, high=2))
 
 
+def test_a_history_runs_first_and_held_back_settings_start_when_it_ends(root):
+    """A test may give its people a past; a setting marked after_history is applied when the past ends."""
+    plain = spec("wilson-hepatic-copper")  # ATP7B at 5% for 3650 days
+    year = dict(plain, conditions={**plain["conditions"], "duration_days": 365})
+    # The disease through nine years of history and one more year: the same ten years.
+    through = dict(plain, conditions={**plain["conditions"], "history_days": 3285, "duration_days": 365})
+    # The disease held back until a ten-year healthy history is over: one year of disease.
+    held = dict(year, conditions={**year["conditions"], "history_days": 3650,
+                                  "perturbation": [{**plain["conditions"]["perturbation"][0], "after_history": True}]})
+    ratio = {name: run_test(root, s)["prediction"]["ratio"] for name, s in
+             {"plain": plain, "year": year, "through": through, "held": held}.items()}
+    assert ratio["through"] == pytest.approx(ratio["plain"], rel=0.01)
+    assert ratio["held"] == pytest.approx(ratio["year"], rel=0.01)
+    assert ratio["year"] < 0.8 * ratio["plain"]  # the two cases are far enough apart to tell
+    assert len({identity("c", s) for s in (plain, year, through, held)}) == 4
+    with pytest.raises(ValueError, match="no history"):
+        run_test(root, dict(year, conditions={**year["conditions"], "perturbation": held["conditions"]["perturbation"]}))
+
+
 # --- alternatives and joint changes ----------------------------------------
 
 SATURABLE, LIMITED = f"{HEPATIC}-saturable-cp", f"{HEPATIC}-limited-storage"
@@ -449,6 +468,17 @@ def test_regression_over_a_component_swap(tested):
                                   "assumptions": ["assume-struct-cp-loading-linear"]}]
     with pytest.raises(ValueError, match="not recorded as an alternative"):
         regress(tested, swap(INTESTINE))
+
+
+def test_a_swap_carries_the_reference_arm_settings_across(root):
+    """Settings of the first arm that name the replaced component follow it, as the compared arm's do."""
+    treated = spec("wilson-hepatic-copper")
+    treated["conditions"]["reference"] = [{"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.5}]
+    run_test(root, treated)
+    report = regress(root, swap(SATURABLE))
+    assert by_observable(report) == {"Cu_hepatocyte": "unchanged"}
+    swapped = compare.swapped_spec(treated, HEPATIC, SATURABLE)
+    assert {s["component"] for arm in ("perturbation", "reference") for s in swapped["conditions"][arm]} == {SATURABLE}
 
 
 def test_changes_in_one_proposal_are_evaluated_together(tested):
@@ -1175,6 +1205,16 @@ def test_a_proposed_structure_is_checked_and_written(root):
     assert f"{written['id']}@v1" in {item["target"] for item in queue(root) if item["kind"] == "alternative"}
 
 
+def test_an_alternative_restates_the_basis_of_a_parameter_it_keeps(root):
+    """A kept parameter given a new value says what the new value rests on; the base's basis is not carried over."""
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    proposal = saturable_uptake()
+    proposal["new_parameters"].append({"name": "k_shed", "units": "1/day", "basis": "Restated for this alternative."})
+    written, _ = worker.build_alternative(root, MODEL, base, assumption, proposal)
+    (shed,) = [p for p in written["parameters"] if p["name"] == "k_shed"]
+    assert shed["basis"] == "Written by the worker. Restated for this alternative."
+
+
 def test_a_structure_that_moves_the_healthy_state_is_rejected(root):
     base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
     with pytest.raises(ValueError, match="does not sit at the base steady state"):
@@ -1845,3 +1885,17 @@ def test_fluxes_are_made_readable_without_changing_the_model(root):
     result = composite.run(root, [records.read(root, "components", cid) for cid in MODEL], duration=30.0, interval=1.0)["healthy"]
     assert result["J_uptake"] == pytest.approx(result["J_absorbed"] + result["J_shed"], rel=1e-3)  # what is taken up is absorbed or shed
     assert definitions.define(root, INTESTINE, fluxes)[0]["wrote"] == "definition"  # all readable already: no new version
+
+
+def test_nhanes_observations_by_band_and_by_a_measured_third():
+    import pandas
+    from mech_vivarium import nhanes
+    people = pandas.DataFrame({
+        "RIAGENDR": [1] * 6, "RIDAGEYR": [25, 30, 45, 50, 65, 70], "RIDEXPRG": [None] * 6,
+        "LBXSCU": [90.0, 100.0, 110.0, 120.0, 130.0, 140.0], "DR1DRSTZ": [2] * 6, "LBXHSCRP": [0.5, 0.6, 1.5, 1.6, 5.0, None]})
+    bands = nhanes.render(people, {"id": "x", "population": "men", "measure": "LBXSCU", "bands_of": ("RIDAGEYR", "age", "years", [20, 40, 60, 200])})
+    assert "In those aged 20 to 39 (n=2), serum copper was mean 95.0" in bands and "In those aged 60 and over (n=2), serum copper was mean 135.0" in bands
+    # a third of a measured value does not need a dietary recall, and people without the measurement are left out
+    thirds = nhanes.render(people, {"id": "x", "population": "men", "measure": "LBXSCU", "cycles": "2015-2016",
+                                    "thirds_of": ("LBXHSCRP", "serum C-reactive protein", "mg/L")})
+    assert thirds.startswith("NHANES 2015-2016, unweighted, men aged 20 and over with a measured serum C-reactive protein (n=5)")

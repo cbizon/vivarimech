@@ -1,0 +1,178 @@
+id: test-8cda8e05ea
+version: 3
+compares:
+  claim: claim-7b1692159d@v1
+  model:
+  - copper-intestinal-absorption@v7
+  - copper-hepatic-systemic@v13
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v2
+  - copper-brain-copper@v3
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 0.5
+    duration_days: 5000.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    Setting: an observation summarised from "humans and other mammals" in the source's introduction. The study conditions were not read. It is mapped onto the healthy adult human model.
+
+    Iron deficiency: diet_Fe in copper-iron-status-signal is multiplied by 0.5. That is 10 to 5 mg/day, so absorbed iron falls from 1.0 to 0.5 mg/day. At steady state Fe_store = 1000*0.5 = 500 mg, Fe_status = 0.5, and Cu_uptake_iron_factor = 1 + 1.0*(1 - 0.5) = 1.5. The factor 0.5 is my choice. The source gives no degree of deficiency, and any factor below 1 gives the same direction.
+
+    Duration: the iron store has a time constant of 1/k_Fe_loss = 1000 days, which is human-scale and guessed. A run of 5000 days (5 time constants) brings Fe_store to 1000*(0.5 + 0.5*e^-5) ≈ 503 mg, so the factor is about 1.497, close to steady state. This is not a study duration. The source's duration is unknown, and the component's own note says rat studies of a few weeks would barely move the store in this model.
+
+    Hand estimate, not run: the component's note says raising uptake by 1.5x under the mucosal block (K_block = 0.1) gives r^2 + r - 3 = 0, so r ≈ 1.30. That means Cu_enterocyte rises about 1.3-fold.
+
+    What is lost:
+    - "Intestinal mucosa copper" in the source is tissue copper, probably whole mucosa per gram. The model has only an enterocyte copper mass, so only the direction carries over.
+    - Differences between species and between kinds of iron deficiency (dietary, blood loss, genetic) are not represented.
+    - The model has no hepcidin, no regulation of iron absorption, and no iron-responsive transporter such as DMT1 or induction of ATP7A. Iron acts only by scaling copper uptake.
+    - Liver and blood copper in the same span are separate claims and are not tested here.
+prediction:
+  observable: Cu_enterocyte
+  healthy: 0.09999998633067353
+  perturbed: 0.1217119039517888
+  ratio: 1.2171192058898859
+  direction: increased
+observed:
+  statement: In humans and other mammals, copper levels in the intestinal mucosa increase during iron
+    deficiency.
+  supports: null
+  passage: Investigations in humans and other mammals noted that copper levels increase in the intestinal
+    mucosa, liver and blood during iron deficiency, tissues all important for iron homeostasis.
+  span: copper levels increase in the intestinal mucosa, liver and blood during iron deficiency
+  expected: increased
+  reading: '"copper levels increase in the intestinal mucosa ... during iron deficiency" is read as Cu_enterocyte
+    higher in the iron-deprived arm than in the healthy arm. The span gives no magnitude, so only the
+    direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-enterocyte-copper-as-intestinal-mucosal-copper
+- assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+- assume-struct-worker-iron-status-signal-1
+- assume-struct-worker-iron-status-signal-2
+- assume-struct-worker-iron-status-signal-3
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-24T00:45:24+00:00'
+  code_version:
+    commit: 101746b06ba5dc6cbd2b58af9640dab77966f914
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-7b1692159d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Setting: an observation summarised from "humans and other mammals" in the source's introduction. The study conditions were not read. It is mapped onto the healthy adult human model.
+
+        Iron deficiency: diet_Fe in copper-iron-status-signal is multiplied by 0.5. That is 10 to 5 mg/day, so absorbed iron falls from 1.0 to 0.5 mg/day. At steady state Fe_store = 1000*0.5 = 500 mg, Fe_status = 0.5, and Cu_uptake_iron_factor = 1 + 1.0*(1 - 0.5) = 1.5. The factor 0.5 is my choice. The source gives no degree of deficiency, and any factor below 1 gives the same direction.
+
+        Duration: the iron store has a time constant of 1/k_Fe_loss = 1000 days, which is human-scale and guessed. A run of 5000 days (5 time constants) brings Fe_store to 1000*(0.5 + 0.5*e^-5) ≈ 503 mg, so the factor is about 1.497, close to steady state. This is not a study duration. The source's duration is unknown, and the component's own note says rat studies of a few weeks would barely move the store in this model.
+
+        Hand estimate, not run: the component's note says raising uptake by 1.5x under the mucosal block (K_block = 0.1) gives r^2 + r - 3 = 0, so r ≈ 1.30. That means Cu_enterocyte rises about 1.3-fold.
+
+        What is lost:
+        - "Intestinal mucosa copper" in the source is tissue copper, probably whole mucosa per gram. The model has only an enterocyte copper mass, so only the direction carries over.
+        - Differences between species and between kinds of iron deficiency (dietary, blood loss, genetic) are not represented.
+        - The model has no hepcidin, no regulation of iron absorption, and no iron-responsive transporter such as DMT1 or induction of ATP7A. Iron acts only by scaling copper uptake.
+        - Liver and blood copper in the same span are separate claims and are not tested here.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 0.5
+        duration_days: 5000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_enterocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"copper levels increase in the intestinal mucosa ... during iron deficiency" is read
+          as Cu_enterocyte higher in the iron-deprived arm than in the healthy arm. The span gives no
+          magnitude, so only the direction is tested.'
+      could_have_disagreed: |-
+        Practically no. Iron enters the model only through Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status). That factor multiplies enterocyte copper uptake (assume-struct-worker-iron-scaled-uptake-intestinal-absorption). The route was chosen over ATP7A induction precisely so that enterocyte copper rises with iron deficiency (assume-struct-worker-iron-status-signal-1).
+        - With g_Cu_uptake > 0, any fall in diet_Fe raises uptake. The mucosal block damps that rise but cannot reverse it, so Cu_enterocyte must go up.
+        - Only g_Cu_uptake = 0 or a sign error in the wiring could make this test fail.
+        - The claim restates in general form the rat enterocyte observation that the wiring was written to fit (test-0eabbc5fbd). Agreement here is not independent evidence for the uptake mechanism, and it says nothing about size.
+        - The test would carry information only if the source gave a magnitude, or if it were used to tell uptake induction apart from ATP7A induction. A direction claim about mucosal copper does neither.
+      assumptions:
+      - assume-bridge-worker-enterocyte-copper-as-intestinal-mucosal-copper
+      - assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+      - assume-struct-worker-iron-status-signal-1
+      - assume-struct-worker-iron-status-signal-2
+      - assume-struct-worker-iron-status-signal-3
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-7b1692159d@v1
+    components:
+    - copper-intestinal-absorption@v7
+    - copper-hepatic-systemic@v13
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v2
+    - copper-brain-copper@v3
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Practically no. Iron enters the model only through Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status). That factor multiplies enterocyte copper uptake (assume-struct-worker-iron-scaled-uptake-intestinal-absorption). The route was chosen over ATP7A induction precisely so that enterocyte copper rises with iron deficiency (assume-struct-worker-iron-status-signal-1).
+  - With g_Cu_uptake > 0, any fall in diet_Fe raises uptake. The mucosal block damps that rise but cannot reverse it, so Cu_enterocyte must go up.
+  - Only g_Cu_uptake = 0 or a sign error in the wiring could make this test fail.
+  - The claim restates in general form the rat enterocyte observation that the wiring was written to fit (test-0eabbc5fbd). Agreement here is not independent evidence for the uptake mechanism, and it says nothing about size.
+  - The test would carry information only if the source gave a magnitude, or if it were used to tell uptake induction apart from ATP7A induction. A direction claim about mucosal copper does neither.
