@@ -640,3 +640,14 @@ What went wrong with the tracer, all numerical:
   oral dose is over in hours, so at intervals above about 0.02 days the liver receives the wrong
   amount (0.19, 0.15, 0.07 and 0.01 of the dose reach bile by day 12 at intervals of 0.05, 0.25,
   0.5 and 1 day). Tests of oral doses use 0.02. Handing over the running total would be exact.
+
+Regulated biliary excretion, tried and not adopted:
+
+- The share of liver copper excreted each day was made to rise with liver copper, up to four
+  times its healthy value. The two tracer tests of excretion against intake then agree, and six
+  others.
+- 19 tests newly disagree. A liver with ATP7B at 5% clears most of its copper (6.5 times healthy
+  where it was 20), so injury, urinary copper and low ceruloplasmin in Wilson disease go.
+- The 5% that stands for Wilson disease was settled under the old form of excretion. Regulated
+  excretion needs that number settled again with it. Not done; the two tests stay open with their
+  cause recorded.

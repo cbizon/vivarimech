@@ -518,7 +518,7 @@ def decide_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> t
     return ask(SYSTEM, prompt, STRUCTURE_SCHEMA, effort="high")
 
 
-# A quantity smaller than this, in its own units, counts as zero when an alternative is checked against its base.
+# A difference smaller than this, in the quantity's own units, is no difference when an alternative is checked against its base.
 # Scar in a healthy liver sits near one part in a million, left by the start-up transient of a coarsely coupled run;
 # no quantity of the models is meaningfully that small.
 NEGLIGIBLE = 1e-5
@@ -612,10 +612,10 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         reference, late, early = healthy(model, 3650.0), healthy(swapped, 3650.0), healthy(swapped, 1800.0)
         reference_early = healthy(model, 1800.0)
         off = {name: (late[name], reference[name]) for name in reference
-               if abs(late[name] - reference[name]) > 0.1 * max(abs(reference[name]), NEGLIGIBLE)}
+               if abs(late[name] - reference[name]) > max(0.1 * abs(reference[name]), NEGLIGIBLE)}
         base_drift = {name: reference[name] - reference_early[name] for name in reference}
         drifting = {name: (early[name], late[name]) for name in late
-                    if abs(late[name] - early[name] - base_drift.get(name, 0.0)) > 0.02 * max(abs(late[name]), NEGLIGIBLE)}
+                    if abs(late[name] - early[name] - base_drift.get(name, 0.0)) > max(0.02 * abs(late[name]), NEGLIGIBLE)}
         if off or drifting:
             raise ValueError(f"with nothing perturbed the alternative does not sit at the base steady state: "
                              f"off {off}, still moving {drifting}")
