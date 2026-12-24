@@ -1,0 +1,211 @@
+id: test-d29f220e94
+version: 11
+compares:
+  claim: claim-e3072f904b@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v6
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v3
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    - id: CL:0002306
+      label: epithelial cell of proximal tubule
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    - id: UBERON:0002113
+      label: kidney
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The source is one Korean infant with Menkes disease (patient 3 in Table 1 of PMID:30618512). The patient was born at term (39+4 weeks), had seizures from 4 months of age, and carried ATP7A c.2179G>A (p.G727R). This patient is mapped onto the healthy adult model with intestinal ATP7A_activity held at 5% of normal for 180 days and compared with the same model unperturbed. This is the existing Menkes mapping (assume-bridge-menkes-as-residual-atp7a), used in earlier tests from the same source.
+
+    The 180 days roughly matches the age at which an infant with onset at 4 months would be seen, but the age at which ceruloplasmin was sampled is not given. The hepatic pool's time constant is about 16 days (10 mg / 0.62 mg/day at the healthy state), so the run is near steady state well before day 180, and the exact duration should not matter.
+
+    What is lost:
+    - The patient is an infant and the model is adult-sized.
+    - The residual activity specific to p.G727R is not known from the material. The generic 5% stands in for it.
+    - ATP7A outside the gut (for example placental or blood-brain-barrier transport, and delivery to cuproenzymes) is not represented.
+    - Clinical serum ceruloplasmin is a protein concentration in mg/dL. The model's Cu_plasma_Cp is a mass of bound copper in mg, with no apo-ceruloplasmin pool and no plasma volume. So "< 7 mg/dL" cannot be converted to model units, and only the direction carries over.
+
+    For the direction, the paper's stated normal range (15–40 mg/dL) is used: a value below 7 mg/dL lies below the normal range, so it is read as decreased relative to healthy. The patient's serum copper (36.1 µg/dL) is a separate claim and is not tested here.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - 'Table 1 (Phenotypes and genotypes of the patients) :: 3 :: GA, wk = 39+4; BWt, kg = 3.80; Initial
+    symptoms = Seizure; Onset, months = 4; ATP7A mutations = c.2179G>A, p.G727R; Serum copper, µg/dL =
+    36.1; Serum ceruloplasm, mg/dL = < 7'
+  - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University Children's
+    Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea between 2005
+    and 2017 were included in this study.
+  - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by retrospective
+    review of the medical records.
+  - Mutational analysis of the ATP7A gene was carried out by direct sequencing and/or multiplex ligation-dependent
+    probe amplification.14
+  - The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+    except the girl patient, who had normal initial serum copper and ceruloplasmin levels (Table 1).
+  - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL (ranges,
+    7–66 μg/dL; normal, 65–140 μg/dL).
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.7387522938241693
+  perturbed: 0.6840041171726062
+  ratio: 0.24975026719832297
+  direction: decreased
+observed:
+  statement: A patient with Menkes disease carrying the ATP7A missense mutation c.2179G>A (p.G727R) had
+    serum ceruloplasmin below 7 mg/dL.
+  supports: null
+  passage: 'Table 1 (Phenotypes and genotypes of the patients) :: 3 :: GA, wk = 39+4; BWt, kg = 3.80;
+    Initial symptoms = Seizure; Onset, months = 4; ATP7A mutations = c.2179G>A, p.G727R; Serum copper,
+    µg/dL = 36.1; Serum ceruloplasm, mg/dL = < 7'
+  span: ATP7A mutations = c.2179G>A, p.G727R; Serum copper, µg/dL = 36.1; Serum ceruloplasm, mg/dL = <
+    7
+  expected: decreased
+  reading: '"Serum ceruloplasm, mg/dL = < 7" for this patient, read against the paper''s normal range
+    of 15–40 mg/dL, is read as ceruloplasmin below healthy, that is Cu_plasma_Cp decreased in the perturbed
+    arm relative to the healthy arm. A ratio_range was not used. The paper gives numbers (<7 against 15–40,
+    so a ratio below about 0.47), but the bridge from Cu_plasma_Cp to ceruloplasmin concentration covers
+    direction only and says magnitudes should not be compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-281593fc
+- assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-single-patient-below-normal-range-as-decrease
+- assume-struct-cp-loading-saturable
+run:
+  timestamp: '2026-12-24T00:10:14+00:00'
+  code_version:
+    commit: e85151c169057087edd5f305db7dac49b3141bb0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v6
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-e3072f904b
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The source is one Korean infant with Menkes disease (patient 3 in Table 1 of PMID:30618512). The patient was born at term (39+4 weeks), had seizures from 4 months of age, and carried ATP7A c.2179G>A (p.G727R). This patient is mapped onto the healthy adult model with intestinal ATP7A_activity held at 5% of normal for 180 days and compared with the same model unperturbed. This is the existing Menkes mapping (assume-bridge-menkes-as-residual-atp7a), used in earlier tests from the same source.
+
+        The 180 days roughly matches the age at which an infant with onset at 4 months would be seen, but the age at which ceruloplasmin was sampled is not given. The hepatic pool's time constant is about 16 days (10 mg / 0.62 mg/day at the healthy state), so the run is near steady state well before day 180, and the exact duration should not matter.
+
+        What is lost:
+        - The patient is an infant and the model is adult-sized.
+        - The residual activity specific to p.G727R is not known from the material. The generic 5% stands in for it.
+        - ATP7A outside the gut (for example placental or blood-brain-barrier transport, and delivery to cuproenzymes) is not represented.
+        - Clinical serum ceruloplasmin is a protein concentration in mg/dL. The model's Cu_plasma_Cp is a mass of bound copper in mg, with no apo-ceruloplasmin pool and no plasma volume. So "< 7 mg/dL" cannot be converted to model units, and only the direction carries over.
+
+        For the direction, the paper's stated normal range (15–40 mg/dL) is used: a value below 7 mg/dL lies below the normal range, so it is read as decreased relative to healthy. The patient's serum copper (36.1 µg/dL) is a separate claim and is not tested here.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - 'Table 1 (Phenotypes and genotypes of the patients) :: 3 :: GA, wk = 39+4; BWt, kg = 3.80; Initial
+        symptoms = Seizure; Onset, months = 4; ATP7A mutations = c.2179G>A, p.G727R; Serum copper, µg/dL
+        = 36.1; Serum ceruloplasm, mg/dL = < 7'
+      - A total of 14 unrelated Korean pediatric patients diagnosed with MD at Seoul National University
+        Children's Hospital, Seoul, Korea or Pusan National University Children's Hospital, Yangsan, Korea
+        between 2005 and 2017 were included in this study.
+      - The phenotypes of the patients, with focus on accompanying urologic problems, were analyzed by
+        retrospective review of the medical records.
+      - Mutational analysis of the ATP7A gene was carried out by direct sequencing and/or multiplex ligation-dependent
+        probe amplification.14
+      - The initial serum ceruloplasmin level (n = 10) was ≤ 10 mg/dL (normal, 15–40 mg/dL) in all patients
+        except the girl patient, who had normal initial serum copper and ceruloplasmin levels (Table 1).
+      - The initial serum copper level was available for 11 patients, with a median value of 17.5 μg/dL
+        (ranges, 7–66 μg/dL; normal, 65–140 μg/dL).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Serum ceruloplasm, mg/dL = < 7" for this patient, read against the paper''s normal
+          range of 15–40 mg/dL, is read as ceruloplasmin below healthy, that is Cu_plasma_Cp decreased
+          in the perturbed arm relative to the healthy arm. A ratio_range was not used. The paper gives
+          numbers (<7 against 15–40, so a ratio below about 0.47), but the bridge from Cu_plasma_Cp to
+          ceruloplasmin concentration covers direction only and says magnitudes should not be compared.'
+      could_have_disagreed: Barely. In this model, lowering ATP7A_activity lowers J_absorbed. Less copper
+        absorbed means less copper reaching the hepatocyte, and ceruloplasmin loading rises with hepatocyte
+        copper. So Cu_plasma_Cp must fall for any factor below 1. The only way the test could fail is
+        if the fall were within the "unchanged" tolerance, and with a 5% residual over a run much longer
+        than the ~16-day hepatic time constant that is not expected. Agreement therefore restates the
+        model's wiring and says nothing about the specific variant p.G727R, whose residual activity is
+        unknown. Earlier Menkes tests of ceruloplasmin under the same mapping test the same thing.
+      assumptions:
+      - assume-bridge-human-clinical-281593fc
+      - assume-bridge-human-clinical-bridge-human-clinical-b01cf63d
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-single-patient-below-normal-range-as-decrease
+      - assume-struct-cp-loading-saturable
+    claim: claim-e3072f904b@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v13
+    - copper-intestinal-absorption@v6
+    - copper-intestinal-zinc-absorption@v2
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v3
+    - copper-chelation@v1
+could_have_disagreed: Barely. In this model, lowering ATP7A_activity lowers J_absorbed. Less copper absorbed
+  means less copper reaching the hepatocyte, and ceruloplasmin loading rises with hepatocyte copper. So
+  Cu_plasma_Cp must fall for any factor below 1. The only way the test could fail is if the fall were
+  within the "unchanged" tolerance, and with a 5% residual over a run much longer than the ~16-day hepatic
+  time constant that is not expected. Agreement therefore restates the model's wiring and says nothing
+  about the specific variant p.G727R, whose residual activity is unknown. Earlier Menkes tests of ceruloplasmin
+  under the same mapping test the same thing.

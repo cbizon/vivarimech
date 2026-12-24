@@ -1,0 +1,123 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-hepatic-systemic
+name: brain copper charged to plasma
+differs_by: assume-struct-hand-brain-copper-3
+reason: 'Same as copper-hepatic-systemic v12 except that plasma non-ceruloplasmin copper is charged for what the
+  brain barrier takes and credited with what the barrier returns and the brain releases. The three fluxes are read
+  from copper-brain-copper. In health they cancel, 0.0397 mg/day each way, so nothing changes.
+
+  WHY. The brain component read plasma copper and drew on it without plasma being charged. That was recorded as
+  a simplification worth about 6% of the flux through the pool. Putting the routes out of the body side by side
+  showed that in Wilson disease the brain takes 0.32 mg/day and returns 0.26 while brain copper is still filling,
+  against 0.6 absorbed, with none of it on plasma''s books.
+
+  The brain and liver components now read each other. Their exchange is slow against the liver''s own handling of
+  plasma copper, so stepping them separately is safe; the injury feedback, which is fast, stays inside the liver
+  component.'
+new_inputs:
+- J_barrier_uptake
+- J_barrier_return
+- J_brain_efflux
+new_outputs:
+- name: J_brain_return
+  units: mg/day
+  description: Copper returned to plasma from the brain and its barrier cells
+new_parameters: []
+fluxes:
+- reaction: brain_draw
+  readable_as: J_barrier_uptake
+  label: taken by the brain
+  meaning: Non-ceruloplasmin copper leaving plasma into the cells of the blood-brain and blood-CSF barriers. It
+    is the brain component's barrier uptake, charged to plasma here.
+  from: non-ceruloplasmin plasma copper
+  to: the brain component
+  units: mg/day
+  measured_as: 'As for barrier uptake: brain uptake of an intravenous copper tracer over the first hours.'
+- reaction: brain_return
+  readable_as: J_brain_return
+  label: returned from the brain
+  meaning: Copper coming back to plasma from barrier cells and from the brain itself.
+  from: the brain component
+  to: non-ceruloplasmin plasma copper
+  units: mg/day
+  measured_as: Not measured directly. It is the slow loss of a copper tracer from brain over months, plus what barrier
+    cells hand back.
+assumption:
+  claim: All copper leaving barrier cells and the brain returns to plasma as non-ceruloplasmin copper.
+  alternative: Part leaves through CSF into lymph or is lost another way. Then plasma would be credited with less,
+    and body copper would be lower when brain copper is turning over fast.
+  standing: Untested. It closes the model's books; where the copper actually goes is not established here.
+model: "// Normal plasma and hepatocyte copper handling, reading body-wide ATP7B function. Amounts in mg, time in\
+  \ days.\n// Ceruloplasmin loading saturates in hepatocyte copper, and biliary excretion also saturates, with a\n\
+  // maximum proportional to ATP7B function.\nmodel copper_hepatic_systemic_brain_accounted()\n  compartment plasma\
+  \ = 1;\n  compartment hepatocyte = 1;\n  species Cu_plasma_NCC in plasma; Cu_plasma_NCC = 0.29995404;     // non-ceruloplasmin-bound,\
+  \ healthy steady state\n  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.69842358;       // ceruloplasmin-bound,\
+  \ healthy steady state\n  species Cu_hepatocyte in hepatocyte; Cu_hepatocyte = 10.00008063; // healthy steady\
+  \ state\n  species hepatocyte_mass in hepatocyte; hepatocyte_mass = 1.0;  // viable hepatocytes relative to a\
+  \ normal liver\n  species liver_fibrosis in hepatocyte; liver_fibrosis = 0.0;    // share of the liver that is\
+  \ scar\n\n  J_absorbed = 0.6;          // input: copper entering portal blood, mg/day\n  J_barrier_uptake = 0.03972515614070299;\
+  \  // input from copper-brain-copper: copper taken from plasma by brain barrier cells, mg/day\n  J_barrier_return\
+  \ = 0.007945031228140598; // input from copper-brain-copper: copper returned to plasma by barrier cells, mg/day\n\
+  \  J_brain_efflux = 0.031780124912562394;   // input from copper-brain-copper: copper leaving the brain, mg/day\n\
+  \  ATP7B_function = 1.0;      // input from copper-gene-function: body-wide ATP7B function; 1 is normal\n  k_hepatic_uptake\
+  \ = 4;  // plasma NCC -> hepatocyte, /day\n  CTR1_function = 1.0;  // input from copper-gene-function: body-wide\
+  \ CTR1 function; 1 is normal\n  CTR1_hepatic_uptake_dependence = 0.5;  // share of hepatic copper uptake that\
+  \ depends on CTR1 (guess)\n  k_release = 0.005;         // hepatocyte -> plasma NCC, /day\n  k_urine = 0.1;  \
+  \           // urinary loss of plasma NCC, /day\n  K_albumin_Cu = 1.0;  // added with the gene dial\n  Cu_NCC_healthy\
+  \ = 0.15890062456281195;  // added with the gene dial\n  urinary_clearance_factor = 1.0;  // input from copper-chelation:\
+  \ urinary clearance of plasma copper relative to untreated; 1 with no chelator\n  k_bile = 0.057;            //\
+  \ ATP7B-dependent biliary excretion per mg at healthy hepatocyte copper, /day\n  K_bile = 50;               //\
+  \ hepatocyte copper at which biliary excretion is half its maximum, mg (guess)\n  Cu_hep_ref = 10.00008063;  //\
+  \ healthy hepatocyte copper; makes bile equal k_bile*ATP7B_activity*Cu_hepatocyte in health, mg\n  Vmax_Cp_load\
+  \ = 0.68;       // maximal ATP7B-dependent ceruloplasmin loading, mg/day\n  Cp_synthesis_factor = 1.0;  // input\
+  \ from copper-oestrogen-status: ceruloplasmin synthesis relative to an adult man; 1 in men\n  K_Cp_load = 10;\
+  \            // hepatocyte copper at half-maximal loading, mg\n  k_Cp_turnover = 0.126;     // ceruloplasmin catabolism,\
+  \ copper back to hepatocyte, /day\n  ATP7B_activity = 1.0;      // local ATP7B function in hepatocytes, relative;\
+  \ 1 is normal\n\n  absorb: -> Cu_plasma_NCC; J_absorbed;\n  hepatic_uptake: Cu_plasma_NCC -> Cu_hepatocyte; k_hepatic_uptake\
+  \ * hepatocyte_mass * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function)) * Cu_plasma_NCC;\n  release:\
+  \ Cu_hepatocyte -> Cu_plasma_NCC; k_release * Cu_hepatocyte;\n  urine: Cu_plasma_NCC -> ; k_urine * (Cu_plasma_NCC\
+  \ / (K_albumin_Cu + Cu_plasma_NCC)) * ((K_albumin_Cu + Cu_NCC_healthy) / Cu_NCC_healthy) * urinary_clearance_factor\
+  \ * Cu_plasma_NCC;\n  bile: Cu_hepatocyte -> ; k_bile * hepatocyte_mass * ATP7B_activity * ATP7B_function * Cu_hepatocyte\
+  \ * (K_bile + Cu_hep_ref) / (K_bile + Cu_hepatocyte);\n  Cp_load: Cu_hepatocyte -> Cu_plasma_Cp; Vmax_Cp_load\
+  \ * hepatocyte_mass * Cp_synthesis_factor * ATP7B_activity * ATP7B_function * Cu_hepatocyte / (K_Cp_load + Cu_hepatocyte);\n\
+  \  Cp_turnover: Cu_plasma_Cp -> Cu_hepatocyte; k_Cp_turnover * Cu_plasma_Cp;\n\n  // Liver injury from copper.\
+  \ Copper per hepatocyte above the healthy level kills hepatocytes; the dead release their\n  // copper into plasma;\
+  \ lost hepatocytes regrow into space that is not scar; part of each loss becomes scar.\n  Cu_hep_healthy = 10.298512557765973;\
+  \  // healthy hepatocyte copper; toxicity counts only above this, mg\n  MT_capacity = 400;       // copper that\
+  \ metallothionein can hold, per unit of hepatocyte mass, mg\n  Kd_MT = 5;               // unbuffered copper at\
+  \ which metallothionein is half full, mg\n  K_oxidative = 20;        // unbuffered copper above healthy that doubles\
+  \ oxidative stress, mg\n  injury_margin = 1.01;    // unbuffered copper counts as excess from this multiple of\
+  \ its healthy level\n  K_damage = 2;            // excess oxidative stress at which copper-driven death is half\
+  \ its maximum\n  k_Cu_death = 0.02;       // maximal copper-driven hepatocyte death, /day\n  k_regeneration =\
+  \ 0.05;   // regeneration of hepatocytes into free space, /day\n  f_scar = 0.05;           // share of copper-driven\
+  \ hepatocyte loss that becomes scar\n  k_scar_resolution = 0.0005;  // resolution of scar, /day\n  k_turnover\
+  \ = 0.005;      // normal hepatocyte turnover, /day; sets how much ALT a given death rate gives\n  ALT_healthy\
+  \ = 25;        // serum ALT with normal turnover only, U/L\n  // The brain's copper comes out of plasma and goes\
+  \ back to it.\n  brain_draw: Cu_plasma_NCC -> ; J_barrier_uptake;\n  brain_return: -> Cu_plasma_NCC; J_barrier_return\
+  \ + J_brain_efflux;\n  J_brain_return := J_barrier_return + J_brain_efflux;\n\n  Cu_per_cell := Cu_hepatocyte\
+  \ / hepatocyte_mass;\n  // Metallothionein binds copper tightly up to its capacity; what it cannot hold is unbuffered.\n\
+  \  // (Written in the form that does not subtract two nearly equal numbers; the plain form is noisy near health.)\n\
+  \  Cu_hepatocyte_free := 2 * Kd_MT * Cu_per_cell / ((MT_capacity + Kd_MT - Cu_per_cell) + sqrt((MT_capacity +\
+  \ Kd_MT - Cu_per_cell)^2 + 4 * Kd_MT * Cu_per_cell));\n  Cu_free_healthy := 2 * Kd_MT * Cu_hep_healthy / ((MT_capacity\
+  \ + Kd_MT - Cu_hep_healthy) + sqrt((MT_capacity + Kd_MT - Cu_hep_healthy)^2 + 4 * Kd_MT * Cu_hep_healthy));\n\
+  \  Cu_hepatocyte_MT := Cu_per_cell - Cu_hepatocyte_free;\n  // Unbuffered copper is what reaches mitochondria;\
+  \ their copper load drives oxidative stress; oxidative stress kills.\n  mitochondrial_Cu := Cu_hepatocyte_free\
+  \ / Cu_free_healthy;\n  // Excess is counted from 1% above the healthy level. With the switch exactly at the healthy\
+  \ value, the smallest wobble\n  // in a healthy run flips it back and forth and the solver stalls.\n  oxidative_stress\
+  \ := 1 + piecewise(Cu_hepatocyte_free - injury_margin * Cu_free_healthy, Cu_hepatocyte_free > injury_margin *\
+  \ Cu_free_healthy, 0) / K_oxidative;\n  hepatocyte_loss_rate := k_Cu_death * (oxidative_stress - 1) / (K_damage\
+  \ + oxidative_stress - 1);\n  copper_death: hepatocyte_mass -> ; hepatocyte_loss_rate * hepatocyte_mass;\n  injury_release:\
+  \ Cu_hepatocyte -> Cu_plasma_NCC; hepatocyte_loss_rate * Cu_hepatocyte;\n  regeneration: -> hepatocyte_mass; k_regeneration\
+  \ * hepatocyte_mass * piecewise(1 - liver_fibrosis - hepatocyte_mass, 1 - liver_fibrosis - hepatocyte_mass > 0,\
+  \ 0);\n  scarring: -> liver_fibrosis; f_scar * hepatocyte_loss_rate * hepatocyte_mass * (1 - liver_fibrosis);\n\
+  \  scar_resolution: liver_fibrosis -> ; k_scar_resolution * liver_fibrosis;\n  ALT_serum := ALT_healthy * (1 +\
+  \ hepatocyte_loss_rate * hepatocyte_mass / k_turnover);\n  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;\n\
+  \  J_biliary := k_bile * hepatocyte_mass * ATP7B_activity * ATP7B_function * Cu_hepatocyte * (K_bile + Cu_hep_ref)\
+  \ / (K_bile + Cu_hepatocyte);\n  J_urinary := k_urine * (Cu_plasma_NCC / (K_albumin_Cu + Cu_plasma_NCC)) * ((K_albumin_Cu\
+  \ + Cu_NCC_healthy) / Cu_NCC_healthy) * urinary_clearance_factor * Cu_plasma_NCC;\n\n  // Fluxes made readable,\
+  \ so that a test can be made of each.\n  J_hepatic_uptake := k_hepatic_uptake*hepatocyte_mass*(1-CTR1_hepatic_uptake_dependence*(1-CTR1_function))*Cu_plasma_NCC;\n\
+  \  J_hepatic_release := k_release*Cu_hepatocyte;\n  J_Cp_load := Vmax_Cp_load*hepatocyte_mass*Cp_synthesis_factor*ATP7B_activity*ATP7B_function*Cu_hepatocyte/(K_Cp_load+Cu_hepatocyte);\n\
+  \  J_Cp_turnover := k_Cp_turnover*Cu_plasma_Cp;\n  J_hepatocyte_death := hepatocyte_loss_rate*hepatocyte_mass;\n\
+  \  J_injury_release := hepatocyte_loss_rate*Cu_hepatocyte;\n  J_hepatocyte_regeneration := k_regeneration*hepatocyte_mass*piecewise(1-liver_fibrosis-hepatocyte_mass,1-liver_fibrosis-hepatocyte_mass>0,0);\n\
+  \  J_scarring := f_scar*hepatocyte_loss_rate*hepatocyte_mass*(1-liver_fibrosis);\n  J_scar_resolution := k_scar_resolution*liver_fibrosis;\n\
+  end\n"
