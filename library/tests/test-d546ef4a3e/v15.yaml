@@ -1,0 +1,196 @@
+id: test-d546ef4a3e
+version: 15
+compares:
+  claim: claim-4c027c9d19@v1
+  model:
+  - copper-intestinal-absorption@v8
+  - copper-hepatic-systemic@v14
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v3
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v4
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    The source is a review (PMID:29737252), and only one quoted sentence was read. It states a reference value for adults and cites [8], which was not read. No cohort, sex mix, assay or study conditions are available, so none is represented.
+
+    How the claim maps onto the model:
+    - "Healthy human adults" is the unperturbed model at its healthy steady state.
+    - In that state oestrogen_Cp_synthesis = 1, which by definition is an adult man. The claim does not separate the sexes, so this one healthy arm stands for adults generally.
+    - The perturbation list is empty, so both arms are the same model and only the healthy arm is read.
+    - The run lasts 30 days. The model starts at its healthy steady state, so the length only needs to confirm the value holds.
+
+    Unit conversion: 300 mg/L ÷ 10 (dL per L) = 30 mg/dL, which is the unit of Cp_serum.
+
+    What the model should give, from the component notes (not re-run): Cu_plasma_Cp = 2.7381 mg. Dividing by V_plasma = 3 L gives 91.3 µg/dL. Dividing that by Cu_per_Cp = 3.15 µg/mg gives 290 mg/L, or 29.0 mg/dL.
+
+    What is lost:
+    - The model's Cp_serum is worked out from copper carried on ceruloplasmin, assuming every molecule is fully loaded. So it counts only holo-ceruloplasmin.
+    - The same passage says about 10% of circulating ceruloplasmin is apo-ceruloplasmin. An immunoassay would count it, but the model has no apo pool. If the 300 mg/L includes apo-ceruloplasmin, the model's equivalent figure would be about 290/0.9 ≈ 322 mg/L, which is still inside the bounds below.
+    - There is no variation between people, no sex difference in the healthy arm, and no inflammation (ceruloplasmin is an acute-phase protein).
+    - Serum and plasma are treated as the same.
+prediction:
+  observable: Cp_serum
+  healthy: 28.740420832436087
+  perturbed: 28.740420832436087
+  ratio: 1.0
+observed:
+  statement: In healthy human adults, the normal circulating plasma ceruloplasmin (CP) level is approximately
+    300 mg/L.
+  supports: null
+  passage: The normal circulating level of plasma CP in human adults is approximately 300 mg/L and about
+    10% of the total is discovered as apo-CP, which is unstable, has no enzymatic activity, and is rapidly
+    catabolized with a half-life of about five hours [8].
+  span: The normal circulating level of plasma CP in human adults is approximately 300 mg/L
+  expected:
+    low: 24
+    high: 36
+  reading: '"The normal circulating level of plasma CP in human adults is approximately 300 mg/L" is read
+    as the healthy arm''s Cp_serum. 300 mg/L ÷ 10 = 30 mg/dL. The claim gives no spread, so "approximately"
+    is read as ±20% around 30 mg/dL, which gives 24 to 36 mg/dL. The ±20% is my choice, not a number from
+    the source.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 24
+  high: 36
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-reported-cp-as-holo-cp-serum
+- assume-hypothesis-92149d252c-2
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-hand-plasma-concentrations-3
+run:
+  timestamp: '2026-12-24T04:51:12+00:00'
+  code_version:
+    commit: ab2508c88701120bbe454472b3c921dd1dd8391f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v14
+  - copper-intestinal-absorption@v8
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      claim: claim-4c027c9d19
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        The source is a review (PMID:29737252), and only one quoted sentence was read. It states a reference value for adults and cites [8], which was not read. No cohort, sex mix, assay or study conditions are available, so none is represented.
+
+        How the claim maps onto the model:
+        - "Healthy human adults" is the unperturbed model at its healthy steady state.
+        - In that state oestrogen_Cp_synthesis = 1, which by definition is an adult man. The claim does not separate the sexes, so this one healthy arm stands for adults generally.
+        - The perturbation list is empty, so both arms are the same model and only the healthy arm is read.
+        - The run lasts 30 days. The model starts at its healthy steady state, so the length only needs to confirm the value holds.
+
+        Unit conversion: 300 mg/L ÷ 10 (dL per L) = 30 mg/dL, which is the unit of Cp_serum.
+
+        What the model should give, from the component notes (not re-run): Cu_plasma_Cp = 2.7381 mg. Dividing by V_plasma = 3 L gives 91.3 µg/dL. Dividing that by Cu_per_Cp = 3.15 µg/mg gives 290 mg/L, or 29.0 mg/dL.
+
+        What is lost:
+        - The model's Cp_serum is worked out from copper carried on ceruloplasmin, assuming every molecule is fully loaded. So it counts only holo-ceruloplasmin.
+        - The same passage says about 10% of circulating ceruloplasmin is apo-ceruloplasmin. An immunoassay would count it, but the model has no apo pool. If the 300 mg/L includes apo-ceruloplasmin, the model's equivalent figure would be about 290/0.9 ≈ 322 mg/L, which is still inside the bounds below.
+        - There is no variation between people, no sex difference in the healthy arm, and no inflammation (ceruloplasmin is an acute-phase protein).
+        - Serum and plasma are treated as the same.
+      conditions:
+        perturbation: []
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: value_range
+        observable: Cp_serum
+        arm: healthy
+        low: 24
+        high: 36
+        reading: '"The normal circulating level of plasma CP in human adults is approximately 300 mg/L"
+          is read as the healthy arm''s Cp_serum. 300 mg/L ÷ 10 = 30 mg/dL. The claim gives no spread,
+          so "approximately" is read as ±20% around 30 mg/dL, which gives 24 to 36 mg/dL. The ±20% is
+          my choice, not a number from the source.'
+      could_have_disagreed: |-
+        Yes, in principle. Cp_serum is built from three things set separately, and none was fitted to a ceruloplasmin concentration:
+        - the hand-set healthy ceruloplasmin-bound copper mass (from Vmax_Cp_load, K_Cp_load and k_Cp_turnover in copper-hepatic-systemic);
+        - a plasma volume taken from general knowledge (3 L);
+        - a copper-per-protein factor taken from a trial registry record (3.15 µg/mg).
+
+        The plasma-concentrations component says these values were set before any concentration was in view, so 290 mg/L is a prediction rather than a fit. An error of about 25% in any of the three would have put the value outside the bounds.
+
+        Two limits on how much agreement shows:
+        - The bounds are loose, and the ±20% is my choice.
+        - Hitting a single baseline value only checks that the hand-set masses, volume and conversion factor are consistent with each other. It does not test any mechanism.
+
+        If V_plasma or Cu_per_Cp were later adjusted to match this claim, the test could no longer disagree.
+      assumptions:
+      - assume-bridge-worker-reported-cp-as-holo-cp-serum
+      - assume-hypothesis-92149d252c-2
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-hand-plasma-concentrations-3
+    claim: claim-4c027c9d19@v1
+    components:
+    - copper-intestinal-absorption@v8
+    - copper-hepatic-systemic@v14
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v3
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v4
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, in principle. Cp_serum is built from three things set separately, and none was fitted to a ceruloplasmin concentration:
+  - the hand-set healthy ceruloplasmin-bound copper mass (from Vmax_Cp_load, K_Cp_load and k_Cp_turnover in copper-hepatic-systemic);
+  - a plasma volume taken from general knowledge (3 L);
+  - a copper-per-protein factor taken from a trial registry record (3.15 µg/mg).
+
+  The plasma-concentrations component says these values were set before any concentration was in view, so 290 mg/L is a prediction rather than a fit. An error of about 25% in any of the three would have put the value outside the bounds.
+
+  Two limits on how much agreement shows:
+  - The bounds are loose, and the ±20% is my choice.
+  - Hitting a single baseline value only checks that the hand-set masses, volume and conversion factor are consistent with each other. It does not test any mechanism.
+
+  If V_plasma or Cu_per_Cp were later adjusted to match this claim, the test could no longer disagree.
