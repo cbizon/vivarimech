@@ -1,0 +1,189 @@
+id: test-87fe9324b0
+version: 16
+compares:
+  claim: claim-b0b77497d2@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v14
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 11315.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Patient II/5 (31 years old, homozygous ATP7B p.G710A, admitted with jaundice and acute hepatic failure) is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal. The unperturbed model stands for a person without Wilson disease. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+    Duration: the defect is lifelong, so I used the patient's age, 31 years × 365 = 11315 days. The model starts from an adult steady state, not from birth, so this is only approximate. The hand estimate in the component description gives a time constant of about 4300 days under saturable bile. 11315 days is about 2.6 time constants, so the run should be near steady state. That is not run.
+
+    What is lost:
+    - **Units:** The claim's unit (µg per g dry liver, flame atomic absorption) has no counterpart in the model. There is no liver mass, and dry versus wet weight is not represented. Only the direction carries over.
+    - **Healthy reference:** The paper's normal cutoff (< 50 µg/g dry weight) would imply a ratio above about 41. It is a threshold, not a healthy value, and it is not part of this claim, so I did not use it as a ratio bound.
+    - **Missing features:** The model has no hepatocyte injury, cell death or acute liver failure (assume-struct-no-hepatocyte-injury). It also has no variation between patients, and the residual activity of p.G710A is unknown.
+    - **Other patients:** The rest of the table row (other family members, some with much lower or undetermined values) belongs to other claims.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Hepatic copper
+    content (µg/g) :: II/5 = 2060; II/1 = 219; III/1 = nd; III/4 = 19; III/5 = 75'
+  - Hepatic copper content (in μg/g dry weight) was measured by flame atomic absorption spectroscopy according
+    to Kingston and Jassie.14 A cut‐off of < 50 μg/g dry weight was considered as normal.
+  - 'In the first index patient (patient‐ID: II/5), liver biopsy was obtained via transjugular access
+    due to severe coagulopathy.'
+  - 'This 31 years old patient (patient‐ID: II/5 in Table 1) was admitted to hospital in 2002 for jaundice
+    and acute hepatic failure.'
+  - By genetic testing, he was homozygous for p.G710A (c.2129G > C) in exon 8 in ATP7B.
+  - Liver histology was assessed in all subjects with two mutations in ATP7B.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.146861517790308
+  perturbed: 196.6689794686075
+  ratio: 19.382247320887483
+  direction: increased
+observed:
+  statement: In a patient with Wilson disease (patient II/5), hepatic copper content was 2060 µg/g.
+  supports: null
+  passage: 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Hepatic
+    copper content (µg/g) :: II/5 = 2060; II/1 = 219; III/1 = nd; III/4 = 19; III/5 = 75'
+  span: II/5 = 2060
+  expected: increased
+  reading: '''In a patient with Wilson disease ... hepatic copper content was 2060 µg/g'' is read as hepatic
+    copper being raised in Wilson disease compared with a person without it. The paper''s own normal cutoff
+    is < 50 µg/g dry weight. The numeric value is not used, because it cannot be converted to the model''s
+    mg without a liver mass.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-9708463d
+- assume-bridge-human-clinical-bridge-model-organism-e6fef446
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T04:04:22+00:00'
+  code_version:
+    commit: ea21363dacba6e8a7b60c6b5b6fef9fb6b98fef6
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v14
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-b0b77497d2
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Patient II/5 (31 years old, homozygous ATP7B p.G710A, admitted with jaundice and acute hepatic failure) is represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal. The unperturbed model stands for a person without Wilson disease. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+
+        Duration: the defect is lifelong, so I used the patient's age, 31 years × 365 = 11315 days. The model starts from an adult steady state, not from birth, so this is only approximate. The hand estimate in the component description gives a time constant of about 4300 days under saturable bile. 11315 days is about 2.6 time constants, so the run should be near steady state. That is not run.
+
+        What is lost:
+        - **Units:** The claim's unit (µg per g dry liver, flame atomic absorption) has no counterpart in the model. There is no liver mass, and dry versus wet weight is not represented. Only the direction carries over.
+        - **Healthy reference:** The paper's normal cutoff (< 50 µg/g dry weight) would imply a ratio above about 41. It is a threshold, not a healthy value, and it is not part of this claim, so I did not use it as a ratio bound.
+        - **Missing features:** The model has no hepatocyte injury, cell death or acute liver failure (assume-struct-no-hepatocyte-injury). It also has no variation between patients, and the residual activity of p.G710A is unknown.
+        - **Other patients:** The rest of the table row (other family members, some with much lower or undetermined values) belongs to other claims.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Hepatic copper
+        content (µg/g) :: II/5 = 2060; II/1 = 219; III/1 = nd; III/4 = 19; III/5 = 75'
+      - Hepatic copper content (in μg/g dry weight) was measured by flame atomic absorption spectroscopy
+        according to Kingston and Jassie.14 A cut‐off of < 50 μg/g dry weight was considered as normal.
+      - 'In the first index patient (patient‐ID: II/5), liver biopsy was obtained via transjugular access
+        due to severe coagulopathy.'
+      - 'This 31 years old patient (patient‐ID: II/5 in Table 1) was admitted to hospital in 2002 for
+        jaundice and acute hepatic failure.'
+      - By genetic testing, he was homozygous for p.G710A (c.2129G > C) in exon 8 in ATP7B.
+      - Liver histology was assessed in all subjects with two mutations in ATP7B.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 11315.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '''In a patient with Wilson disease ... hepatic copper content was 2060 µg/g'' is read
+          as hepatic copper being raised in Wilson disease compared with a person without it. The paper''s
+          own normal cutoff is < 50 µg/g dry weight. The numeric value is not used, because it cannot
+          be converted to the model''s mg without a liver mass.'
+      could_have_disagreed: Practically no. In copper-hepatic-systemic, lowering ATP7B_activity lowers
+        both biliary excretion and ceruloplasmin loading, which are the main ways copper leaves the hepatocyte.
+        With intake unchanged, Cu_hepatocyte must rise for any factor below 1. The component's own hand
+        estimate puts it near 100-fold at 3650 days and higher at 11315 days. That has not been run. Agreement
+        repeats how the model is built and says nothing about the 2060 µg/g magnitude. A value or ratio
+        test would need a liver-mass assumption that the material does not support. Even then, one patient's
+        value would constrain K_bile and the residual ATP7B only loosely.
+      assumptions:
+      - assume-bridge-human-clinical-9708463d
+      - assume-bridge-human-clinical-bridge-model-organism-e6fef446
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-b0b77497d2@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v14
+    - copper-intestinal-absorption@v7
+    - copper-intestinal-zinc-absorption@v3
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: Practically no. In copper-hepatic-systemic, lowering ATP7B_activity lowers both
+  biliary excretion and ceruloplasmin loading, which are the main ways copper leaves the hepatocyte. With
+  intake unchanged, Cu_hepatocyte must rise for any factor below 1. The component's own hand estimate
+  puts it near 100-fold at 3650 days and higher at 11315 days. That has not been run. Agreement repeats
+  how the model is built and says nothing about the 2060 µg/g magnitude. A value or ratio test would need
+  a liver-mass assumption that the material does not support. Even then, one patient's value would constrain
+  K_bile and the residual ATP7B only loosely.

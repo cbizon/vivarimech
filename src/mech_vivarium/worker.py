@@ -508,6 +508,12 @@ def decide_structure(root, assumption: dict, model: list[str], ask=llm.ask) -> t
     return ask(SYSTEM, prompt, STRUCTURE_SCHEMA, effort="high")
 
 
+# A quantity smaller than this, in its own units, counts as zero when an alternative is checked against its base.
+# Scar in a healthy liver sits near one part in a million, left by the start-up transient of a coarsely coupled run;
+# no quantity of the models is meaningfully that small.
+NEGLIGIBLE = 1e-5
+
+
 def build_alternative(root, model: list[str], base: dict, assumption: dict, proposal: dict,
                       author: str = "worker") -> tuple[dict, list[dict]]:
     """Check a proposed alternative component and write it, with its assumption.
@@ -557,9 +563,11 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     given = {flux["reaction"]: flux for flux in proposal.get("fluxes") or []}
     alt_fluxes = [given.get(name) or inherited[name] for name in sorted(its_fluxes) if name in given or name in inherited]
     definitions.check(alt_fluxes, added_fluxes, {*ids["readable"]})
-    kept = [p for p in base["parameters"] if p["name"] in ids["parameters"]]
-    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs
-             and p["name"] not in {k["name"] for k in kept}]
+    # A parameter the proposal describes is taken from the proposal, also when the base has one of that name: an
+    # alternative that gives a kept parameter a new value has to say what the new value rests on.
+    described = {p["name"] for p in proposal["new_parameters"]}
+    kept = [p for p in base["parameters"] if p["name"] in ids["parameters"] and p["name"] not in described]
+    added = [p for p in proposal["new_parameters"] if p["name"] in ids["parameters"] and p["name"] not in new_inputs]
     unknown = [p["name"] for p in proposal["new_parameters"] if p["name"] not in ids["parameters"]]
     if unknown:
         raise ValueError(f"new_parameters names parameters the model does not have: {unknown}")
@@ -594,10 +602,10 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         reference, late, early = healthy(model, 3650.0), healthy(swapped, 3650.0), healthy(swapped, 1800.0)
         reference_early = healthy(model, 1800.0)
         off = {name: (late[name], reference[name]) for name in reference
-               if abs(late[name] - reference[name]) > 0.1 * max(abs(reference[name]), 1e-9)}
+               if abs(late[name] - reference[name]) > 0.1 * max(abs(reference[name]), NEGLIGIBLE)}
         base_drift = {name: reference[name] - reference_early[name] for name in reference}
         drifting = {name: (early[name], late[name]) for name in late
-                    if abs(late[name] - early[name] - base_drift.get(name, 0.0)) > 0.02 * max(abs(late[name]), 1e-9)}
+                    if abs(late[name] - early[name] - base_drift.get(name, 0.0)) > 0.02 * max(abs(late[name]), NEGLIGIBLE)}
         if off or drifting:
             raise ValueError(f"with nothing perturbed the alternative does not sit at the base steady state: "
                              f"off {off}, still moving {drifting}")

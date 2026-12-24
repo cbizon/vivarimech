@@ -552,3 +552,57 @@ What went wrong:
 - Diagram and component pages use the definitions: plain names, a fluxes table, and on each lane
   of values a line saying what it is computed from and what reads it.
 - Not done: the imported iron model's 22 fluxes have no definitions.
+
+### Second night run (2026-12-23 to 24), branch `night-run-2`
+
+Inflammation:
+
+- NHANES 2015-2016 has C-reactive protein. Serum copper rises with it more than with anything
+  else looked at: in men 95, 107 and 121 microgram/dL at CRP of 0.5, 1.6 and 5.3 mg/L.
+- The person component gained a CRP setting. Ceruloplasmin synthesis rises 11.5% per natural-log
+  unit of CRP, fitted to the men's thirds. A woman's factor fell from 1.4 to 1.19: the rest of the
+  1.4 had been inflammation, which women in the survey have more of.
+- CRP itself was then imported by sex, age, body weight and pregnancy, and each of the 19 tests of
+  an NHANES group was given its group's median. Not fitted to these: all men 108.0 against 106.9
+  measured, all women 132.5 against 131.2, pregnant women 200.9 against 211.2.
+- Two tests of women had been running a man and agreeing only because their bands were wide.
+
+Ceruloplasmin loading:
+
+- With inflammation out of the way, what was left disagreeing was copper intake: the survey is
+  flat across thirds of intake (109, 107, 105 in men) and the model gave 92, 108, 123. Four
+  supplementation studies say the same.
+- First try, a parameter change (loading 91% saturated in health): fixed intake, broke Menkes
+  disease, where ceruloplasmin does fall. 8 tests newly agreeing, 9 newly disagreeing. Not adopted.
+- Second try, a change of form: loading cooperative in copper per hepatocyte, as expected of a
+  protein that is stable only with all six of its coppers. Nearly flat above the healthy level,
+  steep below half of it. 6 newly agreeing, 7 newly disagreeing, Menkes kept. Adopted.
+- What it costs: five tests that cholestasis raises ceruloplasmin, one that iron deficiency raises
+  blood copper, one that 3 mg of supplement raised oxidase activity. The cholestasis tests are now
+  open conflicts. The candidate cause is that cholestatic disease raises ceruloplasmin through
+  inflammation, which the model can now represent; that needs data, not a re-mapping to make them
+  pass.
+
+Neuron injury:
+
+- The brain component loses neurons to copper beyond what astrocyte metallothionein holds, and
+  to energy failure when cytochrome c oxidase runs short of copper. No test changed.
+- The worker was asked again about 15 of the 58 claims that had waited for this. None became a
+  test: they are scores, ages at first symptom and seizures, and a count of neurons does not
+  stand for those. The round was stopped there. Neuron loss is in the model and nothing tests it.
+
+Fixed on the way:
+
+- An alternative was rejected for scar "still moving" in a healthy liver at one part in a
+  million. That is a start-up transient of the 30-day coupling interval in the base model. The
+  check now compares an alternative's drift with the base's own, and treats anything under 1e-5 as
+  zero.
+- A swap carried the compared arm's settings to the replacement and not the reference arm's, so a
+  regression over the person component failed once women became a setting of both arms.
+- An alternative that keeps a parameter under a new value now has to restate its basis; before,
+  the base's basis was carried over unchanged.
+
+Drafted, not yet in the library:
+
+- A labelled copper dose, oral or intravenous, followed through gut, liver, ceruloplasmin, bile
+  and urine as fractions of the dose. 64 claims wait on it.

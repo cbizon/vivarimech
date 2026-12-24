@@ -1186,6 +1186,16 @@ def test_a_proposed_structure_is_checked_and_written(root):
     assert f"{written['id']}@v1" in {item["target"] for item in queue(root) if item["kind"] == "alternative"}
 
 
+def test_an_alternative_restates_the_basis_of_a_parameter_it_keeps(root):
+    """A kept parameter given a new value says what the new value rests on; the base's basis is not carried over."""
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    proposal = saturable_uptake()
+    proposal["new_parameters"].append({"name": "k_shed", "units": "1/day", "basis": "Restated for this alternative."})
+    written, _ = worker.build_alternative(root, MODEL, base, assumption, proposal)
+    (shed,) = [p for p in written["parameters"] if p["name"] == "k_shed"]
+    assert shed["basis"] == "Written by the worker. Restated for this alternative."
+
+
 def test_a_structure_that_moves_the_healthy_state_is_rejected(root):
     base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
     with pytest.raises(ValueError, match="does not sit at the base steady state"):
