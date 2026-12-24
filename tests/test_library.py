@@ -1933,6 +1933,19 @@ def test_a_citation_is_a_checked_quote_tied_to_a_part_of_the_model(root):
     assert records.read_ref(root, "passages", literature.cite(root, full, None, "hand", read_paper)[0]["passage"])["attachments"][0]["where"] == "table"
 
 
+def test_a_stored_passage_can_be_cited_without_a_paper(root):
+    """An observation computed from a dataset, or an earlier quote, is cited by naming the passage."""
+    stored = records.read_ref(root, "passages", literature.cite(root, finding(), None, "hand", read_paper)[0]["passage"])
+    by_passage = {key: value for key, value in finding(relation="basis", target={"kind": "assumptions", "id": UNREGULATED}).items()
+                  if key not in ("pmid", "where", "quote")}
+    citation, actions = literature.cite(root, {**by_passage, "passage": stored["id"]}, None, "hand", read_paper)
+    assert citation["passage"] == records.ref(stored) and citation["relation"] == "basis" and [a["wrote"] for a in actions] == ["citation"]
+    with pytest.raises(ValueError, match="not both"):
+        literature.cite(root, {**finding(), "passage": stored["id"]}, None, "hand", read_paper)
+    with pytest.raises(KeyError):
+        literature.cite(root, {**by_passage, "passage": "passage-none"}, None, "hand", read_paper)
+
+
 @pytest.mark.parametrize("change, message", [
     ({"quote": "40% of an oral copper dose was absorbed"}, "not word for word"),
     ({"quote": "36% of an oral"}, "too short"),

@@ -246,7 +246,7 @@ const PAGES = {
       <div class="tile"><b>${CLAIMS.length}</b><span>claims drawn from them, ${tested} tested</span></div>
       <div class="tile"><b>${TESTS.length}</b><span>tests of the model: ${by("agrees")} agree, ${by("disagrees_unresolved")} disagree, ${by("uninformative")} uninformative</span></div>
       <div class="tile"><b>${Object.keys(R.comparisons || {}).length}</b><span>alternatives compared with the model on its tests</span></div>
-      <div class="tile"><b>${TESTS.filter(t => t.context.informed_the_model).length}</b><span>tests that are not independent: the model was written with the claim in view</span></div>
+      <div class="tile"><b>${TESTS.filter(t => t.context.informed_the_model || tookFrom(t).length).length}</b><span>tests that are not independent: the model was written with the claim in view, or took a value from its passage</span></div>
       <div class="tile"><b>${openConflicts.length}</b><span>open conflicts</span></div>
       <div class="tile"><b>${ASSUMPTIONS.length}</b><span>assumptions</span></div>
       <div class="tile"><b>${CITATIONS.length}</b><span>citations tying the model to papers; ${DIFFERENCES.filter(d => d.standing === "open").length} open differences from the literature</span></div>
@@ -566,6 +566,7 @@ const DETAIL = {
     ${t.duplicate_of ? `<div class="card">This was the same deterministic test as ${link(t.duplicate_of)}, written a second time. It was folded into that one and is kept as history.</div>` : ""}
     ${t.replaced_by ? `<div class="card">This test checked more than one claim at once. It was replaced by one test per claim: ${t.replaced_by.map(r => link(r)).join("; ")}. It is kept as history.</div>` : ""}
     ${!t.duplicate_of && !t.replaced_by && !isCurrent(t) ? `<div class="card">A run against an alternative model, not the current one. It is not counted as a test of the model.</div>` : ""}
+    ${tookFrom(t).length ? `<div class="card"><b>Not an independent test.</b> The model took a value from the passage this claim was drawn from: ${tookFrom(t).map(c => `${targetLink(c.target)} (${link(refOf(c), "citation")})`).join("; ")}. Agreement here shows the value was set as intended, not that the model is right.</div>` : ""}
     ${t.context.informed_the_model ? `<div class="card"><b>Not an independent test.</b> ${t.context.informed_the_model.map(r => link(r)).join(", ")} was written with this claim in view, so the model agreeing with it shows only that the component does what it was written to do.</div>` : ""}
     <h2>The claim being tested</h2><blockquote>${esc(t.observed.statement)}</blockquote>
     ${claim && claim.passage ? `<p class="muted">One claim from this passage; the words it rests on are marked. The passage's other claims have their own tests.</p>${marked(get(claim.passage).text, claimsOfPassage(parseRef(claim.passage).id), claim.id)}` : ""}
@@ -681,6 +682,9 @@ const CITATIONS = all("citations"), DIFFERENCES = all("differences");
 const RELATION = {basis: ["neutral", "←", "the model took this from it"], supports: ["good", "✓", "agrees with the model"],
                   differs: ["critical", "≠", "differs from the model"], context: ["neutral", "·", "bears on it"]};
 const relationBadge = key => { const [cls, icon, text] = RELATION[key]; return `<span class="badge ${cls}"><i>${icon}</i>${esc(text)}</span>`; };
+// A test is not independent when the model took a value from the passage its claim was drawn from.
+const BASIS = {}; for (const c of CITATIONS) if (c.relation === "basis") (BASIS[parseRef(c.passage).id] ||= []).push(c);
+const tookFrom = t => { const claim = get(t.compares.claim); return (claim && claim.passage && BASIS[parseRef(claim.passage).id] || []).filter(c => t.compares.model.some(r => parseRef(r).id === c.target.id)); };
 const citedFor = (kind, id) => CITATIONS.filter(c => c.target.kind === kind && c.target.id === id);
 const differencesOf = (kind, id) => DIFFERENCES.filter(d => d.target.kind === kind && d.target.id === id);
 const partName = part => part ? part.replace(":", " ") : "as a whole";

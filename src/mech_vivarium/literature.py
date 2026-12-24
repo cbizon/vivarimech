@@ -173,7 +173,15 @@ def checked(root, finding: dict, read=paper) -> tuple[dict, str, dict, str]:
     Returns the normalized target, the PMID, the paper as read, and the quote with its spacing squashed.
     """
     allowed = {"key", "target", "pmid", "where", "quote", "says", "relation", "source_value", "model_value",
-               "comparable", "evidence_source", "organism", "note"}
+               "comparable", "evidence_source", "organism", "note", "passage"}
+    if "passage" in finding:  # a passage the library already holds: an observation computed from a dataset, or an earlier quote
+        if finding.keys() & {"pmid", "where", "quote"}:
+            raise ValueError("a citation names a stored passage, or a pmid, where and quote, not both")
+        missing = {"target", "says", "relation", "evidence_source"} - finding.keys()
+        if missing or finding.keys() - allowed or finding["relation"] not in RELATIONS or finding["evidence_source"] not in SOURCES:
+            raise ValueError(f"a citation of a stored passage is missing {sorted(missing)}, has unknown {sorted(finding.keys() - allowed)}, or a bad relation or evidence_source")
+        stored = records.read(root, "passages", finding["passage"])
+        return check_target(root, finding["target"]), stored["source"]["reference"], {"stored": stored}, stored["text"]
     missing = {"target", "pmid", "where", "quote", "says", "relation", "evidence_source"} - finding.keys()
     if missing or finding.keys() - allowed:
         raise ValueError(f"a citation is missing {sorted(missing)} or has unknown {sorted(finding.keys() - allowed)}")
@@ -225,7 +233,7 @@ def cite(root, finding: dict, model: str | None, author: str, read=paper) -> tup
     """
     target, pmid, source, quote = checked(root, finding, read)
     actions = []
-    passage, status = passages.add_passage(
+    passage, status = (source["stored"], "unchanged") if "stored" in source else passages.add_passage(
         root, quote, {"reference": f"PMID:{pmid}", "title": source["title"]},
         {"resource": WHERE[finding["where"]], "cited_for": target_text(target), "relation": finding["relation"],
          "evidence_source": finding["evidence_source"], "organism": finding.get("organism") or "not stated",
@@ -237,7 +245,7 @@ def cite(root, finding: dict, model: str | None, author: str, read=paper) -> tup
     if status != "unchanged":
         actions.append({"wrote": "passage", "ref": records.ref(passage), "status": status})
     identifier = citation_id(target, passage["id"])
-    body = {"id": identifier, "target": target, "passage": f"{passage['id']}@v1", "says": finding["says"].strip(),
+    body = {"id": identifier, "target": target, "passage": f"{passage['id']}@v{passage['version'] if 'stored' in source else 1}", "says": finding["says"].strip(),
             "relation": finding["relation"], "evidence_source": finding["evidence_source"],
             **{key: str(finding[key]).strip() for key in ("source_value", "model_value", "comparable", "organism", "note") if finding.get(key)},
             "written_by": author}
