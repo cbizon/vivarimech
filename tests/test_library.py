@@ -1899,3 +1899,82 @@ def test_nhanes_observations_by_band_and_by_a_measured_third():
     thirds = nhanes.render(people, {"id": "x", "population": "men", "measure": "LBXSCU", "cycles": "2015-2016",
                                     "thirds_of": ("LBXHSCRP", "serum C-reactive protein", "mg/L")})
     assert thirds.startswith("NHANES 2015-2016, unweighted, men aged 20 and over with a measured serum C-reactive protein (n=5)")
+
+
+# --- citations and differences ---------------------------------------------
+
+from mech_vivarium import literature
+
+PAPERS = {("111", "abstract"): {"title": "Copper absorption in men", "text": "In six men, 36% of an oral copper dose was absorbed. Shedding was not measured."},
+          ("222", "fulltext"): {"title": "Copper in enterocytes", "pmcid": "9", "text": "Table 1 (uptake) :: men :: uptake = 55% of dose\n[Results] Uptake was 55% of the dose in men."}}
+
+
+def read_paper(root, pmid, where):
+    if (pmid, where) not in PAPERS:
+        raise LookupError(f"PMID:{pmid} has no {where}")
+    return PAPERS[(pmid, where)]
+
+
+def finding(**overrides):
+    return {"key": "a", "target": {"kind": "components", "id": INTESTINE, "part": "parameter:f_uptake"}, "pmid": "111", "where": "abstract",
+            "quote": "36% of an oral copper dose was absorbed", "says": "Men absorbed 36% of an oral dose.", "relation": "differs",
+            "source_value": "0.36", "model_value": "0.6 taken up, 0.5 absorbed", "evidence_source": "HUMAN_CLINICAL", **overrides}
+
+
+def test_a_citation_is_a_checked_quote_tied_to_a_part_of_the_model(root):
+    citation, actions = literature.cite(root, finding(), None, "hand", read_paper)
+    passage = records.read_ref(root, "passages", citation["passage"])
+    assert passage["text"] == "36% of an oral copper dose was absorbed" and passage["source"]["reference"] == "PMID:111"
+    assert passage["attachments"][0]["cited_for"] == f"components/{INTESTINE}#parameter:f_uptake"
+    assert citation["target"] == {"kind": "components", "id": INTESTINE, "part": "parameter:f_uptake"} and citation["relation"] == "differs"
+    assert [a["wrote"] for a in actions] == ["passage", "citation"]
+    assert literature.cite(root, finding(), None, "hand", read_paper)[1] == []  # the same again writes nothing
+    full = finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", relation="supports")
+    assert records.read_ref(root, "passages", literature.cite(root, full, None, "hand", read_paper)[0]["passage"])["attachments"][0]["where"] == "table"
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"quote": "40% of an oral copper dose was absorbed"}, "not word for word"),
+    ({"quote": "36% of an oral"}, "too short"),
+    ({"target": {"kind": "components", "id": INTESTINE, "part": "parameter:no_such"}}, "has no parameter"),
+    ({"target": {"kind": "assumptions", "id": UNREGULATED, "part": "parameter:f_uptake"}}, "of a component"),
+    ({"target": {"kind": "tests", "id": "x"}}, "a target is"),
+    ({"relation": "proves"}, "relation must be"),
+])
+def test_a_citation_that_cannot_be_checked_is_not_written(root, change, message):
+    with pytest.raises(ValueError, match=message):
+        literature.cite(root, finding(**change), None, "hand", read_paper)
+    assert not list((root / "citations").glob("*")) and not [p for p in records.latest(root, "passages") if p["source"]["reference"] == "PMID:111"]
+
+
+def test_a_paper_with_no_text_to_check_against_cannot_be_cited(root):
+    with pytest.raises(LookupError):
+        literature.cite(root, finding(where="fulltext"), None, "hand", read_paper)
+
+
+def test_findings_are_recorded_together_and_the_bad_ones_turned_away(root):
+    difference = {"id": "absorbed fraction", "target": {"kind": "components", "id": INTESTINE, "part": "parameter:f_uptake"}, "kind": "value",
+                  "model": "Half of dietary copper is absorbed.", "literature": "36% of an oral dose is absorbed.", "cites": ["a"], "size": "1.4 times"}
+    file = {"citations": [finding(), finding(key="b", quote="Shedding was measured in all of them.", relation="supports"),
+                          finding(key="c", target={"kind": "assumptions", "id": UNREGULATED}, relation="supports", quote="Shedding was not measured.")],
+            "differences": [difference, {**difference, "id": "rests on a bad one", "cites": ["b"]}, {**difference, "id": "wrong relation", "cites": ["c"]}]}
+    actions, rejected = literature.ingest(root, file, "hand", read_paper)
+    assert sorted(a["wrote"] for a in actions) == ["citation", "citation", "difference", "passage", "passage"]
+    assert [(r.get("citation") or r.get("difference")) for r in rejected] == ["b", "rests on a bad one", "wrong relation"]
+    (written,) = records.latest(root, "differences")
+    assert written["id"] == "difference-absorbed-fraction" and written["standing"] == "open" and len(written["citations"]) == 1
+    assert literature.ingest(root, {"citations": file["citations"][:1], "differences": [difference]}, "hand", read_paper) == ([], [])
+    # A citation that reports a difference and belongs to no difference is written and reported.
+    lone = finding(key="d", quote="Shedding was not measured.")
+    _, rejected = literature.ingest(root, {"citations": [lone]}, "hand", read_paper)
+    assert "belongs to no difference" in rejected[0]["why"]
+    found = literature.coverage(root, [INTESTINE])[INTESTINE]
+    assert "f_uptake" in found["cited"] and "k_shed" in found["uncited"] and found["differs"] == ["parameter:f_uptake"]
+    with pytest.raises(ValueError, match="needs an explanation"):
+        literature.differ(root, {**difference, "id": "x", "standing": "explained"}, {"a": records.latest(root, "citations")[0]}, "hand")
+
+
+def test_lines_of_a_full_text_are_found_by_pattern():
+    text = "one\ntwo copper\nthree\nfour\nfive Copper"
+    assert literature.matching_lines(text, "copper") == ["two copper", "five Copper"]
+    assert literature.matching_lines(text, "two", around=1) == ["one", "two copper", "three"]
