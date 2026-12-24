@@ -1,0 +1,203 @@
+id: test-f208fd4fb6
+version: 10
+compares:
+  claim: claim-d8357af606@v1
+  model:
+  - copper-intestinal-absorption@v7
+  - copper-hepatic-systemic@v13
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v3
+  - copper-brain-copper@v3
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v3
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: Table 1 of PMID:31169307 gives hepatic copper content for patient III/4 as 19 µg/g. Only this table line was read, not the full text. The patient's age, disease duration, genotype, treatment status and the certainty of the diagnosis are unknown. The paper's title, "The dilemma to diagnose Wilson disease by genetic testing alone", and the same table line (II/5 = 2060, II/1 = 219, III/5 = 75) suggest the family's patients differ widely. 19 µg/g is within the normal range given in the model's own notes ("below about 50").
+
+    Mapping onto the model:
+    - Wilson disease is inherited, so it is set once, body-wide: ATP7B_germline in copper-gene-function multiplied by 0.05. This is the same residual-function convention as the earlier tests from this source (claim-796c0232d5, claim-ba3f498067, claim-f5842e89c2). The 5% residual is not taken from this paper.
+    - The run lasts 3650 days, also a convention carried over from those tests. The patient's age and disease duration are unknown.
+    - Diet is left at diet_Cu = 1.2 mg/day, because the patient's diet is unknown.
+    - The observable is Cu_liver_dry in microgram/g dry weight. The source gives "µg/g" without saying dry or wet. Hepatic copper for Wilson diagnosis is normally reported per gram of dry weight, so I read it as dry (new assumption assume-bridge-worker-hepatic-copper-ug-per-g-as-dry-weight). Read as wet weight, 19 µg/g would be about 19/0.29 = 66 µg/g dry, which changes nothing below.
+
+    Expected result, by hand and not run: the copper-tissue-concentrations notes give about 123 × healthy for Wilson disease at 10 years, about 2,900 µg/g dry weight. The healthy model gives 10.2985 mg / (1500 g × 0.29) = 23.7 µg/g dry weight. The perturbed arm should therefore be about 150-fold above the reported 19 µg/g, and the test is expected to fail.
+
+    What is lost:
+    - The test compares one patient with a deterministic standard Wilson patient.
+    - Any treatment the patient received (chelation, zinc), any milder residual ATP7B function, young age, and the possibility that the genetic finding does not mean clinical disease (the subject of the paper's title) are not represented.
+    - Sampling variability of liver biopsy copper is not represented.
+    - The model has no hepatocyte injury or copper release on necrosis (assume-struct-no-hepatocyte-injury). The model's liver copper in Wilson disease is already known to run high against typical patients.
+
+    A failure here therefore cannot be blamed on mechanism without first knowing who patient III/4 is. I did not change the residual function, the duration or the chelator dial to bring the model to 19 µg/g. Any of those would be a guess fitted to one number and would hide the mismatch.
+prediction:
+  observable: Cu_liver_dry
+  healthy: 23.326129593026963
+  perturbed: 465.25048219600444
+  ratio: 19.945464177438375
+observed:
+  statement: In a patient with Wilson disease (patient III/4), hepatic copper content was 19 µg/g.
+  supports: null
+  passage: 'Table 1 (Genetic and clinical characteristics of patients with Wilson disease) :: Hepatic
+    copper content (µg/g) :: II/5 = 2060; II/1 = 219; III/1 = nd; III/4 = 19; III/5 = 75'
+  span: III/4 = 19
+  expected:
+    low: 9.5
+    high: 38
+  reading: '"In a patient with Wilson disease (patient III/4), hepatic copper content was 19 µg/g" (span
+    "III/4 = 19"). The value is read as 19 microgram/g dry weight. It needs no conversion, because the
+    observable''s units are microgram/g dry weight. The source gives a single value with no error, so
+    the bounds are a choice of mine: within a factor of two of 19 (9.5 to 38 µg/g dry weight), to allow
+    for biopsy sampling scatter. The bounds are applied to the Wilson (perturbed) arm, which stands for
+    the patient.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 9.5
+  high: 38
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-e6fef446
+- assume-bridge-worker-worker-hepatic-copper-ug-per-g-as-dry-weight
+- assume-bridge-worker-worker-single-patient-as-standard-wilson-arm
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-tissue-concentrations-1
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T00:53:50+00:00'
+  code_version:
+    commit: 101746b06ba5dc6cbd2b58af9640dab77966f914
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-d8357af606
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Table 1 of PMID:31169307 gives hepatic copper content for patient III/4 as 19 µg/g. Only this table line was read, not the full text. The patient's age, disease duration, genotype, treatment status and the certainty of the diagnosis are unknown. The paper's title, "The dilemma to diagnose Wilson disease by genetic testing alone", and the same table line (II/5 = 2060, II/1 = 219, III/5 = 75) suggest the family's patients differ widely. 19 µg/g is within the normal range given in the model's own notes ("below about 50").
+
+        Mapping onto the model:
+        - Wilson disease is inherited, so it is set once, body-wide: ATP7B_germline in copper-gene-function multiplied by 0.05. This is the same residual-function convention as the earlier tests from this source (claim-796c0232d5, claim-ba3f498067, claim-f5842e89c2). The 5% residual is not taken from this paper.
+        - The run lasts 3650 days, also a convention carried over from those tests. The patient's age and disease duration are unknown.
+        - Diet is left at diet_Cu = 1.2 mg/day, because the patient's diet is unknown.
+        - The observable is Cu_liver_dry in microgram/g dry weight. The source gives "µg/g" without saying dry or wet. Hepatic copper for Wilson diagnosis is normally reported per gram of dry weight, so I read it as dry (new assumption assume-bridge-worker-hepatic-copper-ug-per-g-as-dry-weight). Read as wet weight, 19 µg/g would be about 19/0.29 = 66 µg/g dry, which changes nothing below.
+
+        Expected result, by hand and not run: the copper-tissue-concentrations notes give about 123 × healthy for Wilson disease at 10 years, about 2,900 µg/g dry weight. The healthy model gives 10.2985 mg / (1500 g × 0.29) = 23.7 µg/g dry weight. The perturbed arm should therefore be about 150-fold above the reported 19 µg/g, and the test is expected to fail.
+
+        What is lost:
+        - The test compares one patient with a deterministic standard Wilson patient.
+        - Any treatment the patient received (chelation, zinc), any milder residual ATP7B function, young age, and the possibility that the genetic finding does not mean clinical disease (the subject of the paper's title) are not represented.
+        - Sampling variability of liver biopsy copper is not represented.
+        - The model has no hepatocyte injury or copper release on necrosis (assume-struct-no-hepatocyte-injury). The model's liver copper in Wilson disease is already known to run high against typical patients.
+
+        A failure here therefore cannot be blamed on mechanism without first knowing who patient III/4 is. I did not change the residual function, the duration or the chelator dial to bring the model to 19 µg/g. Any of those would be a guess fitted to one number and would hide the mismatch.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: Cu_liver_dry
+        arm: perturbed
+        low: 9.5
+        high: 38
+        reading: '"In a patient with Wilson disease (patient III/4), hepatic copper content was 19 µg/g"
+          (span "III/4 = 19"). The value is read as 19 microgram/g dry weight. It needs no conversion,
+          because the observable''s units are microgram/g dry weight. The source gives a single value
+          with no error, so the bounds are a choice of mine: within a factor of two of 19 (9.5 to 38 µg/g
+          dry weight), to allow for biopsy sampling scatter. The bounds are applied to the Wilson (perturbed)
+          arm, which stands for the patient.'
+      could_have_disagreed: Yes, and it is expected to disagree. The model's notes give about 2,900 µg/g
+        dry weight for Wilson disease at 10 years, against 19 reported. But the disagreement is hard to
+        interpret. The patient's treatment, age, residual ATP7B function and whether they have clinical
+        disease at all are unknown. The paper's title is about genetic findings that may not match the
+        disease, and 19 µg/g is a normal value. So a failure is more likely to show that this one patient
+        does not fit the standard Wilson mapping than that the model's copper handling is wrong. A pass
+        would also mean little, because only a large change to the residual function or duration, made
+        without support from the source, could produce it.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-model-organism-e6fef446
+      - assume-bridge-worker-worker-hepatic-copper-ug-per-g-as-dry-weight
+      - assume-bridge-worker-worker-single-patient-as-standard-wilson-arm
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-tissue-concentrations-1
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-d8357af606@v1
+    components:
+    - copper-intestinal-absorption@v7
+    - copper-hepatic-systemic@v13
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v3
+    - copper-brain-copper@v3
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v3
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it is expected to disagree. The model's notes give about 2,900 µg/g dry
+  weight for Wilson disease at 10 years, against 19 reported. But the disagreement is hard to interpret.
+  The patient's treatment, age, residual ATP7B function and whether they have clinical disease at all
+  are unknown. The paper's title is about genetic findings that may not match the disease, and 19 µg/g
+  is a normal value. So a failure is more likely to show that this one patient does not fit the standard
+  Wilson mapping than that the model's copper handling is wrong. A pass would also mean little, because
+  only a large change to the residual function or duration, made without support from the source, could
+  produce it.

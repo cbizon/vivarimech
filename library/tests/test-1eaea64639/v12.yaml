@@ -1,0 +1,200 @@
+id: test-1eaea64639
+version: 12
+compares:
+  claim: claim-8867dcbd27@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v3
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Symptomatic Moroccan Wilson disease patients are represented the same way as in earlier tests from this source:
+    - The healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days.
+    - Compared with the same model unperturbed.
+    - The single model stands for the typical patient who met the criterion.
+
+    Unit conversion: 100 μg/day = 100 × 0.001 mg/day = 0.1 mg/day, the same units as J_urinary. No volume or body-size conversion is needed.
+
+    The paper's full text was not read, so the study's own conditions are not used. Ten years is the convention from earlier Wilson tests, not the patients' disease duration.
+
+    What is lost:
+    - The 9 of 182 patients below threshold. The model has no variation between patients.
+    - Age, genotype, presentation (hepatic or neurological), disease stage and treatment status.
+    - Whether collections were taken before treatment. Chelation raises urinary copper and is not represented.
+    - Any effect of hepatocyte injury on copper release. The model has none (assume-struct-no-hepatocyte-injury).
+
+    Hand estimate, not run:
+    - The component's own note predicts that J_urinary rises about 8.8x, from 0.03 to about 0.26 mg/day, under ATP7B x0.05 at 3650 days.
+    - That calculation used k_hepatic_uptake = 2.067. The parameter has since been changed to 4.0, which lowers plasma non-ceruloplasmin copper for a given hepatic release. The perturbed value could therefore be noticeably lower, plausibly near the 0.1 mg/day threshold.
+    - Hepatic copper is still rising at 3650 days (time constant of roughly 4300 days), so the result also depends on run length.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+prediction:
+  observable: J_urinary
+  healthy: 0.015890086815955447
+  perturbed: 0.2067885806553222
+  ratio: 13.013684761475504
+observed:
+  statement: In symptomatic Moroccan Wilson disease patients (ATP7B), high 24-hour urinary copper (>100
+    μg/day) was found in 173/182 (95.1%) patients.
+  supports: null
+  passage: Among the 196 symptomatic patients, 141/159 (88.7 %) had low serum ceruloplasmin (<0.2 g/L)
+    and a high 24-hours urinary copper (>100 μg/day) was found in 173/182 (95.1 %) patients.
+  span: a high 24-hours urinary copper (>100 μg/day) was found in 173/182 (95.1 %) patients
+  expected:
+    low: 0.1
+    high: null
+  reading: '"a high 24-hours urinary copper (>100 μg/day) was found in 173/182 (95.1 %) patients" is read
+    as: the typical Wilson patient, represented by the perturbed arm, has 24-hour urinary copper above
+    100 μg/day. Conversion: 100 μg/day × 0.001 mg/μg = 0.1 mg/day, so the bound is J_urinary > 0.1 mg/day
+    in the perturbed arm. The healthy arm is not bounded here. The model''s healthy J_urinary was hand-set
+    near 0.03 mg/day (before the change to k_hepatic_uptake), which is already below the threshold by
+    construction. The 95.1% figure is not used.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 0.1
+  high: null
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-human-clinical-9708463d
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+- assume-bridge-worker-urinary-copper-threshold-as-absolute-j-urinary
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T00:45:01+00:00'
+  code_version:
+    commit: 101746b06ba5dc6cbd2b58af9640dab77966f914
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-8867dcbd27
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Symptomatic Moroccan Wilson disease patients are represented the same way as in earlier tests from this source:
+        - The healthy adult human model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days.
+        - Compared with the same model unperturbed.
+        - The single model stands for the typical patient who met the criterion.
+
+        Unit conversion: 100 μg/day = 100 × 0.001 mg/day = 0.1 mg/day, the same units as J_urinary. No volume or body-size conversion is needed.
+
+        The paper's full text was not read, so the study's own conditions are not used. Ten years is the convention from earlier Wilson tests, not the patients' disease duration.
+
+        What is lost:
+        - The 9 of 182 patients below threshold. The model has no variation between patients.
+        - Age, genotype, presentation (hepatic or neurological), disease stage and treatment status.
+        - Whether collections were taken before treatment. Chelation raises urinary copper and is not represented.
+        - Any effect of hepatocyte injury on copper release. The model has none (assume-struct-no-hepatocyte-injury).
+
+        Hand estimate, not run:
+        - The component's own note predicts that J_urinary rises about 8.8x, from 0.03 to about 0.26 mg/day, under ATP7B x0.05 at 3650 days.
+        - That calculation used k_hepatic_uptake = 2.067. The parameter has since been changed to 4.0, which lowers plasma non-ceruloplasmin copper for a given hepatic release. The perturbed value could therefore be noticeably lower, plausibly near the 0.1 mg/day threshold.
+        - Hepatic copper is still rising at 3650 days (time constant of roughly 4300 days), so the result also depends on run length.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: J_urinary
+        arm: perturbed
+        low: 0.1
+        high: null
+        reading: '"a high 24-hours urinary copper (>100 μg/day) was found in 173/182 (95.1 %) patients"
+          is read as: the typical Wilson patient, represented by the perturbed arm, has 24-hour urinary
+          copper above 100 μg/day. Conversion: 100 μg/day × 0.001 mg/μg = 0.1 mg/day, so the bound is
+          J_urinary > 0.1 mg/day in the perturbed arm. The healthy arm is not bounded here. The model''s
+          healthy J_urinary was hand-set near 0.03 mg/day (before the change to k_hepatic_uptake), which
+          is already below the threshold by construction. The 95.1% figure is not used.'
+      could_have_disagreed: |-
+        Yes, as far as the hand estimate goes. The direction (urinary copper rises) follows from k_release > 0 alone and could not have disagreed. The absolute threshold could fail, though. The perturbed J_urinary depends on several unconstrained guesses:
+        - k_release, k_urine and K_bile.
+        - The changed k_hepatic_uptake (now 4.0).
+        - The 5% residual activity and the 3650-day duration.
+
+        With the current k_hepatic_uptake the value may sit near 0.1 mg/day, so the result is not settled in advance. Two cautions apply:
+        - Agreement would say only that these guessed rates happen to give more than 0.1 mg/day at ten years. It would not show that the release mechanism is right.
+        - Disagreement could be removed by lengthening the run or raising k_release. Doing that just to pass would hide the open question of how stored copper reaches urine. It would not resolve it.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-human-clinical-9708463d
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-urinary-copper-rise-via-passive-hepatic-release
+      - assume-bridge-worker-urinary-copper-threshold-as-absolute-j-urinary
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-8867dcbd27@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v13
+    - copper-intestinal-absorption@v7
+    - copper-intestinal-zinc-absorption@v2
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v3
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, as far as the hand estimate goes. The direction (urinary copper rises) follows from k_release > 0 alone and could not have disagreed. The absolute threshold could fail, though. The perturbed J_urinary depends on several unconstrained guesses:
+  - k_release, k_urine and K_bile.
+  - The changed k_hepatic_uptake (now 4.0).
+  - The 5% residual activity and the 3650-day duration.
+
+  With the current k_hepatic_uptake the value may sit near 0.1 mg/day, so the result is not settled in advance. Two cautions apply:
+  - Agreement would say only that these guessed rates happen to give more than 0.1 mg/day at ten years. It would not show that the release mechanism is right.
+  - Disagreement could be removed by lengthening the run or raising k_release. Doing that just to pass would hide the open question of how stored copper reaches urine. It would not resolve it.

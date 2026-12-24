@@ -84,6 +84,14 @@ def observations(nct: str, study: dict) -> list[dict]:
     return found
 
 
+def with_results(condition: str, get=datasets.fetch) -> list[str]:
+    """Registry numbers of the trials on a condition that have posted results, up to 100."""
+    import urllib.parse
+    query = urllib.parse.urlencode({"query.cond": condition, "filter.advanced": "AREA[HasResults]true", "fields": "NCTId", "pageSize": 100})
+    found = json.loads(get(f"{API}?{query}"))
+    return [study["protocolSection"]["identificationModule"]["nctId"] for study in found.get("studies", [])]
+
+
 def arms(study: dict) -> str:
     """The trial's arms and what each received, as one line for the passage's context."""
     listed = study["protocolSection"].get("armsInterventionsModule", {}).get("armGroups", [])

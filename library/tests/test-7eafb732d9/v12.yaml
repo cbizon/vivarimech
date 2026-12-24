@@ -1,0 +1,162 @@
+id: test-7eafb732d9
+version: 12
+compares:
+  claim: claim-ea87c26219@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v3
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.2
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    OHS is the mildest ATP7A-deficiency phenotype in the source's table (Classical, Intermediate, OHS). It is mapped to the healthy adult model with intestinal ATP7A_activity multiplied by 0.2 and held for 180 days, then compared with the same model unperturbed. The 180 days are taken from the existing Menkes bridge (assume-bridge-menkes-as-residual-atp7a). That bridge's 5% residual was not reused, because it stands for classical Menkes, and using it would erase the distinction the table draws for OHS. The source gives no residual activity for OHS; only one table row of the full text was read. So 0.2 is a worker guess for "milder than classical" and is recorded as a new assumption.
+
+    What is lost:
+    - Patients are human and of unstated age; OHS is usually diagnosed later than classical Menkes. The model is adult-sized with guessed rate constants.
+    - ATP7A outside the gut (brain, connective tissue, kidney) is not represented. The OHS-defining features (occipital horns, connective tissue laxity) are not in the model at all.
+    - Clinical serum copper is a concentration. Cu_plasma_total is a mass in mg with no plasma volume, so only the direction carries over.
+
+    Hand estimate, not run, using the mucosal-block steady state of copper-intestinal-absorption. At ATP7A x0.2, the enterocyte balance is 0.144/(0.1 + C) = (1.2 + 1.2)C, which gives 2.4C^2 + 0.24C − 0.144 = 0 and C = 0.2 mg. J_absorbed = 6*0.2*0.2 = 0.24 mg/day, a ratio of 0.40. The hepatic and plasma pools follow J_absorbed down, and their time constants are tens of days, so 180 days should be close to steady state. Cu_plasma_total should fall clearly.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.2. Now: ATP7A_germline in copper-gene-function x0.2. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.897388146860345
+  perturbed: 1.8042494155939623
+  ratio: 0.6227158130501346
+  direction: decreased
+observed:
+  statement: In Menkes disease (ATP7A deficiency) in humans, low serum copper and low ceruloplasmin are
+    present in occipital horn syndrome (OHS).
+  supports: null
+  passage: 'Table 3 (Manifestations of MD) :: Low serum copper and ceruloplasmin :: Classical = +; Intermediate
+    = +; OHS = +'
+  span: OHS = +
+  expected: decreased
+  reading: '''low serum copper ... present in occipital horn syndrome (OHS)'', from the table row ''Low
+    serum copper and ceruloplasmin :: OHS = +'', is read as Cu_plasma_total decreased in the OHS-mapped
+    arm compared with the healthy arm. ''Low ceruloplasmin'' is part of the same proposition but is not
+    read by this comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-menkes-as-residual-atp7a
+- assume-bridge-worker-bridge-ohs-as-milder-residual-atp7a
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-24T00:45:22+00:00'
+  code_version:
+    commit: 101746b06ba5dc6cbd2b58af9640dab77966f914
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-ea87c26219
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        OHS is the mildest ATP7A-deficiency phenotype in the source's table (Classical, Intermediate, OHS). It is mapped to the healthy adult model with intestinal ATP7A_activity multiplied by 0.2 and held for 180 days, then compared with the same model unperturbed. The 180 days are taken from the existing Menkes bridge (assume-bridge-menkes-as-residual-atp7a). That bridge's 5% residual was not reused, because it stands for classical Menkes, and using it would erase the distinction the table draws for OHS. The source gives no residual activity for OHS; only one table row of the full text was read. So 0.2 is a worker guess for "milder than classical" and is recorded as a new assumption.
+
+        What is lost:
+        - Patients are human and of unstated age; OHS is usually diagnosed later than classical Menkes. The model is adult-sized with guessed rate constants.
+        - ATP7A outside the gut (brain, connective tissue, kidney) is not represented. The OHS-defining features (occipital horns, connective tissue laxity) are not in the model at all.
+        - Clinical serum copper is a concentration. Cu_plasma_total is a mass in mg with no plasma volume, so only the direction carries over.
+
+        Hand estimate, not run, using the mucosal-block steady state of copper-intestinal-absorption. At ATP7A x0.2, the enterocyte balance is 0.144/(0.1 + C) = (1.2 + 1.2)C, which gives 2.4C^2 + 0.24C − 0.144 = 0 and C = 0.2 mg. J_absorbed = 6*0.2*0.2 = 0.24 mg/day, a ratio of 0.40. The hepatic and plasma pools follow J_absorbed down, and their time constants are tens of days, so 180 days should be close to steady state. Cu_plasma_total should fall clearly.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.2. Now: ATP7A_germline in copper-gene-function x0.2. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.2
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: '''low serum copper ... present in occipital horn syndrome (OHS)'', from the table row
+          ''Low serum copper and ceruloplasmin :: OHS = +'', is read as Cu_plasma_total decreased in the
+          OHS-mapped arm compared with the healthy arm. ''Low ceruloplasmin'' is part of the same proposition
+          but is not read by this comparison.'
+      could_have_disagreed: Barely. In this model every route from the gut to plasma rises and falls with
+        J_absorbed. Lowering ATP7A_activity lowers export, so J_absorbed falls. The mucosal block makes
+        this worse, because the extra enterocyte copper also cuts uptake. So for any factor below 1, hepatocyte
+        copper and plasma copper fall. The direction is set by the structure, not by the 0.2 value. The
+        test could only fail if the residual were close enough to 1 that the change fell inside the 'unchanged'
+        tolerance. At 0.5 the hand-estimated J_absorbed ratio is still about 0.71, so even that is unlikely.
+        Agreement shows that the model's wiring has the expected sign. It does not test whether OHS-level
+        residual activity is enough to lower serum copper in patients, which is the clinically interesting
+        part of the row.
+      assumptions:
+      - assume-bridge-human-clinical-bridge-menkes-as-residual-atp7a
+      - assume-bridge-worker-bridge-ohs-as-milder-residual-atp7a
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-ea87c26219@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v13
+    - copper-intestinal-absorption@v7
+    - copper-intestinal-zinc-absorption@v2
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v3
+    - copper-chelation@v1
+could_have_disagreed: Barely. In this model every route from the gut to plasma rises and falls with J_absorbed.
+  Lowering ATP7A_activity lowers export, so J_absorbed falls. The mucosal block makes this worse, because
+  the extra enterocyte copper also cuts uptake. So for any factor below 1, hepatocyte copper and plasma
+  copper fall. The direction is set by the structure, not by the 0.2 value. The test could only fail if
+  the residual were close enough to 1 that the change fell inside the 'unchanged' tolerance. At 0.5 the
+  hand-estimated J_absorbed ratio is still about 0.71, so even that is unlikely. Agreement shows that
+  the model's wiring has the expected sign. It does not test whether OHS-level residual activity is enough
+  to lower serum copper in patients, which is the clinically interesting part of the row.

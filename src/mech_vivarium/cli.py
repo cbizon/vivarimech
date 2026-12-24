@@ -88,6 +88,10 @@ def main(argv=None):
     cmd = commands.add_parser("import-trial", help="record ClinicalTrials.gov posted results as a dataset and passages")
     cmd.add_argument("nct", nargs="+")
     cmd.add_argument("--model")
+    cmd = commands.add_parser("import-trials-for", help="import every registered trial with posted results on a condition, if not already in")
+    cmd.add_argument("condition")
+    cmd.add_argument("--model")
+    cmd.add_argument("--limit", type=int, default=20)
     cmd = commands.add_parser("import-nhanes", help="record NHANES files as datasets and summary observations as passages")
     cmd.add_argument("--model")
     cmd = commands.add_parser("remap-germline", help="re-run tests of inherited defects with the body-wide gene dial")
@@ -199,6 +203,13 @@ def main(argv=None):
         print(records.ref(component))
         for action in actions:
             print(f"  {action}")
+    elif args.command == "import-trials-for":
+        from mech_vivarium import ctgov
+        new = [nct for nct in ctgov.with_results(args.condition) if not records.versions(root, "datasets", f"dataset-ctgov-{nct.lower()}")]
+        print(f"{len(new)} trials on {args.condition!r} with posted results are not yet in; importing up to {args.limit}")
+        for nct in new[:args.limit]:
+            written = ctgov.import_trial(root, nct, args.model)
+            print(f"  {nct}: {sum(a['wrote'] == 'passage' for a in written)} observations")
     elif args.command in ("import-trial", "import-nhanes"):
         from mech_vivarium import ctgov, nhanes
         found = ([action for nct in args.nct for action in ctgov.import_trial(root, nct, args.model)]

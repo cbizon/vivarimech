@@ -1,0 +1,184 @@
+id: copper-hepatic-systemic-iron-dependent-ceruloplasmin-loading
+version: 7
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+- name: Fe_status
+  units: relative
+  description: Read from the model.
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: urinary_clearance_factor
+  units: relative
+  description: Read from the model.
+- name: Cp_synthesis_factor
+  units: relative
+  description: Read from the model.
+name: Hepatic and plasma copper handling, saturable ceruloplasmin loading, saturable biliary excretion,
+  iron-dependent ceruloplasmin loading
+description: |-
+  Alternative to copper-hepatic-systemic written by the worker: iron-dependent ceruloplasmin loading. WHY THIS COMPONENT
+  - test-63c9a73f5a (diet_Fe x0.5, 5000 days) expects Cu_plasma_total to fall. The model gives a ratio of 1.176, which is "increased".
+  - The only route from iron to copper is Cu_uptake_iron_factor on enterocyte uptake. Iron depletion raises J_absorbed, so every downstream copper pool rises. Iron can only act through absorption, so changing g_Cu_uptake (or any other number) can change how much plasma copper rises, but cannot make it fall.
+  - The fault is that copper-hepatic-systemic ignores Fe_status, so that is the component replaced. The iron component and the absorption component are left as they are. The enterocyte and hepatic iron tests depend on the gut route, so it stays.
+
+  WHY THIS STRUCTURE
+  - Ceruloplasmin loading (Cp_load) is multiplied by 1 - g_Fe_Cp*(1 - Fe_status). This factor is 1 in health and falls linearly as iron stores fall. It has the same linear form as Cu_uptake_iron_factor, with the opposite sign.
+  - Nothing else changes: every pool, flux, parameter name and value is copied from v3.
+  - I chose loading over the other hepatic fluxes because of how the steady state works. The Cp loop is closed: at steady state Cp_load = Cp_turnover. So at steady state Cu_hepatocyte and Cu_plasma_NCC are set only by J_absorbed, k_urine and bile. A factor on loading moves only Cu_plasma_Cp. Hepatic copper stays as high as the gut route makes it, so test-0eabbc5fbd still agrees.
+  - I considered putting iron on bile or hepatic uptake instead. Lowering bile would raise NCC and total copper, which is the wrong sign. Raising hepatic uptake would lower NCC but leave Cp up, and the net effect would be small.
+  - The material does not support this mechanism. I have not checked any source for ceruloplasmin loading depending on iron.
+  - Risk, from general knowledge and not checked: some rat studies are said to report higher serum ceruloplasmin in iron deficiency. If that is right, this structure gets Cp wrong in exactly that case.
+
+  CALIBRATION (nothing perturbed)
+  - Fe_status = 1, so the factor = 1 - 1.0*(1 - 1) = 1. Every rate expression is then identical to v3.
+  - Cp_load = 0.68*10.00008063/20.00008063 = 0.3400014. Cp_turnover = 0.126*2.69842358 = 0.3400014. Equal.
+  - NCC: 0.6 + 0.005*10.00008 = 0.650000 = 2.167*0.29995404.
+  - Hepatocyte: 2.067*0.29995404 = 0.620005 = (0.005 + 0.057)*10.00008.
+  - Bile: 0.057*10.00008*60.00008/60.00008 = 0.5700046.
+  - Urine: 0.1*0.29995404 = 0.0299954.
+  - The pools start at the same healthy values as v3. Fe_status is declared with its healthy value, 1.
+
+  PREDICTION FOR THE MISFIT (hand calculation, not run)
+  - At 5000 days, Fe_status = 0.50345 (from the test's Fe_store, 503.45/1000). Cu_uptake_iron_factor = 1.49655.
+  - Enterocyte: 7.2C(0.1 + C) = 0.72*1.49655*0.2 = 0.215503, so C = 0.13009 and J_absorbed = 0.78052.
+  - Hepatic steady state: J_absorbed*(1 - 0.1/2.167) = 0.000230734*H + 3.42*H/(50 + H), giving 0.744497. This gives H = 13.84 and NCC = (0.78052 + 0.0692)/2.167 = 0.3921.
+  - Cp with full loading would be 0.68*13.84/23.84/0.126 = 3.133. That gives total = 3.525, which reproduces the base 3.5246.
+  - With the factor 0.50345: Cp = 1.577 and total = 1.969, a ratio of about 0.66. That is "decreased". Cu_plasma_Cp ratio is about 0.58. Cu_hepatocyte ratio is about 1.38 and is unchanged by the new term.
+
+  HOW LITTLE THIS SHOWS
+  - The test agrees whenever the factor is below 0.736 at Fe_status 0.503, which means any g_Fe_Cp above about 0.53. I added the term with the sign the claim asks for, so across that range the claim could not have disagreed. The agreement restates the structural choice and is not evidence for it.
+  - The claim is about repletion over 5 weeks. The test reads depletion at steady state. Those are not the same experiment.
+  - The size of the effect rests entirely on the guessed g_Fe_Cp.
+
+  WHAT IT MIGHT BREAK
+  - With Fe_status = 1 the factor is exactly 1, so the Wilson, Menkes, CTR1, aceruloplasminemia, cholestasis, zinc and diet_Cu tests keep their numbers.
+  - test-0eabbc5fbd (diet_Fe x0.2): Cu_hepatocyte at steady state does not depend on the factor, so it stays about 1.61x. Still "increased".
+  - test-65fef4969c (Cu_enterocyte): the absorption component is unchanged. Still about 1.46x.
+  - test-34512818a8 and test-46ebc0bb7b read Fe_store, which this component does not touch.
+  - New untested predictions:
+    - At diet_Fe x0.2, Cp falls to about 0.68 and total plasma copper to about 1.12 (ratio about 0.37).
+    - At Fe_status = 0, ceruloplasmin loading stops completely. That is a strong claim made by a guess.
+    - Above Fe_status 1 (diet_Fe x1.5) loading rises about 1.5x. This is outside the iron component's context, and no test reads it.
+  - Moving loading changes the transient: copper moves from the Cp pool into the hepatocyte over days. This is small next to the 1000-day iron time constant.
+  Retired by hand on 2026-12-23. It was written before liver injury, loosely held copper filtered by the kidney, and the brain's copper being charged to plasma went into the liver component, and it has none of them. On its last comparison with the model it differed on 13 tests: 2 where only it agreed and 11 where only the model did, and 6 tests could not be run against it. The idea behind it is still on record as the assumption it was written for (assume-struct-worker-iron-status-signal-2); a version of it would have to be written again on the current liver component.
+alternative_to: copper-hepatic-systemic
+differs_by:
+- assume-struct-worker-iron-status-signal-2
+written_by: worker
+written_for:
+- claim-28cb71030e@v1
+model:
+  file: v6.ant
+  format: antimony
+  sha256: e60727844c2e0020db97cd9fe630cd26e16b64dd5ff67121d67811fb3dd51b91
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: Hand-set to balance the healthy steady state. No source.
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: Vmax_Cp_load
+  units: mg/day
+  basis: Hand-set so loading is 0.34 mg/day at 10 mg hepatocyte copper, matching the linear component
+    in health. The maximum, twice the healthy rate, is a guess.
+- name: K_Cp_load
+  units: mg
+  basis: 'Guess: half-maximal loading at the healthy hepatocyte copper content. No source.'
+- name: K_bile
+  units: mg
+  basis: Written by the worker. Guess, no source. The healthy biliary maximum is 0.057*(50+10) = 3.42
+    mg/day, about 6x the healthy flux. The misfit (test-56c16bb06b) requires only K_bile < 170 mg. Smaller
+    values were not used because the healthy liver would then fail to clear the diet_Cu x4.875 intake
+    (1.6 mg/day absorbed) without a large hepatic build-up. That reasoning comes from model behaviour,
+    not from data.
+- name: Cu_hep_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_hepatocyte (10.000080632806263,
+    given here as 10.00008063). It makes the saturation factor exactly 1 at the healthy state, so k_bile
+    keeps its base meaning and value. The 10 mg pool size behind it is a hand-set value from the base
+    component.
+- name: g_Fe_Cp
+  units: dimensionless
+  basis: 'Written by the worker. Guess, no source. Set to 1.0, mirroring g_Cu_uptake, which means loading
+    stops completely at Fe_status = 0. The only constraint is from test-63c9a73f5a: g_Fe_Cp must be above
+    about 0.53 for Cu_plasma_total to fall by more than 10% at Fe_status 0.503. That lower bound comes
+    from fitting the misfit, not from data.'
+- name: CTR1_hepatic_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 0.5, half of hepatic copper uptake depends on CTR1. From general knowledge
+    that mice lacking Ctr1 in the liver keep roughly half their liver copper; no source checked.'
+- name: K_albumin_Cu
+  units: mg
+  basis: 'Written by hand. Guess: 1 mg in plasma, about 330 microgram/L. Chosen so that urinary copper
+    of several hundred microgram a day goes with non-ceruloplasmin copper of a few hundred microgram/L,
+    as in Wilson disease. No source checked.'
+- name: Cu_NCC_healthy
+  units: mg
+  basis: Written by hand. Not a free value. It is the model's healthy non-ceruloplasmin plasma copper
+    and makes the factor 1 in health.
+evidence:
+- Changed on 2026-12-22 to read body-wide gene function, as copper-hepatic-systemic@v5 does.
+- Changed on 2026-12-22 to read body-wide gene function, as copper-hepatic-systemic@v6 does.
+- Changed on 2026-12-23 to read urinary_clearance_factor, Cp_synthesis_factor, as copper-hepatic-systemic@v7
+  does.
+- Changed on 2026-12-23 to read , as copper-hepatic-systemic@v8 does.
+- 'Corrected: Cu_NCC_healthy set to this alternative''s own healthy non-ceruloplasmin copper, 0.299954
+  mg. Version 5 used the model''s value and shifted its healthy state.'
+created: '2026-12-23'
+adopted_as: rejected

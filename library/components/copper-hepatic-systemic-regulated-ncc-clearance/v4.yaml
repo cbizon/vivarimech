@@ -1,0 +1,196 @@
+id: copper-hepatic-systemic-regulated-ncc-clearance
+version: 4
+outputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Non-ceruloplasmin-bound plasma copper
+- name: Cu_plasma_Cp
+  units: mg
+  description: Ceruloplasmin-bound plasma copper
+- name: Cu_plasma_total
+  units: mg
+  description: Total plasma copper
+- name: Cu_hepatocyte
+  units: mg
+  description: Hepatocyte copper
+- name: J_biliary
+  units: mg/day
+  description: Biliary copper excretion
+- name: J_urinary
+  units: mg/day
+  description: Urinary copper excretion
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000182
+    label: hepatocyte
+  anatomy:
+  - id: UBERON:0002107
+    label: liver
+  - id: UBERON:0001969
+    label: blood plasma
+  genes:
+  - id: hgnc:870
+    label: ATP7B
+  condition: Healthy adult, in vivo
+  ranges: Hepatocyte copper near 10 mg. Linear rates are not expected to hold far above that.
+  timescale: Days to years
+inputs:
+- name: J_absorbed
+  units: mg/day
+  description: Copper entering portal blood
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: urinary_clearance_factor
+  units: relative
+  description: Read from the model.
+- name: Cp_synthesis_factor
+  units: relative
+  description: Read from the model.
+name: Hepatic and plasma copper handling, saturable ceruloplasmin loading, saturable biliary excretion,
+  body-wide gene function, CTR1-dependent hepatic uptake, regulated NCC clearance
+description: |-
+  Alternative to copper-hepatic-systemic written by the worker: regulated NCC clearance. WHAT CHANGES
+  - Only the hepatic_uptake flux changes. Its first-order rate constant is multiplied by a factor that depends on Cu_plasma_NCC:
+    F = NCC^n/(K^n + NCC^n) * (K^n + ref^n)/ref^n, with n = n_NCC_reg = 4, K = K_NCC_reg = 0.1336189 mg and ref = Cu_NCC_ref = 0.15890062 mg.
+  - Below the healthy level, the liver clears exchangeable copper more slowly, so Cu_plasma_NCC is defended. Above it, F levels off at 1 + (K/ref)^4 = 1.5.
+  - Of the two forms the assumption suggests, I chose regulated clearance over first-pass hepatic uptake. In this model, systemic NCC is also fed by hepatic release (k_release * Cu_hepatocyte). Hepatocyte copper falls more steeply than absorption at low intake: 5.92/10.30 = 0.575, against 0.375/0.6 = 0.625. So sending absorbed copper straight to the liver would make NCC follow hepatocyte copper and fall more, not less. I estimate an NCC ratio of about 0.60 with 90% first pass, against 0.62 now. By my hand estimate, first pass with that fraction would also raise Cu_plasma_total in Wilson disease (ATP7B_germline x0.05) above healthy, which would break test-126bf25153.
+
+  CALIBRATION (no perturbation)
+  - At NCC = Cu_NCC_ref, F = ref^4/(K^4 + ref^4) * (K^4 + ref^4)/ref^4 = 1 exactly. So hepatic_uptake = 4 * 0.15890062 = 0.63560 mg/day, the same as the base component.
+  - Every other flux uses the base expressions and values:
+    - release = 0.005 * 10.29851 = 0.05149
+    - urine = 0.1 * 0.15890 = 0.01589
+    - bile = 0.057 * 10.29851 * (50 + 10.00008)/(50 + 10.29851) = 0.58411
+    - Cp_load = 0.68 * 10.29851/20.29851 = 0.34500
+    - Cp_turnover = 0.126 * 2.73810 = 0.34500
+  - NCC balance: in 0.6 + 0.05149 = 0.65149; out 0.63560 + 0.01589 = 0.65149.
+  - Hepatocyte balance: in 0.63560 + 0.34500 = 0.98060; out 0.05149 + 0.58411 + 0.34500 = 0.98060.
+  - Plasma Cp balance: 0.34500 in = 0.34500 out.
+  - K_NCC_reg = 0.15890062 * 0.5^(1/4) = 0.15890062 * 0.8408964 = 0.1336189, so (K/ref)^4 = 0.5 and the ceiling is 1.5.
+  - I start the pools at the healthy values listed (0.15890062, 2.73809591, 10.29851256). The base component starts at stale values (0.29995404, 2.69842358, 10.00008063) left from k_hepatic_uptake = 2.067. This changes only the early transient. In test-2c0dafc2d6 (21 days) the healthy arm will read about 10.30 rather than 10.22. The increase it tests for should remain.
+
+  WHAT IT PREDICTS FOR THE MISFIT (worked by hand, not run)
+  - I did not change copper-intestinal-absorption. With diet_Cu x0.5083 and the mucosal block, Cu_enterocyte = 0.06254 mg and J_absorbed = 0.3753 mg/day.
+  - Base component at steady state:
+    - Cu_hepatocyte 5.98, Cp 2.020, NCC 0.0988
+    - Cu_serum 70.6, which matches the reported 70.62
+  - This alternative at steady state:
+    - Cu_plasma_NCC about 0.1326 (ratio 0.83, up from 0.62). Cu_serum_NCC is about 44 microgram/L, against 33 now and 53 healthy.
+    - Urinary copper rises slightly, so bile and hepatocyte copper fall slightly: Cu_hepatocyte 5.92, Cp_load 0.2528, Cu_plasma_Cp 2.007.
+    - Cu_serum = 100 * (2.007 + 0.133)/3 = 71.3 microgram/dL, ratio 0.738.
+  - The misfit stays unresolved. The range is 115.6 to 152.3. Even an NCC held exactly at its healthy value gives only about 71.8.
+
+  WHY THIS ASSUMPTION CANNOT BE THE MAIN CAUSE IN THIS MODEL
+  - The assumption says NCC, "and therefore Cu_serum", would fall much less. That does not hold here. NCC is 0.159 of 2.897 mg, or 5.5% of serum copper.
+  - Of the 26 microgram/dL fall, about 24 comes from ceruloplasmin-bound copper. That copper follows hepatocyte copper through Cp_load. Hepatocyte copper falls because biliary excretion, which is first-order with only weak saturation (K_bile 50 mg), has to fall to match the lower absorption.
+  - The healthy Cu_serum, 96.6, is already below the claim's lower bound of 115.6. So no change in how the model responds to intake could bring the perturbed value into range unless the healthy level also changes. Some of the gap may be a population mismatch: the claim is about NHANES women, and the healthy-women claim test-0fb6f62553 reports a median of 125.2.
+  - The structure worth testing next is the one that sets hepatocyte copper and ceruloplasmin loading at low intake, for example biliary excretion regulated by hepatocyte copper. That should be a separate alternative.
+  - This alternative is still a fair test of the named assumption. The result is that, in this model, the assumption accounts for under 2 of the roughly 45 microgram/dL gap.
+
+  WHAT IT MIGHT BREAK (estimated by hand, not run)
+  - Wilson disease (ATP7B_germline x0.05) is the risk. Without a ceiling, n = 4 would raise hepatic clearance steeply as NCC rises. NCC would reach only about 0.26 mg, and J_urinary about 0.026, which would fail test-12db039d54 and test-1eaea64639 (at least 0.1 mg/day).
+  - With the ceiling at 1.5x, the effective constant is at most 6/day. The 3650-day Wilson run is still transient: in the base component, bile plus urine is about 0.33 against 0.6 absorbed. I estimate:
+    - Cu_hepatocyte about 1300 to 1400
+    - NCC about 1.2 (still increased, so test-07d6f84a2e and test-1ba7c4348c should hold)
+    - J_urinary about 0.12 (just above 0.1)
+    - Cu_plasma_total about 1.5 (still decreased, so test-126bf25153 should hold)
+  - This margin is thin. Run these tests before accepting the alternative.
+  - With low CTR1, NCC rises and the ceiling partly offsets the CTR1 effect on hepatic uptake. No current test covers this.
+  - Directional tests on intake (x0.3167, x4.875), iron and cholestasis should keep their directions. The high-zinc Cu_serum (93.98, range 90.8 to 116.2) should move slightly toward healthy.
+
+  HONESTY ABOUT THE FORM
+  - The material names no mechanism for clearance that slows as exchangeable copper falls. The Hill form, n and the ceiling are guesses. I set the ceiling to avoid breaking the urinary copper tests, not from data.
+  Retired by hand on 2026-12-23. It was written before liver injury, loosely held copper filtered by the kidney, and the brain's copper being charged to plasma went into the liver component, and it has none of them. On its last comparison with the model it differed on 8 tests: 2 where only it agreed and 6 where only the model did, and 6 tests could not be run against it. The idea behind it is still on record as the assumption it was written for (assume-hypothesis-18f4ef96f0-3); a version of it would have to be written again on the current liver component.
+alternative_to: copper-hepatic-systemic
+differs_by:
+- assume-hypothesis-18f4ef96f0-3
+written_by: worker
+written_for:
+- claim-908e487e9b@v1
+model:
+  file: v3.ant
+  format: antimony
+  sha256: 487286ab7f0a95eaef1b5adcf149fd05459d97e4498691c337d3a47679ab466c
+parameters:
+- name: k_hepatic_uptake
+  units: 1/day
+  basis: 'Changed by proposal-constrain-hepatic-uptake-from-exchangeable-copper on 2026-12-22. Was 2.067;
+    before that: Hand-set to balance the healthy steady state. No source.'
+- name: k_release
+  units: 1/day
+  basis: Guess. Sets how much hepatocyte copper returns to plasma; nothing constrains it.
+- name: k_urine
+  units: 1/day
+  basis: Hand-set to give about 0.03 mg/day urinary copper in health, from general knowledge.
+- name: k_bile
+  units: 1/day
+  basis: Hand-set so bile carries the rest of absorbed copper from a 10 mg hepatocyte pool.
+- name: k_Cp_turnover
+  units: 1/day
+  basis: From a ceruloplasmin half-life of about 5.5 days, from general knowledge. No source checked.
+- name: ATP7B_activity
+  units: relative
+  basis: Dial for ATP7B function. 1 is normal by definition.
+- name: Vmax_Cp_load
+  units: mg/day
+  basis: Hand-set so loading is 0.34 mg/day at 10 mg hepatocyte copper, matching the linear component
+    in health. The maximum, twice the healthy rate, is a guess.
+- name: K_Cp_load
+  units: mg
+  basis: 'Guess: half-maximal loading at the healthy hepatocyte copper content. No source.'
+- name: K_bile
+  units: mg
+  basis: Written by the worker. Guess, no source. The healthy biliary maximum is 0.057*(50+10) = 3.42
+    mg/day, about 6x the healthy flux. The misfit (test-56c16bb06b) requires only K_bile < 170 mg. Smaller
+    values were not used because the healthy liver would then fail to clear the diet_Cu x4.875 intake
+    (1.6 mg/day absorbed) without a large hepatic build-up. That reasoning comes from model behaviour,
+    not from data.
+- name: Cu_hep_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_hepatocyte (10.000080632806263,
+    given here as 10.00008063). It makes the saturation factor exactly 1 at the healthy state, so k_bile
+    keeps its base meaning and value. The 10 mg pool size behind it is a hand-set value from the base
+    component.
+- name: CTR1_hepatic_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 0.5, half of hepatic copper uptake depends on CTR1. From general knowledge
+    that mice lacking Ctr1 in the liver keep roughly half their liver copper; no source checked.'
+- name: n_NCC_reg
+  units: dimensionless
+  basis: 'Written by the worker. A guess with no source. It sets how steeply hepatic uptake slows as plasma
+    NCC falls below healthy. With the chosen K_NCC_reg, the local log-slope of the factor at the healthy
+    point is 4*0.5/1.5 = 1.33. A larger n defends NCC more but does not change the conclusion: even a
+    perfectly held NCC gives Cu_serum of only about 71.8 at diet_Cu x0.5083.'
+- name: K_NCC_reg
+  units: mg
+  basis: Written by the worker. A guess with no source, set to Cu_NCC_ref*0.5^(1/4) = 0.1336189 so that
+    the factor's ceiling, 1 + (K/ref)^4, is 1.5. I chose the ceiling from model behaviour, not data. My
+    hand estimate is that a ceiling of about 1.7 or more would push J_urinary below 0.1 mg/day in the
+    3650-day Wilson run and break test-12db039d54 and test-1eaea64639. I have not run this.
+- name: Cu_NCC_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the model's healthy Cu_plasma_NCC (0.15890062456281195,
+    given as 0.15890062), so the regulation factor is exactly 1 in health and k_hepatic_uptake keeps its
+    base meaning and value.
+- name: K_albumin_Cu
+  units: mg
+  basis: 'Written by hand. Guess: 1 mg in plasma, about 330 microgram/L. Chosen so that urinary copper
+    of several hundred microgram a day goes with non-ceruloplasmin copper of a few hundred microgram/L,
+    as in Wilson disease. No source checked.'
+- name: Cu_NCC_healthy
+  units: mg
+  basis: Written by hand. Not a free value. It is the model's healthy non-ceruloplasmin plasma copper
+    and makes the factor 1 in health.
+evidence:
+- Changed on 2026-12-23 to read urinary_clearance_factor, Cp_synthesis_factor, as copper-hepatic-systemic@v7
+  does.
+- Changed on 2026-12-23 to read , as copper-hepatic-systemic@v8 does.
+created: '2026-12-23'
+adopted_as: rejected

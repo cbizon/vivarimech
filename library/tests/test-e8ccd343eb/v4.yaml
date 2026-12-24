@@ -1,0 +1,151 @@
+id: test-e8ccd343eb
+version: 4
+compares:
+  claim: claim-8e0599ee88@v1
+  model:
+  - copper-intestinal-absorption@v7
+  - copper-hepatic-systemic@v13
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-iron-status-signal@v2
+  - copper-brain-copper@v3
+  - copper-intestinal-zinc-absorption@v2
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    organism: human (young men)
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The four young men in the baseline phase of the source are represented as the unperturbed model at its default intake (diet_Cu = 1.2 mg/day), run for 30 days. The intestinal pool settles within about a day, and J_absorbed does not depend on the hepatic component. Under assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction, the measured fraction is read as the model's J_absorbed / diet_Cu, which the linear model holds constant at every intake.
+
+    What is lost:
+    - The source's own copper intake. The citation note says about 2.4 mg/day; this was not read from the paper.
+    - The 65Cu protocol and the time window over which luminal disappearance was measured.
+    - Whether "luminal disappearance" means gross uptake into enterocytes (f_uptake, 0.6 in the model) or net transfer to blood (J_absorbed / diet_Cu, 0.5). Here it is read as net transfer, following the existing assumption. Under either reading the model value lies above the comparison window.
+    - The study's zinc-deprivation design. Only the baseline phase is used here; the deprivation and repletion phases are other claims. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+prediction:
+  observable: J_absorbed
+  healthy: 0.6000678655901625
+  perturbed: 0.6000678655901625
+  ratio: 1.0
+observed:
+  statement: In young men (four subjects) during the baseline phase, mean luminal disappearance of orally
+    given 65Cu in the intestine was 37 ± 4 per cent (SEM).
+  supports: null
+  passage: In four of the subjects, the mean +/- SEM luminal disappearance of 65Cu was 37 +/- 4 per cent
+    during the baseline phase and was unaffected by Zn deprivation (32 +/- 7 per cent) or repletion (30
+    +/- 7 per cent)
+  span: the mean +/- SEM luminal disappearance of 65Cu was 37 +/- 4 per cent during the baseline phase
+  expected:
+    low: 0.348
+    high: 0.54
+  reading: 'Words read: "mean +/- SEM luminal disappearance of 65Cu was 37 +/- 4 per cent during the baseline
+    phase". The window is the mean ± 2 SEM, 29–45% of intake. This is a tolerance chosen by the worker,
+    not a range given by the source. With n = 4 the SD is about 8%, so single subjects may have fallen
+    outside it. Conversion uses the existing bridge: fraction × default diet_Cu of 1.2 mg/day. That gives
+    0.29 × 1.2 = 0.348 mg/day and 0.45 × 1.2 = 0.54 mg/day for J_absorbed on the healthy arm.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.348
+  high: 0.54
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-param-copper-intestinal-absorption-f-uptake
+- assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+- assume-struct-absorption-unregulated
+run:
+  timestamp: '2026-12-24T00:45:46+00:00'
+  code_version:
+    commit: 101746b06ba5dc6cbd2b58af9640dab77966f914
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v2
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-8e0599ee88
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      mapping: |-
+        The four young men in the baseline phase of the source are represented as the unperturbed model at its default intake (diet_Cu = 1.2 mg/day), run for 30 days. The intestinal pool settles within about a day, and J_absorbed does not depend on the hepatic component. Under assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction, the measured fraction is read as the model's J_absorbed / diet_Cu, which the linear model holds constant at every intake.
+
+        What is lost:
+        - The source's own copper intake. The citation note says about 2.4 mg/day; this was not read from the paper.
+        - The 65Cu protocol and the time window over which luminal disappearance was measured.
+        - Whether "luminal disappearance" means gross uptake into enterocytes (f_uptake, 0.6 in the model) or net transfer to blood (J_absorbed / diet_Cu, 0.5). Here it is read as net transfer, following the existing assumption. Under either reading the model value lies above the comparison window.
+        - The study's zinc-deprivation design. Only the baseline phase is used here; the deprivation and repletion phases are other claims. Run against copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake in place of copper-intestinal-zinc-absorption.
+      conditions:
+        perturbation: []
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: value_range
+        observable: J_absorbed
+        arm: healthy
+        low: 0.348
+        high: 0.54
+        reading: 'Words read: "mean +/- SEM luminal disappearance of 65Cu was 37 +/- 4 per cent during
+          the baseline phase". The window is the mean ± 2 SEM, 29–45% of intake. This is a tolerance chosen
+          by the worker, not a range given by the source. With n = 4 the SD is about 8%, so single subjects
+          may have fallen outside it. Conversion uses the existing bridge: fraction × default diet_Cu
+          of 1.2 mg/day. That gives 0.29 × 1.2 = 0.348 mg/day and 0.45 × 1.2 = 0.54 mg/day for J_absorbed
+          on the healthy arm.'
+      could_have_disagreed: |-
+        Yes, and it is expected to. The default parameters give net fractional absorption of 0.50, or J_absorbed = 0.60 mg/day, which is above the 0.54 mg/day upper bound. f_uptake (0.6) and k_shed were set by hand with no source. This test therefore checks those numbers directly against a measured value, and a failure here would point to f_uptake being too high for this population and intake. Caveats:
+        - The linear, unregulated structure (assume-struct-absorption-unregulated) makes the fraction independent of intake. That is what allows a comparison at 1.2 mg/day for a study the citation note puts at about 2.4 mg/day.
+        - If absorption actually falls at higher intake, part of any mismatch may come from that structural assumption rather than from f_uptake.
+        - Lowering f_uptake to pass this test without addressing that would hide the structural question.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-intestinal-absorption-f-uptake
+      - assume-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+      - assume-struct-absorption-unregulated
+    claim: claim-8e0599ee88@v1
+    components:
+    - copper-intestinal-absorption@v7
+    - copper-hepatic-systemic@v13
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-iron-status-signal@v2
+    - copper-brain-copper@v3
+    - copper-intestinal-zinc-absorption@v2
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, and it is expected to. The default parameters give net fractional absorption of 0.50, or J_absorbed = 0.60 mg/day, which is above the 0.54 mg/day upper bound. f_uptake (0.6) and k_shed were set by hand with no source. This test therefore checks those numbers directly against a measured value, and a failure here would point to f_uptake being too high for this population and intake. Caveats:
+  - The linear, unregulated structure (assume-struct-absorption-unregulated) makes the fraction independent of intake. That is what allows a comparison at 1.2 mg/day for a study the citation note puts at about 2.4 mg/day.
+  - If absorption actually falls at higher intake, part of any mismatch may come from that structural assumption rather than from f_uptake.
+  - Lowering f_uptake to pass this test without addressing that would hide the structural question.

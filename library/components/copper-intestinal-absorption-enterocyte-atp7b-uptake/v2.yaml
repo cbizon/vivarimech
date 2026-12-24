@@ -1,0 +1,142 @@
+id: copper-intestinal-absorption-enterocyte-atp7b-uptake
+version: 2
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+- name: J_Cu_uptake
+  units: mg/day
+  description: Copper taken from the gut lumen into enterocytes across their apical membrane.
+- name: J_Cu_shed
+  units: mg/day
+  description: Copper lost when enterocytes are shed into the gut at the end of their life.
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: ATP7B_function
+  units: relative
+  description: Read from the model.
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export, body-wide
+  gene function, enterocyte ATP7B uptake
+description: |-
+  Alternative to copper-intestinal-absorption written by the worker: enterocyte ATP7B uptake. WHY THIS STRUCTURE
+  - The misfit (test-7891567cbb) is a whole-body Atp7b knockout. Cu_enterocyte stays at exactly 1.0 because nothing in copper-intestinal-absorption reads ATP7B. No change to a number in the hepatic component can reach Cu_enterocyte, because nothing flows back from the liver to the gut. So the fix has to go in the gut component.
+  - Cu_enterocyte can only fall if copper enters more slowly or leaves faster. A loss of ATP7B that speeds up an exit is hard to picture, so I chose the entry side. Uptake is multiplied by 1 - ATP7B_uptake_dependence*(1 - ATP7B_function). This has the same form as the CTR1 term the component already uses. It is one new parameter and one new input. Every other pool, flux and parameter keeps its name and value.
+  - The term does not describe a mechanism. It says only that some enterocyte copper uptake or retention depends on ATP7B, without saying how. I also considered a vesicular store filled by ATP7B. In that version, losing ATP7B would lower total enterocyte copper but leave J_absorbed alone. But it splits Cu_enterocyte into two pools. To keep the healthy total at 0.1 mg, k_ATP7A_export, k_shed and K_block/Cu_ent_ref would all have to be recalibrated, which breaks the rule to change as little as possible. If the deciding data showed copper building up in enterocytes with no change in absorption, that version would be the better one.
+  - I read only the body-wide ATP7B_function. ATP7B_activity is the hepatic component's local dial and stays hepatic. I did not add a local gut ATP7B dial because the misfit does not call for one. Testing an intestine-specific knockout would need one.
+
+  CALIBRATION (nothing perturbed: ATP7B_function = 1, so the new factor = 1 - 0.25*0 = 1)
+  - J_uptake = 0.6*1*1*1*1.2*(0.1+0.1)/(0.1+0.1) = 0.72 mg/day.
+  - export = 6.0*1*1*0.1*(5+0.6944444)/(5+0.6944444) = 0.6 mg/day = J_absorbed.
+  - shed = 1.2*0.1 = 0.12 mg/day. 0.6 + 0.12 = 0.72 = uptake, so Cu_enterocyte = 0.1 mg is a steady state and the pool starts there.
+  - J_fecal_gut = 1.2 - 0.72 + 0.12 = 0.6 mg/day. Every healthy value is unchanged.
+
+  PREDICTION FOR THE MISFIT (ATP7B_germline x0.01)
+  - The factor is 1 - 0.25*0.99 = 0.7525. With K_block = Cu_ent_ref = 0.1 and zinc at its healthy value, the steady state in x = Cu_enterocyte/0.1 is x(1+x) = 2*0.7525 = 1.505, so x = (-1 + sqrt(7.02))/2 = 0.825.
+  - Cu_enterocyte goes to about 0.0825 mg, a ratio of 0.825. That is 'decreased' under the 0.1 tolerance. The pool relaxes at about 7/day, so it reaches this well within 180 days. Mucosal block partly offsets the fall in uptake, so the drop is smaller than the drop in the factor.
+  - The misfit only requires x < 0.9, which means x(1+x) < 1.71 and so ATP7B_uptake_dependence > 0.146. Any value above that agrees. Once the term exists, the claim cannot disagree, so agreeing with it teaches little. The claim gives no size, so nothing pins the value down.
+
+  WHAT IT MIGHT BREAK
+  - J_absorbed = k*Cu_enterocyte, so this structure also lowers copper absorption in every ATP7B perturbation. With ATP7B_germline x0.05 the factor is 0.7625, x(1+x) = 1.525, x = 0.832, so J_absorbed goes from 0.6 to about 0.50 mg/day. This is a new, untested prediction: Wilson disease would absorb somewhat less copper.
+  - The hepatic Wilson tests then build up copper more slowly over 3650 days. Hepatic copper, NCC and urinary copper should still rise and ceruloplasmin and total plasma copper should still fall.
+  - The tests closest to the edge are the value tests J_urinary > 0.1 mg/day (test-12db039d54, test-1eaea64639); they now give 0.170. A rough hand estimate goes like this. Net hepatic gain falls from about 0.55 to 0.45 mg/day early on. That puts Cu_hepatocyte near 1000 mg at 10 years. NCC is then about (0.5 + 0.005*1000)/4.1 = 1.34 mg, and urine is about 0.13 mg/day, still above 0.1. I have not run this. A larger dependence would push these tests toward failing, which is why I chose a value near the lower bound.
+  - The iron, zinc and diet tests run with ATP7B_function = 1, so the factor is 1 and they are unaffected.
+  - Species mismatch: the claim is about mice, and the component is labelled human.
+alternative_to: copper-intestinal-absorption
+differs_by:
+- assume-hypothesis-0754f6d21b-2
+written_by: worker
+written_for:
+- claim-32002ab41c@v1
+model:
+  file: v2.ant
+  format: antimony
+  sha256: 2cedf9f7b29d60936e1088f78fa0346e14aaf1c910d3e93ab50f576f41b83dac
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: f_uptake
+  units: fraction
+  basis: Hand-set so net absorption is about half of intake. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: k_shed
+  units: 1/day
+  basis: Hand-set so shedding loses a sixth of what enterocytes take up. No source.
+- name: K_block
+  units: mg
+  basis: Written by the worker. A guess. Set equal to the healthy enterocyte pool (0.1 mg, itself a guess
+    in the base component), so uptake is half-inhibited at healthy copper. The only constraint from the
+    material is K_block ≤ 1.6 mg. That comes from test-fdeece4598, which requires a J_absorbed ratio of
+    at least 0.33 when diet_Cu is multiplied by 0.317. test-893cf29d3d only requires a ratio below 4.875,
+    which any finite K_block meets. No source checked.
+- name: Cu_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the base component's healthy Cu_enterocyte (0.1
+    mg). It is used so the inhibition factor is exactly 1 at the healthy state and f_uptake keeps its
+    base meaning and value. The 0.1 mg pool size is a guess carried over from the base component.
+- name: K_Zn_MT
+  units: mg
+  basis: Written by the worker. Guess, no source. The misfit needs only K_Zn_MT below about 37 mg. I chose
+    5 mg rather than a value equal to the healthy pool (0.694 mg) so that zinc deprivation changes copper
+    uptake by under 10%. That matches what the assumption's note says an untested 65Cu luminal-disappearance
+    claim reports. So the value is partly fitted to that untested claim. Nothing constrains the size of
+    the zinc effect.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+- name: CTR1_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 1, meaning all enterocyte copper uptake depends on CTR1. No source.
+    Mice lacking intestinal Ctr1 take copper into enterocytes but cannot use it, so the true picture is
+    not a simple loss of uptake.'
+- name: ATP7B_uptake_dependence
+  units: fraction
+  basis: Written by the worker. Written by the worker. A guess, with no source. The only constraint is
+    from the misfit test-7891567cbb (ATP7B_germline x0.01, Cu_enterocyte must fall by more than 10%).
+    That requires a value above about 0.146. I chose 0.25, near that lower bound, so that copper absorption
+    in the ATP7B-perturbed hepatic tests drops only about 17% and the J_urinary > 0.1 mg/day value tests
+    are less likely to break. The claim gives no size, so nothing else constrains the value. The material
+    does not establish that ATP7B is expressed in enterocytes at all.
+evidence:
+- 'Changed on 2026-12-23: fluxes made readable as J_Cu_uptake, J_Cu_shed. Nothing else changed.'
+created: '2026-12-23'

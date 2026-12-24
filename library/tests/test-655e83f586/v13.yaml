@@ -1,0 +1,245 @@
+id: test-655e83f586
+version: 13
+compares:
+  claim: claim-70272e697f@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v3
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The untreated Wilson disease patients in the French cohort (n = 204, sampled at diagnosis before any treatment) are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. The comparison is against the same model unperturbed, which stands for the non-carrier controls (n = 215). This is the Wilson mapping used in earlier tests from this source.
+
+    What is lost:
+    - Variation between patients. The source spans 0.6–42.2 μmol/L in patients, and the top of that range is above the controls' maximum. The single model subject stands for the typical patient only.
+    - Age, genotype, disease stage and presentation. None of these is represented, and time since disease onset is unknown. 3650 days is a convention, not a value from the source.
+    - The change of assay over the study (from electrothermal AAS to ICP-MS).
+    - Serum versus plasma.
+    - Concentration versus mass. The model has no plasma volume, so Cu_plasma_total is a mass in mg and the μmol/L values cannot be converted. Comparison is by direction only.
+
+    For reference only, these numbers are not used as bounds. The reported median ratio is 5.3/16.0 ≈ 0.33 and the mean ratio is 7.1/16.8 ≈ 0.42.
+
+    Hand estimate from the copper-hepatic-systemic v3 description, not run:
+    - Cu_plasma_Cp falls from about 2.70 to about 0.27 mg.
+    - Cu_plasma_NCC rises about 8.8x, from 0.30 to about 2.6 mg, because with saturable bile, urine becomes the main exit.
+    - Cu_plasma_total therefore goes from about 3.00 to about 2.9 mg, a ratio near 0.97. The standing of assume-bridge-worker-rec-direction-via-ncc-when-total-not-rising gives a similar estimate (2.998 → about 2.91).
+
+    If the run confirms this, the model will very likely read as "unchanged" and disagree with the claim. That would be an open conflict about how much non-ceruloplasmin copper the model builds up in plasma. It should not be closed by tuning k_release or k_urine.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+    using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000® and
+    Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+  - Because of the non-normal distribution of variables, intergroup comparisons were conducted using the
+    Kruskal–Wallis ANOVA (Mann-Whitney U test).
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: Controls
+    :: No. = 215; Mean = 16.8; Median = 16.0; Minimum = 2.9; Maximum = 35.4; 2.5% percentile = 8.5; 97.5%
+    percentile = 28.2; p value (vs. controls) = —'
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: Patients
+    with WD :: No. = 204; Mean = 7.1; Median = 5.3; Minimum = 0.6; Maximum = 42.2; 2.5% percentile = 1.1;
+    97.5% percentile = 30.6; p value (vs. controls) = <0.0001'
+  - Compared with healthy HTZ carriers and controls, patients with WD had significantly lower median total
+    Cu levels (5.3 vs. 14.9 μmol/L and 16 μmol/L; p <0.0001) and median Cp levels (0.06 g/L vs. 0.25 and
+    0.26 g/L; p <0.0001).
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.875005597036696
+  perturbed: 0.8820357304241307
+  ratio: 0.30679443940326795
+  direction: decreased
+observed:
+  statement: Copper values in Wilson disease patients differ significantly from those of controls (p <
+    0.0001). The passage does not state the direction. The cited-from note implies lower serum copper
+    in Wilson disease than in controls.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Patients with WD :: No. = 204; Mean = 7.1; Median = 5.3; Minimum = 0.6; Maximum = 42.2; 2.5% percentile
+    = 1.1; 97.5% percentile = 30.6; p value (vs. controls) = <0.0001'
+  span: p value (vs. controls) = <0.0001
+  expected: decreased
+  reading: The claim says copper values in Wilson disease patients "differ significantly from those of
+    controls (p < 0.0001)", and its note says this implies lower serum copper in Wilson disease. The paper's
+    sentence "patients with WD had significantly lower median total Cu levels (5.3 vs. ... 16 μmol/L;
+    p <0.0001)" fixes the direction. This is read as Cu_plasma_total decreased in the perturbed arm against
+    the healthy arm. The p value is not represented.
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T00:53:18+00:00'
+  code_version:
+    commit: 101746b06ba5dc6cbd2b58af9640dab77966f914
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v3
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v13
+  - copper-intestinal-absorption@v7
+  - copper-intestinal-zinc-absorption@v3
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v3
+  inputs:
+    spec:
+      claim: claim-70272e697f
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The untreated Wilson disease patients in the French cohort (n = 204, sampled at diagnosis before any treatment) are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. The comparison is against the same model unperturbed, which stands for the non-carrier controls (n = 215). This is the Wilson mapping used in earlier tests from this source.
+
+        What is lost:
+        - Variation between patients. The source spans 0.6–42.2 μmol/L in patients, and the top of that range is above the controls' maximum. The single model subject stands for the typical patient only.
+        - Age, genotype, disease stage and presentation. None of these is represented, and time since disease onset is unknown. 3650 days is a convention, not a value from the source.
+        - The change of assay over the study (from electrothermal AAS to ICP-MS).
+        - Serum versus plasma.
+        - Concentration versus mass. The model has no plasma volume, so Cu_plasma_total is a mass in mg and the μmol/L values cannot be converted. Comparison is by direction only.
+
+        For reference only, these numbers are not used as bounds. The reported median ratio is 5.3/16.0 ≈ 0.33 and the mean ratio is 7.1/16.8 ≈ 0.42.
+
+        Hand estimate from the copper-hepatic-systemic v3 description, not run:
+        - Cu_plasma_Cp falls from about 2.70 to about 0.27 mg.
+        - Cu_plasma_NCC rises about 8.8x, from 0.30 to about 2.6 mg, because with saturable bile, urine becomes the main exit.
+        - Cu_plasma_total therefore goes from about 3.00 to about 2.9 mg, a ratio near 0.97. The standing of assume-bridge-worker-rec-direction-via-ncc-when-total-not-rising gives a similar estimate (2.998 → about 2.91).
+
+        If the run confirms this, the model will very likely read as "unchanged" and disagree with the claim. That would be an open conflict about how much non-ceruloplasmin copper the model builds up in plasma. It should not be closed by tuning k_release or k_urine.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - Initially, electrothermal atomic absorption spectrometry was used; later, analyses were conducted
+        using inductively coupled plasma-mass spectrometry (ICP-MS) with the Elan DRCe®, NexION 2000®
+        and Nexion 5000® spectrometers (Perkin Elmer, Les Ulis, France).
+      - Because of the non-normal distribution of variables, intergroup comparisons were conducted using
+        the Kruskal–Wallis ANOVA (Mann-Whitney U test).
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        Controls :: No. = 215; Mean = 16.8; Median = 16.0; Minimum = 2.9; Maximum = 35.4; 2.5% percentile
+        = 8.5; 97.5% percentile = 28.2; p value (vs. controls) = —'
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        Patients with WD :: No. = 204; Mean = 7.1; Median = 5.3; Minimum = 0.6; Maximum = 42.2; 2.5% percentile
+        = 1.1; 97.5% percentile = 30.6; p value (vs. controls) = <0.0001'
+      - Compared with healthy HTZ carriers and controls, patients with WD had significantly lower median
+        total Cu levels (5.3 vs. 14.9 μmol/L and 16 μmol/L; p <0.0001) and median Cp levels (0.06 g/L
+        vs. 0.25 and 0.26 g/L; p <0.0001).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: decreased
+        tolerance: 0.1
+        reading: The claim says copper values in Wilson disease patients "differ significantly from those
+          of controls (p < 0.0001)", and its note says this implies lower serum copper in Wilson disease.
+          The paper's sentence "patients with WD had significantly lower median total Cu levels (5.3 vs.
+          ... 16 μmol/L; p <0.0001)" fixes the direction. This is read as Cu_plasma_total decreased in
+          the perturbed arm against the healthy arm. The p value is not represented.
+      could_have_disagreed: |-
+        Yes, and by hand estimate it probably will. Cu_plasma_total is the sum of two pools that move in opposite directions under ATP7B loss:
+        - Ceruloplasmin-bound copper falls about tenfold.
+        - Non-ceruloplasmin copper rises about 8.8x under saturable biliary excretion.
+
+        The net change in the total depends on k_release, k_urine, K_bile and the run length. All of these are guesses or conventions. The estimated ratio of about 0.97 is within a typical 10% tolerance, so the test would read "unchanged" and disagree with the claim.
+
+        This is a real test of the model's structure. With saturable bile and no hepatocyte storage limit, mass balance pushes excess copper through plasma NCC to urine. That NCC rise is large enough nearly to cancel the ceruloplasmin loss. Clinically, total copper falls to about a third of control.
+
+        If it does agree, the agreement rests on the size of the NCC rise. It does not rest on a mechanism the claim names.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-atp7b-activity
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-70272e697f@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v13
+    - copper-intestinal-absorption@v7
+    - copper-intestinal-zinc-absorption@v3
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v3
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v3
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, and by hand estimate it probably will. Cu_plasma_total is the sum of two pools that move in opposite directions under ATP7B loss:
+  - Ceruloplasmin-bound copper falls about tenfold.
+  - Non-ceruloplasmin copper rises about 8.8x under saturable biliary excretion.
+
+  The net change in the total depends on k_release, k_urine, K_bile and the run length. All of these are guesses or conventions. The estimated ratio of about 0.97 is within a typical 10% tolerance, so the test would read "unchanged" and disagree with the claim.
+
+  This is a real test of the model's structure. With saturable bile and no hepatocyte storage limit, mass balance pushes excess copper through plasma NCC to urine. That NCC rise is large enough nearly to cancel the ceruloplasmin loss. Clinically, total copper falls to about a third of control.
+
+  If it does agree, the agreement rests on the size of the NCC rise. It does not rest on a mechanism the claim names.
