@@ -15,6 +15,7 @@ name in records, "healthy", dates from when that was the only choice. A proposed
 the model applies to both arms, and composes with their settings.
 """
 
+from functools import cache
 import hashlib
 from pathlib import Path
 
@@ -51,11 +52,21 @@ def model_text(root, component: dict) -> str:
     return antimony.getAntimonyString(antimony.getMainModuleName())
 
 
+@cache
+def _parameter_values(path: str, modified: int, size: int) -> dict[str, float]:
+    """Every parameter of a model file with its value as written. Loading a model compiles it, which takes about a
+    second for the larger ones, so it is done once per file and not once per parameter asked for."""
+    runner = load_runner(path)
+    return {name: float(runner[name]) for name in runner.model.getGlobalParameterIds()}
+
+
 def parameter_value(root, component: dict, parameter: str) -> float:
-    runner = load_runner(str(model_path(root, component)))
-    if parameter not in runner.model.getGlobalParameterIds():
+    path = model_path(root, component)
+    stat = path.stat()
+    values = _parameter_values(str(path), stat.st_mtime_ns, stat.st_size)
+    if parameter not in values:
         raise KeyError(f"{parameter!r} is not a parameter of {ref(component)}")
-    return float(runner[parameter])
+    return values[parameter]
 
 
 def depends_on(components: list[dict], observable: str) -> list[str]:
