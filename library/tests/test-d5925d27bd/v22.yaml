@@ -1,0 +1,217 @@
+id: test-d5925d27bd
+version: 22
+compares:
+  claim: claim-b5390223c2@v1
+  model:
+  - biomodels-biomd0000000736@v2
+  - copper-ferroxidase-activity@v1
+  - copper-hepatic-systemic@v19
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-intestinal-absorption@v10
+  - copper-iron-status-signal@v2
+  - copper-brain-copper@v4
+  - copper-intestinal-zinc-absorption@v6
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: biomodels-biomd0000000736
+      parameter: Ki
+      factor: 10
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0006507
+      label: hereditary hemochromatosis
+    species: null
+    model: iron
+    genes:
+    - id: hgnc:4886
+      label: HFE
+    biological_processes:
+    - id: GO:0034756
+      label: regulation of iron ion transport
+    - id: GO:0034757
+      label: negative regulation of iron ion transport
+    - id: GO:1903988
+      label: iron ion export across plasma membrane
+    - id: GO:0034758
+      label: positive regulation of iron ion transport
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    evidence_source: null
+  mapping: |-
+    **Source and setting.** The source is a clinical review sentence about human hereditary hemochromatosis. It gives no species detail, hepcidin level, genotype, age or duration, and the full text was not read. The setting is mapped onto the mouse adequate-iron-diet model (BIOMD0000000736) using the existing bridge assume-bridge-worker-worker-low-hepcidin-as-raised-ki:
+    - Ki is multiplied by 10 and held for 365 days.
+    - The perturbed arm is compared with the unperturbed model.
+
+    **Why Ki and not hepcidin.** Hepcidin cannot be lowered directly:
+    - It is a boundary species ($Hepcidin), so HepcidinSynthesis and HepcidinDecay do not change it.
+    - The model's event sets it to 1.1e-7 at time > 0.
+    - Changing HepcidinSynthesis_v would therefore do nothing.
+
+    Hepcidin appears only as Hepcidin/Ki. Raising Ki 10-fold is the same as cutting effective hepcidin to 10% at all four export sites.
+
+    **Hand estimate (not run).**
+    - Hepcidin/Ki goes from 110 to 11, so the inhibition divisor falls from 111 to 12.
+    - Dietary entry to the duodenum is vDiet × Duodenum = 0.00377 × 3.85e-5 ≈ 1.45e-7 per day. Entry from transferrin (kInDuo × Fe2Tf × Plasma ≈ 0.069 × 1.35e-5 × 0.0013 ≈ 1.2e-9) is about 1% of that. So FeDuo is essentially a dietary pool.
+    - Healthy arm: export per unit FeDuo ≈ 0.20 / ((0.0159 + 0.0118) × 111) ≈ 0.065/day, against DuoLoss at 0.027/day. About 70% of diet iron is absorbed.
+    - Perturbed arm: the export constant rises roughly 9-fold. FeDuo should fall several-fold, and the absorbed fraction should rise towards about 95%.
+    - The time constant is around 10 days or less, so 365 days reaches steady state.
+
+    **Reading.** Diet input is fixed in both arms, so a lower FeDuo means more dietary iron leaves by export rather than by DuoLoss. That is, absorption is higher. This reading needs a new bridge (below).
+
+    **What is lost:**
+    - The model is a mouse model of a human disease.
+    - Hepcidin in the model is fixed, so there is no feedback from iron to hepcidin. The 'inappropriately' part of the claim is not represented.
+    - HFE is not in the model.
+    - Ki is shared, so spleen, liver and rest-of-body export rise too. These do not feed back on FeDuo, except through the negligible transferrin entry.
+    - The factor of 10 is a choice made by an earlier worker, not a value from the source.
+    - Enterocyte iron in the model is a single pool, not a tissue measurement.
+
+    Systemic overload, transferrin saturation and NTBI are separate claims and are not tested here.
+prediction:
+  observable: FeDuo
+  healthy: 3.2547782983102106e-06
+  perturbed: 1.788566108749313e-07
+  ratio: 0.05495201039277809
+  direction: decreased
+observed:
+  statement: In hereditary hemochromatosis, inappropriately low hepcidin secretion leads to increased
+    duodenal absorption of dietary iron.
+  supports: null
+  passage: Hereditary hemochromatosis is an inherited iron overload disorder caused by inappropriately
+    low hepcidin secretion leading to increased duodenal absorption of dietary iron
+  span: leading to increased duodenal absorption of dietary iron
+  expected: decreased
+  reading: '''leading to increased duodenal absorption of dietary iron'' is read as FeDuo lower in the
+    perturbed arm than in the healthy arm. With dietary input fixed and transferrin entry negligible,
+    a smaller duodenal pool means a larger share of the diet is exported to plasma (Duo_NTBI) rather than
+    lost (DuoLoss). ''Inappropriately low hepcidin secretion'' is read as Ki x10, which lowers effective
+    hepcidin to 10%. The direction ''decreased'' is the inverse of the claim''s ''increased'' because
+    FeDuo is a pool, not the absorption flux.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-95d69761
+- assume-bridge-human-to-model-95d69761
+- assume-bridge-worker-fe-duo-fall-as-increased-duodenal-absorption
+- assume-bridge-worker-worker-low-hepcidin-as-raised-ki
+run:
+  timestamp: '2026-12-25T14:22:34+00:00'
+  code_version:
+    commit: 776ae86d580bcfe2be52e326d7d5222ed2b15912
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - biomodels-biomd0000000736@v2
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-ferroxidase-activity@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-b5390223c2
+      model:
+      - biomodels-biomd0000000736
+      mapping: |-
+        **Source and setting.** The source is a clinical review sentence about human hereditary hemochromatosis. It gives no species detail, hepcidin level, genotype, age or duration, and the full text was not read. The setting is mapped onto the mouse adequate-iron-diet model (BIOMD0000000736) using the existing bridge assume-bridge-worker-worker-low-hepcidin-as-raised-ki:
+        - Ki is multiplied by 10 and held for 365 days.
+        - The perturbed arm is compared with the unperturbed model.
+
+        **Why Ki and not hepcidin.** Hepcidin cannot be lowered directly:
+        - It is a boundary species ($Hepcidin), so HepcidinSynthesis and HepcidinDecay do not change it.
+        - The model's event sets it to 1.1e-7 at time > 0.
+        - Changing HepcidinSynthesis_v would therefore do nothing.
+
+        Hepcidin appears only as Hepcidin/Ki. Raising Ki 10-fold is the same as cutting effective hepcidin to 10% at all four export sites.
+
+        **Hand estimate (not run).**
+        - Hepcidin/Ki goes from 110 to 11, so the inhibition divisor falls from 111 to 12.
+        - Dietary entry to the duodenum is vDiet × Duodenum = 0.00377 × 3.85e-5 ≈ 1.45e-7 per day. Entry from transferrin (kInDuo × Fe2Tf × Plasma ≈ 0.069 × 1.35e-5 × 0.0013 ≈ 1.2e-9) is about 1% of that. So FeDuo is essentially a dietary pool.
+        - Healthy arm: export per unit FeDuo ≈ 0.20 / ((0.0159 + 0.0118) × 111) ≈ 0.065/day, against DuoLoss at 0.027/day. About 70% of diet iron is absorbed.
+        - Perturbed arm: the export constant rises roughly 9-fold. FeDuo should fall several-fold, and the absorbed fraction should rise towards about 95%.
+        - The time constant is around 10 days or less, so 365 days reaches steady state.
+
+        **Reading.** Diet input is fixed in both arms, so a lower FeDuo means more dietary iron leaves by export rather than by DuoLoss. That is, absorption is higher. This reading needs a new bridge (below).
+
+        **What is lost:**
+        - The model is a mouse model of a human disease.
+        - Hepcidin in the model is fixed, so there is no feedback from iron to hepcidin. The 'inappropriately' part of the claim is not represented.
+        - HFE is not in the model.
+        - Ki is shared, so spleen, liver and rest-of-body export rise too. These do not feed back on FeDuo, except through the negligible transferrin entry.
+        - The factor of 10 is a choice made by an earlier worker, not a value from the source.
+        - Enterocyte iron in the model is a single pool, not a tissue measurement.
+
+        Systemic overload, transferrin saturation and NTBI are separate claims and are not tested here.
+      conditions:
+        perturbation:
+        - component: biomodels-biomd0000000736
+          parameter: Ki
+          factor: 10
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: FeDuo
+        expected: decreased
+        tolerance: 0.1
+        reading: '''leading to increased duodenal absorption of dietary iron'' is read as FeDuo lower
+          in the perturbed arm than in the healthy arm. With dietary input fixed and transferrin entry
+          negligible, a smaller duodenal pool means a larger share of the diet is exported to plasma (Duo_NTBI)
+          rather than lost (DuoLoss). ''Inappropriately low hepcidin secretion'' is read as Ki x10, which
+          lowers effective hepcidin to 10%. The direction ''decreased'' is the inverse of the claim''s
+          ''increased'' because FeDuo is a pool, not the absorption flux.'
+      could_have_disagreed: 'Practically no. Raising Ki raises the duodenal export rate at every value
+        of FeDuo. Dietary input is fixed, and the only other inputs and outputs (DuoLoss, and the roughly
+        1% entry from transferrin) do not depend on hepcidin. So FeDuo must fall and absorption must rise
+        for any Ki factor above 1. The model contains the claim''s mechanism as its structure: hepcidin
+        is a non-competitive brake on Duo_NTBI. Agreement therefore confirms only that the wiring is as
+        written. It is not independent support for the claim. The test could fail only if FeDuo cannot
+        be read as an output, or if the run does not reach steady state. It cannot show whether HFE loss
+        actually lowers hepcidin, because hepcidin is fixed in this model and has no regulation.'
+      assumptions:
+      - assume-bridge-human-clinical-95d69761
+      - assume-bridge-human-to-model-95d69761
+      - assume-bridge-worker-fe-duo-fall-as-increased-duodenal-absorption
+      - assume-bridge-worker-worker-low-hepcidin-as-raised-ki
+    claim: claim-b5390223c2@v1
+    components:
+    - biomodels-biomd0000000736@v2
+    - copper-ferroxidase-activity@v1
+    - copper-hepatic-systemic@v19
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-intestinal-absorption@v10
+    - copper-iron-status-signal@v2
+    - copper-brain-copper@v4
+    - copper-intestinal-zinc-absorption@v6
+    - copper-chelation@v1
+could_have_disagreed: 'Practically no. Raising Ki raises the duodenal export rate at every value of FeDuo.
+  Dietary input is fixed, and the only other inputs and outputs (DuoLoss, and the roughly 1% entry from
+  transferrin) do not depend on hepcidin. So FeDuo must fall and absorption must rise for any Ki factor
+  above 1. The model contains the claim''s mechanism as its structure: hepcidin is a non-competitive brake
+  on Duo_NTBI. Agreement therefore confirms only that the wiring is as written. It is not independent
+  support for the claim. The test could fail only if FeDuo cannot be read as an output, or if the run
+  does not reach steady state. It cannot show whether HFE loss actually lowers hepcidin, because hepcidin
+  is fixed in this model and has no regulation.'

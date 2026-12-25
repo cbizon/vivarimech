@@ -142,7 +142,8 @@ function sourceLink(reference) {
 function linkify(text) {
   return esc(text).replace(/[A-Za-z][A-Za-z0-9_.-]*[A-Za-z0-9](@v\d+)?/g, token => {
     const {id} = parseRef(token);
-    return KIND_OF[id] ? `<a href="#/${KIND_OF[id]}/${encodeURIComponent(id)}${/@v\d+$/.test(token) ? "/v" + parseRef(token).v : ""}">${token}</a>` : token;
+    // An id that is also an ordinary word, as the model "copper" is, is linked only when written with its version.
+    return KIND_OF[id] && (id.includes("-") || /@v\d+$/.test(token)) ? `<a href="#/${KIND_OF[id]}/${encodeURIComponent(id)}${/@v\d+$/.test(token) ? "/v" + parseRef(token).v : ""}">${token}</a>` : token;
   }).replace(/PMID:\d+/g, m => `<a href="#/sources/${encodeURIComponent(m)}">${m}</a>`);
 }
 const OUTCOME = {

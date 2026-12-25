@@ -1,0 +1,163 @@
+id: test-7ebe9963bc
+version: 15
+compares:
+  claim: claim-eb0fd11511@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v19
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.05
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Humans with Menkes disease and mice with inactivated Atp7a are both mapped onto the healthy adult human model, with ATP7A_germline in copper-gene-function set to 5% of normal. The 5% residual and the 180-day duration follow the earlier Menkes mapping (assume-bridge-menkes-as-residual-atp7a, used in the test of claim-633fd438cd). That assumption was written when ATP7A was set only in the gut. Because this is a germline defect, it is now set body-wide, which also lowers ATP7A in the brain component. The brain change does not feed back into the gut. The paper's full text was not read, so no study conditions (age, genotype, diet, duration) could be used. diet_Cu stays at its default of 1.2 mg/day. The enterocyte rate constants are about 1 to 7 per day, so the gut pool is at steady state well before 180 days.
+
+    What is lost:
+    - A genetic inactivation is a null, not 5% residual activity. Any factor well below 1 gives the same direction here.
+    - The patients are infants and the mice are mice. The model is adult and human-sized, and the mouse part rests on assume-bridge-model-organism-hypothesis-0754f6d21b-1.
+    - "The intestine" as measured is whole tissue. The model has only the enterocyte pool, so the claim is read as Cu_enterocyte (a new bridging assumption).
+    - The passage also says copper fails to reach the bloodstream. That is a separate claim and is not tested here.
+
+    Hand estimate, not run. With the mucosal block (K_block = Cu_ent_ref = 0.1 mg), the steady state in r = Cu_enterocyte/0.1 mg satisfies 1.44 = (0.6*a + 0.12)*r*(1 + r). At a = 0.05 this gives r(1 + r) = 9.6, so r ≈ 2.65, about 0.27 mg against 0.1 mg healthy. The zinc factor is unchanged because zinc is not perturbed.
+prediction:
+  observable: Cu_enterocyte
+  healthy: 0.10000000005909469
+  perturbed: 0.3504347184319813
+  ratio: 3.50434718224893
+  direction: increased
+observed:
+  statement: In humans and mice with genetically inactivated ATP7A, copper accumulates in the intestine.
+  supports: null
+  passage: Humans and mice with genetically inactivated ATP7A accumulate Cu in the intestine and fail
+    to export Cu into the bloodstream (44, 67).
+  span: Humans and mice with genetically inactivated ATP7A accumulate Cu in the intestine
+  expected: increased
+  reading: '"genetically inactivated ATP7A" is read as ATP7A_germline x0.05. "accumulate Cu in the intestine"
+    is read as Cu_enterocyte higher in the perturbed arm than in the healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-menkes-as-residual-atp7a
+- assume-bridge-model-organism-hypothesis-0754f6d21b-1
+- assume-bridge-worker-bridge-intestinal-tissue-copper-as-enterocyte-copper
+- assume-struct-hand-body-wide-gene-function-intestinal-absorption
+- assume-struct-hand-gene-function-1
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-25T14:21:34+00:00'
+  code_version:
+    commit: 776ae86d580bcfe2be52e326d7d5222ed2b15912
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-eb0fd11511
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Humans with Menkes disease and mice with inactivated Atp7a are both mapped onto the healthy adult human model, with ATP7A_germline in copper-gene-function set to 5% of normal. The 5% residual and the 180-day duration follow the earlier Menkes mapping (assume-bridge-menkes-as-residual-atp7a, used in the test of claim-633fd438cd). That assumption was written when ATP7A was set only in the gut. Because this is a germline defect, it is now set body-wide, which also lowers ATP7A in the brain component. The brain change does not feed back into the gut. The paper's full text was not read, so no study conditions (age, genotype, diet, duration) could be used. diet_Cu stays at its default of 1.2 mg/day. The enterocyte rate constants are about 1 to 7 per day, so the gut pool is at steady state well before 180 days.
+
+        What is lost:
+        - A genetic inactivation is a null, not 5% residual activity. Any factor well below 1 gives the same direction here.
+        - The patients are infants and the mice are mice. The model is adult and human-sized, and the mouse part rests on assume-bridge-model-organism-hypothesis-0754f6d21b-1.
+        - "The intestine" as measured is whole tissue. The model has only the enterocyte pool, so the claim is read as Cu_enterocyte (a new bridging assumption).
+        - The passage also says copper fails to reach the bloodstream. That is a separate claim and is not tested here.
+
+        Hand estimate, not run. With the mucosal block (K_block = Cu_ent_ref = 0.1 mg), the steady state in r = Cu_enterocyte/0.1 mg satisfies 1.44 = (0.6*a + 0.12)*r*(1 + r). At a = 0.05 this gives r(1 + r) = 9.6, so r ≈ 2.65, about 0.27 mg against 0.1 mg healthy. The zinc factor is unchanged because zinc is not perturbed.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7A_germline
+          factor: 0.05
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cu_enterocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"genetically inactivated ATP7A" is read as ATP7A_germline x0.05. "accumulate Cu in the
+          intestine" is read as Cu_enterocyte higher in the perturbed arm than in the healthy arm.'
+      could_have_disagreed: 'No, not in direction. In this model ATP7A is the only exit from the enterocyte
+        apart from shedding at a fixed rate. Lowering export must raise the pool. The mucosal block lowers
+        uptake as the pool grows, but it cannot reverse the rise: if the pool fell, uptake would go up.
+        Iron and zinc inputs are not perturbed. So the claim agrees by construction, and agreement says
+        almost nothing about whether the gut part of the model is right. Only the size of the rise (about
+        2.65-fold by hand) depends on the guessed K_block, and the claim gives no number to check it against.
+        A claim that gave a measured fold-change in intestinal copper would be a real test.'
+      assumptions:
+      - assume-bridge-menkes-as-residual-atp7a
+      - assume-bridge-model-organism-hypothesis-0754f6d21b-1
+      - assume-bridge-worker-bridge-intestinal-tissue-copper-as-enterocyte-copper
+      - assume-struct-hand-body-wide-gene-function-intestinal-absorption
+      - assume-struct-hand-gene-function-1
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-eb0fd11511@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v19
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: 'No, not in direction. In this model ATP7A is the only exit from the enterocyte
+  apart from shedding at a fixed rate. Lowering export must raise the pool. The mucosal block lowers uptake
+  as the pool grows, but it cannot reverse the rise: if the pool fell, uptake would go up. Iron and zinc
+  inputs are not perturbed. So the claim agrees by construction, and agreement says almost nothing about
+  whether the gut part of the model is right. Only the size of the rise (about 2.65-fold by hand) depends
+  on the guessed K_block, and the claim gives no number to check it against. A claim that gave a measured
+  fold-change in intestinal copper would be a real test.'
