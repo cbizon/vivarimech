@@ -251,7 +251,7 @@ def cite(root, finding: dict, model: str | None, author: str, read=paper) -> tup
             "written_by": author}
     if records.versions(root, "citations", identifier):
         existing = records.read(root, "citations", identifier)
-        if {key: existing[key] for key in body} == body and existing.keys() - {"version", "created"} == body.keys():
+        if {key: existing.get(key) for key in body} == body and existing.keys() - {"version", "created"} == body.keys():
             return existing, actions
     written = records.append(root, "citations", {**body, "created": _today()})
     actions.append({"wrote": "citation", "ref": records.ref(written), "relation": written["relation"], "target": target_text(target)})
@@ -291,7 +291,7 @@ def differ(root, difference: dict, citations: dict, author: str) -> tuple[dict, 
             **({"tests": list(difference["tests"])} if difference.get("tests") else {}), "written_by": author}
     if records.versions(root, "differences", identifier):
         existing = records.read(root, "differences", identifier)
-        if {key: existing[key] for key in body} == body and existing.keys() - {"version", "created"} == body.keys():
+        if {key: existing.get(key) for key in body} == body and existing.keys() - {"version", "created"} == body.keys():
             return existing, []
     written = records.append(root, "differences", {**body, "created": _today()})
     return written, [{"wrote": "difference", "ref": records.ref(written), "target": target_text(target)}]
