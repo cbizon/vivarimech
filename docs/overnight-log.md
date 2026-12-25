@@ -834,3 +834,22 @@ Looked at and left, with the reason recorded:
   model does not give it. Left open.
 
 Standing of the 149 differences: 131 open, 16 changed, 2 explained.
+
+### Carriers: ceruloplasmin loading has reserve in ATP7B (2026-12-25), branch `sourced-model-2`
+
+- Carriers of one defective ATP7B gene have serum copper 8% below controls (359 against 215)
+  and ceruloplasmin within normal limits. The model gave them about half of both, because
+  loading was proportional to ATP7B function.
+- Loading now saturates in ATP7B function, fitted to the carrier figure; biliary excretion stays
+  proportional. Carrier serum copper is 0.92 of normal (0.917 measured).
+- It follows that ceruloplasmin is not near zero in every patient: 21% of normal at 5% function,
+  9% at 2%, none only with no function. Total serum copper at 5% is 0.44 of normal, inside the
+  measured window where the model had been below it.
+- 304 tests unchanged, 2 newly agreeing, 2 newly disagreeing: a carrier claim that now sits on
+  the 10% tolerance line, and "some patients have ceruloplasmin below 5%", which is the low end
+  of a range that one stand-in patient cannot cover.
+- Against it, and still recorded: a published fit of radiocopper in carriers puts loading at 0.37
+  of normal and biliary excretion at 0.10.
+- Looked at next and not built: the kidney. PET shows it holding 5% of a dose at 10 minutes and
+  1.5% at 20 hours, with almost nothing in urine. Nothing read so far says which pool urine
+  draws on, so a kidney pool would be a guess.

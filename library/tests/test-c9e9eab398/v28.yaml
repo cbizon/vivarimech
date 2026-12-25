@@ -1,0 +1,151 @@
+id: test-c9e9eab398
+version: 28
+compares:
+  claim: claim-5d45eee8fd@v1
+  model:
+  - copper-intestinal-absorption@v13
+  - copper-hepatic-systemic@v20
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: Vmax_Cp_load
+      factor: 1.5
+    duration_days: 7.0
+    interval_days: 0.175
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Turpentine-injected rats are mapped to the healthy adult human model with Vmax_Cp_load in copper-hepatic-systemic multiplied by 1.5 for 7 days. Untreated controls are the same model unperturbed.
+    - The 1.5 factor is a guess. I recall from general knowledge that acute-phase ceruloplasmin rises by roughly half, but neither the paper nor the material gives a number.
+    - The 7 days is also a guess. The paper's full text was not read, so the time from injection to sampling is unknown. With k_Cp_turnover = 0.126/day, ceruloplasmin's time constant is about 8 days, so 7 days is partway to the new steady state. The direction is the same at any duration above zero.
+
+    What is lost:
+    - Species. The source is in rats; the model is human-sized with human rate constants. This is covered by assume-bridge-model-organism-struct-cp-loading-saturable.
+    - The four dietary copper levels. The model runs at its default diet_Cu of 1.2 mg/day. The paper's diets were not read and cannot be converted.
+    - The passage's second clause, that the rise was "sensitively limited by copper intake", is a separate claim and is not tested here.
+    - Inflammation itself. There is no cytokine, IL-6 or hepatocyte transcription pathway, and no acute-phase protein pool. The only thing carried over is extra loading capacity.
+    - The measured quantity. Oxidase activity becomes ceruloplasmin-bound copper as a mass in mg, with no plasma volume. Only the direction is compared.
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.724930275474322
+  perturbed: 3.697430958948212
+  ratio: 1.3568901165020117
+  direction: increased
+observed:
+  statement: In rats fed one of four dietary copper levels, turpentine injection (an inflammatory stimulus)
+    increased ceruloplasmin activity.
+  supports: null
+  passage: Turpentine injections in rats fed 1 of 4 copper levels increased ceruloplasmin activities,
+    but values were sensitively limited by copper intake.
+  span: Turpentine injections in rats fed 1 of 4 copper levels increased ceruloplasmin activities
+  expected: increased
+  reading: '"Turpentine injections ... increased ceruloplasmin activities" is read as Cu_plasma_Cp being
+    higher in the perturbed arm than in the healthy arm. The words "in rats fed 1 of 4 copper levels"
+    are not represented: the model runs at its default copper intake.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-struct-cp-loading-saturable
+- assume-bridge-worker-cp-copper-as-ceruloplasmin-oxidase-activity
+- assume-bridge-worker-worker-inflammation-as-raised-vmax-cp-load
+- assume-struct-cp-loading-saturable
+run:
+  timestamp: '2026-12-25T16:27:06+00:00'
+  code_version:
+    commit: deecc77abef64569f6d870ccc9a6f3f339fe4304
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v20
+  - copper-intestinal-absorption@v13
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-5d45eee8fd
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Turpentine-injected rats are mapped to the healthy adult human model with Vmax_Cp_load in copper-hepatic-systemic multiplied by 1.5 for 7 days. Untreated controls are the same model unperturbed.
+        - The 1.5 factor is a guess. I recall from general knowledge that acute-phase ceruloplasmin rises by roughly half, but neither the paper nor the material gives a number.
+        - The 7 days is also a guess. The paper's full text was not read, so the time from injection to sampling is unknown. With k_Cp_turnover = 0.126/day, ceruloplasmin's time constant is about 8 days, so 7 days is partway to the new steady state. The direction is the same at any duration above zero.
+
+        What is lost:
+        - Species. The source is in rats; the model is human-sized with human rate constants. This is covered by assume-bridge-model-organism-struct-cp-loading-saturable.
+        - The four dietary copper levels. The model runs at its default diet_Cu of 1.2 mg/day. The paper's diets were not read and cannot be converted.
+        - The passage's second clause, that the rise was "sensitively limited by copper intake", is a separate claim and is not tested here.
+        - Inflammation itself. There is no cytokine, IL-6 or hepatocyte transcription pathway, and no acute-phase protein pool. The only thing carried over is extra loading capacity.
+        - The measured quantity. Oxidase activity becomes ceruloplasmin-bound copper as a mass in mg, with no plasma volume. Only the direction is compared.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: Vmax_Cp_load
+          factor: 1.5
+        duration_days: 7.0
+        interval_days: 0.175
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: increased
+        tolerance: 0.1
+        reading: '"Turpentine injections ... increased ceruloplasmin activities" is read as Cu_plasma_Cp
+          being higher in the perturbed arm than in the healthy arm. The words "in rats fed 1 of 4 copper
+          levels" are not represented: the model runs at its default copper intake.'
+      could_have_disagreed: |-
+        No, not in practice. Raising Vmax_Cp_load raises the loading flux at any given hepatocyte copper. Cu_plasma_Cp is filled only by that flux and drained by linear turnover, so it has to rise.
+
+        My own reading, from the calibration in the component description and not run: the loading and turnover terms cancel in the hepatocyte balance. At steady state, hepatocyte copper is therefore set by absorption, release, bile and urine, not by ceruloplasmin loading. If that is right, the steady-state ratio of Cu_plasma_Cp would equal the factor (1.5). At 7 days it would be partway there.
+
+        Any factor above 1 gives "increased". So agreement restates the chosen perturbation. It is not evidence that the model represents the inflammatory rise in ceruloplasmin. The part of the passage that could actually test the model is the copper-intake limit on that rise, and that is a separate claim.
+      assumptions:
+      - assume-bridge-model-organism-struct-cp-loading-saturable
+      - assume-bridge-worker-cp-copper-as-ceruloplasmin-oxidase-activity
+      - assume-bridge-worker-worker-inflammation-as-raised-vmax-cp-load
+      - assume-struct-cp-loading-saturable
+    claim: claim-5d45eee8fd@v1
+    components:
+    - copper-intestinal-absorption@v13
+    - copper-hepatic-systemic@v20
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: |-
+  No, not in practice. Raising Vmax_Cp_load raises the loading flux at any given hepatocyte copper. Cu_plasma_Cp is filled only by that flux and drained by linear turnover, so it has to rise.
+
+  My own reading, from the calibration in the component description and not run: the loading and turnover terms cancel in the hepatocyte balance. At steady state, hepatocyte copper is therefore set by absorption, release, bile and urine, not by ceruloplasmin loading. If that is right, the steady-state ratio of Cu_plasma_Cp would equal the factor (1.5). At 7 days it would be partway there.
+
+  Any factor above 1 gives "increased". So agreement restates the chosen perturbation. It is not evidence that the model represents the inflammatory rise in ceruloplasmin. The part of the passage that could actually test the model is the copper-intake limit on that rise, and that is a separate claim.
