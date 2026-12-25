@@ -1,0 +1,234 @@
+id: test-9506253f91
+version: 12
+compares:
+  claim: claim-0bf5a2f1c7@v1
+  model:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-ferroxidase-activity@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v12
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  - copper-tissue-concentrations@v1
+context:
+  conditions:
+    duration_days: 365.0
+    interval_days: 9.125
+    perturbation:
+    - component: copper-intestinal-absorption
+      factor: 1.3
+      parameter: diet_Cu
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: CRP
+      value: 2.4
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: CRP
+      value: 2.4
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |
+    Non-pregnant US women aged 20 and over in the top third of copper intake (NHANES 2011-2016, unweighted, n=766) are represented by the healthy adult model with dietary copper set to the group's median intake.
+    - Intake: median 1.56 mg/day against the model default diet_Cu = 1.2 mg/day, so the factor is 1.56 / 1.2 = 1.30.
+    - The NHANES intake comes from one 24-hour recall of food and beverages only. It is read as usual total intake (assume-data-nhanes-one-day-recall). Supplements are not counted in the source and do not exist in the model.
+    - Duration: 365 days from the healthy steady state. That is long enough for the plasma and hepatocyte pools to settle at the new intake (bile and ceruloplasmin turnover act over tens of days). The value is read at the end, in the perturbed arm.
+    - Units: Cu_serum is already in microgram/dL, so no conversion is needed. It comes from 3 L of plasma (assume-struct-hand-plasma-concentrations-1), and serum is treated as plasma (assume-struct-hand-plasma-concentrations-2).
+
+    What is lost:
+    - Sex. The model is a generic 70 kg adult with 3 L of plasma. Women have smaller plasma volume and usually higher serum copper than men. Oestrogen use (oral contraceptives, hormone therapy) raises ceruloplasmin and was not excluded. Inflammation and obesity, which also raise ceruloplasmin, are not represented.
+    - Spread. The model is one deterministic person, while the source gives a population distribution. The interquartile range is used as the band a typical individual should fall in.
+    - Intake range. The upper tail of this third (up to 18.57 mg/day) is far outside the absorption component's stated range of about 1 mg/day. Using the median avoids that tail but does not represent it.
+    - Trend. The trend across the three thirds, with serum copper falling slightly as intake rises, is a separate claim and is not tested here.
+
+    Hand estimate, not run:
+    - Healthy Cu_serum is 96.6 microgram/dL.
+    - With the mucosal block, a 1.30x intake gives about 1.19x absorption (r^2 + r - 2.6 = 0, r ≈ 1.19). That raises non-ceruloplasmin copper by about 19%. Ceruloplasmin-bound copper rises less, because loading saturates in hepatocyte copper (about 1.09x if hepatocyte copper rises about 1.2x).
+    - Expected Cu_serum is roughly 100 to 106 microgram/dL, at or just below the lower bound of 107.5.
+
+    Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting of the person: both arms are a woman (female = 1). The reference arm is a woman on the model's default diet. The value is read from the compared arm. A woman's ceruloplasmin synthesis, 1.4 times a man's, is a parameter of the model that was fitted to the NHANES mean for women.
+
+    Inflammation, added by hand on 2026-12-23:
+    - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (non-pregnant women aged 20 and over, median 2.4 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+    - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+prediction:
+  observable: Cu_serum
+  healthy: 132.88054054182135
+  perturbed: 136.21557905556594
+  ratio: 1.0250980203733817
+observed:
+  statement: In NHANES 2011-2016, among non-pregnant women aged 20 and over with a reliable 24-hour recall,
+    those in the highest third of dietary copper intake (1.21 to 18.57 mg/day, median 1.56; n=766) had
+    serum copper of mean 128.0 microgram/dL (SD 30.6), median 123.5, 25th to 75th percentile 107.5 to
+    143.0, and 2.5th to 97.5th percentile 84.0 to 201.0 microgram/dL.
+  supports: null
+  passage: NHANES 2011-2016, unweighted, women aged 20 and over who were not pregnant with a reliable
+    24-hour dietary recall (n=2301), grouped by thirds of dietary copper intake from food and beverages.
+    In the lowest third of dietary copper intake (0.02 to 0.81 mg/day, median 0.61; n=768), serum copper
+    was mean 136.3 microgram/dL (SD 32.5), median 131.6, 25th to 75th percentile 115.6 to 152.3, 2.5th
+    to 97.5th percentile 85.4 to 223.5 microgram/dL. In the middle third of dietary copper intake (0.81
+    to 1.21 mg/day, median 0.99; n=767), serum copper was mean 130.1 microgram/dL (SD 28.6), median 126.5,
+    25th to 75th percentile 111.7 to 144.5, 2.5th to 97.5th percentile 83.8 to 195.4 microgram/dL. In
+    the highest third of dietary copper intake (1.21 to 18.57 mg/day, median 1.56; n=766), serum copper
+    was mean 128.0 microgram/dL (SD 30.6), median 123.5, 25th to 75th percentile 107.5 to 143.0, 2.5th
+    to 97.5th percentile 84.0 to 201.0 microgram/dL.
+  span: In the highest third of dietary copper intake (1.21 to 18.57 mg/day, median 1.56; n=766), serum
+    copper was mean 128.0 microgram/dL (SD 30.6), median 123.5, 25th to 75th percentile 107.5 to 143.0,
+    2.5th to 97.5th percentile 84.0 to 201.0 microgram/dL.
+  expected:
+    low: 107.5
+    high: 143
+  reading: '"serum copper was ... median 123.5, 25th to 75th percentile 107.5 to 143.0 ... microgram/dL"
+    for the highest third of intake (median 1.56 mg/day). The interquartile range is used as the band
+    for one typical woman at that intake. The value is already in the model''s units (microgram/dL), so
+    nothing is converted. The mean of 128.0 (SD 30.6) and the 2.5th to 97.5th percentile range of 84.0
+    to 201.0 were not used as bounds. The 2.5th to 97.5th range would be wide enough that almost any plausible
+    model value would pass.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 107.5
+  high: 143
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-hand-group-median-crp
+- assume-bridge-worker-nhanes-tertile-median-as-typical-individual
+- assume-data-nhanes-one-day-recall
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-25T14:39:20+00:00'
+  code_version:
+    commit: ee4354b40bb39d9da351c80a8c56432836f79536
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v12
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      assumptions:
+      - assume-bridge-hand-group-median-crp
+      - assume-bridge-worker-nhanes-tertile-median-as-typical-individual
+      - assume-data-nhanes-one-day-recall
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      comparison:
+        arm: perturbed
+        high: 143
+        kind: value_range
+        low: 107.5
+        observable: Cu_serum
+        reading: '"serum copper was ... median 123.5, 25th to 75th percentile 107.5 to 143.0 ... microgram/dL"
+          for the highest third of intake (median 1.56 mg/day). The interquartile range is used as the
+          band for one typical woman at that intake. The value is already in the model''s units (microgram/dL),
+          so nothing is converted. The mean of 128.0 (SD 30.6) and the 2.5th to 97.5th percentile range
+          of 84.0 to 201.0 were not used as bounds. The 2.5th to 97.5th range would be wide enough that
+          almost any plausible model value would pass.'
+      conditions:
+        duration_days: 365.0
+        interval_days: 9.125
+        perturbation:
+        - component: copper-intestinal-absorption
+          factor: 1.3
+          parameter: diet_Cu
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: CRP
+          value: 2.4
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: CRP
+          value: 2.4
+      could_have_disagreed: 'Yes: the factor was set on all women together, and this is one third of intake.'
+      mapping: |
+        Non-pregnant US women aged 20 and over in the top third of copper intake (NHANES 2011-2016, unweighted, n=766) are represented by the healthy adult model with dietary copper set to the group's median intake.
+        - Intake: median 1.56 mg/day against the model default diet_Cu = 1.2 mg/day, so the factor is 1.56 / 1.2 = 1.30.
+        - The NHANES intake comes from one 24-hour recall of food and beverages only. It is read as usual total intake (assume-data-nhanes-one-day-recall). Supplements are not counted in the source and do not exist in the model.
+        - Duration: 365 days from the healthy steady state. That is long enough for the plasma and hepatocyte pools to settle at the new intake (bile and ceruloplasmin turnover act over tens of days). The value is read at the end, in the perturbed arm.
+        - Units: Cu_serum is already in microgram/dL, so no conversion is needed. It comes from 3 L of plasma (assume-struct-hand-plasma-concentrations-1), and serum is treated as plasma (assume-struct-hand-plasma-concentrations-2).
+
+        What is lost:
+        - Sex. The model is a generic 70 kg adult with 3 L of plasma. Women have smaller plasma volume and usually higher serum copper than men. Oestrogen use (oral contraceptives, hormone therapy) raises ceruloplasmin and was not excluded. Inflammation and obesity, which also raise ceruloplasmin, are not represented.
+        - Spread. The model is one deterministic person, while the source gives a population distribution. The interquartile range is used as the band a typical individual should fall in.
+        - Intake range. The upper tail of this third (up to 18.57 mg/day) is far outside the absorption component's stated range of about 1 mg/day. Using the median avoids that tail but does not represent it.
+        - Trend. The trend across the three thirds, with serum copper falling slightly as intake rises, is a separate claim and is not tested here.
+
+        Hand estimate, not run:
+        - Healthy Cu_serum is 96.6 microgram/dL.
+        - With the mucosal block, a 1.30x intake gives about 1.19x absorption (r^2 + r - 2.6 = 0, r ≈ 1.19). That raises non-ceruloplasmin copper by about 19%. Ceruloplasmin-bound copper rises less, because loading saturates in hepatocyte copper (about 1.09x if hepatocyte copper rises about 1.2x).
+        - Expected Cu_serum is roughly 100 to 106 microgram/dL, at or just below the lower bound of 107.5.
+
+        Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting of the person: both arms are a woman (female = 1). The reference arm is a woman on the model's default diet. The value is read from the compared arm. A woman's ceruloplasmin synthesis, 1.4 times a man's, is a parameter of the model that was fitted to the NHANES mean for women.
+
+        Inflammation, added by hand on 2026-12-23:
+        - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (non-pregnant women aged 20 and over, median 2.4 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+        - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+      model:
+      - copper-brain-copper
+      - copper-ceruloplasmin-gene
+      - copper-chelation
+      - copper-ferroxidase-activity
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      - copper-oestrogen-status
+      - copper-plasma-concentrations
+      - copper-tissue-concentrations
+      claim: claim-0bf5a2f1c7
+    claim: claim-0bf5a2f1c7@v1
+    components:
+    - copper-brain-copper@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+    - copper-ferroxidase-activity@v1
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v19
+    - copper-intestinal-absorption@v12
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-plasma-concentrations@v2
+    - copper-tissue-concentrations@v1
+could_have_disagreed: 'Yes: the factor was set on all women together, and this is one third of intake.'

@@ -1,0 +1,158 @@
+id: test-f326d6a17c
+version: 24
+compares:
+  claim: claim-f067ce14f3@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v17
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.2
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Chronic cholestatic syndromes in human patients are mapped to the healthy adult model with k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 3650 days. ATP7B_activity, ceruloplasmin loading and every other parameter stay unchanged. The result is compared with the same model unperturbed. The 0.2 factor and the 3650-day duration are worker choices. The paper's full text was not read, and the table row gives no degree of cholestasis, cause, duration or patient group. 3650 days matches the run length used in earlier hepatic tests from this source.
+
+    What is lost:
+    - Cholestasis is impaired bile flow: obstruction, or failure to form or secrete bile. The model has none of this. It is collapsed into a lower per-mg rate of biliary copper excretion.
+    - Cholestatic liver injury, fibrosis and regenerative nodules are not represented. Neither are retained bile acids or any effect on hepatocyte uptake or release (assume-struct-no-hepatocyte-injury).
+    - The diagnostic threshold (250 µg/g, about 4 µmol/g dry weight) cannot be converted. Cu_hepatocyte is a mass in mg, and the model has no liver weight. So "false positive" is read only as "hepatic copper raised while ATP7B is normal", not as "above the Wilson cut-off".
+    - "Idiopathic copper toxicosis disorders", which appear in the same table cell, are a separate claim and are not tested here.
+
+    Under the saturable bile structure, the biliary maximum becomes 0.057×0.2×(50+10) = 0.684 mg/day. That is still above the healthy flux, so the pool should rise to a new, higher level rather than grow without limit. I have not run this, and I am not giving a magnitude. k_hepatic_uptake has since changed from the value used in the component's calibration notes, so the hand numbers there may not hold.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512653500588
+  perturbed: 32.03912922613022
+  ratio: 3.1110443133008863
+  direction: increased
+observed:
+  statement: Cholestatic syndromes can cause a false positive hepatic copper result when testing for Wilson
+    disease.
+  supports: null
+  passage: 'Table 1. (Routine tests for the diagnosis of Wilson disease [Ref EASL 2012]) :: Hepatic copper
+    :: Typical finding = 250 μg/g (4 μmol)/g dry weight; False ‘negative’ = Due to regional variation:-
+    in patients with active liver disease- in patients with regenerative nodules; False ‘positive’ = Cholestatic
+    syndromes Idiopathic copper toxicosis disorders'
+  span: False ‘positive’ = Cholestatic syndromes
+  expected: increased
+  reading: '"Hepatic copper ... False ''positive'' = Cholestatic syndromes" is read as: in cholestasis
+    without Wilson disease, hepatic copper is higher than normal. The test reads this as Cu_hepatocyte
+    increased in the perturbed arm (lower k_bile) compared with the healthy arm. The diagnostic threshold
+    is not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cholestasis-as-reduced-k-bile
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-struct-absorption-unregulated
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T18:10:35+00:00'
+  code_version:
+    commit: 4e49def60ad54e5c0d50bb4a8c48d9c2a4a3d021
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v17
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-f067ce14f3
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Chronic cholestatic syndromes in human patients are mapped to the healthy adult model with k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 3650 days. ATP7B_activity, ceruloplasmin loading and every other parameter stay unchanged. The result is compared with the same model unperturbed. The 0.2 factor and the 3650-day duration are worker choices. The paper's full text was not read, and the table row gives no degree of cholestasis, cause, duration or patient group. 3650 days matches the run length used in earlier hepatic tests from this source.
+
+        What is lost:
+        - Cholestasis is impaired bile flow: obstruction, or failure to form or secrete bile. The model has none of this. It is collapsed into a lower per-mg rate of biliary copper excretion.
+        - Cholestatic liver injury, fibrosis and regenerative nodules are not represented. Neither are retained bile acids or any effect on hepatocyte uptake or release (assume-struct-no-hepatocyte-injury).
+        - The diagnostic threshold (250 µg/g, about 4 µmol/g dry weight) cannot be converted. Cu_hepatocyte is a mass in mg, and the model has no liver weight. So "false positive" is read only as "hepatic copper raised while ATP7B is normal", not as "above the Wilson cut-off".
+        - "Idiopathic copper toxicosis disorders", which appear in the same table cell, are a separate claim and are not tested here.
+
+        Under the saturable bile structure, the biliary maximum becomes 0.057×0.2×(50+10) = 0.684 mg/day. That is still above the healthy flux, so the pool should rise to a new, higher level rather than grow without limit. I have not run this, and I am not giving a magnitude. k_hepatic_uptake has since changed from the value used in the component's calibration notes, so the hand numbers there may not hold.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.2
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"Hepatic copper ... False ''positive'' = Cholestatic syndromes" is read as: in cholestasis
+          without Wilson disease, hepatic copper is higher than normal. The test reads this as Cu_hepatocyte
+          increased in the perturbed arm (lower k_bile) compared with the healthy arm. The diagnostic
+          threshold is not tested.'
+      could_have_disagreed: Effectively no. In copper-hepatic-systemic, biliary excretion is the main
+        exit from the hepatocyte pool, and intake does not depend on liver copper. Lowering k_bile by
+        any factor below 1 lowers the outflow at every pool size, so Cu_hepatocyte must rise. The direction
+        follows from the perturbation and the model's structure, not from anything about cholestasis.
+        Agreement shows only that the model routes hepatic copper out through bile, which was built in.
+        A stronger test would need a liver mass to compare against the 250 µg/g cut-off, or a claim about
+        the size of the rise.
+      assumptions:
+      - assume-bridge-worker-cholestasis-as-reduced-k-bile
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-struct-absorption-unregulated
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-f067ce14f3@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v17
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: Effectively no. In copper-hepatic-systemic, biliary excretion is the main exit from
+  the hepatocyte pool, and intake does not depend on liver copper. Lowering k_bile by any factor below
+  1 lowers the outflow at every pool size, so Cu_hepatocyte must rise. The direction follows from the
+  perturbation and the model's structure, not from anything about cholestasis. Agreement shows only that
+  the model routes hepatic copper out through bile, which was built in. A stronger test would need a liver
+  mass to compare against the 250 µg/g cut-off, or a claim about the size of the rise.

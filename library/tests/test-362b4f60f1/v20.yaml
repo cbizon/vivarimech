@@ -1,0 +1,185 @@
+id: test-362b4f60f1
+version: 20
+compares:
+  claim: claim-1bb5a23f3a@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v17
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v4
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 10
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    Source: a review sentence (PMID:38731973). The full text was not read, so no drug dose, treatment duration, patient numbers or urinary copper values are available.
+
+    The claim compares Wilson patients on a chelator with Wilson patients off it. A test here compares an unperturbed arm with an arm that differs only by multipliers, so that comparison cannot be built directly. There are two options:
+    - Wilson plus chelator against the unperturbed model. Perturb ATP7B_germline x0.05 and chelator_clearance together. This compares treated Wilson disease with health, which is not the claim's comparison. J_urinary would rise from the ATP7B loss alone (earlier Wilson tests from this source use the same ATP7B mapping), so the result would say nothing about the chelator.
+    - Chelator alone against the unperturbed model. This is the option used. It isolates the step the claim asserts, from treatment to more urinary copper. What it loses is the Wilson background.
+
+    Perturbation: chelator_clearance in copper-chelation x10, held for 365 days.
+    - The factor of 10 is my choice. The material gives no clearance factor, and the component says the factor is not known in advance. The direction does not depend on it for any factor above 1.
+    - 365 days is a convention. It is long enough for the hepatocyte pool to settle after urinary clearance is raised, and it stands for ongoing treatment.
+    - Observable: J_urinary (mg/day) in copper-hepatic-systemic. The model's healthy value is about 0.016 mg/day, according to copper-tissue-concentrations.
+
+    What is lost:
+    - The Wilson background: no ATP7B defect, no hepatic copper overload, no raised non-ceruloplasmin copper before treatment.
+    - Drug dose and pharmacokinetics.
+    - How urinary copper changes over the course of treatment. Clinically it falls as stores are depleted, and the model run here does not capture that.
+    - Albumin binding. The passage says chelators remove circulating copper bound to albumin. The model has one lumped non-ceruloplasmin pool and no albumin.
+    - How much urinary copper rises. Only the direction is compared.
+prediction:
+  observable: J_urinary
+  healthy: 0.01589006245262676
+  perturbed: 0.11832894825762558
+  ratio: 7.446726443675168
+  direction: increased
+observed:
+  statement: In Wilson disease, copper chelators such as D-penicillamine increase urinary copper excretion.
+  supports: null
+  passage: Patients with Wilson disease are well-treated first-line with copper chelators like D-penicillamine
+    that facilitate the removal of circulating copper bound to albumin and increase in urinary copper
+    excretion.
+  span: increase in urinary copper excretion
+  expected: increased
+  reading: '''copper chelators such as D-penicillamine increase urinary copper excretion'' is read as
+    J_urinary higher with chelator_clearance raised than without it. ''In Wilson disease'' is not represented,
+    because the Wilson background cannot be held in both arms; see mapping.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-chelator-effect-direction-independent-of-wilson-background
+- assume-hypothesis-65c9748031-3
+- assume-struct-hand-chelation-1
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+run:
+  timestamp: '2026-12-24T18:07:47+00:00'
+  code_version:
+    commit: 4e49def60ad54e5c0d50bb4a8c48d9c2a4a3d021
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v17
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-1bb5a23f3a
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a review sentence (PMID:38731973). The full text was not read, so no drug dose, treatment duration, patient numbers or urinary copper values are available.
+
+        The claim compares Wilson patients on a chelator with Wilson patients off it. A test here compares an unperturbed arm with an arm that differs only by multipliers, so that comparison cannot be built directly. There are two options:
+        - Wilson plus chelator against the unperturbed model. Perturb ATP7B_germline x0.05 and chelator_clearance together. This compares treated Wilson disease with health, which is not the claim's comparison. J_urinary would rise from the ATP7B loss alone (earlier Wilson tests from this source use the same ATP7B mapping), so the result would say nothing about the chelator.
+        - Chelator alone against the unperturbed model. This is the option used. It isolates the step the claim asserts, from treatment to more urinary copper. What it loses is the Wilson background.
+
+        Perturbation: chelator_clearance in copper-chelation x10, held for 365 days.
+        - The factor of 10 is my choice. The material gives no clearance factor, and the component says the factor is not known in advance. The direction does not depend on it for any factor above 1.
+        - 365 days is a convention. It is long enough for the hepatocyte pool to settle after urinary clearance is raised, and it stands for ongoing treatment.
+        - Observable: J_urinary (mg/day) in copper-hepatic-systemic. The model's healthy value is about 0.016 mg/day, according to copper-tissue-concentrations.
+
+        What is lost:
+        - The Wilson background: no ATP7B defect, no hepatic copper overload, no raised non-ceruloplasmin copper before treatment.
+        - Drug dose and pharmacokinetics.
+        - How urinary copper changes over the course of treatment. Clinically it falls as stores are depleted, and the model run here does not capture that.
+        - Albumin binding. The passage says chelators remove circulating copper bound to albumin. The model has one lumped non-ceruloplasmin pool and no albumin.
+        - How much urinary copper rises. Only the direction is compared.
+      conditions:
+        perturbation:
+        - component: copper-chelation
+          parameter: chelator_clearance
+          factor: 10
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: J_urinary
+        expected: increased
+        tolerance: 0.1
+        reading: '''copper chelators such as D-penicillamine increase urinary copper excretion'' is read
+          as J_urinary higher with chelator_clearance raised than without it. ''In Wilson disease'' is
+          not represented, because the Wilson background cannot be held in both arms; see mapping.'
+      could_have_disagreed: No, for practical purposes. In the model, J_urinary = k_urine × urinary_clearance_factor
+        × Cu_plasma_NCC, and the hepatic component is the only route by which the chelator acts. Raising
+        the factor lowers Cu_plasma_NCC only partly, because hepatic uptake (k_hepatic_uptake = 4/day)
+        is still the larger route out of plasma. Copper keeps flowing into plasma from absorption and
+        hepatic release. So urinary flux has to rise for any factor above 1. The agreement is built into
+        the chelation component and is not evidence that it is right. The parts of this that the data
+        could actually test are the size of the urinary rise together with how far non-ceruloplasmin copper
+        falls, which the component's notes say must come out right together, and the effect when the drug
+        is given in Wilson disease. This test checks neither.
+      assumptions:
+      - assume-bridge-worker-chelator-effect-direction-independent-of-wilson-background
+      - assume-hypothesis-65c9748031-3
+      - assume-struct-hand-chelation-1
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+    claim: claim-1bb5a23f3a@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v17
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v4
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: No, for practical purposes. In the model, J_urinary = k_urine × urinary_clearance_factor
+  × Cu_plasma_NCC, and the hepatic component is the only route by which the chelator acts. Raising the
+  factor lowers Cu_plasma_NCC only partly, because hepatic uptake (k_hepatic_uptake = 4/day) is still
+  the larger route out of plasma. Copper keeps flowing into plasma from absorption and hepatic release.
+  So urinary flux has to rise for any factor above 1. The agreement is built into the chelation component
+  and is not evidence that it is right. The parts of this that the data could actually test are the size
+  of the urinary rise together with how far non-ceruloplasmin copper falls, which the component's notes
+  say must come out right together, and the effect when the drug is given in Wilson disease. This test
+  checks neither.

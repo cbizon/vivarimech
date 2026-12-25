@@ -1,0 +1,191 @@
+id: test-de6d3ddb08
+version: 24
+compares:
+  claim: claim-4562e3dee6@v1
+  model:
+  - copper-intestinal-absorption@v13
+  - copper-hepatic-systemic@v19
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v4
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source setting: human Wilson disease patients, cited in a review (PMID:29737252, citing its ref. [99]). Only the passage sentence was read. Age, genotype, treatment status, how ceruloplasmin was measured (immunoassay or oxidase activity) and how many patients fell below 5% are not available.
+
+    Mapping onto the model:
+    - Wilson disease is ATP7B_germline in copper-gene-function multiplied by 0.05, held for 3650 days, compared with the unperturbed model. This is the same perturbation and duration as the earlier Wilson tests from this library (claim-796c0232d5, claim-ba3f498067, claim-f5842e89c2). There, the 5% residual and the 10 years are conventions, not values from any source. The defect is inherited, so it is set once, body-wide. ATP7B_activity in copper-hepatic-systemic is not touched.
+    - I deliberately did not choose a smaller residual to put this one subject in the "below 5%" tail. Lowering the factor until the claim passes would hide the structural point below, not test it.
+    - Observable: Cp_serum (mg/dL). Its ratio to healthy equals the Cu_plasma_Cp ratio, because Cp_serum = Cu_plasma_Cp / V_plasma / Cu_per_Cp and neither divisor changes between arms. Healthy Cp_serum is 29.0 mg/dL.
+
+    Hand estimate, not run: ceruloplasmin loading is Vmax_Cp_load*ATP7B*H/(K_Cp_load + H). In health H ≈ 10 mg, so H/(10 + H) = 0.5. At 10 years in Wilson disease, the tissue-concentrations note gives hepatocyte copper about 123 times healthy (about 1230 mg), so H/(10 + H) ≈ 0.99. Turnover is first-order, so the steady-state ratio ≈ 0.05 × 0.99 / 0.5 ≈ 0.10. That agrees with the ferroxidase component's note (about 0.1). Cp_serum would then be about 2.9 mg/dL against 29.0. Under this mapping the model ratio is about 2 × the ATP7B residual, so it reaches below 0.05 only if the residual is below about 0.025.
+
+    What is lost:
+    - "Some patients" is the low end of a patient population. The model is one deterministic subject at a conventional residual, so it stands for a typical patient, not the extreme ones.
+    - The model has no apo-ceruloplasmin pool. Protein is taken as proportional to bound copper (assume-struct-hand-plasma-concentrations-3). If the source measured immunoreactive protein, that bridge matters. If it measured oxidase activity, the model's ferroxidase_activity is the same ratio.
+    - The iron accumulation in the same sentence is a separate claim and is not tested here.
+prediction:
+  observable: Cp_serum
+  healthy: 28.83521048483806
+  perturbed: 1.2495340150862695
+  ratio: 0.043333618658455475
+observed:
+  statement: Some Wilson disease patients have ceruloplasmin levels below 5% of normal.
+  supports: null
+  passage: Of note, iron accumulation may result from low CP levels in WD, which was demonstrated in WD
+    patients with less than 5% of the normal CP levels [99].
+  span: which was demonstrated in WD patients with less than 5% of the normal CP levels
+  expected:
+    low: null
+    high: 0.05
+  reading: '"WD patients with less than 5% of the normal CP levels" is read as: Cp_serum in the Wilson
+    arm divided by Cp_serum in the healthy arm is below 0.05. "Normal" is the healthy arm. "Some" ("which
+    was demonstrated in WD patients with...") cannot be represented by one subject. It is read as the
+    model''s conventional Wilson subject, which makes the test stricter than the claim.'
+method:
+  kind: ratio_range
+  low: null
+  high: 0.05
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-model-organism-f32f96fd
+- assume-bridge-worker-cohort-tail-as-conventional-wilson-subject
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-3
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-25T15:07:37+00:00'
+  code_version:
+    commit: ae8b82d37e522e6e0848f1c407d4ec90acd1bf0b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v13
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      claim: claim-4562e3dee6
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source setting: human Wilson disease patients, cited in a review (PMID:29737252, citing its ref. [99]). Only the passage sentence was read. Age, genotype, treatment status, how ceruloplasmin was measured (immunoassay or oxidase activity) and how many patients fell below 5% are not available.
+
+        Mapping onto the model:
+        - Wilson disease is ATP7B_germline in copper-gene-function multiplied by 0.05, held for 3650 days, compared with the unperturbed model. This is the same perturbation and duration as the earlier Wilson tests from this library (claim-796c0232d5, claim-ba3f498067, claim-f5842e89c2). There, the 5% residual and the 10 years are conventions, not values from any source. The defect is inherited, so it is set once, body-wide. ATP7B_activity in copper-hepatic-systemic is not touched.
+        - I deliberately did not choose a smaller residual to put this one subject in the "below 5%" tail. Lowering the factor until the claim passes would hide the structural point below, not test it.
+        - Observable: Cp_serum (mg/dL). Its ratio to healthy equals the Cu_plasma_Cp ratio, because Cp_serum = Cu_plasma_Cp / V_plasma / Cu_per_Cp and neither divisor changes between arms. Healthy Cp_serum is 29.0 mg/dL.
+
+        Hand estimate, not run: ceruloplasmin loading is Vmax_Cp_load*ATP7B*H/(K_Cp_load + H). In health H ≈ 10 mg, so H/(10 + H) = 0.5. At 10 years in Wilson disease, the tissue-concentrations note gives hepatocyte copper about 123 times healthy (about 1230 mg), so H/(10 + H) ≈ 0.99. Turnover is first-order, so the steady-state ratio ≈ 0.05 × 0.99 / 0.5 ≈ 0.10. That agrees with the ferroxidase component's note (about 0.1). Cp_serum would then be about 2.9 mg/dL against 29.0. Under this mapping the model ratio is about 2 × the ATP7B residual, so it reaches below 0.05 only if the residual is below about 0.025.
+
+        What is lost:
+        - "Some patients" is the low end of a patient population. The model is one deterministic subject at a conventional residual, so it stands for a typical patient, not the extreme ones.
+        - The model has no apo-ceruloplasmin pool. Protein is taken as proportional to bound copper (assume-struct-hand-plasma-concentrations-3). If the source measured immunoreactive protein, that bridge matters. If it measured oxidase activity, the model's ferroxidase_activity is the same ratio.
+        - The iron accumulation in the same sentence is a separate claim and is not tested here.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cp_serum
+        low: null
+        high: 0.05
+        reading: '"WD patients with less than 5% of the normal CP levels" is read as: Cp_serum in the
+          Wilson arm divided by Cp_serum in the healthy arm is below 0.05. "Normal" is the healthy arm.
+          "Some" ("which was demonstrated in WD patients with...") cannot be represented by one subject.
+          It is read as the model''s conventional Wilson subject, which makes the test stricter than the
+          claim.'
+      could_have_disagreed: 'Yes, and it probably will. The ratio is not set by construction. It equals
+        about the ATP7B residual times the ratio of loading saturation in disease to loading saturation
+        in health. Under saturable loading that is about 2 × 0.05 ≈ 0.10, above the 0.05 bound. A failure
+        would show two things: the 5% residual convention cannot produce the lowest ceruloplasmin values
+        reported in patients, and the assumed loading maximum of twice the healthy rate (assume-struct-cp-loading-saturable)
+        roughly doubles Cp in Wilson disease. A failure is weak evidence against the model, because the
+        claim describes only a subset of patients. A pass would also say little, because the ratio tracks
+        a residual that no source has supplied. The informative part is the twofold factor from loading
+        saturation, which comes from a guessed parameter (Vmax_Cp_load = twice the healthy rate).'
+      assumptions:
+      - assume-bridge-human-clinical-bridge-model-organism-f32f96fd
+      - assume-bridge-worker-cohort-tail-as-conventional-wilson-subject
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-3
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+    claim: claim-4562e3dee6@v1
+    components:
+    - copper-intestinal-absorption@v13
+    - copper-hepatic-systemic@v19
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v4
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably will. The ratio is not set by construction. It equals about
+  the ATP7B residual times the ratio of loading saturation in disease to loading saturation in health.
+  Under saturable loading that is about 2 × 0.05 ≈ 0.10, above the 0.05 bound. A failure would show two
+  things: the 5% residual convention cannot produce the lowest ceruloplasmin values reported in patients,
+  and the assumed loading maximum of twice the healthy rate (assume-struct-cp-loading-saturable) roughly
+  doubles Cp in Wilson disease. A failure is weak evidence against the model, because the claim describes
+  only a subset of patients. A pass would also say little, because the ratio tracks a residual that no
+  source has supplied. The informative part is the twofold factor from loading saturation, which comes
+  from a guessed parameter (Vmax_Cp_load = twice the healthy rate).'

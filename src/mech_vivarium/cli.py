@@ -104,6 +104,19 @@ def main(argv=None):
     cmd.add_argument("decisions", type=Path)
     cmd = commands.add_parser("define-fluxes", help="record what each flux of a model's components is, and make each readable")
     cmd.add_argument("definitions", type=Path)
+    cmd = commands.add_parser("lit", help="read the literature: search PubMed, or print a paper's abstract or open full text")
+    cmd.add_argument("action", choices=["search", "read"])
+    cmd.add_argument("what", help="a PubMed query, or a PMID")
+    cmd.add_argument("--limit", type=int, default=10, help="search: how many papers")
+    cmd.add_argument("--full", action="store_true", help="read: the open full text from PubMed Central, not the abstract")
+    cmd.add_argument("--grep", help="read --full: only lines matching this regular expression, case ignored")
+    cmd.add_argument("--around", type=int, default=0, help="read --full --grep: lines of context either side")
+    cmd = commands.add_parser("cite", help="record citations and differences from a findings file, checking each quote against its paper")
+    cmd.add_argument("findings", type=Path)
+    cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"], help="who found them: a person, the worker, or a literature reader")
+    cmd.add_argument("--check", action="store_true", help="only say what would be turned away; write nothing")
+    cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
+    cmd.add_argument("--model", required=True)
     commands.add_parser("compare", help="compare each undecided alternative with the model, where that is out of date")
     commands.add_parser("retire-alternative-runs", help="one-off: retire stored test runs against alternatives; comparisons replace them")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
@@ -242,6 +255,39 @@ def main(argv=None):
         for record in worker.decide_by_hand(root, yaml.safe_load(args.decisions.read_text())):
             outcome = record["actions"][0]["outcome"] if record["actions"] else "not testable"
             print(f"{record['item']['target']}  {outcome}")
+    elif args.command == "lit":
+        from mech_vivarium import literature
+        if args.action == "search":
+            for found in literature.search(root, args.what, args.limit):
+                print(f"{found['pmid']}  {found['year']}  {found['journal']}  {'' if found['has_abstract'] else '[no abstract] '}{found['title']}")
+        else:
+            found = literature.paper(root, args.what, "fulltext" if args.full else "abstract")
+            print(found["title"])
+            lines = literature.matching_lines(found["text"], args.grep, args.around) if args.grep else found["text"].split("\n")
+            print("\n".join(lines))
+    elif args.command == "cite":
+        from mech_vivarium import literature
+        if args.check:
+            problems = literature.check(root, yaml.safe_load(args.findings.read_text()))
+            for entry in problems:
+                print(f"  WOULD BE TURNED AWAY {entry}")
+            print(f"{len(problems)} problems")
+            raise SystemExit(1 if problems else 0)
+        actions, rejected = literature.ingest(root, yaml.safe_load(args.findings.read_text()), args.by)
+        for action in actions:
+            print(f"  {action}")
+        for entry in rejected:
+            print(f"  TURNED AWAY {entry}")
+        print(f"{sum(1 for a in actions if a['wrote'] == 'citation')} citations and "
+              f"{sum(1 for a in actions if a['wrote'] == 'difference')} differences written, {len(rejected)} turned away")
+        if rejected:
+            raise SystemExit(1)
+    elif args.command == "sourcing":
+        from mech_vivarium import literature
+        model = records.read(root, "models", args.model)
+        for component_id, found in literature.coverage(root, [c.rpartition("@v")[0] if "@v" in c else c for c in model["components"]]).items():
+            print(f"{component_id}: {len(found['cited'])} of {found['parameters']} parameters cited, {len(found['differs'])} parts differ; "
+                  f"not cited: {', '.join(found['uncited']) or 'none'}")
     elif args.command == "define-fluxes":
         from mech_vivarium import definitions
         for component_id, fluxes in yaml.safe_load(args.definitions.read_text()).items():

@@ -651,3 +651,186 @@ Regulated biliary excretion, tried and not adopted:
 - The 5% that stands for Wilson disease was settled under the old form of excretion. Regulated
   excretion needs that number settled again with it. Not done; the two tests stay open with their
   cause recorded.
+
+### Sourcing the model from the literature (2026-12-24), branch `sourced-model`
+
+Why: about two thirds of the model's parameters were guesses or unsourced statements, and the
+pools themselves were written from general knowledge. The library's rule of passage, then claim,
+then test applied to what the model is tested against and not to what it is built from.
+
+What was built:
+
+- **Citations.** A passage quoted from a paper, tied to a parameter, pool or flux of a component,
+  to an assumption, or to a decision, with how it bears on it: the model took its value from it,
+  it agrees, it differs, or it only bears on it. A quote is checked word for word against the
+  abstract or open full text as fetched; nothing is written for one that is not there.
+- **Differences.** Where the model is built differently from what is published: another value,
+  another structure, or something it lacks. Each rests on citations. Kept apart from conflicts,
+  which are about what the model predicts.
+- `mech lit` to search and read, `mech cite` to record a file of findings (`--check` first),
+  `mech sourcing` for coverage. Findings files are kept in `examples/copper/citations/`.
+- Cited passages are ordinary passages and go on to be split into claims and tested. A test whose
+  passage the model took a value from is marked as not independent.
+
+How the reading was done:
+
+- Ten readers in parallel, one per area, each given the list of every parameter, pool, assumption
+  or decision in its area, told to look for where the model is wrong as much as for support and
+  never to cite from memory. They proposed; `mech cite` checked and recorded.
+- Nine finished. The liver-injury reader was stopped by the model's safeguards and that area was
+  left alone: the 12 injury parameters and two assumptions have no citations.
+
+What it found: 804 citations from 378 papers, 145 differences.
+
+- By relation: 307 agree, 311 differ, 181 bear on it, 5 are what the model was set from.
+- Parameters with at least one citation: 52 of 95. The rest are dials defined as 1, numerical
+  devices, the injury chain, or quantities nobody has measured.
+
+Where the model holds up:
+
+- Pool sizes: liver copper, copper on ceruloplasmin, the non-ceruloplasmin pool by the
+  exchangeable-copper assay, brain copper, CSF copper.
+- Brain uptake rate, against 64Cu PET that it was not set from (39 against 40 microgram/day).
+- Net copper absorption, zinc absorption, intakes, plasma volume in pregnancy, copper per mg of
+  ceruloplasmin, organ masses.
+- All-or-none, cooperative ceruloplasmin loading near saturation in health; zinc acting through
+  enterocyte metallothionein; biliary copper not reabsorbed.
+
+Where it does not:
+
+- **Liver is two or three pools.** Two independent human fits (PET in 22 people; a published PBPK
+  model) give a fast pool exchanging with plasma hundreds of times a day and a deep store. Bile
+  and ceruloplasmin draw from the fast pool. Net hepatic clearance of plasma copper is 51 to 64
+  per day against the model's 4.
+- **Plasma is not two pools; tissue is missing.** Muscle, fat and marrow take half an injected
+  dose. No published model splits plasma copper outside ceruloplasmin.
+- **Rates.** Ceruloplasmin half-life 42 hours to 3.7 days against 5.5 days, for which no readable
+  source exists. Gross biliary secretion 1.7 to 2.4 mg/day against 0.57. Healthy urinary copper
+  40 to 50 microgram/day against 16.
+- **Diseases.** ATP7B function in Wilson disease runs from none to about half by variant; a
+  published model uses 0, not 5%. ATP7A at 5% is the mild occipital horn syndrome, not classic
+  Menkes disease. One dial per gene for the whole body does not hold: a published fit needs 0.37
+  for ceruloplasmin loading and 0.10 for bile in carriers.
+- **The person.** Women's plasma volume is about 2.4 L, not 3 L, which alone gives most of the sex
+  difference in serum copper. C-reactive protein is raised by oral oestrogen and body fat, and
+  rises ten-fold after delivery while ceruloplasmin stays flat.
+- **Gut.** Absorption falls with intake twice as steeply as the model at high intake. Shedding is
+  5 to 6 times too fast. Salivary, gastric and pancreatic copper is secreted and reabsorbed.
+- **Brain.** Regional, defended in deficiency, slower to clear on treatment, and injury is
+  regional and partly reversible.
+
+Decisions that the reading undercuts:
+
+- Three resolutions explained a high biliary figure by reabsorption of bile copper and proposed a
+  component for it. Bile copper is poorly reabsorbed; the reabsorbed stream is other secretions.
+- One conflict blamed the model for plasma copper rising in iron deficiency. In anaemic children
+  and iron-deficient rats it does rise.
+- Cholestasis raising ceruloplasmin through inflammation, proposed two nights ago, is not what the
+  primary studies say: they attribute it to retained liver copper. That weighs against the
+  cooperative-loading change that made those five tests disagree.
+- Plasma copper turning down gut uptake has no source. The literature has regulated biliary
+  excretion and regulation at the cell.
+- The alternative written on the tracer assumption had metallothionein as the slow store; the one
+  rat model that names fractions has it as the fast one.
+
+Limits of the sourcing:
+
+- Most key papers have no open full text, so most quotes are from abstracts. The classic
+  radiocopper papers have neither, and could not be cited at all.
+- `supports` and `differs` are the readers' judgments after unit conversion; the conversions are
+  written on each citation and several rest on assumed organ masses.
+- The same finding sometimes appears as two differences on different records, where two readers
+  met it from different sides.
+- A stale number in the liver's model text was found by two readers: the stated healthy value of
+  plasma non-ceruloplasmin copper predates the uptake refit. Not corrected yet.
+- No model change has been made from any of this.
+
+### The liver rebuilt from two human fits (2026-12-24)
+
+- **Three liver pools.** A fast pool trades with plasma within minutes; an exchangeable pool
+  inside hepatocytes trades with the fast pool within hours, and bile and ceruloplasmin draw on
+  it; a deep store trades with the exchangeable pool over days. Peripheral tissue has a fast and a
+  slow pool. Absorbed copper arrives in the liver first.
+- **Where each part comes from.** The four exchange constants are the PET fit's (PMID:37886434).
+  The pools, the draw of bile and ceruloplasmin on the middle one, the store and the fast tissue
+  pool follow the published kinetic model (PMID:41251113). Each parameter carries a citation
+  marking it as taken from that source.
+- **Healthy levels and net fluxes are unchanged.** What changes is rates and where a dose goes.
+- **The sources disagree in two places, and both are recorded as differences.**
+  - The kinetic model has no return from hepatocytes in health; PET has one. PET is followed:
+    without a return, the measured plasma pool and the measured uptake rate would need 9 mg a
+    day of net uptake against 0.6 absorbed.
+  - With that return, the kinetic model's rate into deep tissue takes too much of a dose. It is
+    set to 12 per day against 42.9, fitted to the liver's share at 6 hours and to stool recovery.
+- **Wilson disease needed one more thing from PET.** With fast exchange and nothing else, liver
+  copper stays locked to plasma copper and a liver with ATP7B at 5% only reached 4.7 times
+  normal. PET reports the return from hepatocytes about six times slower in patients. With that,
+  the liver reaches 17 times normal (15 to 19 measured; the old model gave 20). Why ATP7B should
+  govern that return is not established.
+- **Result.** 297 tests unchanged, 8 newly agreeing, 3 newly disagreeing. Tracer tests are now 7
+  agreeing and 6 disagreeing, from 6 and 7.
+  - Now agreeing: hepatic clearance (58 per day; 26 to 60 measured), loss rate of liver copper
+    (4.8 per day; 1.4 to 7.2), the liver's share of a dose at 6 hours (48%; 44 to 50%).
+  - Two of the three new disagreements are a 1971 report of four patients that a Wilson liver
+    takes up less of a dose. PET in 2023 shows the opposite and the model now agrees with it
+    (liver 52% against 45% at 6 hours; blood 1.7% against 3.6%). Resolved with the model unchanged.
+  - The third: liver copper no longer falls late in the disease as the LEC rat's does.
+- **Still wrong.** Blood holds 41% of a dose at 10 minutes (21% measured). The healthy liver's
+  share does not fall between 6 and 20 hours. Urine takes 0.3% of a dose (0.001% measured; it
+  was 2%). Excretion against intake still goes the wrong way. Ceruloplasmin half-life is unchanged.
+
+Found on the way:
+
+- **The zinc component's healthy reference was stale.** It used the liver's old starting value of
+  plasma copper, so in a long healthy run zinc absorption drifted to 55% and held copper
+  absorption 1% low. A stored test ran for a single 30-day step and missed it. Corrected; the
+  whole model is back at the healthy state its reference values were written for (0.6 mg a day
+  absorbed, 10.30 mg of liver copper). The drift had been put down to regulated uptake.
+- **A parameter change with many digits failed after writing.** Twice: first the value was cut to
+  six digits, then the read-back check was exact where the loader keeps fifteen. The second
+  failure was missed and a commit said it had succeeded; a later commit corrects that. Zinc
+  component versions 4 and 5 are orphans of those attempts.
+- An alternative may now declare healthy values that are meant to move, with the reason.
+- Three recordings of the liver alternative are kept as rejected: one without the slowed return,
+  one written on the uncorrected healthy state, and the first two-pool draft was never recorded.
+
+### Sourced corrections after the liver (2026-12-25)
+
+Each of these started from a recorded difference, was set from a cited source, and went through
+regression before adoption.
+
+- **Ceruloplasmin half-life: 3.7 days, was 5.5.** The 5.5 had no readable source. 67Cu built
+  into ceruloplasmin gives 3.7 days in ten patients; heavy-water labelling of the protein gives
+  42 hours. The copper-specific figure is used. Loading is raised by the same factor so copper on
+  ceruloplasmin stays at its measured level. 306 tests unchanged. The one new disagreement is a
+  claim restating another model's assumed 5.5 days; resolved with the model unchanged.
+- **Enterocyte shedding: 0.22 per day, was 1.2.** From renewal of the epithelium every 4 to 5
+  days. 3.5% of copper taken up is now shed, where 17% had been chosen with no source. 306 tests
+  unchanged.
+- **A route out of enterocytes that does not need ATP7A.** Classic Menkes patients have no
+  functional ATP7A and still absorb about a quarter of normal; the model absorbed nothing at
+  zero and had stood classic disease at 5%, the function of the mild syndrome. A twentieth of
+  export is now independent of ATP7A, fitted to the measured absorption. 23 tests of classic
+  disease were re-mapped from 5% to none: 22 kept their outcome and the absorption test agrees.
+- **An emptied pool no longer stalls a run.** With no ATP7B at all, ceruloplasmin copper decays
+  until its amount underflows, ten years in, and the solver stalled. The process now calls an
+  amount below 1e-200 empty. This is the general form of the fault met twice in the tracer.
+
+Looked at and left, with the reason recorded:
+
+- **Plasma volume by sex.** Women's is about 2.4 L against the model's 3 L. Changing only the
+  volume would put a man's copper in less plasma. It needs a body-size setting that scales
+  volumes, organ masses and fluxes together. Both differences are marked explained, and the
+  woman's factor of 1.19 is recorded as standing in for a sex difference that is not settled.
+- **Healthy urinary copper.** 16 microgram a day against 40 to 50 measured. Raising the rate
+  alone would let a Wilson liver shed its copper through urine, and urine is drawn from the wrong
+  pool anyway. Left open.
+- **Wilson disease as 5%.** With ATP7B at zero the model gives much the same disease as at 5%
+  (liver 460 against 400 microgram per gram at 15 years, urinary copper 270 against 200), except
+  that ceruloplasmin copper is zero. The issue the literature raises is one value for a range
+  from none to a half, not which value. Left open.
+- **Carriers.** Half of ATP7B function gives ceruloplasmin and serum copper at about half normal
+  in the model; a cohort of 359 carriers shows serum copper 8% lower. Loading has reserve the
+  model does not give it. Left open.
+
+Standing of the 149 differences: 131 open, 16 changed, 2 explained.

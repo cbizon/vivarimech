@@ -1,0 +1,187 @@
+id: test-42e93689eb
+version: 24
+compares:
+  claim: claim-1d6c2b40ef@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v16
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 4.875
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Healthy adult men on a high-copper diet are mapped onto the healthy adult model with diet_Cu in copper-intestinal-absorption multiplied by 4.875. The unperturbed model, at the 1.2 mg/day default, stands for the men on their usual or control diet. The factor is the one in assume-bridge-worker-high-copper-intake-as-scaled-diet-cu: about 7.8 mg/day high against 1.6 mg/day control, 7.8/1.6 = 4.875, so 1.2 × 4.875 = 5.85 mg/day. Those intakes come from another claim's relevance note, not from this paper. This paper's full text was not read, so it is not known whether it used these intakes. The low-copper arm is a separate test. It is not represented here because a comparison reads only one perturbed arm.
+
+    Duration is 365 days. The paper's diet periods were not read. The year is chosen so that the hepatic and plasma pools reach steady state; hand estimate: the hepatocyte time constant is on the order of weeks. The study's timing is therefore lost, and so is the passage's point that adaptation is faster at low intake.
+
+    "Copper homeostasis was maintained" is read as total plasma copper staying near its healthy value. Plasma copper stands in for clinically measured blood or serum copper.
+
+    What is lost:
+    - In the paper, "homeostasis" probably refers mainly to copper balance: absorption and endogenous excretion adjusting until retention returns to zero. The model has no cumulative balance output. Any run reaches balance at steady state, so that reading could not have disagreed and is not used.
+    - The model has no plasma volume, so only the ratio is compared, not concentrations.
+
+    Hand estimate, not run:
+    - J_absorbed rises about 2.66-fold. This comes from r² + r − 2(4.875) = 0 under the mucosal block, giving about 1.6 mg/day.
+    - Cu_hepatocyte rises to about 40 mg. That is the component's own estimate.
+    - Cu_plasma_NCC ≈ (1.6 + 0.005 × 40)/2.167 ≈ 0.83 mg.
+    - Cu_plasma_Cp ≈ 0.68 × 40/50/0.126 ≈ 4.3 mg.
+    - Cu_plasma_total ≈ 5.1 mg against about 3.0 mg, a ratio of about 1.7.
+
+    On this estimate the model is expected to disagree.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.8840270456964
+  perturbed: 3.1968420620991767
+  ratio: 1.108464661199889
+  direction: increased
+observed:
+  statement: In healthy adult men fed low- and high-copper diets, copper homeostasis was maintained over
+    a wide range of dietary copper intake.
+  supports: null
+  passage: Cu homeostasis was maintained over a wide range of intake and more rapidly at the lower intake,
+    mainly through changes in endogenous excretion.
+  span: Cu homeostasis was maintained over a wide range of intake
+  expected: unchanged
+  reading: '"Cu homeostasis was maintained over a wide range of intake" is read as body copper status,
+    here total plasma copper, staying unchanged when intake is raised several-fold. The words "mainly
+    through changes in endogenous excretion" belong to a separate claim and are not tested here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+- assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+- assume-bridge-worker-homeostasis-maintained-as-unchanged-plasma-copper
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-struct-cp-loading-saturable
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T17:29:29+00:00'
+  code_version:
+    commit: 7d4a7cfadccbc2b6d4928cd906e3a60e5826269c
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-1d6c2b40ef
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Healthy adult men on a high-copper diet are mapped onto the healthy adult model with diet_Cu in copper-intestinal-absorption multiplied by 4.875. The unperturbed model, at the 1.2 mg/day default, stands for the men on their usual or control diet. The factor is the one in assume-bridge-worker-high-copper-intake-as-scaled-diet-cu: about 7.8 mg/day high against 1.6 mg/day control, 7.8/1.6 = 4.875, so 1.2 × 4.875 = 5.85 mg/day. Those intakes come from another claim's relevance note, not from this paper. This paper's full text was not read, so it is not known whether it used these intakes. The low-copper arm is a separate test. It is not represented here because a comparison reads only one perturbed arm.
+
+        Duration is 365 days. The paper's diet periods were not read. The year is chosen so that the hepatic and plasma pools reach steady state; hand estimate: the hepatocyte time constant is on the order of weeks. The study's timing is therefore lost, and so is the passage's point that adaptation is faster at low intake.
+
+        "Copper homeostasis was maintained" is read as total plasma copper staying near its healthy value. Plasma copper stands in for clinically measured blood or serum copper.
+
+        What is lost:
+        - In the paper, "homeostasis" probably refers mainly to copper balance: absorption and endogenous excretion adjusting until retention returns to zero. The model has no cumulative balance output. Any run reaches balance at steady state, so that reading could not have disagreed and is not used.
+        - The model has no plasma volume, so only the ratio is compared, not concentrations.
+
+        Hand estimate, not run:
+        - J_absorbed rises about 2.66-fold. This comes from r² + r − 2(4.875) = 0 under the mucosal block, giving about 1.6 mg/day.
+        - Cu_hepatocyte rises to about 40 mg. That is the component's own estimate.
+        - Cu_plasma_NCC ≈ (1.6 + 0.005 × 40)/2.167 ≈ 0.83 mg.
+        - Cu_plasma_Cp ≈ 0.68 × 40/50/0.126 ≈ 4.3 mg.
+        - Cu_plasma_total ≈ 5.1 mg against about 3.0 mg, a ratio of about 1.7.
+
+        On this estimate the model is expected to disagree.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 4.875
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"Cu homeostasis was maintained over a wide range of intake" is read as body copper status,
+          here total plasma copper, staying unchanged when intake is raised several-fold. The words "mainly
+          through changes in endogenous excretion" belong to a separate claim and are not tested here.'
+      could_have_disagreed: |-
+        Yes, and by hand estimate it probably will. Absorption is damped by the mucosal block, but absorbed copper still rises about 2.7-fold. Bile in copper-hepatic-systemic rises only because the hepatocyte pool grows. There is no regulation in which copper status turns up ATP7B or biliary excretion without the pool first growing. So hepatocyte copper, ceruloplasmin loading and non-ceruloplasmin plasma copper all rise, and total plasma copper comes out about 1.7-fold higher.
+
+        If the test does disagree, it points to structure:
+        - The model lacks status-sensing control of excretion, or of absorption, that holds plasma copper steady.
+        - Tuning K_block, K_bile or K_Cp_load to flatten plasma copper would hide that gap rather than fix it.
+
+        The result is only as good as the reading of "homeostasis" as plasma copper. If the authors meant copper balance alone, this test asks more than the claim says.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+      - assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+      - assume-bridge-worker-homeostasis-maintained-as-unchanged-plasma-copper
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-struct-cp-loading-saturable
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-1d6c2b40ef@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v16
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, and by hand estimate it probably will. Absorption is damped by the mucosal block, but absorbed copper still rises about 2.7-fold. Bile in copper-hepatic-systemic rises only because the hepatocyte pool grows. There is no regulation in which copper status turns up ATP7B or biliary excretion without the pool first growing. So hepatocyte copper, ceruloplasmin loading and non-ceruloplasmin plasma copper all rise, and total plasma copper comes out about 1.7-fold higher.
+
+  If the test does disagree, it points to structure:
+  - The model lacks status-sensing control of excretion, or of absorption, that holds plasma copper steady.
+  - Tuning K_block, K_bile or K_Cp_load to flatten plasma copper would hide that gap rather than fix it.
+
+  The result is only as good as the reading of "homeostasis" as plasma copper. If the authors meant copper balance alone, this test asks more than the claim says.

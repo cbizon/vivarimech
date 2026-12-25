@@ -1,0 +1,211 @@
+id: test-ec98b0d434
+version: 20
+compares:
+  claim: claim-345156887d@v1
+  model:
+  - copper-brain-copper@v4
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v4
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0957211
+      label: neurodegeneration and seizures due to copper transport defect
+    species: null
+    model: copper
+    cell_types:
+    - id: CL:0000706
+      label: choroid plexus epithelial cell
+    - id: CL:0000540
+      label: neuron
+    anatomy:
+    - id: UBERON:0000955
+      label: brain
+    - id: UBERON:0001886
+      label: choroid plexus
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Heterozygous adult Ctr1 mutant mice, compared with control littermates, are mapped to the healthy adult human model with CTR1 activity halved, compared with the same model unperturbed. The paper's full text was not read. The only conditions available are in the passage: adult mice, phenotypically normal at 16 months.
+
+    Which parameters are halved:
+    - A heterozygote carries one working Ctr1 copy in every tissue, so CTR1 is assumed to be at half activity everywhere, not only at the brain barrier.
+    - At the brain barrier, CTR1_activity in copper-brain-copper is multiplied by 0.5.
+    - In the gut, f_uptake in copper-intestinal-absorption is multiplied by 0.5. This follows the earlier mapping of CTR1 defects onto f_uptake (assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake). However, the intestinal component does not name CTR1, so this step is itself an assumption.
+    - A barrier-only perturbation would give exactly 0.5 by construction (the component's own description says so). Halving both lets the systemic route matter.
+
+    Duration:
+    - The genotype is present for life, and the mice were adults (16 months is about 487 days).
+    - The model's brain time constant (1/k_brain_efflux = 250 days) is a guessed human value. A mouse brain would turn over faster.
+    - So the test is read near steady state, at 3650 days, not at 487 days. At 487 days, about 85% of the approach to steady state would have happened.
+
+    Hand estimate, not run:
+    - Gut: the mucosal block gives C^2 + 0.1C - 0.01 = 0, so C = 0.0618 mg. J_uptake and J_absorbed are then about 0.62x.
+    - Plasma: at steady state hepatic output is mostly bile, which is near-linear around healthy hepatocyte copper. Cu_plasma_NCC should therefore fall to about 0.6x.
+    - Brain: the brain reads Cu_plasma_NCC times CTR1_activity, so Cu_brain heads for about 0.5 × 0.6 ≈ 0.3x. At 487 days it would be about 0.40x.
+
+    What is lost:
+    - Species. The model is a human-sized adult with guessed rate constants.
+    - Any compensation in heterozygotes, such as upregulation of the remaining allele or other uptake routes. The model has none.
+    - The span's "brain copper" is a tissue concentration. Cu_brain is a mass in mg with a fixed brain size, so a ratio of the two is comparable but absolute values are not.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: CTR1_activity in copper-brain-copper x0.5, f_uptake in copper-intestinal-absorption x0.5. Now: CTR1_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  informed_the_model:
+  - copper-brain-copper@v4
+prediction:
+  observable: Cu_brain
+  healthy: 7.945040469190832
+  perturbed: 3.4094361365023587
+  ratio: 0.4291275984966248
+observed:
+  statement: In heterozygous adult Ctr1 mutant mice, brain copper is reduced to approximately half the
+    level of control littermates.
+  supports: null
+  passage: In the brains of heterozygous adult mice, which at 16 months are phenotypically normal, copper
+    is reduced to approximately half compared with control littermates, implicating CTR1 as the required
+    port for copper entry into at least this organ.
+  span: copper is reduced to approximately half compared with control littermates
+  expected:
+    low: 0.4
+    high: 0.6
+  reading: '"copper is reduced to approximately half compared with control littermates" is read as perturbed/healthy
+    Cu_brain near 0.5. The 0.4–0.6 band is a worker tolerance for "approximately". It is not a range given
+    by the source.'
+method:
+  kind: ratio_range
+  low: 0.4
+  high: 0.6
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-b5be7ff2
+- assume-bridge-worker-ctr1-heterozygote-as-half-ctr1-everywhere
+- assume-struct-hand-brain-copper-1
+- assume-struct-hand-brain-copper-2
+- assume-struct-hand-brain-copper-3
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-24T17:09:47+00:00'
+  code_version:
+    commit: f88a1e09797b5c143a3117b7fcd82b682ae05db4
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v4
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-345156887d
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Heterozygous adult Ctr1 mutant mice, compared with control littermates, are mapped to the healthy adult human model with CTR1 activity halved, compared with the same model unperturbed. The paper's full text was not read. The only conditions available are in the passage: adult mice, phenotypically normal at 16 months.
+
+        Which parameters are halved:
+        - A heterozygote carries one working Ctr1 copy in every tissue, so CTR1 is assumed to be at half activity everywhere, not only at the brain barrier.
+        - At the brain barrier, CTR1_activity in copper-brain-copper is multiplied by 0.5.
+        - In the gut, f_uptake in copper-intestinal-absorption is multiplied by 0.5. This follows the earlier mapping of CTR1 defects onto f_uptake (assume-bridge-worker-severe-ctr1-pore-variant-as-reduced-f-uptake). However, the intestinal component does not name CTR1, so this step is itself an assumption.
+        - A barrier-only perturbation would give exactly 0.5 by construction (the component's own description says so). Halving both lets the systemic route matter.
+
+        Duration:
+        - The genotype is present for life, and the mice were adults (16 months is about 487 days).
+        - The model's brain time constant (1/k_brain_efflux = 250 days) is a guessed human value. A mouse brain would turn over faster.
+        - So the test is read near steady state, at 3650 days, not at 487 days. At 487 days, about 85% of the approach to steady state would have happened.
+
+        Hand estimate, not run:
+        - Gut: the mucosal block gives C^2 + 0.1C - 0.01 = 0, so C = 0.0618 mg. J_uptake and J_absorbed are then about 0.62x.
+        - Plasma: at steady state hepatic output is mostly bile, which is near-linear around healthy hepatocyte copper. Cu_plasma_NCC should therefore fall to about 0.6x.
+        - Brain: the brain reads Cu_plasma_NCC times CTR1_activity, so Cu_brain heads for about 0.5 × 0.6 ≈ 0.3x. At 487 days it would be about 0.40x.
+
+        What is lost:
+        - Species. The model is a human-sized adult with guessed rate constants.
+        - Any compensation in heterozygotes, such as upregulation of the remaining allele or other uptake routes. The model has none.
+        - The span's "brain copper" is a tissue concentration. Cu_brain is a mass in mg with a fixed brain size, so a ratio of the two is comparable but absolute values are not.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: CTR1_activity in copper-brain-copper x0.5, f_uptake in copper-intestinal-absorption x0.5. Now: CTR1_germline in copper-gene-function x0.5. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: CTR1_germline
+          factor: 0.5
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_brain
+        low: 0.4
+        high: 0.6
+        reading: '"copper is reduced to approximately half compared with control littermates" is read
+          as perturbed/healthy Cu_brain near 0.5. The 0.4–0.6 band is a worker tolerance for "approximately".
+          It is not a range given by the source.'
+      could_have_disagreed: |-
+        Yes, and by the hand estimate it probably will.
+        - Barrier only: if only CTR1_activity at the barrier were halved, every brain pool would halve exactly, because each step is linear. That test could not have disagreed.
+        - Gut as well: because intestinal uptake is also halved here, the result depends on how much plasma non-ceruloplasmin copper falls. The model has no compensation for that fall, so the estimate is about 0.3x, below the band.
+
+        A disagreement would point to one of two things:
+        - Intestinal uptake in heterozygotes is not halved, or is compensated. This would fit the passage's "at least this organ", which implies the defect was seen in the brain and not necessarily elsewhere.
+        - The model is missing regulation that holds plasma copper up when uptake falls.
+
+        This test cannot tell those two apart. If the intestinal factor were dropped to make the test agree, the agreement would be by construction and would show nothing.
+      assumptions:
+      - assume-bridge-model-organism-b5be7ff2
+      - assume-bridge-worker-ctr1-heterozygote-as-half-ctr1-everywhere
+      - assume-struct-hand-brain-copper-1
+      - assume-struct-hand-brain-copper-2
+      - assume-struct-hand-brain-copper-3
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-345156887d@v1
+    components:
+    - copper-brain-copper@v4
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v16
+    - copper-intestinal-absorption@v10
+    - copper-intestinal-zinc-absorption@v4
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, and by the hand estimate it probably will.
+  - Barrier only: if only CTR1_activity at the barrier were halved, every brain pool would halve exactly, because each step is linear. That test could not have disagreed.
+  - Gut as well: because intestinal uptake is also halved here, the result depends on how much plasma non-ceruloplasmin copper falls. The model has no compensation for that fall, so the estimate is about 0.3x, below the band.
+
+  A disagreement would point to one of two things:
+  - Intestinal uptake in heterozygotes is not halved, or is compensated. This would fit the passage's "at least this organ", which implies the defect was seen in the brain and not necessarily elsewhere.
+  - The model is missing regulation that holds plasma copper up when uptake falls.
+
+  This test cannot tell those two apart. If the intestinal factor were dropped to make the test agree, the agreement would be by construction and would show nothing.

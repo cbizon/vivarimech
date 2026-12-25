@@ -1,0 +1,186 @@
+id: test-7bdbb54e75
+version: 26
+compares:
+  claim: claim-06e7772c29@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v19
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 0.317
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: healthy adult men on controlled diets, PMID:12844388. Only the abstract sentence was available, so the study's intakes, period lengths and isotope method were not read.
+
+    How the setting was mapped:
+    - The low-copper diet is represented by multiplying diet_Cu in copper-intestinal-absorption by 0.317. That is 0.38/1.2, taking 0.38 mg/day as the low-copper intake. This reuses the existing low-copper bridge. Its 0.38 mg/day figure comes from another claim's relevance note, not from this paper, so this paper's actual low intake is unknown.
+    - The unperturbed model at 1.2 mg/day stands in for the higher-copper diet, as that bridge specifies.
+    - Duration is 365 days, so both arms are read at steady state:
+      - Near healthy copper, the hepatocyte pool's exit rate is about (0.005 + 0.057) = 0.062 per day, a time constant of about 16 days.
+      - At low copper the per-mg biliary rate is slightly higher, because bile is saturable.
+      - The enterocyte pool settles in under a day.
+    - Endogenous fecal copper is read as J_biliary (existing bridge).
+
+    What is lost:
+    - The study's high-copper diet, which reported 2.46 mg/day of endogenous loss, is almost certainly well above the model's 1.2 mg/day default. So the test compares low intake with the model's default intake, not low with high.
+    - The reported values (0.45 vs 2.46 mg/day) are not used. Neither arm stands for the study's intakes, so a ratio or value range would not be meaningful.
+    - The model has no other endogenous intestinal secretion (pancreatic or intestinal), no biliary reabsorption, and no regulation of absorption by body copper status.
+    - Diet periods in balance studies are usually weeks long. The model is read at steady state, not at the end of a study period.
+    - The medium-copper comparison is a separate claim and is not tested here.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099358445262
+  perturbed: 0.3247521569326256
+  ratio: 0.5559777997323189
+  direction: decreased
+observed:
+  statement: In healthy adult men fed controlled diets, endogenous fecal copper loss was significantly
+    lower on the low-copper diet (0.45 mg/d; P<0.001) than on the high-copper diet (2.46 mg/d).
+  supports: null
+  passage: Endogenous losses were significantly reduced on the low- (0.45 mg/d; P<0.001) and medium- (0.81
+    mg/d; P=0.001) compared with the high-Cu diet (2.46 mg/d).
+  span: Endogenous losses were significantly reduced on the low- (0.45 mg/d; P<0.001) and medium- (0.81
+    mg/d; P=0.001) compared with the high-Cu diet (2.46 mg/d).
+  expected: decreased
+  reading: '"endogenous fecal copper loss was significantly lower on the low-copper diet ... than on the
+    high-copper diet". Read as J_biliary lower in the reduced-diet_Cu arm than in the default-intake arm.
+    Only the direction is compared; the reported 0.45 and 2.46 mg/day are not used, because neither model
+    arm is set to the study''s intakes.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+- assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux
+- assume-bridge-worker-low-copper-intake-as-scaled-diet-cu
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-25T14:21:31+00:00'
+  code_version:
+    commit: 776ae86d580bcfe2be52e326d7d5222ed2b15912
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-06e7772c29
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Setting: healthy adult men on controlled diets, PMID:12844388. Only the abstract sentence was available, so the study's intakes, period lengths and isotope method were not read.
+
+        How the setting was mapped:
+        - The low-copper diet is represented by multiplying diet_Cu in copper-intestinal-absorption by 0.317. That is 0.38/1.2, taking 0.38 mg/day as the low-copper intake. This reuses the existing low-copper bridge. Its 0.38 mg/day figure comes from another claim's relevance note, not from this paper, so this paper's actual low intake is unknown.
+        - The unperturbed model at 1.2 mg/day stands in for the higher-copper diet, as that bridge specifies.
+        - Duration is 365 days, so both arms are read at steady state:
+          - Near healthy copper, the hepatocyte pool's exit rate is about (0.005 + 0.057) = 0.062 per day, a time constant of about 16 days.
+          - At low copper the per-mg biliary rate is slightly higher, because bile is saturable.
+          - The enterocyte pool settles in under a day.
+        - Endogenous fecal copper is read as J_biliary (existing bridge).
+
+        What is lost:
+        - The study's high-copper diet, which reported 2.46 mg/day of endogenous loss, is almost certainly well above the model's 1.2 mg/day default. So the test compares low intake with the model's default intake, not low with high.
+        - The reported values (0.45 vs 2.46 mg/day) are not used. Neither arm stands for the study's intakes, so a ratio or value range would not be meaningful.
+        - The model has no other endogenous intestinal secretion (pancreatic or intestinal), no biliary reabsorption, and no regulation of absorption by body copper status.
+        - Diet periods in balance studies are usually weeks long. The model is read at steady state, not at the end of a study period.
+        - The medium-copper comparison is a separate claim and is not tested here.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 0.317
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: decreased
+        tolerance: 0.1
+        reading: '"endogenous fecal copper loss was significantly lower on the low-copper diet ... than
+          on the high-copper diet". Read as J_biliary lower in the reduced-diet_Cu arm than in the default-intake
+          arm. Only the direction is compared; the reported 0.45 and 2.46 mg/day are not used, because
+          neither model arm is set to the study''s intakes.'
+      could_have_disagreed: |-
+        Practically no.
+        - At steady state, J_biliary equals J_absorbed minus J_urinary.
+        - Lowering diet_Cu lowers J_absorbed. The mucosal block damps the drop but cannot reverse it.
+        - With J_absorbed lower, the hepatocyte pool falls, and biliary flux falls with it.
+        - The saturable bile term caps flux at about 3.42 mg/day. Neither arm comes near that cap, so it cannot change the sign.
+        - The existing bridge's standing already says that under low intake the direction follows from mass balance alone.
+
+        So agreement confirms mass balance in the model. It does not support the endogenous-excretion-as-bile mapping, the size of the adaptation, or any regulated change in biliary handling. A test with the study's real intakes and a ratio bound (reported ratio about 0.18) could disagree, but the paper's intakes were not available.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+      - assume-bridge-worker-endogenous-copper-excretion-as-biliary-flux
+      - assume-bridge-worker-low-copper-intake-as-scaled-diet-cu
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-06e7772c29@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v19
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Practically no.
+  - At steady state, J_biliary equals J_absorbed minus J_urinary.
+  - Lowering diet_Cu lowers J_absorbed. The mucosal block damps the drop but cannot reverse it.
+  - With J_absorbed lower, the hepatocyte pool falls, and biliary flux falls with it.
+  - The saturable bile term caps flux at about 3.42 mg/day. Neither arm comes near that cap, so it cannot change the sign.
+  - The existing bridge's standing already says that under low intake the direction follows from mass balance alone.
+
+  So agreement confirms mass balance in the model. It does not support the endogenous-excretion-as-bile mapping, the size of the adaptation, or any regulated change in biliary handling. A test with the study's real intakes and a ratio bound (reported ratio about 0.18) could disagree, but the paper's intakes were not available.

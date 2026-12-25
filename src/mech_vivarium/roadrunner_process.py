@@ -54,6 +54,9 @@ def model_ids(model_path: str) -> dict[str, frozenset[str]]:
     return {"parameters": parameters, "species": species, "readable": readable}
 
 
+EMPTY = 1e-200  # an amount below this is nothing; left alone it underflows and stalls the solver
+
+
 class RoadRunnerProcess(Process):
     config_schema = {
         "model_path": "string",
@@ -106,4 +109,10 @@ class RoadRunnerProcess(Process):
         end = self.time + interval
         self.runner.simulate(self.time, end, 2)
         self.time = end
+        # A pool with nothing flowing in empties exponentially, and after some hundreds of time constants its amount
+        # is too small for the solver to step with: it stalls. Such a pool is empty; say so. This is what happens to
+        # ceruloplasmin copper with no ATP7B at all, about ten years in.
+        for name in self.runner.model.getFloatingSpeciesIds():
+            if 0.0 < abs(self.runner[name]) < EMPTY:
+                self.runner[name] = 0.0
         return {key: float(self.runner[key]) for key in self.config["observe"]}

@@ -1,0 +1,200 @@
+id: test-f8d0c806c1
+version: 12
+compares:
+  claim: claim-54f29a57b4@v1
+  model:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-ferroxidase-activity@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v12
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  - copper-tissue-concentrations@v1
+context:
+  conditions:
+    duration_days: 365.0
+    interval_days: 9.125
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: CRP
+      value: 1.6
+    reference:
+    - component: copper-oestrogen-status
+      parameter: CRP
+      value: 1.6
+  source_context:
+    disease: null
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |
+    The NHANES 2011-2016 men aged 20 and over (n=2539, unweighted) are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed, and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run only confirms that the value is steady.
+
+    Units: the claim is in microgram/dL, the same unit as Cu_serum, so no conversion is needed. The bounds are 73.6 and 154.0 microgram/dL.
+
+    Hand estimate, not run: the description of copper-plasma-concentrations gives a healthy Cu_serum of 2.8970 mg / 3 L = 96.6 microgram/dL. That figure was written before k_hepatic_uptake was changed from 2.067 to 4.0/day. The change should lower non-ceruloplasmin copper, which was about 0.159 mg of the 2.897 mg total. So the current value is probably a few microgram/dL lower, around 91-97, and still inside the interval. This has not been checked by a run.
+
+    What is lost:
+    - The claim describes a spread across 2539 people. The model is one deterministic person, so the test only asks whether that person falls in the central 95% of the population. It says nothing about the spread.
+    - The model is not sex-specific. V_plasma = 3 L is for a 70 kg adult, and many men are larger. A larger plasma volume with the same copper mass would lower the predicted concentration.
+    - Diet, age, inflammation, smoking and other things that shift serum copper in NHANES participants are not represented. diet_Cu stays at its default of 1.2 mg/day.
+    - Unweighted NHANES statistics are taken to describe free-living US men (assume-data-nhanes-unweighted).
+    - Serum is treated as plasma.
+    - The mean, median and interquartile range in the same passage are separate claims and are not tested here.
+
+    Inflammation, added by hand on 2026-12-23:
+    - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (men aged 20 and over, median 1.6 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+    - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+prediction:
+  observable: Cu_serum
+  healthy: 108.27645960841825
+  perturbed: 108.27645960841825
+  ratio: 1.0
+observed:
+  statement: In NHANES 2011-2016 (unweighted), serum copper in men aged 20 and over (n=2539) had a 2.5th
+    to 97.5th percentile range of 73.6 to 154.0 microgram/dL.
+  supports: null
+  passage: 'NHANES 2011-2016, unweighted, men aged 20 and over (n=2539): serum copper was mean 106.9 microgram/dL
+    (SD 21.0), median 104.4, 25th to 75th percentile 92.5 to 118.0, 2.5th to 97.5th percentile 73.6 to
+    154.0 microgram/dL.'
+  span: 2.5th to 97.5th percentile 73.6 to 154.0 microgram/dL
+  expected:
+    low: 73.6
+    high: 154
+  reading: '"2.5th to 97.5th percentile range of 73.6 to 154.0 microgram/dL" for serum copper in men aged
+    20 and over is read as bounds on the healthy arm''s Cu_serum, which is already in microgram/dL. No
+    conversion is needed: low = 73.6, high = 154.0.'
+method:
+  kind: value_range
+  arm: healthy
+  low: 73.6
+  high: 154
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-hand-group-median-crp
+- assume-bridge-worker-single-model-within-population-reference-interval
+- assume-data-nhanes-unweighted
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-25T14:40:43+00:00'
+  code_version:
+    commit: ee4354b40bb39d9da351c80a8c56432836f79536
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v12
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      assumptions:
+      - assume-bridge-hand-group-median-crp
+      - assume-bridge-worker-single-model-within-population-reference-interval
+      - assume-data-nhanes-unweighted
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      comparison:
+        arm: healthy
+        high: 154
+        kind: value_range
+        low: 73.6
+        observable: Cu_serum
+        reading: '"2.5th to 97.5th percentile range of 73.6 to 154.0 microgram/dL" for serum copper in
+          men aged 20 and over is read as bounds on the healthy arm''s Cu_serum, which is already in microgram/dL.
+          No conversion is needed: low = 73.6, high = 154.0.'
+      conditions:
+        duration_days: 365.0
+        interval_days: 9.125
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: CRP
+          value: 1.6
+        reference:
+        - component: copper-oestrogen-status
+          parameter: CRP
+          value: 1.6
+      could_have_disagreed: 'Yes, but only weakly. Cu_serum comes from plasma copper masses that were
+        hand-set in copper-hepatic-systemic before any concentration was in view, divided by a 3 L plasma
+        volume taken from general knowledge. It was not tuned to NHANES, so it could have landed outside
+        the interval. The interval is wide, though: 73.6 to 154.0 is roughly a factor of two. The model''s
+        value of about 91-97 microgram/dL (not run) sits well inside it. Changing V_plasma or the plasma
+        copper masses by about 25% in either direction would still pass. Agreeing therefore shows only
+        that the hand-set plasma copper is in the right range. It does not constrain any mechanism. The
+        passage''s mean and median (106.9 and 104.4) would make a tighter check than this interval, and
+        they belong to separate claims.'
+      mapping: |
+        The NHANES 2011-2016 men aged 20 and over (n=2539, unweighted) are represented by the unperturbed healthy adult copper model at steady state. Both arms are left unperturbed, and Cu_serum is read in the healthy arm. The model starts at its healthy steady state. A 365-day run only confirms that the value is steady.
+
+        Units: the claim is in microgram/dL, the same unit as Cu_serum, so no conversion is needed. The bounds are 73.6 and 154.0 microgram/dL.
+
+        Hand estimate, not run: the description of copper-plasma-concentrations gives a healthy Cu_serum of 2.8970 mg / 3 L = 96.6 microgram/dL. That figure was written before k_hepatic_uptake was changed from 2.067 to 4.0/day. The change should lower non-ceruloplasmin copper, which was about 0.159 mg of the 2.897 mg total. So the current value is probably a few microgram/dL lower, around 91-97, and still inside the interval. This has not been checked by a run.
+
+        What is lost:
+        - The claim describes a spread across 2539 people. The model is one deterministic person, so the test only asks whether that person falls in the central 95% of the population. It says nothing about the spread.
+        - The model is not sex-specific. V_plasma = 3 L is for a 70 kg adult, and many men are larger. A larger plasma volume with the same copper mass would lower the predicted concentration.
+        - Diet, age, inflammation, smoking and other things that shift serum copper in NHANES participants are not represented. diet_Cu stays at its default of 1.2 mg/day.
+        - Unweighted NHANES statistics are taken to describe free-living US men (assume-data-nhanes-unweighted).
+        - Serum is treated as plasma.
+        - The mean, median and interquartile range in the same passage are separate claims and are not tested here.
+
+        Inflammation, added by hand on 2026-12-23:
+        - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (men aged 20 and over, median 1.6 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+        - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+      model:
+      - copper-brain-copper
+      - copper-ceruloplasmin-gene
+      - copper-chelation
+      - copper-ferroxidase-activity
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      - copper-oestrogen-status
+      - copper-plasma-concentrations
+      - copper-tissue-concentrations
+      claim: claim-54f29a57b4
+    claim: claim-54f29a57b4@v1
+    components:
+    - copper-brain-copper@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+    - copper-ferroxidase-activity@v1
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v19
+    - copper-intestinal-absorption@v12
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-plasma-concentrations@v2
+    - copper-tissue-concentrations@v1
+could_have_disagreed: 'Yes, but only weakly. Cu_serum comes from plasma copper masses that were hand-set
+  in copper-hepatic-systemic before any concentration was in view, divided by a 3 L plasma volume taken
+  from general knowledge. It was not tuned to NHANES, so it could have landed outside the interval. The
+  interval is wide, though: 73.6 to 154.0 is roughly a factor of two. The model''s value of about 91-97
+  microgram/dL (not run) sits well inside it. Changing V_plasma or the plasma copper masses by about 25%
+  in either direction would still pass. Agreeing therefore shows only that the hand-set plasma copper
+  is in the right range. It does not constrain any mechanism. The passage''s mean and median (106.9 and
+  104.4) would make a tighter check than this interval, and they belong to separate claims.'

@@ -1,0 +1,199 @@
+id: test-8319f43b29
+version: 26
+compares:
+  claim: claim-e41633c2fe@v1
+  model:
+  - copper-intestinal-absorption@v13
+  - copper-hepatic-systemic@v19
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 2
+    duration_days: 180.0
+    interval_days: 4.5
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The healthy full-term infants in PMID:2801590 are represented by the healthy adult copper model. Only the abstract sentence was read. Dietary copper supplementation is represented as diet_Cu in copper-intestinal-absorption multiplied by 2: from 1.2 to 2.4 mg/day, held for 180 days and compared with the unperturbed model.
+
+    Study conditions: the full text was not read, so the supplement dose, the baseline intake (formula or breast milk), the infants' ages and the study length are unknown. The factor of 2 and the 180 days are my choices, not the study's.
+    - The factor stands for a moderate supplement. With the model's current structure, any factor above 1 gives the same direction.
+    - 180 days is long relative to the model's hepatic time constant: (k_bile + k_release + Cp loading) gives tens of days. It is also long relative to the ceruloplasmin half-life of about 5.5 days. So the reading is close to steady state.
+
+    What is lost:
+    - The model is adult-sized, with adult rate constants, a 3 L plasma volume and an adult intake. Infants have a smaller body, a growing copper demand, and newborn plasma copper and ceruloplasmin that are low and rising with age. None of this is represented. A real infant cohort's age-related rise is absent from both arms.
+    - Infant intestinal maturity and any regulation of absorption by body copper status are absent. In the model, absorption is damped only by the mucosal block.
+
+    Hand estimate, not run:
+    - With K_block = 0.1 and D = 2, r^2 + r - 4 = 0 gives r ≈ 1.56, so J_absorbed goes from about 0.6 to about 0.94 mg/day.
+    - Hepatocyte copper should rise by a similar proportion, to roughly 15 mg.
+    - Saturable loading, Vmax_Cp_load*C/(K_Cp_load + C) = 0.68*15/25 ≈ 0.41 against 0.34 mg/day, gives Cp_serum about 1.2x healthy.
+    - So the model is expected to disagree with "unchanged".
+prediction:
+  observable: Cp_serum
+  healthy: 28.835210538533882
+  perturbed: 29.91492608238249
+  ratio: 1.037444344039234
+  direction: unchanged
+observed:
+  statement: In healthy full-term human infants, plasma copper and ceruloplasmin concentrations are resistant
+    to dietary copper supplementation, meaning supplementation does not raise them.
+  supports: null
+  passage: Our results indicate that concentrations of plasma Cu and ceruloplasmin in healthy full-term
+    infants are resistant to dietary supplementation.
+  span: concentrations of plasma Cu and ceruloplasmin in healthy full-term infants are resistant to dietary
+    supplementation
+  expected: unchanged
+  reading: '"concentrations of ... ceruloplasmin in healthy full-term infants are resistant to dietary
+    supplementation" was read as: serum ceruloplasmin in the supplemented arm is unchanged from the healthy
+    arm. The claim also names plasma copper (Cu_serum). Only one observable can be compared, so ceruloplasmin
+    was chosen because it is the subject of the assumption the claim was cited for (apo-ceruloplasmin-limited
+    loading). Plasma copper is not tested here. In this model it would rise at least as much, because
+    Cu_plasma_NCC rises in proportion to absorption.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-worker-infant-supplementation-as-adult-diet-cu-x2
+- assume-hypothesis-42e93689eb-2
+- assume-hypothesis-42e93689eb-3
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-3
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-25T15:06:31+00:00'
+  code_version:
+    commit: ae8b82d37e522e6e0848f1c407d4ec90acd1bf0b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v13
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      claim: claim-e41633c2fe
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The healthy full-term infants in PMID:2801590 are represented by the healthy adult copper model. Only the abstract sentence was read. Dietary copper supplementation is represented as diet_Cu in copper-intestinal-absorption multiplied by 2: from 1.2 to 2.4 mg/day, held for 180 days and compared with the unperturbed model.
+
+        Study conditions: the full text was not read, so the supplement dose, the baseline intake (formula or breast milk), the infants' ages and the study length are unknown. The factor of 2 and the 180 days are my choices, not the study's.
+        - The factor stands for a moderate supplement. With the model's current structure, any factor above 1 gives the same direction.
+        - 180 days is long relative to the model's hepatic time constant: (k_bile + k_release + Cp loading) gives tens of days. It is also long relative to the ceruloplasmin half-life of about 5.5 days. So the reading is close to steady state.
+
+        What is lost:
+        - The model is adult-sized, with adult rate constants, a 3 L plasma volume and an adult intake. Infants have a smaller body, a growing copper demand, and newborn plasma copper and ceruloplasmin that are low and rising with age. None of this is represented. A real infant cohort's age-related rise is absent from both arms.
+        - Infant intestinal maturity and any regulation of absorption by body copper status are absent. In the model, absorption is damped only by the mucosal block.
+
+        Hand estimate, not run:
+        - With K_block = 0.1 and D = 2, r^2 + r - 4 = 0 gives r ≈ 1.56, so J_absorbed goes from about 0.6 to about 0.94 mg/day.
+        - Hepatocyte copper should rise by a similar proportion, to roughly 15 mg.
+        - Saturable loading, Vmax_Cp_load*C/(K_Cp_load + C) = 0.68*15/25 ≈ 0.41 against 0.34 mg/day, gives Cp_serum about 1.2x healthy.
+        - So the model is expected to disagree with "unchanged".
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 2
+        duration_days: 180.0
+        interval_days: 4.5
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"concentrations of ... ceruloplasmin in healthy full-term infants are resistant to dietary
+          supplementation" was read as: serum ceruloplasmin in the supplemented arm is unchanged from
+          the healthy arm. The claim also names plasma copper (Cu_serum). Only one observable can be compared,
+          so ceruloplasmin was chosen because it is the subject of the assumption the claim was cited
+          for (apo-ceruloplasmin-limited loading). Plasma copper is not tested here. In this model it
+          would rise at least as much, because Cu_plasma_NCC rises in proportion to absorption.'
+      could_have_disagreed: 'Yes. The model is expected to disagree, and this test can show something.
+        In the model, more intake raises absorption: the mucosal block damps the rise but cannot stop
+        it (assume-hypothesis-42e93689eb-2). More absorption raises hepatocyte copper. Ceruloplasmin loading
+        depends on hepatocyte copper and saturates only at twice the healthy rate (assume-struct-cp-loading-saturable).
+        So Cp_serum must rise for any diet_Cu factor above 1. Agreement would require absorption regulated
+        by body copper status, or ceruloplasmin limited by apo-protein supply rather than by copper. Neither
+        is in the current components. If the result disagrees, it points at those structures, not at a
+        parameter value. Tuning K_Cp_load or Vmax_Cp_load to flatten the response would hide the structural
+        question, and should not be done. Caveat: the result depends on the test''s tolerance for "unchanged"
+        and on the assumed supplement size, because a small factor gives a small rise.'
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-worker-infant-supplementation-as-adult-diet-cu-x2
+      - assume-hypothesis-42e93689eb-2
+      - assume-hypothesis-42e93689eb-3
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-3
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-e41633c2fe@v1
+    components:
+    - copper-intestinal-absorption@v13
+    - copper-hepatic-systemic@v19
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes. The model is expected to disagree, and this test can show something. In the
+  model, more intake raises absorption: the mucosal block damps the rise but cannot stop it (assume-hypothesis-42e93689eb-2).
+  More absorption raises hepatocyte copper. Ceruloplasmin loading depends on hepatocyte copper and saturates
+  only at twice the healthy rate (assume-struct-cp-loading-saturable). So Cp_serum must rise for any diet_Cu
+  factor above 1. Agreement would require absorption regulated by body copper status, or ceruloplasmin
+  limited by apo-protein supply rather than by copper. Neither is in the current components. If the result
+  disagrees, it points at those structures, not at a parameter value. Tuning K_Cp_load or Vmax_Cp_load
+  to flatten the response would hide the structural question, and should not be done. Caveat: the result
+  depends on the test''s tolerance for "unchanged" and on the assumed supplement size, because a small
+  factor gives a small rise.'

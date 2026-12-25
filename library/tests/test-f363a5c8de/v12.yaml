@@ -1,0 +1,182 @@
+id: test-f363a5c8de
+version: 12
+compares:
+  claim: claim-e464944734@v1
+  model:
+  - copper-intestinal-absorption@v10
+  - copper-hepatic-systemic@v16
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v5
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 2
+    duration_days: 730.0
+    interval_days: 18.25
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    evidence_source: OTHER
+  mapping: |-
+    The source is a review abstract about humans (PMID:21342755). Only the passage was read, so there are no study conditions to copy.
+
+    How the test is set up:
+    - Both arms keep diet_Cu at the default 1.2 mg/day. This keeps intake out of the comparison, so any difference in absorption comes from copper status.
+    - To lower body copper status without touching the gut or the diet, k_bile in copper-hepatic-systemic is doubled. This is a change to one step, so the component's own parameter is used, not a gene dial.
+    - Hand estimate, not run: at a fixed absorbed flux of about 0.57 mg/day reaching bile, saturable excretion gives 0.114*60*Cu/(50+Cu) = 0.57, so Cu_hepatocyte ≈ 4.5 mg against about 10 mg in health. Hepatic copper roughly halves. Ceruloplasmin loading and release fall with it.
+    - The hepatic pool's time constant is a few weeks, so 730 days is enough to reach steady state.
+    - Fractional absorption is J_absorbed/diet_Cu. Because diet_Cu is the same in both arms, the perturbed/healthy ratio of fractional absorption equals the ratio of J_absorbed.
+
+    What is lost:
+    - Real low copper status comes from low intake, illness or genetics, not from extra-efficient bile excretion. Faster bile loss is an artificial way to lower status at fixed intake.
+    - The model has no single copper-status variable. Status here means hepatic and plasma copper.
+    - The 12–60% range in the passage is not linked to any particular intake or status, so it is not used as a bound.
+    - The earlier test record names a component copper-intestinal-absorption-status-regulated-uptake. It is not in the material given here, so this test uses copper-intestinal-absorption v5.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5999741852023512
+  perturbed: 0.6061717935178351
+  ratio: 1.0103297916282743
+  direction: unchanged
+observed:
+  statement: The fraction of copper absorbed in humans depends on copper intake, on dietary factors that
+    promote or inhibit absorption, and on the individual's copper status.
+  supports: null
+  passage: Potent, efficient regulatory mechanisms control copper absorption in the digestive tract and
+    copper biliary excretion; absorption ranges between 12 and 60% in humans, depending on Cu intake,
+    presence of other factors in the diet that may promote or inhibit its absorption and on the copper
+    status of the individual.
+  span: depending on Cu intake, presence of other factors in the diet that may promote or inhibit its
+    absorption and on the copper status of the individual
+  expected: increased
+  reading: The words read are "depending on ... the copper status of the individual". The claim itself
+    says only that absorption depends on status. It does not give a direction. The direction 'increased'
+    (lower status gives higher fractional absorption) comes from the first clause of the same passage,
+    which calls the control regulatory and homeostatic ("potent, efficient regulatory mechanisms control
+    copper absorption"). That reading is an assumption, recorded below. A result of 'unchanged' would
+    contradict the claim whichever direction is assumed.
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-raised-biliary-clearance-as-low-copper-status
+- assume-hypothesis-0754f6d21b-1
+- assume-hypothesis-42e93689eb-2
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-24T17:23:31+00:00'
+  code_version:
+    commit: 7d4a7cfadccbc2b6d4928cd906e3a60e5826269c
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v16
+  - copper-intestinal-absorption@v10
+  - copper-intestinal-zinc-absorption@v5
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-e464944734
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        The source is a review abstract about humans (PMID:21342755). Only the passage was read, so there are no study conditions to copy.
+
+        How the test is set up:
+        - Both arms keep diet_Cu at the default 1.2 mg/day. This keeps intake out of the comparison, so any difference in absorption comes from copper status.
+        - To lower body copper status without touching the gut or the diet, k_bile in copper-hepatic-systemic is doubled. This is a change to one step, so the component's own parameter is used, not a gene dial.
+        - Hand estimate, not run: at a fixed absorbed flux of about 0.57 mg/day reaching bile, saturable excretion gives 0.114*60*Cu/(50+Cu) = 0.57, so Cu_hepatocyte ≈ 4.5 mg against about 10 mg in health. Hepatic copper roughly halves. Ceruloplasmin loading and release fall with it.
+        - The hepatic pool's time constant is a few weeks, so 730 days is enough to reach steady state.
+        - Fractional absorption is J_absorbed/diet_Cu. Because diet_Cu is the same in both arms, the perturbed/healthy ratio of fractional absorption equals the ratio of J_absorbed.
+
+        What is lost:
+        - Real low copper status comes from low intake, illness or genetics, not from extra-efficient bile excretion. Faster bile loss is an artificial way to lower status at fixed intake.
+        - The model has no single copper-status variable. Status here means hepatic and plasma copper.
+        - The 12–60% range in the passage is not linked to any particular intake or status, so it is not used as a bound.
+        - The earlier test record names a component copper-intestinal-absorption-status-regulated-uptake. It is not in the material given here, so this test uses copper-intestinal-absorption v5.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 2
+        duration_days: 730.0
+        interval_days: 18.25
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: increased
+        tolerance: 0.1
+        reading: The words read are "depending on ... the copper status of the individual". The claim
+          itself says only that absorption depends on status. It does not give a direction. The direction
+          'increased' (lower status gives higher fractional absorption) comes from the first clause of
+          the same passage, which calls the control regulatory and homeostatic ("potent, efficient regulatory
+          mechanisms control copper absorption"). That reading is an assumption, recorded below. A result
+          of 'unchanged' would contradict the claim whichever direction is assumed.
+      could_have_disagreed: 'Yes, and it is expected to disagree. By structure, nothing in copper-intestinal-absorption
+        v5 reads hepatic or plasma copper. So J_absorbed should be exactly the same in both arms: the
+        ratio is 1 and the result is ''unchanged''. That would be an open structural conflict, the one
+        already described in assume-struct-worker-mucosal-copper-block-intestinal-absorption and assume-hypothesis-42e93689eb-2.
+        The conflict should not be hidden by changing a parameter. No parameter in the current component
+        can make absorption respond to status. Fixing it needs a structural change: uptake or export reading
+        systemic copper. One more point: if the claim were tested on its intake clause instead, the model
+        would agree by construction through the mucosal block, and that agreement would teach little beyond
+        the existing tests.'
+      assumptions:
+      - assume-bridge-worker-raised-biliary-clearance-as-low-copper-status
+      - assume-hypothesis-0754f6d21b-1
+      - assume-hypothesis-42e93689eb-2
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-e464944734@v1
+    components:
+    - copper-intestinal-absorption@v10
+    - copper-hepatic-systemic@v16
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v5
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: 'Yes, and it is expected to disagree. By structure, nothing in copper-intestinal-absorption
+  v5 reads hepatic or plasma copper. So J_absorbed should be exactly the same in both arms: the ratio
+  is 1 and the result is ''unchanged''. That would be an open structural conflict, the one already described
+  in assume-struct-worker-mucosal-copper-block-intestinal-absorption and assume-hypothesis-42e93689eb-2.
+  The conflict should not be hidden by changing a parameter. No parameter in the current component can
+  make absorption respond to status. Fixing it needs a structural change: uptake or export reading systemic
+  copper. One more point: if the claim were tested on its intake clause instead, the model would agree
+  by construction through the mucosal block, and that agreement would teach little beyond the existing
+  tests.'
