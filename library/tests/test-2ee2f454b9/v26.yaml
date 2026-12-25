@@ -1,0 +1,200 @@
+id: test-2ee2f454b9
+version: 26
+compares:
+  claim: claim-ca3bfeb23d@v1
+  model:
+  - copper-intestinal-absorption@v12
+  - copper-hepatic-systemic@v19
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 4.875
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Setting: healthy adult men on controlled diets in a metabolic-unit study (PMID:12844388). Only one sentence of the abstract was available, and the full text was not read.
+
+    Arms:
+    - Healthy arm: the medium-copper diet, taken as the model's default diet_Cu of 1.2 mg/day.
+    - Perturbed arm: the high-copper diet, with diet_Cu multiplied by 4.875.
+    - The claim says medium is lower than high. Here that is tested as high above medium, which is the same proposition.
+
+    Where the 4.875 factor comes from:
+    - It is taken from the existing bridge assume-bridge-worker-high-copper-intake-as-scaled-diet-cu: about 7.8 vs 1.6 mg/day in long-term high-intake studies of healthy men, and 7.8/1.6 = 4.875.
+    - That bridge was written for a different claim (claim-pubmed-3b3b788e34). Its intakes came from a relevance note, not from this paper.
+    - This sentence gives no intakes. So it is not confirmed that this paper's medium and high diets were 1.6 and 7.8 mg/day. Any factor well above 1 gives the same direction.
+
+    Mapping medium to 1.2 rather than 1.6 mg/day: the model is used at its calibrated default, and only the ratio is carried over.
+
+    Duration:
+    - The study's diet periods were not read.
+    - 365 days was chosen so the hepatocyte pool, whose time constant is on the order of 100–200 days, is close to steady state.
+    - In this model J_biliary rises steadily with Cu_hepatocyte under higher intake, so the direction would be the same at a shorter duration.
+
+    What is lost:
+    - Isotope-based separation of endogenous losses from unabsorbed dietary copper. Endogenous fecal copper is read as J_biliary (see new assumption).
+    - Pancreatic and intestinal secretions, and reabsorption of secreted copper. The model has no enterohepatic recycling.
+    - Variation between subjects, the order of the diet periods, and any carry-over between them.
+    - The magnitudes: 0.81 and 2.46 mg/day give a ratio of 3.04. The ratio is not compared, because the intakes are unconfirmed and J_biliary is not the same quantity as measured endogenous loss.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841099361140146
+  perturbed: 1.111129357225464
+  ratio: 1.902260667944841
+  direction: increased
+observed:
+  statement: In healthy adult men fed controlled diets, endogenous fecal copper loss was significantly
+    lower on the medium-copper diet (0.81 mg/d; P=0.001) than on the high-copper diet (2.46 mg/d).
+  supports: null
+  passage: Endogenous losses were significantly reduced on the low- (0.45 mg/d; P<0.001) and medium- (0.81
+    mg/d; P=0.001) compared with the high-Cu diet (2.46 mg/d).
+  span: Endogenous losses were significantly reduced on the low- (0.45 mg/d; P<0.001) and medium- (0.81
+    mg/d; P=0.001) compared with the high-Cu diet (2.46 mg/d).
+  expected: increased
+  reading: '"endogenous fecal copper loss was significantly lower on the medium-copper diet (0.81 mg/d)
+    than on the high-copper diet (2.46 mg/d)" is read as J_biliary being higher in the high-intake arm
+    (diet_Cu x4.875) than in the default-intake arm. The numbers 0.81 and 2.46 mg/d (ratio 3.04) are not
+    used, because this paper''s diet intakes were not read and J_biliary stands in for measured endogenous
+    loss.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+- assume-bridge-worker-endogenous-fecal-copper-as-biliary-flux
+- assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-25T14:37:56+00:00'
+  code_version:
+    commit: ee4354b40bb39d9da351c80a8c56432836f79536
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v12
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-ca3bfeb23d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        Setting: healthy adult men on controlled diets in a metabolic-unit study (PMID:12844388). Only one sentence of the abstract was available, and the full text was not read.
+
+        Arms:
+        - Healthy arm: the medium-copper diet, taken as the model's default diet_Cu of 1.2 mg/day.
+        - Perturbed arm: the high-copper diet, with diet_Cu multiplied by 4.875.
+        - The claim says medium is lower than high. Here that is tested as high above medium, which is the same proposition.
+
+        Where the 4.875 factor comes from:
+        - It is taken from the existing bridge assume-bridge-worker-high-copper-intake-as-scaled-diet-cu: about 7.8 vs 1.6 mg/day in long-term high-intake studies of healthy men, and 7.8/1.6 = 4.875.
+        - That bridge was written for a different claim (claim-pubmed-3b3b788e34). Its intakes came from a relevance note, not from this paper.
+        - This sentence gives no intakes. So it is not confirmed that this paper's medium and high diets were 1.6 and 7.8 mg/day. Any factor well above 1 gives the same direction.
+
+        Mapping medium to 1.2 rather than 1.6 mg/day: the model is used at its calibrated default, and only the ratio is carried over.
+
+        Duration:
+        - The study's diet periods were not read.
+        - 365 days was chosen so the hepatocyte pool, whose time constant is on the order of 100–200 days, is close to steady state.
+        - In this model J_biliary rises steadily with Cu_hepatocyte under higher intake, so the direction would be the same at a shorter duration.
+
+        What is lost:
+        - Isotope-based separation of endogenous losses from unabsorbed dietary copper. Endogenous fecal copper is read as J_biliary (see new assumption).
+        - Pancreatic and intestinal secretions, and reabsorption of secreted copper. The model has no enterohepatic recycling.
+        - Variation between subjects, the order of the diet periods, and any carry-over between them.
+        - The magnitudes: 0.81 and 2.46 mg/day give a ratio of 3.04. The ratio is not compared, because the intakes are unconfirmed and J_biliary is not the same quantity as measured endogenous loss.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 4.875
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: increased
+        tolerance: 0.1
+        reading: '"endogenous fecal copper loss was significantly lower on the medium-copper diet (0.81
+          mg/d) than on the high-copper diet (2.46 mg/d)" is read as J_biliary being higher in the high-intake
+          arm (diet_Cu x4.875) than in the default-intake arm. The numbers 0.81 and 2.46 mg/d (ratio 3.04)
+          are not used, because this paper''s diet intakes were not read and J_biliary stands in for measured
+          endogenous loss.'
+      could_have_disagreed: |-
+        Almost not. Higher diet_Cu raises J_absorbed. The mucosal block damps that rise but cannot reverse it. The model's only exits from the liver are bile, which is the large one, and release followed by urine, which is small and linear. So mass balance forces J_biliary up.
+
+        The one way the test could fail is if biliary saturation capped the flux below the healthy value. It does not: the healthy biliary maximum is 0.057*(50+10) = 3.42 mg/day. A hand estimate of absorbed copper in the high arm is about 1.6 mg/day (from the K_bile basis), well under that maximum.
+
+        So agreement shows only that the model routes extra absorbed copper out through bile. It does not test saturable excretion, and it does not test the claim's magnitude.
+
+        A ratio test against 3.04 could have disagreed. The hand estimate gives J_biliary rising roughly 2.5–3x. But that test would need this paper's intakes, which were not read.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-saturable-biliary-excretion-hepatic-systemic
+      - assume-bridge-worker-endogenous-fecal-copper-as-biliary-flux
+      - assume-bridge-worker-high-copper-intake-as-scaled-diet-cu
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-ca3bfeb23d@v1
+    components:
+    - copper-intestinal-absorption@v12
+    - copper-hepatic-systemic@v19
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Almost not. Higher diet_Cu raises J_absorbed. The mucosal block damps that rise but cannot reverse it. The model's only exits from the liver are bile, which is the large one, and release followed by urine, which is small and linear. So mass balance forces J_biliary up.
+
+  The one way the test could fail is if biliary saturation capped the flux below the healthy value. It does not: the healthy biliary maximum is 0.057*(50+10) = 3.42 mg/day. A hand estimate of absorbed copper in the high arm is about 1.6 mg/day (from the K_bile basis), well under that maximum.
+
+  So agreement shows only that the model routes extra absorbed copper out through bile. It does not test saturable excretion, and it does not test the claim's magnitude.
+
+  A ratio test against 3.04 could have disagreed. The hand estimate gives J_biliary rising roughly 2.5–3x. But that test would need this paper's intakes, which were not read.

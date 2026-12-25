@@ -444,6 +444,20 @@ def test_a_history_runs_first_and_held_back_settings_start_when_it_ends(root):
         run_test(root, dict(year, conditions={**year["conditions"], "perturbation": held["conditions"]["perturbation"]}))
 
 
+def test_a_pool_that_empties_completely_does_not_stall_the_run(tmp_path):
+    """With nothing flowing in, a pool decays until its amount underflows; the process calls it empty before that."""
+    import antimony
+    from mech_vivarium.roadrunner_process import RoadRunnerProcess
+    from mech_vivarium.composite import make_core
+    model = tmp_path / "decay.ant"
+    model.write_text("model decay()\n  compartment c = 1; species A in c; A = 1; k = 1;\n  loss: A -> ; k * A;\nend\n")
+    process = RoadRunnerProcess({"model_path": str(model), "set_inputs": [], "scale_inputs": [], "observe": ["A"], "settings": {}, "multipliers": {}, "integrator": {}}, core=make_core())
+    # Three time constants a step, so the solver follows the pool all the way down; 900 in all. Without the floor
+    # the amount reaches about 1e-300 after 690 and the solver fails.
+    values = [process.update({}, 3.0)["A"] for _ in range(300)]
+    assert values[0] == pytest.approx(0.0498, rel=0.01) and values[-1] == 0.0
+
+
 # --- alternatives and joint changes ----------------------------------------
 
 SATURABLE, LIMITED = f"{HEPATIC}-saturable-cp", f"{HEPATIC}-limited-storage"

@@ -1,0 +1,183 @@
+id: test-2ff925969b
+version: 24
+compares:
+  claim: claim-64c3115edd@v1
+  model:
+  - copper-intestinal-absorption@v12
+  - copper-hepatic-systemic@v19
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 0.5
+    duration_days: 5000.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    Setting: "humans and other mammals" in iron deficiency, as reported in a rat paper's introduction (PMID:27537180; only the abstract was read). No species, iron intake, degree of deficiency or duration is given.
+
+    How it is run:
+    - The healthy adult human copper model stands in for the claim's setting.
+    - Iron deficiency is dietary iron at half of normal: diet_Fe in copper-iron-status-signal is multiplied by 0.5, from 10 to 5 mg/day.
+    - At steady state Fe_store = 1000 × 0.5 = 500 mg, so Fe_status = 0.5.
+    - Cu_uptake_iron_factor = 1 + 1.0 × (1 − 0.5) = 1.5.
+    - The iron store has a time constant of 1/k_Fe_loss = 1000 days. The run lasts 5000 days, so the store is about 1 − e^−5 ≈ 99% of the way to its new value. The test is read at near steady state, not at any study length.
+    - Expected from the component's own hand estimate (not run): J_absorbed rises about 1.3x. Plasma non-ceruloplasmin copper and hepatocyte copper follow, and ceruloplasmin-bound copper rises less because loading saturates.
+
+    What is lost:
+    - "Blood" copper is read as total plasma copper. The model has no red-cell copper and no whole-blood compartment.
+    - Iron deficiency anaemia, hepcidin and any direct effect of iron on the liver are not in the model. Iron acts on copper only at the gut.
+    - The factor of 0.5 is a choice. Any factor below 1 gives the same direction.
+    - Species differences, including rat versus human, are not represented. The iron component's parameters are human-scale guesses.
+prediction:
+  observable: Cu_plasma_total
+  healthy: 2.88382801552226
+  perturbed: 2.9963897185524044
+  ratio: 1.0390320443605785
+  direction: unchanged
+observed:
+  statement: In humans and other mammals, blood copper levels increase during iron deficiency.
+  supports: null
+  passage: Investigations in humans and other mammals noted that copper levels increase in the intestinal
+    mucosa, liver and blood during iron deficiency, tissues all important for iron homeostasis.
+  span: copper levels increase in the intestinal mucosa, liver and blood during iron deficiency
+  expected: increased
+  reading: '"copper levels increase in the ... blood during iron deficiency" is read as total plasma copper
+    being higher in the iron-deprived arm than in the healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-iron-deficiency-as-halved-diet-fe-steady-state
+- assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+- assume-hypothesis-63c9a73f5a-2
+- assume-hypothesis-63c9a73f5a-3
+- assume-struct-cp-loading-saturable
+- assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+- assume-struct-worker-iron-status-signal-1
+- assume-struct-worker-iron-status-signal-2
+- assume-struct-worker-iron-status-signal-3
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-25T14:37:57+00:00'
+  code_version:
+    commit: ee4354b40bb39d9da351c80a8c56432836f79536
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v19
+  - copper-intestinal-absorption@v12
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-64c3115edd
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Setting: "humans and other mammals" in iron deficiency, as reported in a rat paper's introduction (PMID:27537180; only the abstract was read). No species, iron intake, degree of deficiency or duration is given.
+
+        How it is run:
+        - The healthy adult human copper model stands in for the claim's setting.
+        - Iron deficiency is dietary iron at half of normal: diet_Fe in copper-iron-status-signal is multiplied by 0.5, from 10 to 5 mg/day.
+        - At steady state Fe_store = 1000 × 0.5 = 500 mg, so Fe_status = 0.5.
+        - Cu_uptake_iron_factor = 1 + 1.0 × (1 − 0.5) = 1.5.
+        - The iron store has a time constant of 1/k_Fe_loss = 1000 days. The run lasts 5000 days, so the store is about 1 − e^−5 ≈ 99% of the way to its new value. The test is read at near steady state, not at any study length.
+        - Expected from the component's own hand estimate (not run): J_absorbed rises about 1.3x. Plasma non-ceruloplasmin copper and hepatocyte copper follow, and ceruloplasmin-bound copper rises less because loading saturates.
+
+        What is lost:
+        - "Blood" copper is read as total plasma copper. The model has no red-cell copper and no whole-blood compartment.
+        - Iron deficiency anaemia, hepcidin and any direct effect of iron on the liver are not in the model. Iron acts on copper only at the gut.
+        - The factor of 0.5 is a choice. Any factor below 1 gives the same direction.
+        - Species differences, including rat versus human, are not represented. The iron component's parameters are human-scale guesses.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 0.5
+        duration_days: 5000.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_total
+        expected: increased
+        tolerance: 0.1
+        reading: '"copper levels increase in the ... blood during iron deficiency" is read as total plasma
+          copper being higher in the iron-deprived arm than in the healthy arm.'
+      could_have_disagreed: |-
+        In practice, no. Once the iron factor is wired into f_uptake, iron depletion with any g_Cu_uptake above 0 raises copper uptake and absorption. Every downstream path into plasma copper either rises or saturates. Hepatic uptake, release, urinary loss and ceruloplasmin turnover are all fixed and do not depend on iron. Nothing in the model can lower plasma copper in iron deficiency.
+
+        The wiring itself (assume-struct-worker-iron-scaled-uptake-intestinal-absorption) was written to fit an earlier test, test-0eabbc5fbd. So if this test agrees, it shows the wiring holds together. It is not independent evidence for the gut-only mechanism. The model could disagree only if real data showed blood copper falling or staying flat, and this claim cannot show that. A claim with a magnitude, or one about ceruloplasmin activity in iron deficiency, would be a sharper test.
+      assumptions:
+      - assume-bridge-worker-iron-deficiency-as-halved-diet-fe-steady-state
+      - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+      - assume-hypothesis-63c9a73f5a-2
+      - assume-hypothesis-63c9a73f5a-3
+      - assume-struct-cp-loading-saturable
+      - assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+      - assume-struct-worker-iron-status-signal-1
+      - assume-struct-worker-iron-status-signal-2
+      - assume-struct-worker-iron-status-signal-3
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-64c3115edd@v1
+    components:
+    - copper-intestinal-absorption@v12
+    - copper-hepatic-systemic@v19
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: |-
+  In practice, no. Once the iron factor is wired into f_uptake, iron depletion with any g_Cu_uptake above 0 raises copper uptake and absorption. Every downstream path into plasma copper either rises or saturates. Hepatic uptake, release, urinary loss and ceruloplasmin turnover are all fixed and do not depend on iron. Nothing in the model can lower plasma copper in iron deficiency.
+
+  The wiring itself (assume-struct-worker-iron-scaled-uptake-intestinal-absorption) was written to fit an earlier test, test-0eabbc5fbd. So if this test agrees, it shows the wiring holds together. It is not independent evidence for the gut-only mechanism. The model could disagree only if real data showed blood copper falling or staying flat, and this claim cannot show that. A claim with a magnitude, or one about ceruloplasmin activity in iron deficiency, would be a sharper test.
