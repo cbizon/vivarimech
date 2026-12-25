@@ -20,7 +20,9 @@ from mech_vivarium.roadrunner_process import model_ids
 FIELDS = ("reaction", "readable_as", "label", "meaning", "from", "to", "units", "measured_as")
 # ``leaves_body`` names the substance a flux carries out of the body for good ("copper"), so that the
 # routes out can be set side by side. A flux that returns material the model does not track is not one.
-OPTIONAL = ("leaves_body",)
+# ``carried_out_by`` names the proteins that carry a flux out or govern it: each a gene symbol, the protein's
+# common name, and what it does in the step. A flux with none is a process nobody has pinned on a protein here.
+OPTIONAL = ("leaves_body", "carried_out_by")
 
 
 def reactions(text: str) -> dict[str, str]:
@@ -126,3 +128,22 @@ def bring_along(root) -> list[dict]:
             continue
         done.extend({**action, "alternative": alternative["id"]} for action in define(root, alternative["id"], fluxes))
     return done
+
+
+def name_proteins(root, component_id: str, by_reaction: dict) -> dict | None:
+    """Record which proteins carry out fluxes of a component, as a new version of its definitions.
+
+    ``by_reaction`` maps a flux to a list of ``{gene, name, role}``. Every flux named must have a
+    definition already; the others keep what they have. Returns the new record, or None if nothing changes.
+    This describes the model and does not change it, so no component gets a new version.
+    """
+    fluxes = fluxes_of(root, component_id)
+    unknown = sorted(set(by_reaction) - {flux["reaction"] for flux in fluxes})
+    if unknown:
+        raise ValueError(f"{component_id} has no defined flux {unknown}")
+    for reaction, proteins in by_reaction.items():
+        for protein in proteins:
+            if set(protein) != {"gene", "name", "role"} or not all(str(protein[key]).strip() for key in protein):
+                raise ValueError(f"a protein is {{gene, name, role}}, all filled in; got {protein} for {reaction}")
+    updated = [{**flux, "carried_out_by": by_reaction[flux["reaction"]]} if flux["reaction"] in by_reaction else flux for flux in fluxes]
+    return record(root, component_id, updated) if updated != fluxes else None

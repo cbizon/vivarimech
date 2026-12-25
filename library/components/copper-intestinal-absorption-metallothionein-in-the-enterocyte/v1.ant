@@ -1,0 +1,97 @@
+// Intestinal copper absorption with mucosal block, uptake scaled by iron status and down-regulated by
+// systemic (non-ceruloplasmin plasma) copper, export reduced by enterocyte zinc, reading body-wide ATP7A
+// and CTR1 function, and carrying an oral dose of labelled copper. Amounts in mg, time in days; labelled
+// copper as a fraction of the dose. Written by hand.
+model copper_intestinal_absorption_metallothionein()
+  compartment enterocyte = 1;
+  species Cu_ent_cyto in enterocyte; Cu_ent_cyto = 0.1;          // enterocyte copper in the cytosol, on glutathione and ATOX1, ready for export
+  species Cu_ent_MT in enterocyte; Cu_ent_MT = 0.20979021;        // enterocyte copper bound to metallothionein
+  species MT_enterocyte in enterocyte; MT_enterocyte = 1;       // metallothionein protein in enterocytes, relative to healthy
+  species Zn_status in enterocyte; Zn_status = 1;               // the zinc signal that sets metallothionein synthesis, relative to healthy; follows zinc over weeks
+  Cu_enterocyte := Cu_ent_cyto + Cu_ent_MT;                     // all enterocyte copper
+
+  diet_Cu = 1.2;           // dietary copper intake, mg/day
+  f_uptake = 0.5740914918;          // fraction of dietary copper taken up by enterocytes at the healthy state
+  k_ATP7A_export = 6.0;    // basolateral export into portal blood at healthy zinc, /day
+  ATP7A_activity = 1.0;    // local ATP7A function in enterocytes, relative; 1 is normal
+  ATP7A_function = 1.0;    // input from copper-gene-function: body-wide ATP7A function; 1 is normal
+  export_without_ATP7A = 0.05;  // share of basolateral export that does not need ATP7A
+  CTR1_function = 1.0;     // input from copper-gene-function: body-wide CTR1 function; 1 is normal
+  CTR1_uptake_dependence = 1.0;  // share of enterocyte copper uptake that depends on CTR1 (guess)
+  k_shed = 0.287;           // loss of enterocyte copper with shed cells, /day
+  k_MT_bind = 2.7;          // binding of cytosolic copper to metallothionein, per day at healthy metallothionein
+  k_MT_turnover = 1.0;      // breakdown of metallothionein, releasing its copper to the cytosol, /day
+  k_Zn_status = 0.063;      // rate at which the zinc signal follows enterocyte zinc, /day
+  n_block = 2;               // steepness with which enterocyte copper turns uptake down
+  Cu_ent_total_ref = 0.30979021;  // healthy enterocyte copper, cytosolic and bound; makes the block 1 in health, mg
+  K_block = 0.2;           // floor of the block: uptake cannot rise above (1 + K_block^n)/K_block^n times healthy, relative
+  Cu_uptake_iron_factor = 1.0; // input from copper-iron-status-signal: multiplier on f_uptake, relative; 1 in health
+  Zn_enterocyte = 0.6944444;   // input from copper-intestinal-zinc-absorption: enterocyte zinc, mg; healthy value 5/7.2
+  Zn_ent_ref = 0.6944444;  // healthy enterocyte zinc; makes the zinc factor 1 in health, mg
+  Cu_plasma_NCC = 0.15890062456281195;  // input from copper-hepatic-systemic: non-ceruloplasmin plasma copper, mg; healthy value
+  K_Cu_status = 0.15890062456281195;    // plasma NCC copper scale of status inhibition of uptake, mg (guess; equal to healthy NCC, so elasticity -0.5 in health)
+  Cu_NCC_ref = 0.15890062456281195;     // healthy non-ceruloplasmin plasma copper; makes the status factor 1 in health, mg
+
+  // CTR1 is taken off the membrane as enterocyte copper rises, bound or not: uptake falls steeply with it.
+  uptake_block := (1 + K_block^n_block) / ((Cu_enterocyte / Cu_ent_total_ref)^n_block + K_block^n_block);
+  J_uptake := f_uptake * (1 - CTR1_uptake_dependence * (1 - CTR1_function)) * Cu_uptake_iron_factor * diet_Cu * uptake_block * (K_Cu_status + Cu_NCC_ref) / (K_Cu_status + Cu_plasma_NCC);
+
+  uptake: -> Cu_ent_cyto; J_uptake;
+  export: Cu_ent_cyto -> ; k_ATP7A_export * (export_without_ATP7A + (1 - export_without_ATP7A) * ATP7A_activity * ATP7A_function) * Cu_ent_cyto;
+  // Metallothionein binds cytosolic copper and gives it back as the protein is broken down. Zinc raises the amount of protein.
+  MT_bind: Cu_ent_cyto -> Cu_ent_MT; k_MT_bind * MT_enterocyte * Cu_ent_cyto;
+  MT_release: Cu_ent_MT -> Cu_ent_cyto; k_MT_turnover * Cu_ent_MT;
+  shed_MT: Cu_ent_MT -> ; k_shed * Cu_ent_MT;
+  MT_synthesis: -> MT_enterocyte; k_MT_turnover * Zn_status;
+  MT_breakdown: MT_enterocyte -> ; k_MT_turnover * MT_enterocyte;
+  zinc_signal_rise: -> Zn_status; k_Zn_status * Zn_enterocyte / Zn_ent_ref;
+  zinc_signal_fall: Zn_status -> ; k_Zn_status * Zn_status;
+  shed: Cu_ent_cyto -> ; k_shed * Cu_ent_cyto;
+
+  J_absorbed := k_ATP7A_export * (export_without_ATP7A + (1 - export_without_ATP7A) * ATP7A_activity * ATP7A_function) * Cu_ent_cyto;
+  J_fecal_gut := diet_Cu - J_uptake + k_shed * Cu_enterocyte;
+
+  // Fluxes made readable, so that a test can be made of each.
+  J_Cu_uptake := J_uptake;
+  J_Cu_shed := k_shed*Cu_ent_cyto;
+  J_Cu_shed_MT := k_shed*Cu_ent_MT;
+  J_MT_bind := k_MT_bind*MT_enterocyte*Cu_ent_cyto;
+  J_MT_release := k_MT_turnover*Cu_ent_MT;
+  J_MT_synthesis := k_MT_turnover*Zn_status;
+  J_MT_breakdown := k_MT_turnover*MT_enterocyte;
+  J_zinc_signal_rise := k_Zn_status*Zn_enterocyte/Zn_ent_ref;
+  J_zinc_signal_fall := k_Zn_status*Zn_status;
+
+  // An oral dose of labelled copper, as a fraction of the dose. The label is a trace: it adds no copper and moves
+  // with the same fractional rates as the copper already there. With tracer_oral at 0 no dose is given.
+  compartment lumen = 1;
+  species label_oral_dose in lumen; label_oral_dose = 1;        // the dose, not yet presented to the gut wall
+  species label_ent_cyto in enterocyte; label_ent_cyto = 0;    // label in cytosolic enterocyte copper
+  species label_ent_MT in enterocyte; label_ent_MT = 0;        // label bound to metallothionein
+  label_enterocyte := label_ent_cyto + label_ent_MT;           // label held in enterocytes
+  species label_absorbed in lumen; label_absorbed = 0;           // label exported to portal blood so far
+  species label_fecal in lumen; label_fecal = 0;                 // label lost to stool so far, unabsorbed or shed
+  tracer_oral = 0;         // setting: 1 gives one oral dose of labelled copper at the start, 0 gives none
+  k_transit = 8;           // rate at which the dose reaches and passes the absorbing gut wall, /day
+  label_floor = 1e-9;      // below this fraction of the dose, a labelled pool empties more slowly (numerical)
+
+  fraction_taken_up := J_uptake / diet_Cu;
+  // What is left of a pool that only empties; the plain amount until it is down to a billionth of the dose.
+  dose_left := label_oral_dose * abs(label_oral_dose) / (abs(label_oral_dose) + label_floor);
+  enterocyte_label_left := label_ent_cyto * abs(label_ent_cyto) / (abs(label_ent_cyto) + label_floor);
+  label_uptake: label_oral_dose -> label_ent_cyto; tracer_oral * k_transit * dose_left * fraction_taken_up;
+  label_pass: label_oral_dose -> label_fecal; tracer_oral * k_transit * dose_left * (1 - fraction_taken_up);
+  label_export: label_ent_cyto -> label_absorbed; k_ATP7A_export * (export_without_ATP7A + (1 - export_without_ATP7A) * ATP7A_activity * ATP7A_function) * enterocyte_label_left;
+  label_MT_bind: label_ent_cyto -> label_ent_MT; k_MT_bind * MT_enterocyte * enterocyte_label_left;
+  label_MT_release: label_ent_MT -> label_ent_cyto; k_MT_turnover * label_ent_MT;
+  label_shed_MT: label_ent_MT -> label_fecal; k_shed * label_ent_MT;
+  label_shed: label_ent_cyto -> label_fecal; k_shed * enterocyte_label_left;
+
+  J_label_uptake := tracer_oral * k_transit * dose_left * fraction_taken_up;
+  J_label_passed := tracer_oral * k_transit * dose_left * (1 - fraction_taken_up);
+  J_label_absorbed := k_ATP7A_export * (export_without_ATP7A + (1 - export_without_ATP7A) * ATP7A_activity * ATP7A_function) * enterocyte_label_left;
+  J_label_shed := k_shed * enterocyte_label_left;
+  J_label_MT_bind := k_MT_bind * MT_enterocyte * enterocyte_label_left;
+  J_label_MT_release := k_MT_turnover * label_ent_MT;
+  J_label_shed_MT := k_shed * label_ent_MT;
+end

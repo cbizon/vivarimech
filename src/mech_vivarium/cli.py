@@ -117,6 +117,8 @@ def main(argv=None):
     cmd.add_argument("--check", action="store_true", help="only say what would be turned away; write nothing")
     cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
     cmd.add_argument("--model", required=True)
+    cmd = commands.add_parser("name-proteins", help="record which proteins carry out the fluxes of components; describes the model, does not change it")
+    cmd.add_argument("proteins", type=Path)
     commands.add_parser("compare", help="compare each undecided alternative with the model, where that is out of date")
     commands.add_parser("retire-alternative-runs", help="one-off: retire stored test runs against alternatives; comparisons replace them")
     commands.add_parser("reconcile", help="re-run tests pinned to component versions that were replaced")
@@ -255,6 +257,11 @@ def main(argv=None):
         for record in worker.decide_by_hand(root, yaml.safe_load(args.decisions.read_text())):
             outcome = record["actions"][0]["outcome"] if record["actions"] else "not testable"
             print(f"{record['item']['target']}  {outcome}")
+    elif args.command == "name-proteins":
+        from mech_vivarium import definitions
+        for component_id, by_reaction in yaml.safe_load(args.proteins.read_text()).items():
+            written = definitions.name_proteins(root, component_id, by_reaction)
+            print(f"  {records.ref(written) if written else component_id + ': unchanged'}")
     elif args.command == "lit":
         from mech_vivarium import literature
         if args.action == "search":
