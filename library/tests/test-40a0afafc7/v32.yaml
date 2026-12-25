@@ -1,0 +1,214 @@
+id: test-40a0afafc7
+version: 32
+compares:
+  claim: claim-69ea408bc0@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v22
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 30.0
+    interval_days: 0.75
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The 92 controls are mapped onto the unperturbed healthy adult model. These are French people with no ATP7B variants, assessed before any treatment. The perturbation list is empty, so both arms are healthy and only the healthy arm's value is read. The model starts at its healthy steady state, so the 30-day run is there only to read a settled value. The duration does not stand for anything in the study.
+
+    The observable is J_urinary (mg/day). Unit conversion uses the atomic mass of Cu, 63.546 g/mol, so 1 μmol = 63.546 μg = 0.063546 mg:
+    - 2.5th percentile: 0.03 μmol/24 h × 0.063546 = 0.00191 mg/day
+    - 97.5th percentile: 1.68 μmol/24 h × 0.063546 = 0.1068 mg/day
+    - median: 0.17 μmol × 0.063546 = 0.0108 mg/day
+    - mean: 0.25 μmol × 0.063546 = 0.0159 mg/day
+
+    The model's healthy J_urinary is k_urine × Cu_plasma_NCC = 0.1 × 0.29995 = 0.0300 mg/day, which is 0.472 μmol/24 h.
+
+    What is lost:
+    - The model is one deterministic subject. The cohort's 2.5–97.5 percentile range is used as the spread between individuals, and the model is expected to fall somewhere inside it. The source's percentiles are used directly, with no tolerance added by the worker.
+    - The controls are not a random healthy sample. They came from a referral setting of people with suspected Wilson disease and relatives of index cases, and were then found to carry no ATP7B variants.
+    - Collection completeness, age, sex and diet are not represented.
+    - The 24-hour collection is treated as equal to the model's steady-state daily flux.
+  source_details:
+  - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+    WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles or aunts,
+    and cousins), underwent Cu metabolism assessment.
+  - Cp levels and 24-h UCE were also recorded when available.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - 'Based on molecular analysis, biological and clinical data, participants were categorized into three
+    groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with WD.'
+  - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP 6300DV
+    spectrometer (ThermoFisher Scientific, Les Ulis, France).
+  - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+    mean, median, maximum, minimum, and percentile.
+  - The median 24-h UCE was 0.17 μmol/24 h, with a calculated reference interval of 0.03–1.68 μmol/24
+    h.
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: Controls
+    :: No. = 92; Mean = 0.25; Median = 0.17; Minimum = 0.02; Maximum = 2.07; 2.5% percentile = 0.03; 97.5%
+    percentile = 1.68; p value (vs. controls) = —'
+prediction:
+  observable: J_urinary
+  healthy: 0.015890065997104796
+  perturbed: 0.015890065997104796
+  ratio: 1.0
+observed:
+  statement: In 92 healthy human controls (French, no ATP7B variants, per the citing context) in a Wilson
+    disease biomarker study, the copper measure in Table 2 had a mean of 0.25, a median of 0.17, a range
+    of 0.02 to 2.07, and a 2.5th to 97.5th percentile interval of 0.03 to 1.68.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Controls :: No. = 92; Mean = 0.25; Median = 0.17; Minimum = 0.02; Maximum = 2.07; 2.5% percentile
+    = 0.03; 97.5% percentile = 1.68; p value (vs. controls) = —'
+  span: 'Controls :: No. = 92; Mean = 0.25; Median = 0.17; Minimum = 0.02; Maximum = 2.07; 2.5% percentile
+    = 0.03; 97.5% percentile = 1.68'
+  expected:
+    low: 0.00191
+    high: 0.1068
+  reading: The bounds come from '2.5% percentile = 0.03; 97.5% percentile = 1.68' in the control row,
+    read as μmol/24 h of urinary copper. The units and the measure come from the paper's sentence 'The
+    median 24-h UCE was 0.17 μmol/24 h, with a calculated reference interval of 0.03–1.68 μmol/24 h.'
+    They convert to 0.03 × 0.063546 = 0.00191 mg/day and 1.68 × 0.063546 = 0.1068 mg/day. The mean (0.25),
+    median (0.17), minimum and maximum are not used as bounds. The model's 0.0300 mg/day (0.47 μmol/24
+    h) is about 2.8 times the median and 1.9 times the mean, while still inside the interval.
+method:
+  kind: value_range
+  arm: healthy
+  low: 0.00191
+  high: 0.1068
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+- assume-bridge-worker-worker-control-24h-uce-as-healthy-j-urinary-range
+run:
+  timestamp: '2026-12-25T19:46:46+00:00'
+  code_version:
+    commit: 6d727cdf33ee1ce8a58971592ea3ebb549b978b1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v22
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-69ea408bc0
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      mapping: |-
+        The 92 controls are mapped onto the unperturbed healthy adult model. These are French people with no ATP7B variants, assessed before any treatment. The perturbation list is empty, so both arms are healthy and only the healthy arm's value is read. The model starts at its healthy steady state, so the 30-day run is there only to read a settled value. The duration does not stand for anything in the study.
+
+        The observable is J_urinary (mg/day). Unit conversion uses the atomic mass of Cu, 63.546 g/mol, so 1 μmol = 63.546 μg = 0.063546 mg:
+        - 2.5th percentile: 0.03 μmol/24 h × 0.063546 = 0.00191 mg/day
+        - 97.5th percentile: 1.68 μmol/24 h × 0.063546 = 0.1068 mg/day
+        - median: 0.17 μmol × 0.063546 = 0.0108 mg/day
+        - mean: 0.25 μmol × 0.063546 = 0.0159 mg/day
+
+        The model's healthy J_urinary is k_urine × Cu_plasma_NCC = 0.1 × 0.29995 = 0.0300 mg/day, which is 0.472 μmol/24 h.
+
+        What is lost:
+        - The model is one deterministic subject. The cohort's 2.5–97.5 percentile range is used as the spread between individuals, and the model is expected to fall somewhere inside it. The source's percentiles are used directly, with no tolerance added by the worker.
+        - The controls are not a random healthy sample. They came from a referral setting of people with suspected Wilson disease and relatives of index cases, and were then found to carry no ATP7B variants.
+        - Collection completeness, age, sex and diet are not represented.
+        - The 24-hour collection is treated as equal to the model's steady-state daily flux.
+      source_details:
+      - Between January 2009 and January 2025, a total of 778 individuals, including patients with suspected
+        WD, and first- or second-degree relatives of index cases (siblings, parents, children, uncles
+        or aunts, and cousins), underwent Cu metabolism assessment.
+      - Cp levels and 24-h UCE were also recorded when available.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - 'Based on molecular analysis, biological and clinical data, participants were categorized into
+        three groups: (1) controls (no ATP7B variants); (2) healthy HTZ carriers; and (3) patients with
+        WD.'
+      - Urinary Cu concentrations were measured using ICP-optical emission spectrometry with the iCAP
+        6300DV spectrometer (ThermoFisher Scientific, Les Ulis, France).
+      - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+        mean, median, maximum, minimum, and percentile.
+      - The median 24-h UCE was 0.17 μmol/24 h, with a calculated reference interval of 0.03–1.68 μmol/24
+        h.
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        Controls :: No. = 92; Mean = 0.25; Median = 0.17; Minimum = 0.02; Maximum = 2.07; 2.5% percentile
+        = 0.03; 97.5% percentile = 1.68; p value (vs. controls) = —'
+      conditions:
+        perturbation: []
+        duration_days: 30.0
+        interval_days: 0.75
+      comparison:
+        kind: value_range
+        observable: J_urinary
+        arm: healthy
+        low: 0.00191
+        high: 0.1068
+        reading: The bounds come from '2.5% percentile = 0.03; 97.5% percentile = 1.68' in the control
+          row, read as μmol/24 h of urinary copper. The units and the measure come from the paper's sentence
+          'The median 24-h UCE was 0.17 μmol/24 h, with a calculated reference interval of 0.03–1.68 μmol/24
+          h.' They convert to 0.03 × 0.063546 = 0.00191 mg/day and 1.68 × 0.063546 = 0.1068 mg/day. The
+          mean (0.25), median (0.17), minimum and maximum are not used as bounds. The model's 0.0300 mg/day
+          (0.47 μmol/24 h) is about 2.8 times the median and 1.9 times the mean, while still inside the
+          interval.
+      could_have_disagreed: |-
+        Yes, but only weakly.
+        - k_urine was hand-set from general knowledge to give about 0.03 mg/day. It was not fitted to this source, so the result is not circular.
+        - A healthy J_urinary below 0.0019 or above 0.107 mg/day would have failed the test.
+        - The interval is very wide, though: its upper bound is 56 times its lower bound. Any k_urine between about 0.0064 and 0.36 per day, with Cu_plasma_NCC held at its healthy value, would agree.
+        - Agreement therefore shows that the model's urinary copper is of a plausible order of magnitude, and nothing more. It does not check the urinary mechanism or the size of the NCC pool.
+        - The model sits well above the controls' median. A test against the median or mean with a tight tolerance would probably disagree.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-urine
+      - assume-bridge-worker-worker-control-24h-uce-as-healthy-j-urinary-range
+    claim: claim-69ea408bc0@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v22
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Yes, but only weakly.
+  - k_urine was hand-set from general knowledge to give about 0.03 mg/day. It was not fitted to this source, so the result is not circular.
+  - A healthy J_urinary below 0.0019 or above 0.107 mg/day would have failed the test.
+  - The interval is very wide, though: its upper bound is 56 times its lower bound. Any k_urine between about 0.0064 and 0.36 per day, with Cu_plasma_NCC held at its healthy value, would agree.
+  - Agreement therefore shows that the model's urinary copper is of a plausible order of magnitude, and nothing more. It does not check the urinary mechanism or the size of the NCC pool.
+  - The model sits well above the controls' median. A test against the median or mean with a tight tolerance would probably disagree.

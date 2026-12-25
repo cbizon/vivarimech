@@ -853,3 +853,51 @@ Standing of the 149 differences: 131 open, 16 changed, 2 explained.
 - Looked at next and not built: the kidney. PET shows it holding 5% of a dose at 10 minutes and
   1.5% at 20 hours, with almost nothing in urine. Nothing read so far says which pool urine
   draws on, so a kidney pool would be a guess.
+
+### Pathways in place of single factors (2026-12-25)
+
+The model named four proteins and stood everything else in as a factor. A second reading round
+went after the pathways behind six such links; five readers finished and one, on iron and copper,
+was stopped by the model's safeguards and left alone. 469 citations and 61 differences came back.
+The library now holds 1,282 citations and 208 differences.
+
+Built from them so far:
+
+- **Enterocyte.** Copper in the cell is a cytosolic pool that ATP7A exports and a pool bound to
+  metallothionein. Metallothionein is a protein pool: zinc above the usual level raises its
+  synthesis steeply through MTF1, zinc below it lowers it hardly at all, and it is broken down
+  in about a day. The zinc that drives it is a slow signal with an 11-day half-time. Uptake
+  falls with the square of enterocyte copper, standing for CTR1 leaving the membrane.
+  - With zinc at treatment levels absorption is down 56% by day 5 and 84% at steady state (87%
+    in patients), and recovers over weeks. The old factor switched in two hours and gave a third.
+  - Absorption against intake: 66%, 40%, 15% (measured 56%, 36%, 12%; before 57%, 45%, 25%).
+  - Regression: 299 unchanged, 2 newly agreeing, 7 newly disagreeing, each within about 10% of
+    its threshold. Adopted for what it gains, which stored tests do not cover yet.
+- **Ceruloplasmin as a protein.** It is made whether or not copper is there. ATP7B, fed by
+  ATOX1, loads a share; the rest leaves without copper and is cleared in about five hours.
+  Serum ceruloplasmin is now the protein, as an immunoassay sees it, and the loaded form can be
+  read separately, as an oxidase assay sees it.
+  - The loaded form's half-life is 6.1 days, from healthy adults. Yesterday's 3.7 days came
+    from lymphoma patients and is superseded; the reader found the better source.
+  - Regression: 306 unchanged, the two half-life claims swapping places; then 308 unchanged.
+- **Proteins on fluxes.** A flux definition can name the proteins that carry it out. 14 genes
+  are named across four components (ATP7A, ATP7B, SLC31A1, CP, ATOX1, MT2A, MTF1, COMMD1, ALB,
+  A2M, ASGR1, SLC39A4, SLC30A1, STEAP2), each from the citations recorded for that flux. They
+  show as pills on the diagrams and in a table on the Model page. Naming a protein does not give
+  the model a dial for it: only the first four and the ceruloplasmin gene can be perturbed.
+
+Read and recorded, not yet built:
+
+- **Hepatocyte.** Storage is metallothionein whose amount is induced by copper, plus enzyme
+  copper and lysosomes; bile is switched by ATP7B moving from the Golgi to lysosomes over about
+  two hours, needs COMMD1 and bile flow, and rises more steeply with load than a saturating
+  curve allows (endogenous loss of 0.45, 0.81 and 2.46 mg a day at intakes of 0.7, 1.6 and 6.0).
+- **Inflammation and hormones.** IL-6 drives both C-reactive protein and the CP gene, so CRP is
+  a sister output and not a cause; oral oestrogen raises CRP without inflammation; ceruloplasmin
+  lags CRP by days and outlasts it by weeks; pregnancy has a time course.
+- **Copper enzymes and brain.** Each enzyme has its own chaperone route (CCS to SOD1; ATOX1 and
+  ATP7A to the secreted enzymes; a mitochondrial relay to cytochrome c oxidase), they fail in an
+  order, and astrocytes and neurons hold separate pools.
+- **Iron and copper.** Not read. The links stay as single factors.
+
+Also: diagram tooltips are cards with a title, labelled rows and the equation set apart.
