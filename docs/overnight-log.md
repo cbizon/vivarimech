@@ -793,3 +793,44 @@ Found on the way:
 - An alternative may now declare healthy values that are meant to move, with the reason.
 - Three recordings of the liver alternative are kept as rejected: one without the slowed return,
   one written on the uncorrected healthy state, and the first two-pool draft was never recorded.
+
+### Sourced corrections after the liver (2026-12-25)
+
+Each of these started from a recorded difference, was set from a cited source, and went through
+regression before adoption.
+
+- **Ceruloplasmin half-life: 3.7 days, was 5.5.** The 5.5 had no readable source. 67Cu built
+  into ceruloplasmin gives 3.7 days in ten patients; heavy-water labelling of the protein gives
+  42 hours. The copper-specific figure is used. Loading is raised by the same factor so copper on
+  ceruloplasmin stays at its measured level. 306 tests unchanged. The one new disagreement is a
+  claim restating another model's assumed 5.5 days; resolved with the model unchanged.
+- **Enterocyte shedding: 0.22 per day, was 1.2.** From renewal of the epithelium every 4 to 5
+  days. 3.5% of copper taken up is now shed, where 17% had been chosen with no source. 306 tests
+  unchanged.
+- **A route out of enterocytes that does not need ATP7A.** Classic Menkes patients have no
+  functional ATP7A and still absorb about a quarter of normal; the model absorbed nothing at
+  zero and had stood classic disease at 5%, the function of the mild syndrome. A twentieth of
+  export is now independent of ATP7A, fitted to the measured absorption. 23 tests of classic
+  disease were re-mapped from 5% to none: 22 kept their outcome and the absorption test agrees.
+- **An emptied pool no longer stalls a run.** With no ATP7B at all, ceruloplasmin copper decays
+  until its amount underflows, ten years in, and the solver stalled. The process now calls an
+  amount below 1e-200 empty. This is the general form of the fault met twice in the tracer.
+
+Looked at and left, with the reason recorded:
+
+- **Plasma volume by sex.** Women's is about 2.4 L against the model's 3 L. Changing only the
+  volume would put a man's copper in less plasma. It needs a body-size setting that scales
+  volumes, organ masses and fluxes together. Both differences are marked explained, and the
+  woman's factor of 1.19 is recorded as standing in for a sex difference that is not settled.
+- **Healthy urinary copper.** 16 microgram a day against 40 to 50 measured. Raising the rate
+  alone would let a Wilson liver shed its copper through urine, and urine is drawn from the wrong
+  pool anyway. Left open.
+- **Wilson disease as 5%.** With ATP7B at zero the model gives much the same disease as at 5%
+  (liver 460 against 400 microgram per gram at 15 years, urinary copper 270 against 200), except
+  that ceruloplasmin copper is zero. The issue the literature raises is one value for a range
+  from none to a half, not which value. Left open.
+- **Carriers.** Half of ATP7B function gives ceruloplasmin and serum copper at about half normal
+  in the model; a cohort of 359 carriers shows serum copper 8% lower. Loading has reserve the
+  model does not give it. Left open.
+
+Standing of the 149 differences: 131 open, 16 changed, 2 explained.
