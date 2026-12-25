@@ -260,7 +260,7 @@ const PAGES = {
       <div class="tile"><b>${pendingQueue.length}</b><span>items of open work</span></div>
       ${all("work").some(w => (w.error || "").startsWith("Declined")) ? `<div class="tile"><b>${all("work").filter(w => (w.error || "").startsWith("Declined")).length}</b><span>items the worker's model declined; left undone</span></div>` : ""}
     </div>
-    <h2>The model</h2><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Click a box for its component.</p>
+    <h2>The model</h2><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill names the proteins that carry a flux out. Click a box for its component.</p>
     ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p><a href="#/model">Components, alternatives and time courses →</a></p>
     <div class="two"><div><h2>How the tests came out</h2>${outcomeBar(ordered(countBy(TESTS, t => t.outcome)), TESTS.length + " tests of the model")}</div>
     <div><h2>How many of the claims are tested</h2>${outcomeBar(ordered(countBy(CLAIMS, claimStatus)), CLAIMS.length + " claims")}</div></div>
@@ -325,8 +325,15 @@ const PAGES = {
     const alternatives = COMPONENTS.filter(c => c.alternative_to && !c.adopted_as);
     const past = COMPONENTS.filter(c => c.adopted_as);
     return `<h1>Model</h1><p class="sub">The components under test, how they connect, their alternatives, and how the model behaves under the perturbations the tests used.</p>
-    ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill marks the flux a transporter drives. Colour shows each pool at the end of the run against the healthy arm. Hover an arrow for its rate law.</p>
+    ${scenarioSelect()}<div class="card" id="modelDiagram"></div><p class="muted">Boxes are pools of copper, arrows are fluxes, and a pill names the proteins that carry a flux out. Colour shows each pool at the end of the run against the healthy arm. Hover an arrow for its rate law.</p>
     ${R.models && R.models[D.model_id] ? `<p>${link(D.model_id, "How this model grew")}</p>` : ""}
+    ${(() => { const byGene = {};
+      for (const ref of D.model) { const c = get(ref); for (const f of Object.values(FLUX_DEFS[c.id] || {})) for (const q of f.carried_out_by || []) (byGene[q.gene] ||= {name: q.name, steps: []}).steps.push({c, f, role: q.role}); }
+      const genes = Object.entries(byGene).sort((a, b) => b[1].steps.length - a[1].steps.length || a[0].localeCompare(b[0]));
+      const unnamed = D.model.map(get).flatMap(c => Object.values(FLUX_DEFS[c.id] || {}).filter(f => !isLabel(f.reaction) && !(f.carried_out_by || []).length).map(f => `${f.label} (${shortName(c.id)})`));
+      return `<h2>Genes and proteins in the model</h2><p class="muted">${genes.length} genes are named as carrying out or governing a flux. A gene that can be perturbed in a test is one the model has a dial for; the others are named so that it is plain what each flux stands for.</p>
+        ${table(["Gene", "Protein", "What it does here", "Where"], genes.map(([gene, g]) => [`<b>${esc(gene)}</b>`, esc(g.name), g.steps.map(x => `<b>${esc(x.f.label)}:</b> ${esc(x.role)}`).join("<br>"), [...new Set(g.steps.map(x => x.c.id))].map(id => `<a href="#/components/${encodeURIComponent(id)}">${esc(shortName(id))}</a>`).join("<br>")]))}
+        ${unnamed.length ? `<details><summary>${unnamed.length} fluxes with no protein named</summary><p class="muted">${esc(unnamed.join("; "))}</p></details>` : ""}`; })()}
     <h2>Components</h2>${table(["Component", "Reads", "Writes", "Parameters", "Tests depending on it"], D.model.map(ref => { const c = get(ref); return [link(ref), c.inputs.map(p => esc(p.name)).join(", ") || '<span class="muted">nothing</span>', c.outputs.map(p => esc(p.name)).join(", "), c.parameters.length, TESTS.filter(t => dependsOn(t, c.id)).length]; }))}
     <p class="muted">Components are coupled where one writes a quantity another reads.</p>
     <h2>Alternatives</h2><p class="muted">Each test of the model is also run with an alternative swapped in. Those runs are not counted as tests of the model; they are there to find a claim on which the two differ.</p>
@@ -486,9 +493,9 @@ const DETAIL = {
     ${c.source ? `<h2>Source</h2>${gen(c.source)}` : ""}
     <h2>Valid where</h2>${terms(c.context)}
     ${(() => { const st = D.structure[ref], defs = FLUX_DEFS[c.id] || {}; if (!st || !st.reactions.length) return "";
-      return `<h2>Fluxes</h2><p class="muted">What each flux of this component is, beyond its equation, and what a test reads it through.</p>${table(["Flux", "What it is", "From, to", "Units", "Measured as", "Read as"],
-        st.reactions.map(r => { const d = defs[r.id]; return d ? [`<b>${esc(d.label)}</b><br><span class="id">${esc(r.id)}</span>`, esc(d.meaning), `${esc(d.from)} → ${esc(d.to)}`, esc(d.units), esc(d.measured_as), `<span class="id">${esc(d.readable_as)}</span>`]
-          : [`<span class="id">${esc(r.id)}</span>`, '<span class="muted">No definition recorded. It means only its equation, and cannot be matched to a claim.</span>', "", "", "", ""]; }))}`; })()}
+      return `<h2>Fluxes</h2><p class="muted">What each flux of this component is, beyond its equation, and what a test reads it through.</p>${table(["Flux", "What it is", "Carried out by", "From, to", "Units", "Measured as", "Read as"],
+        st.reactions.filter(r => !isLabel(r.id)).map(r => { const d = defs[r.id]; return d ? [`<b>${esc(d.label)}</b><br><span class="id">${esc(r.id)}</span>`, esc(d.meaning), (f => (f.carried_out_by || []).map(q => `<b>${esc(q.gene)}</b> <span class="muted">${esc(q.name)}</span><br>${esc(q.role)}`).join("<br>") || '<span class="muted">no protein named</span>')(d), `${esc(d.from)} → ${esc(d.to)}`, esc(d.units), esc(d.measured_as), `<span class="id">${esc(d.readable_as)}</span>`]
+          : [`<span class="id">${esc(r.id)}</span>`, '<span class="muted">No definition recorded. It means only its equation, and cannot be matched to a claim.</span>', "", "", "", "", ""]; }))}${st.reactions.some(r => isLabel(r.id)) ? '<p class="muted">The fluxes of a labelled dose mirror these one for one and are left out of the table; the full list is on the definitions record.</p>' : ""}`; })()}
     <h2>Reads and writes</h2>${table(["", "Name", "Units", "Description", "Read by"], [...c.inputs.map(p => ["reads", esc(p.name), esc(p.units), esc(p.description), ""]), ...c.outputs.map(p => ["writes", esc(p.name), esc(p.units), esc(p.description), readCell(p.name)])])}
     <h2>Parameters</h2>${table(["Name", "Value", "Units", "Basis", "Literature", "Assumption"], c.parameters.map(p => { const a = paramAssumption(p.name); return [esc(p.name), values[p.name] ?? "–", esc(p.units), esc(p.basis), parameterLiterature(c.id, p.name), a ? `<a href="#/assumptions/${a.id}">attention ${view(a.id).coverage.length}</a>` : '<span class="muted">none</span>']; }))}
     ${literatureSection("components", c.id)}
@@ -530,7 +537,7 @@ const DETAIL = {
     <h2>Assumptions it carries</h2>${c.assumptions.length ? c.assumptions.map(a => link(a)).join("<br>") : '<p class="muted">None.</p>'}${raw(c)}`;
   },
   definitions: d => `<h1>Fluxes of ${esc(d.component)}</h1><p class="sub"><span class="id">${refOf(d)}</span> · what each flux of <a href="#/components/${encodeURIComponent(d.component)}">${esc(d.component)}</a> is</p>${versionsBar(d)}
-    ${table(["Flux", "What it is", "From, to", "Units", "Measured as", "Read as"], d.fluxes.map(f => [`<b>${esc(f.label)}</b><br><span class="id">${esc(f.reaction)}</span>`, esc(f.meaning), `${esc(f.from)} → ${esc(f.to)}`, esc(f.units), esc(f.measured_as), `<span class="id">${esc(f.readable_as)}</span>`]))}${raw(d)}`,
+    ${table(["Flux", "What it is", "Carried out by", "From, to", "Units", "Measured as", "Read as"], d.fluxes.map(f => [`<b>${esc(f.label)}</b><br><span class="id">${esc(f.reaction)}</span>`, esc(f.meaning), (f => (f.carried_out_by || []).map(q => `<b>${esc(q.gene)}</b> <span class="muted">${esc(q.name)}</span><br>${esc(q.role)}`).join("<br>") || '<span class="muted">no protein named</span>')(f), `${esc(f.from)} → ${esc(f.to)}`, esc(f.units), esc(f.measured_as), `<span class="id">${esc(f.readable_as)}</span>`]))}${raw(d)}`,
   comparisons: cmp => {
     const s = cmp.summary;
     return `<h1>Comparison</h1><p class="sub"><span class="id">${refOf(cmp)}</span> · ${link(cmp.alternative)} against ${link(cmp.base)}</p>${versionsBar(cmp)}
@@ -729,7 +736,7 @@ const fluxDef = (ref, reaction) => (FLUX_DEFS[parseRef(ref).id] || {})[reaction]
 const fluxLabel = (ref, reaction) => (fluxDef(ref, reaction) || {}).label || String(reaction).replace(/_/g, " ");
 const fluxTip = (ref, reaction, rate) => { const d = fluxDef(ref, reaction);
   const where = shortName(parseRef(ref).id);
-  return d ? {title: d.label, kind: "flux", where, rows: [["What it is", d.meaning], ["From, to", `${d.from} → ${d.to}`], ["Units", d.units], ["Measured as", d.measured_as], ["A test reads it as", d.readable_as]], eq: ["rate", rate]}
+  return d ? {title: d.label, kind: "flux", where, rows: [["What it is", d.meaning], ...(d.carried_out_by ? [["Carried out by", d.carried_out_by.map(q => `${q.gene} (${q.name}). ${q.role}`)]] : []), ["From, to", `${d.from} → ${d.to}`], ["Units", d.units], ["Measured as", d.measured_as], ["A test reads it as", d.readable_as]], eq: ["rate", rate]}
            : {title: String(reaction).replace(/_/g, " "), kind: "flux", where, rows: [["What it is", "No definition recorded. It means only its equation."]], eq: ["rate", rate]}; };
 // A tooltip as a small card: what the thing is, where it sits, its parts on separate lines, and its equation set apart.
 const tipCard = card => `data-card="${esc(JSON.stringify(card))}"`;
@@ -910,7 +917,9 @@ function modelDiagram(refs, scenario) {
       terminal = a.kind === "terminal" || b.kind === "terminal", u = 0.5,
       mid = b.kind === "terminal" ? {x: b.x, y: b.y + 22} : a.kind === "terminal" ? {x: b.x - 70 - 34, y: b.y} : {x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * c.x + u * u * p1.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * c.y + u * u * p1.y};
     const gate = e.params.find(p => /_activity$/.test(p)), hit = e.params.find(p => p in perturbed) || (e.reads ? null : Object.keys(perturbed).find(p => new RegExp(`\\b${p}\\b`).test(e.rate)));
-    const chip = hit ? `${hit.replace(/_(activity|function)$/, "")} × ${fmt(perturbed[hit])}` : gate ? gate.replace("_activity", "") : "";
+    const named = e.reaction && !e.reads ? ((fluxDef(e.ref, e.reaction) || {}).carried_out_by || []).map(q => q.gene) : [];
+    const genes = named.length > 2 ? `${named.slice(0, 2).join(" · ")} +${named.length - 2}` : named.join(" · ");
+    const chip = hit ? `${hit.replace(/_(activity|function)$/, "")} × ${fmt(perturbed[hit])}` : genes || (gate ? gate.replace("_activity", "") : "");
     const carried = e.reaction ? fluxValue(e.ref, e.reaction) : "";
     const card = e.card || (e.tip ? {...e.tip, rows: [...(carried ? [["Carries", carried]] : []), ...e.tip.rows, ...(e.joins ? [["Passed between components as", e.joins]] : [])]} : {title: e.label, kind: "flux", eq: ["rate", e.rate]});
     svg += `<g ${tipCard(card)}>

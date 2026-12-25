@@ -1,0 +1,214 @@
+id: test-1617f4034f
+version: 29
+compares:
+  claim: claim-93cc352c20@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v21
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    The 185 Wilson disease patients, sampled at diagnosis before treatment, are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is compared with the same model unperturbed. It is the same Wilson mapping used in earlier tests of this source (assume-bridge-wilson-as-residual-atp7b). The single deterministic model stands for the typical patient.
+
+    Identifying the analyte: the passage line does not name it. Among the paper's stated conditions, "median Cp levels (0.06 g/L vs. 0.25 and 0.26 g/L; p <0.0001)" matches this row's median of 0.060. The values are therefore read as serum ceruloplasmin in g/L, measured by immunonephelometry. This is an inference from matching numbers, not something the row states.
+
+    What is lost:
+    - **Spread between patients.** The model has no variation between patients. The range (0.010 to 0.470) and the 3 of 185 patients with elevated Cp are not represented.
+    - **Units.** The model has no ceruloplasmin protein pool and no apo-ceruloplasmin. Cu_plasma_Cp is a mass of copper in mg with no plasma volume. So g/L cannot be converted to the model's units, and only the direction carries over (assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration).
+    - **The comparison group.** The control group is taken from the row's p value against controls. The control median (0.26 g/L) appears only in the paper's conditions, not in the claim, so no ratio is asserted.
+    - **Patient details.** Age at diagnosis, genotype, presentation and disease duration are not represented. Ten years is a convention, not the patients' disease duration.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+  source_details:
+  - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) :: Patients
+    with WD :: No. = 185; Mean = 0.081; Median = 0.060; Minimum = 0.010; Maximum = 0.470; 2.5% percentile
+    = 0.017; 97.5% percentile = 0.244; p value (vs. controls) = <0.0001'
+  - Results of Cu metabolism assessment (including total Cu, Cp, CuEXC, 24-h UCE and REC values) are presented
+    in Fig. 1 and Table 2.
+  - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott, Rungis,
+    France).
+  - Cp levels and 24-h UCE were also recorded when available.
+  - All data were collected at the time of diagnosis or initial screening before the initiation of any
+    treatment.
+  - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the French
+    National Reference Centre for Wilson Disease.
+  - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+    mean, median, maximum, minimum, and percentile.
+  - Among patients with WD, 4.9% (n = 10/204) had normal total Cu levels, 1.6% (n = 3/185) had elevated
+    Cp levels, 3.8% (n = 7/185) had normal Cp levels, and 44.7% (n = 21/47) had normal 24-h UCE (<0.6
+    μmol/24 h).
+  - Compared with healthy HTZ carriers and controls, patients with WD had significantly lower median total
+    Cu levels (5.3 vs. 14.9 μmol/L and 16 μmol/L; p <0.0001) and median Cp levels (0.06 g/L vs. 0.25 and
+    0.26 g/L; p <0.0001).
+prediction:
+  observable: Cu_plasma_Cp
+  healthy: 2.724929340594251
+  perturbed: 0.5198607604339655
+  ratio: 0.19077953790926355
+  direction: decreased
+observed:
+  statement: In 185 patients with Wilson disease, the copper-assessment measure in Table 2 had a median
+    of 0.060 (mean 0.081, range 0.010 to 0.470, 2.5th to 97.5th percentile 0.017 to 0.244). The passage
+    does not name the unit or the exact analyte.
+  supports: null
+  passage: 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.)
+    :: Patients with WD :: No. = 185; Mean = 0.081; Median = 0.060; Minimum = 0.010; Maximum = 0.470;
+    2.5% percentile = 0.017; 97.5% percentile = 0.244; p value (vs. controls) = <0.0001'
+  span: No. = 185; Mean = 0.081; Median = 0.060; Minimum = 0.010; Maximum = 0.470; 2.5% percentile = 0.017;
+    97.5% percentile = 0.244
+  expected: decreased
+  reading: '"Patients with WD :: ... Median = 0.060 ... p value (vs. controls) = <0.0001". Using the paper''s
+    identification of this row as serum Cp (median 0.06 g/L in Wilson disease against 0.25–0.26 g/L in
+    carriers and controls), this is read as: ceruloplasmin is lower in Wilson disease than in controls.
+    The specific numbers (mean 0.081, range 0.010–0.470, 2.5th–97.5th percentile 0.017–0.244) are not
+    used, because they cannot be converted to Cu_plasma_Cp in mg.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-struct-cp-loading-saturable
+- assume-struct-single-atp7b-activity
+run:
+  timestamp: '2026-12-25T19:31:45+00:00'
+  code_version:
+    commit: 219b9134f7b44a28e1d52cb38aaf53c011446002
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v21
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-93cc352c20
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        The 185 Wilson disease patients, sampled at diagnosis before treatment, are represented as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is compared with the same model unperturbed. It is the same Wilson mapping used in earlier tests of this source (assume-bridge-wilson-as-residual-atp7b). The single deterministic model stands for the typical patient.
+
+        Identifying the analyte: the passage line does not name it. Among the paper's stated conditions, "median Cp levels (0.06 g/L vs. 0.25 and 0.26 g/L; p <0.0001)" matches this row's median of 0.060. The values are therefore read as serum ceruloplasmin in g/L, measured by immunonephelometry. This is an inference from matching numbers, not something the row states.
+
+        What is lost:
+        - **Spread between patients.** The model has no variation between patients. The range (0.010 to 0.470) and the 3 of 185 patients with elevated Cp are not represented.
+        - **Units.** The model has no ceruloplasmin protein pool and no apo-ceruloplasmin. Cu_plasma_Cp is a mass of copper in mg with no plasma volume. So g/L cannot be converted to the model's units, and only the direction carries over (assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration).
+        - **The comparison group.** The control group is taken from the row's p value against controls. The control median (0.26 g/L) appears only in the paper's conditions, not in the claim, so no ratio is asserted.
+        - **Patient details.** Age at diagnosis, genotype, presentation and disease duration are not represented. Ten years is a convention, not the patients' disease duration.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      source_details:
+      - 'Table 2 (Results of Cu assessment in controls, healthy HTZ carriers, and patients with WD.) ::
+        Patients with WD :: No. = 185; Mean = 0.081; Median = 0.060; Minimum = 0.010; Maximum = 0.470;
+        2.5% percentile = 0.017; 97.5% percentile = 0.244; p value (vs. controls) = <0.0001'
+      - Results of Cu metabolism assessment (including total Cu, Cp, CuEXC, 24-h UCE and REC values) are
+        presented in Fig. 1 and Table 2.
+      - Serum Cp levels were determined with the immunonephelometric method (C4000 and Alinity Abbott,
+        Rungis, France).
+      - Cp levels and 24-h UCE were also recorded when available.
+      - All data were collected at the time of diagnosis or initial screening before the initiation of
+        any treatment.
+      - A diagnosis of WD was established with a Leipzig score ≥4 and was confirmed by experts from the
+        French National Reference Centre for Wilson Disease.
+      - Continuous variables (CuEXC, total Cu, UCE, and Cp levels) were summarized by the number of patients,
+        mean, median, maximum, minimum, and percentile.
+      - Among patients with WD, 4.9% (n = 10/204) had normal total Cu levels, 1.6% (n = 3/185) had elevated
+        Cp levels, 3.8% (n = 7/185) had normal Cp levels, and 44.7% (n = 21/47) had normal 24-h UCE (<0.6
+        μmol/24 h).
+      - Compared with healthy HTZ carriers and controls, patients with WD had significantly lower median
+        total Cu levels (5.3 vs. 14.9 μmol/L and 16 μmol/L; p <0.0001) and median Cp levels (0.06 g/L
+        vs. 0.25 and 0.26 g/L; p <0.0001).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_Cp
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Patients with WD :: ... Median = 0.060 ... p value (vs. controls) = <0.0001". Using
+          the paper''s identification of this row as serum Cp (median 0.06 g/L in Wilson disease against
+          0.25–0.26 g/L in carriers and controls), this is read as: ceruloplasmin is lower in Wilson disease
+          than in controls. The specific numbers (mean 0.081, range 0.010–0.470, 2.5th–97.5th percentile
+          0.017–0.244) are not used, because they cannot be converted to Cu_plasma_Cp in mg.'
+      could_have_disagreed: |-
+        Barely. In copper-hepatic-systemic v4, ceruloplasmin loading saturates and its ceiling is proportional to ATP7B_activity (assume-struct-cp-loading-saturable). Cutting ATP7B to 5% therefore caps the loading flux no matter how much hepatocyte copper builds up. Cu_plasma_Cp must fall: the component's own estimate is a ratio of about 0.10 at 3650 days. The decrease follows from that structural choice, which was itself written to make Wilson ceruloplasmin fall. Agreement adds little beyond the earlier Wilson ceruloplasmin tests from this source.
+
+        Under the older linear-loading structure (assume-struct-cp-loading-linear, the subject of the bridge this claim carries), copper building up in hepatocytes pushes loading back up, and Cu_plasma_Cp stays nearly normal at steady state. That structure could have failed this test.
+
+        The magnitudes are not checked:
+        - The model's ratio is about 0.10.
+        - The clinical median ratio is about 0.06/0.26 ≈ 0.23.
+        - Comparing these would need the excluded control value and a ceruloplasmin protein pool, and the bridge says magnitudes should not be compared.
+      assumptions:
+      - assume-bridge-human-clinical-struct-cp-loading-linear
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-struct-cp-loading-saturable
+      - assume-struct-single-atp7b-activity
+    claim: claim-93cc352c20@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v21
+    - copper-intestinal-absorption@v14
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: |-
+  Barely. In copper-hepatic-systemic v4, ceruloplasmin loading saturates and its ceiling is proportional to ATP7B_activity (assume-struct-cp-loading-saturable). Cutting ATP7B to 5% therefore caps the loading flux no matter how much hepatocyte copper builds up. Cu_plasma_Cp must fall: the component's own estimate is a ratio of about 0.10 at 3650 days. The decrease follows from that structural choice, which was itself written to make Wilson ceruloplasmin fall. Agreement adds little beyond the earlier Wilson ceruloplasmin tests from this source.
+
+  Under the older linear-loading structure (assume-struct-cp-loading-linear, the subject of the bridge this claim carries), copper building up in hepatocytes pushes loading back up, and Cu_plasma_Cp stays nearly normal at steady state. That structure could have failed this test.
+
+  The magnitudes are not checked:
+  - The model's ratio is about 0.10.
+  - The clinical median ratio is about 0.06/0.26 ≈ 0.23.
+  - Comparing these would need the excluded control value and a ceruloplasmin protein pool, and the bridge says magnitudes should not be compared.
