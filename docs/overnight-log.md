@@ -1040,3 +1040,31 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   oestradiol with a threshold, not a smooth curve; and one study argues that oestradiol does not
   drive the rise of early pregnancy.
 - **Times, for the record:** regression 38 s, adoption about a minute.
+
+## Declined claims asked again of a Fable worker (2026-12-26)
+
+- 133 claims that the worker's Opus model had declined were put, unchanged, to Fable, at the
+  owner's request (`mech work --retry-declined --ask-model fable`). 130 were worked: 120 answered,
+  10 declined again and left undone. Cost $145, about $1.15 a claim against $0.45 on Opus.
+- 87 could be tested: 49 agree, 38 disagree. 33 have nothing in the model they bear on.
+- **Where the 38 disagree:**
+  - Cholestasis (6): with bile flow cut to a tenth, serum copper and ceruloplasmin rise 1 to 9%
+    where they are reported clearly raised. Copper that cannot leave in bile goes to the liver
+    store and none of it reaches ceruloplasmin.
+  - Copper deficiency from zinc supplements (4): nine times the zinc intake for a year lowers
+    serum copper from 113 to 97 microgram/dL; the patient had 6.
+  - Very high liver copper (5): fulminant Wilson disease and the rodent models reach 1,000 to
+    4,000 microgram/g dry weight; the model stops near 470. Urinary copper in fulminant disease
+    is ten times the model's.
+  - Message in animals (7): liver ceruloplasmin message rises seven- to nine-fold and the model's
+    1.5-fold, the known gap where message is scaled to synthesis; timing in hamster and marmoset.
+  - Oral oestrogen (3): 2.1 times on a 50 microgram pill against 1.75 to 1.9 reported; the test of
+    ceruloplasmin ten days after stopping needs its mapping looked at.
+  - Sheep without ovaries (3): ceruloplasmin and liver copper fall, the opposite of the human
+    menopause; a species difference the reading had already noted.
+  - Others: burns, parenteral nutrition, gene therapy dose arms, dialysis, two on iron.
+- Asking in parallel crashed on the first launch: building a question loads models, and the
+  simulation library cannot be loaded from two threads. Only the waiting on answers overlaps now.
+  With Fable the pace was 34 s a claim, no faster than before: a batch waits on its slowest answer.
+- `docs/papers-wanted.md` lists the papers whose full text would help most: of 653 papers cited,
+  64 had open full text.
