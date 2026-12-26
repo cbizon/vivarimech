@@ -1,0 +1,202 @@
+id: test-603ea4e468
+version: 1
+compares:
+  claim: claim-c9b53f2ea6@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a study of 40 serum proteins in post-menopausal women (PMID:1861640). Only one sentence of the abstract was available. Ages, time since menopause, the comparison group, the assay and the oestrogen preparation are not known.
+
+    Reading of the claim: the passage does not label the pair "unchanged and increased". Following the order used for type 1, it is read as unchanged after menopause and increased by oestrogen. This test takes the first half only.
+
+    Simulation:
+    - Both arms are a woman (female = 1), not pregnant, no oral oestrogen, inflammation as written.
+    - Reference arm: a woman before the menopause, with the model's cycle-average serum oestradiol, oestradiol_woman = 0.1 ng/mL (about 370 pmol/L).
+    - Perturbed arm: the same woman after the menopause, oestradiol_woman x 0.07. The component's own note gives post-menopausal oestradiol as below 26 pmol/L; 26 / 370 = 0.07, so 0.1 ng/mL x 0.07 = 0.007 ng/mL. This is the upper end of the post-menopausal figure, and a lower value would change the result very little.
+    - Duration is 365 days for both arms, many times the 6.1-day half-life of copper on ceruloplasmin and the 12-hour half-life of the message, so both are read at steady state. The paper gives no time since menopause.
+    - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL. A survey of 40 serum proteins is taken to be an immunochemical measurement of protein, not oxidase activity. This is not confirmed from the paper.
+
+    Expected size in the model, by hand and not run: oestrogen exposure falls from 0.1 / 0.19 = 0.53 to 0.007 / 0.19 = 0.04 microgram/day of oral equivalent. On the fitted curve (maximum 2.5, half-point 60 microgram/day) the oestrogen term falls from about 1.022 to about 1.002, so ceruloplasmin synthesis falls about 2%.
+
+    What is lost:
+    - Menopause is represented only as a fall in oestradiol. Age, the rise in gonadotrophins, changes in body composition, plasma volume and inflammation with age are not represented.
+    - The untested half: "increased by oestrogen" in post-menopausal women. The model would give a rise for any oral dose and no change for a patch or gel; the abstract does not say which was used.
+    - The premenopausal comparison in the paper may be between different women of different ages. The simulation is the same woman with two oestradiol levels.
+prediction:
+  observable: Cp_serum
+  healthy: 36.113553136720135
+  perturbed: 35.39941539765979
+  ratio: 0.9802252152714872
+  direction: unchanged
+observed:
+  statement: 'In humans, serum ceruloplasmin (a type 2 protein) is unchanged and increased: the pair is
+    given in the same order as type 1, which reads as unchanged after menopause and increased by estrogen.
+    The passage does not label the two effects.'
+  supports: null
+  passage: Type 1 (decreased after menopause and increased by estrogen; alpha 1-antitrypsin, alpha 2-HS
+    - glycoprotein, beta 2-glycoprotein III, Gc-globulin, alpha 1-lipoprotein and alpha 2-AP-glycoprotein),
+    type 2 (unchanged and increased; ceruloplasmin), type 3 (increased and decreased; alpha 1-acid glycoprotein,
+    haptoglobin, serum amyloid P-component, Zn-alpha 2-glycoprotein, beta-lipoprotein and C1-components),
+    type 4 (unchanged and decreased; hemopexin, antithrombin III, beta 2-glycoprotein I, prealbumin and
+    retinol-binding-protein), type 5 (unchanged by estrogen; immunoglobulin M (IgM), IgG and others).
+  span: type 2 (unchanged and increased; ceruloplasmin)
+  expected: unchanged
+  reading: '"type 2 (unchanged and increased; ceruloplasmin)", with the pair read in the order given for
+    type 1, "decreased after menopause and increased by estrogen". "Unchanged" is taken as the effect
+    of menopause on serum ceruloplasmin: a post-menopausal woman against a woman before the menopause.
+    The "increased" half, by oestrogen, is not tested here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-menopause-as-low-oestradiol
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:43:41+00:00'
+  code_version:
+    commit: 933051d04beda397d9c830850efd0ae7bd2a1688
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-c9b53f2ea6
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a study of 40 serum proteins in post-menopausal women (PMID:1861640). Only one sentence of the abstract was available. Ages, time since menopause, the comparison group, the assay and the oestrogen preparation are not known.
+
+        Reading of the claim: the passage does not label the pair "unchanged and increased". Following the order used for type 1, it is read as unchanged after menopause and increased by oestrogen. This test takes the first half only.
+
+        Simulation:
+        - Both arms are a woman (female = 1), not pregnant, no oral oestrogen, inflammation as written.
+        - Reference arm: a woman before the menopause, with the model's cycle-average serum oestradiol, oestradiol_woman = 0.1 ng/mL (about 370 pmol/L).
+        - Perturbed arm: the same woman after the menopause, oestradiol_woman x 0.07. The component's own note gives post-menopausal oestradiol as below 26 pmol/L; 26 / 370 = 0.07, so 0.1 ng/mL x 0.07 = 0.007 ng/mL. This is the upper end of the post-menopausal figure, and a lower value would change the result very little.
+        - Duration is 365 days for both arms, many times the 6.1-day half-life of copper on ceruloplasmin and the 12-hour half-life of the message, so both are read at steady state. The paper gives no time since menopause.
+        - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL. A survey of 40 serum proteins is taken to be an immunochemical measurement of protein, not oxidase activity. This is not confirmed from the paper.
+
+        Expected size in the model, by hand and not run: oestrogen exposure falls from 0.1 / 0.19 = 0.53 to 0.007 / 0.19 = 0.04 microgram/day of oral equivalent. On the fitted curve (maximum 2.5, half-point 60 microgram/day) the oestrogen term falls from about 1.022 to about 1.002, so ceruloplasmin synthesis falls about 2%.
+
+        What is lost:
+        - Menopause is represented only as a fall in oestradiol. Age, the rise in gonadotrophins, changes in body composition, plasma volume and inflammation with age are not represented.
+        - The untested half: "increased by oestrogen" in post-menopausal women. The model would give a rise for any oral dose and no change for a patch or gel; the abstract does not say which was used.
+        - The premenopausal comparison in the paper may be between different women of different ages. The simulation is the same woman with two oestradiol levels.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"type 2 (unchanged and increased; ceruloplasmin)", with the pair read in the order given
+          for type 1, "decreased after menopause and increased by estrogen". "Unchanged" is taken as the
+          effect of menopause on serum ceruloplasmin: a post-menopausal woman against a woman before the
+          menopause. The "increased" half, by oestrogen, is not tested here.'
+      could_have_disagreed: |-
+        Only weakly. The model was built with this result in view: the basis of Cp_synthesis_female cites this same paper ("Ceruloplasmin does not fall at the menopause, PMID:1861640") as the reason most of the sex difference in ceruloplasmin synthesis (1.169 of 1.19) is kept as a fixed difference with no mechanism, not as an effect of oestradiol. Agreement is therefore largely by construction and teaches little.
+
+        What was not fitted to this paper is the conversion of serum oestradiol to oral-dose equivalent (0.19 ng/mL per microgram/day), which was fitted to ceruloplasmin in pregnancy. That conversion is what makes a cycling woman's oestradiol worth only about 2% of ceruloplasmin synthesis. Had the pregnancy fit put that conversion some tens of times lower, loss of oestradiol at the menopause would have lowered Cp_serum visibly and the test would have failed. So the test checks that the single oestradiol scale is consistent with the menopause, and no more than that.
+
+        The result also depends on how large a change the comparison counts as "unchanged". The expected fall is about 2%, by hand and not run.
+      assumptions:
+      - assume-bridge-worker-bridge-menopause-as-low-oestradiol
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-c9b53f2ea6@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Only weakly. The model was built with this result in view: the basis of Cp_synthesis_female cites this same paper ("Ceruloplasmin does not fall at the menopause, PMID:1861640") as the reason most of the sex difference in ceruloplasmin synthesis (1.169 of 1.19) is kept as a fixed difference with no mechanism, not as an effect of oestradiol. Agreement is therefore largely by construction and teaches little.
+
+  What was not fitted to this paper is the conversion of serum oestradiol to oral-dose equivalent (0.19 ng/mL per microgram/day), which was fitted to ceruloplasmin in pregnancy. That conversion is what makes a cycling woman's oestradiol worth only about 2% of ceruloplasmin synthesis. Had the pregnancy fit put that conversion some tens of times lower, loss of oestradiol at the menopause would have lowered Cp_serum visibly and the test would have failed. So the test checks that the single oestradiol scale is consistent with the menopause, and no more than that.
+
+  The result also depends on how large a change the comparison counts as "unchanged". The expected fall is about 2%, by hand and not run.
