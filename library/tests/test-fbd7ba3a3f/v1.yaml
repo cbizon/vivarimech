@@ -1,0 +1,159 @@
+id: test-fbd7ba3a3f
+version: 1
+compares:
+  claim: claim-94e4dcb251@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 10.0
+    duration_days: 2.0
+    interval_days: 0.05
+  source_context:
+    species: null
+    model: copper
+    evidence_source: IN_VITRO
+  mapping: |-
+    Source: PMID:3138137, abstract only. Per its title, the paper compares IL-6, IL-1 beta and TNF-alpha on hepatic protein synthesis in human and mouse. The claim is tagged in vitro. Cell type, cytokine doses, exposure time and the RNA assay are not known because the full text was not read.
+
+    Simulation:
+    - Reference arm: the model as written, a healthy adult man with IL6_relative = 1.
+    - Perturbed arm: IL6_relative x10 in copper-oestrogen-status, held for the whole run. The factor of 10 is my choice; the paper's dose is unknown and cannot be converted to this relative scale. By the component's own rule (C-reactive protein in mg/L is IL-6 at twice that number) it corresponds to a moderate acute-phase state, about 5 mg/L.
+    - Duration: 2 days. This is also my choice, a typical length for a cytokine exposure in culture. It is about four half-lives of ceruloplasmin message in the model (k_CP_mRNA 1.4 per day), so CP_mRNA is near its new level.
+    - Observable: CP_mRNA, by direction only.
+
+    What is lost:
+    - Albumin and C3: the model has neither, so two of the three proteins are untested.
+    - IL-1 beta and TNF-alpha: the model has only IL-6, so "all three cytokines" is tested for one.
+    - The inference "pretranslational": this rests on RNA and protein synthesis changing together. In the model, ceruloplasmin synthesis follows CP_mRNA by construction, with no translational control, so the inference cannot be tested separately from the RNA change.
+    - In vitro cells are mapped onto the liver of a whole adult; cell-culture conditions (medium, dexamethasone, cell line or primary cells) are not represented.
+prediction:
+  observable: CP_mRNA
+  healthy: 1.0
+  perturbed: 1.247523475231642
+  ratio: 1.247523475231642
+  direction: increased
+observed:
+  statement: The cytokines (IL-6, IL-1 beta, TNF-alpha) produced the same changes in albumin, C3 and ceruloplasmin
+    at the RNA level, so the modulation of these hepatic proteins is pretranslational.
+  supports: null
+  passage: All three cytokines reduced albumin and increased C3 and ceruloplasmin biosynthesis. The cytokines
+    induced the same effect at the RNA level indicating that the modulation was pretranslational.
+  span: The cytokines induced the same effect at the RNA level indicating that the modulation was pretranslational.
+  expected: increased
+  reading: '"The cytokines induced the same effect at the RNA level", where the effect, from the preceding
+    sentence of the passage, is "increased C3 and ceruloplasmin biosynthesis". Read for ceruloplasmin
+    and IL-6 only: ceruloplasmin RNA is increased by IL-6. The albumin and C3 parts, the other two cytokines
+    and the word "pretranslational" are not in the comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-cultured-hepatocytes-il6-as-raised-il6-relative
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T21:00:02+00:00'
+  code_version:
+    commit: ae4e2fe372b0f0ea588238aa149a89c196fca976
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-94e4dcb251
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: PMID:3138137, abstract only. Per its title, the paper compares IL-6, IL-1 beta and TNF-alpha on hepatic protein synthesis in human and mouse. The claim is tagged in vitro. Cell type, cytokine doses, exposure time and the RNA assay are not known because the full text was not read.
+
+        Simulation:
+        - Reference arm: the model as written, a healthy adult man with IL6_relative = 1.
+        - Perturbed arm: IL6_relative x10 in copper-oestrogen-status, held for the whole run. The factor of 10 is my choice; the paper's dose is unknown and cannot be converted to this relative scale. By the component's own rule (C-reactive protein in mg/L is IL-6 at twice that number) it corresponds to a moderate acute-phase state, about 5 mg/L.
+        - Duration: 2 days. This is also my choice, a typical length for a cytokine exposure in culture. It is about four half-lives of ceruloplasmin message in the model (k_CP_mRNA 1.4 per day), so CP_mRNA is near its new level.
+        - Observable: CP_mRNA, by direction only.
+
+        What is lost:
+        - Albumin and C3: the model has neither, so two of the three proteins are untested.
+        - IL-1 beta and TNF-alpha: the model has only IL-6, so "all three cytokines" is tested for one.
+        - The inference "pretranslational": this rests on RNA and protein synthesis changing together. In the model, ceruloplasmin synthesis follows CP_mRNA by construction, with no translational control, so the inference cannot be tested separately from the RNA change.
+        - In vitro cells are mapped onto the liver of a whole adult; cell-culture conditions (medium, dexamethasone, cell line or primary cells) are not represented.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 10.0
+        duration_days: 2.0
+        interval_days: 0.05
+      comparison:
+        kind: direction
+        observable: CP_mRNA
+        expected: increased
+        tolerance: 0.1
+        reading: '"The cytokines induced the same effect at the RNA level", where the effect, from the
+          preceding sentence of the passage, is "increased C3 and ceruloplasmin biosynthesis". Read for
+          ceruloplasmin and IL-6 only: ceruloplasmin RNA is increased by IL-6. The albumin and C3 parts,
+          the other two cytokines and the word "pretranslational" are not in the comparison.'
+      could_have_disagreed: Effectively no. The component writes interleukin-6 as raising transcription
+        of the ceruloplasmin gene (assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status),
+        so any IL6_relative above 1 raises CP_mRNA. Agreement restates that structural choice and is not
+        independent evidence for it. The claim does support the choice of mechanism (control at the RNA
+        level, not translation), but as a source for the structure, not as a test passed. The test could
+        fail only through a wiring or sign error.
+      assumptions:
+      - assume-bridge-worker-bridge-cultured-hepatocytes-il6-as-raised-il6-relative
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-94e4dcb251@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Effectively no. The component writes interleukin-6 as raising transcription of the
+  ceruloplasmin gene (assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status), so
+  any IL6_relative above 1 raises CP_mRNA. Agreement restates that structural choice and is not independent
+  evidence for it. The claim does support the choice of mechanism (control at the RNA level, not translation),
+  but as a source for the structure, not as a test passed. The test could fail only through a wiring or
+  sign error.
