@@ -193,6 +193,28 @@ def _apply_after_history(arm_state: dict, components: list[dict], settings: list
         arm_state[component["id"]]["interval"] = interval
 
 
+def current_settings(components: list[dict], settings) -> list[dict]:
+    """Settings as the components now take them.
+
+    A component whose structure changed may have lost a setting that stored tests use: C-reactive protein stopped
+    being something set and became something computed. The component then says which setting stands in its place
+    and how a value carries over (``replaced_settings``: ``parameter``, ``by``, ``factor``), and a test written
+    against the old setting still runs. A set value is multiplied by ``factor``; a multiplying setting is carried
+    over as it is, the two being proportional.
+    """
+    replaced = {(component["id"], entry["parameter"]): entry
+                for component in components for entry in component.get("replaced_settings") or []}
+    current = []
+    for setting in settings:
+        while (setting["component"], setting["parameter"]) in replaced:
+            entry = replaced[setting["component"], setting["parameter"]]
+            setting = {**setting, "parameter": entry["by"]}
+            if setting.get("value") is not None:
+                setting["value"] = float(setting["value"]) * float(entry["factor"])
+        current.append(setting)
+    return current
+
+
 def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0, reference=(), history=None) -> dict:
     """Final observables of both arms after ``duration`` (model time units).
 
@@ -201,6 +223,7 @@ def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0
     who has had a disease for years; the others hold from the start. ``duration`` then counts from the end of the
     history.
     """
+    perturbation, reference = current_settings(components, perturbation), current_settings(components, reference)
     late = {"healthy": [s for s in reference if s.get("after_history")], "perturbed": [s for s in perturbation if s.get("after_history")]}
     if history is None:
         if late["healthy"] or late["perturbed"]:

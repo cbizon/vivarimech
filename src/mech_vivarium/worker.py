@@ -582,6 +582,16 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     if unknown:
         raise ValueError(f"new_parameters names parameters the model does not have: {unknown}")
 
+    # A setting of the base that the alternative no longer has, with the setting that stands in its place.
+    replaced_settings = proposal.get("replaced_settings") or []
+    base_parameters = {p["name"] for p in base["parameters"]}
+    bad = [entry for entry in replaced_settings
+           if entry["parameter"] not in base_parameters or entry["parameter"] in ids["parameters"]
+           or entry["by"] not in ids["parameters"] or not float(entry["factor"]) > 0 or not entry.get("why")]
+    if bad:
+        raise ValueError(f"replaced_settings must name a parameter of {base['id']} that the proposed model lacks, the "
+                         f"parameter that replaces it, a positive factor and why: {bad}")
+
     directory = records.record_path(root, "components", alt_id, 1).parent
     directory.mkdir(parents=True)
     (directory / "v1.ant").write_text(text)
@@ -599,6 +609,7 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "parameters": [*kept, *[{**p, "basis": f"Written {by}. {p['basis']}"} for p in added]],
         "evidence": [], "created": datetime.date.today().isoformat(),
+        **({"replaced_settings": replaced_settings} if replaced_settings else {}),
     }
     written = records.append(root, "components", component)
 

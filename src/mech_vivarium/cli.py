@@ -131,6 +131,7 @@ def main(argv=None):
     cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis", "sort", "need"],
                      help="only take items of these kinds")
     cmd.add_argument("--need", nargs="+", help="only re-ask the claims waiting on these needs (use with --kind gap)")
+    cmd.add_argument("--target", nargs="+", help="only take items with these targets, as refs (passage-...@v1)")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
@@ -330,7 +331,9 @@ def main(argv=None):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
     elif args.command == "work":
         model = args.model[0] if len(args.model) == 1 and records.versions(root, "models", args.model[0]) else args.model
-        only = worker.waiting_on(root, args.need) if args.need else None
+        if args.need and args.target:
+            parser.error("--need and --target both choose the items; give one")
+        only = worker.waiting_on(root, args.need) if args.need else set(args.target) if args.target else None
         for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")

@@ -119,6 +119,8 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
         name=alternative["name"], description=alternative["description"], inputs=alternative["inputs"],
         outputs=alternative["outputs"], parameters=alternative["parameters"],
         evidence=[*(base.get("evidence") or []), f"{note} Model taken from {records.ref(alternative)}."],
+        # Settings that earlier structures took and this one, or one before it, replaced: stored tests still use them.
+        replaced_settings=[*(base.get("replaced_settings") or []), *(alternative.get("replaced_settings") or [])],
     )
     # The alternative's fluxes are now the base's; their definitions come with them.
     described = definitions.fluxes_of(root, alternative["id"])

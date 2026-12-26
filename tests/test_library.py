@@ -1239,6 +1239,34 @@ def test_an_alternative_restates_the_basis_of_a_parameter_it_keeps(root):
     assert shed["basis"] == "Written by the worker. Restated for this alternative."
 
 
+def test_a_setting_the_new_structure_replaced_still_runs(root):
+    """A stored test sets a parameter the adopted structure no longer has; the component says what stands in its place."""
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    halved = spec("menkes-copper-export")
+    halved["conditions"]["perturbation"] = [{"component": INTESTINE, "parameter": "f_uptake", "factor": 0.5}]
+    before = run_test(root, halved)
+
+    proposal = saturable_uptake()
+    with pytest.raises(ValueError, match="replaced_settings must name"):
+        worker.build_alternative(root, MODEL, base, assumption, {**proposal, "replaced_settings": [
+            {"parameter": "k_shed", "by": "Vmax_uptake", "factor": 3.6, "why": "k_shed is still there"}]})
+    proposal["name"] = "Saturable uptake, old setting carried"
+    proposal["replaced_settings"] = [{"parameter": "f_uptake", "by": "Vmax_uptake", "factor": 3.6,
+                                      "why": "Uptake at the usual intake is proportional to both."}]
+    written, _ = worker.build_alternative(root, MODEL, base, assumption, proposal)
+    settings = composite.current_settings([written], [{"component": written["id"], "parameter": "f_uptake", "value": 0.3},
+                                                       {"component": written["id"], "parameter": "k_shed", "factor": 2.0}])
+    assert settings == [{"component": written["id"], "parameter": "Vmax_uptake", "value": pytest.approx(1.08)},
+                        {"component": written["id"], "parameter": "k_shed", "factor": 2.0}]
+
+    change = accept(root, {"id": "proposal-carry", "reason": "test", "changes": [{"replace": INTESTINE, "with": written["id"]}]})
+    adopted = records.read(root, "components", INTESTINE)
+    assert adopted["replaced_settings"] == proposal["replaced_settings"]
+    (rerun,) = [entry for entry in change["reconciled"] if entry["before"] == records.ref(before)]
+    after = records.read_ref(root, "tests", rerun["after"])
+    assert after["prediction"]["ratio"] == pytest.approx(before["prediction"]["ratio"], rel=0.02)
+
+
 def test_a_structure_that_moves_the_healthy_state_is_rejected(root):
     base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
     with pytest.raises(ValueError, match="does not sit at the base steady state"):

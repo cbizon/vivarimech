@@ -1,0 +1,54 @@
+// The person: sex, pregnancy, inflammation and oral oestrogen as settings, and the liver's acute-phase response to them. Written by hand.
+model copper_person_acute_phase()
+  compartment hepatocyte = 1;
+  compartment plasma = 1;
+  species CP_mRNA in hepatocyte; CP_mRNA = 1.0;     // ceruloplasmin message in hepatocytes relative to a man with little inflammation
+  species CRP_mRNA in hepatocyte; CRP_mRNA = 1.0;   // C-reactive protein message in hepatocytes, on the same scale
+  species CRP_serum in plasma; CRP_serum = 0.5;     // serum C-reactive protein, mg/L
+
+  female = 0;                    // setting: 1 for a woman, 0 for a man
+  pregnant = 0;                  // setting: 1 in pregnancy, with female also 1
+  IL6_relative = 1.0;            // setting: interleukin-6 reaching the liver relative to a man with little inflammation
+  oral_oestrogen_dose = 0.0;     // setting: oestrogen taken by mouth, as microgram of ethinyl oestradiol a day; 0 for none and for a patch or gel
+  Cp_per_ln_CRP = 0.115;         // rise in ceruloplasmin synthesis per natural-log unit of C-reactive protein, at steady state
+  CRP_IL6_exponent = 1.0;        // steady-state C-reactive protein goes as interleukin-6 to this power
+  CP_basal_share = 0.5;          // share of ceruloplasmin transcription that goes on with no interleukin-6 at all
+  CRP_ref = 0.5;                 // serum C-reactive protein of the man with little inflammation, mg/L
+  k_CP_mRNA = 1.4;               // turnover of ceruloplasmin message, 1/day
+  k_CRP_mRNA = 4.0;              // turnover of C-reactive protein message, 1/day
+  k_CRP_clearance = 0.8755;      // clearance of C-reactive protein from plasma, 1/day
+  oestrogen_Cp_max = 2.5;        // largest rise in ceruloplasmin transcription that oral oestrogen can give, as a multiple added to 1
+  oestrogen_CRP_max = 5.76;      // the same for C-reactive protein
+  K_oestrogen = 60.0;            // oral dose giving half the largest rise, microgram of ethinyl oestradiol a day
+  Cp_synthesis_female = 1.19;    // ceruloplasmin synthesis in a non-pregnant woman relative to a man, at equal inflammation
+  Cp_synthesis_pregnancy = 2.5;  // ceruloplasmin synthesis in pregnancy relative to a man
+  V_plasma_pregnancy = 1.45;     // plasma volume in pregnancy relative to not pregnant
+  oestrogen_Cp_synthesis = 1.0;  // dial for an oestrogen effect on ceruloplasmin synthesis not given as an oral dose; 1 with none
+  CP_function = 1.0;             // input from copper-ceruloplasmin-gene: function of the ceruloplasmin gene; 1 is normal
+
+  // Interleukin-6 at the hepatocyte. The logarithm needs a number above zero.
+  ln_IL6 := ln(piecewise(IL6_relative, IL6_relative > 1e-9, 1e-9));
+  IL6_on_CP := piecewise(1 + Cp_per_ln_CRP * CRP_IL6_exponent * ln_IL6, 1 + Cp_per_ln_CRP * CRP_IL6_exponent * ln_IL6 > CP_basal_share, CP_basal_share);
+  IL6_on_CRP := IL6_relative ^ CRP_IL6_exponent;
+  // Oral oestrogen reaches the liver first and acts on both genes there.
+  oestrogen_at_liver := oral_oestrogen_dose / (K_oestrogen + oral_oestrogen_dose);
+  sex_on_CP := 1 + female * (Cp_synthesis_female - 1) + pregnant * (Cp_synthesis_pregnancy - Cp_synthesis_female);
+  CP_transcription_drive := sex_on_CP * IL6_on_CP * (1 + oestrogen_Cp_max * oestrogen_at_liver);
+  CRP_transcription_drive := IL6_on_CRP * (1 + oestrogen_CRP_max * oestrogen_at_liver);
+
+  CP_transcription: -> CP_mRNA; k_CP_mRNA * CP_transcription_drive;
+  CP_mRNA_decay: CP_mRNA -> ; k_CP_mRNA * CP_mRNA;
+  CRP_transcription: -> CRP_mRNA; k_CRP_mRNA * CRP_transcription_drive;
+  CRP_mRNA_decay: CRP_mRNA -> ; k_CRP_mRNA * CRP_mRNA;
+  CRP_secretion: -> CRP_serum; k_CRP_clearance * CRP_ref * CRP_mRNA;
+  CRP_clearance: CRP_serum -> ; k_CRP_clearance * CRP_serum;
+
+  Cp_synthesis_factor := oestrogen_Cp_synthesis * CP_function * CP_mRNA;
+  plasma_volume_factor := 1 + pregnant * (V_plasma_pregnancy - 1);
+  J_CP_transcription := k_CP_mRNA * CP_transcription_drive;
+  J_CP_mRNA_decay := k_CP_mRNA * CP_mRNA;
+  J_CRP_transcription := k_CRP_mRNA * CRP_transcription_drive;
+  J_CRP_mRNA_decay := k_CRP_mRNA * CRP_mRNA;
+  J_CRP_secretion := k_CRP_clearance * CRP_ref * CRP_mRNA;
+  J_CRP_clearance := k_CRP_clearance * CRP_serum;
+end
