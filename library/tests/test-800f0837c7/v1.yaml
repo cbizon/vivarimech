@@ -1,0 +1,200 @@
+id: test-800f0837c7
+version: 1
+compares:
+  claim: claim-5a94bafbf5@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.0
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 180.0
+    interval_days: 4.5
+    history_days: 3650.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: a review of animal models of Wilson disease (PMID:29473169). Only the one sentence was available; the full text was not read. The trientine dose, the age at which treatment started, how long it lasted, the control strain and the liver copper assay are all unknown.
+
+    Simulation:
+    - Perturbed arm, the trientine-treated LEC rat:
+      - The LEC rat has a germline deletion in Atp7b. It is mapped as ATP7B_germline x0 in copper-gene-function, set once body-wide. This is the same mapping the earlier LEC test (claim-a27f57ee99) used.
+      - The defect is held through a history of 3650 days, the library's convention for long-standing ATP7B loss, so the liver is copper-loaded before treatment.
+      - Trientine is chelator_clearance x30 in copper-chelation, applied when the history ends. 30 is the factor used for chelated Wilson patients in the earlier test from this source (claim-0944ee467d). It is not derived from a trientine dose.
+      - Liver copper is read 180 days after treatment starts. 180 days is my choice; the paper's treatment length is not known.
+    - Reference arm: the model as written, standing for control animals. It carries the same 3650-day history with nothing perturbed.
+    - Observable: Cu_liver_dry, by direction only. The claim gives no numbers.
+
+    What is lost:
+    - Species and time scale. The model is an adult human (liver 1,500 g, intake 1.2 mg/day, human rate constants). Rat treatment studies run for weeks in animals that develop hepatitis at about 4 months. Neither the 10-year history nor the 180 days corresponds to a rat time.
+    - "Significantly" is a statistical statement about groups of animals. One deterministic run per arm gives only a direction.
+    - Trientine acts in the model only by raising urinary clearance of non-ceruloplasmin plasma copper. Any effect on intestinal copper absorption or directly on liver copper is not represented.
+    - Cu_liver_dry divides hepatocyte copper by a fixed liver mass, although copper-driven hepatocyte loss during the history changes the real tissue.
+    - The control strain is unknown (LEA rats or heterozygotes). It is taken as fully normal ATP7B.
+prediction:
+  observable: Cu_liver_dry
+  healthy: 23.674741774641056
+  perturbed: 32.90193862288925
+  ratio: 1.3897485740744933
+  direction: increased
+observed:
+  statement: In the LEC rat model of Wilson disease, hepatic copper after trientine treatment remains
+    significantly higher than in control animals.
+  supports: null
+  passage: Hepatic copper is reduced by approximately 50% with trientine, but remains at levels significantly
+    higher than controls.
+  span: remains at levels significantly higher than controls
+  expected: increased
+  reading: '"remains at levels significantly higher than controls" is read as: liver copper in the trientine-treated
+    LEC rat is higher than in control animals. The treated ATP7B-null arm is compared with the unperturbed
+    model. "Significantly" is not carried over.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-bridge-model-organism-e6fef446
+- assume-bridge-worker-bridge-lec-rat-as-null-atp7b
+- assume-bridge-worker-bridge-trientine-as-30-fold-urinary-clearance
+- assume-struct-hand-chelation-1
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-tissue-concentrations-1
+run:
+  timestamp: '2026-12-26T20:25:58+00:00'
+  code_version:
+    commit: ed2d4c05a04b95c3d4b795a34985e64ef5a5eab4
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-5a94bafbf5
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a review of animal models of Wilson disease (PMID:29473169). Only the one sentence was available; the full text was not read. The trientine dose, the age at which treatment started, how long it lasted, the control strain and the liver copper assay are all unknown.
+
+        Simulation:
+        - Perturbed arm, the trientine-treated LEC rat:
+          - The LEC rat has a germline deletion in Atp7b. It is mapped as ATP7B_germline x0 in copper-gene-function, set once body-wide. This is the same mapping the earlier LEC test (claim-a27f57ee99) used.
+          - The defect is held through a history of 3650 days, the library's convention for long-standing ATP7B loss, so the liver is copper-loaded before treatment.
+          - Trientine is chelator_clearance x30 in copper-chelation, applied when the history ends. 30 is the factor used for chelated Wilson patients in the earlier test from this source (claim-0944ee467d). It is not derived from a trientine dose.
+          - Liver copper is read 180 days after treatment starts. 180 days is my choice; the paper's treatment length is not known.
+        - Reference arm: the model as written, standing for control animals. It carries the same 3650-day history with nothing perturbed.
+        - Observable: Cu_liver_dry, by direction only. The claim gives no numbers.
+
+        What is lost:
+        - Species and time scale. The model is an adult human (liver 1,500 g, intake 1.2 mg/day, human rate constants). Rat treatment studies run for weeks in animals that develop hepatitis at about 4 months. Neither the 10-year history nor the 180 days corresponds to a rat time.
+        - "Significantly" is a statistical statement about groups of animals. One deterministic run per arm gives only a direction.
+        - Trientine acts in the model only by raising urinary clearance of non-ceruloplasmin plasma copper. Any effect on intestinal copper absorption or directly on liver copper is not represented.
+        - Cu_liver_dry divides hepatocyte copper by a fixed liver mass, although copper-driven hepatocyte loss during the history changes the real tissue.
+        - The control strain is unknown (LEA rats or heterozygotes). It is taken as fully normal ATP7B.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.0
+        - component: copper-chelation
+          parameter: chelator_clearance
+          factor: 30.0
+          after_history: true
+        duration_days: 180.0
+        interval_days: 4.5
+        history_days: 3650.0
+      comparison:
+        kind: direction
+        observable: Cu_liver_dry
+        expected: increased
+        tolerance: 0.1
+        reading: '"remains at levels significantly higher than controls" is read as: liver copper in the
+          trientine-treated LEC rat is higher than in control animals. The treated ATP7B-null arm is compared
+          with the unperturbed model. "Significantly" is not carried over.'
+      could_have_disagreed: |-
+        Only weakly; nothing was run, and the figures below are hand estimates.
+        - Without ATP7B the model has no biliary route and no ceruloplasmin loading, so on a chelator the liver empties only through plasma and urine.
+        - At a 30-fold clearance the settled state still sits somewhat above healthy: about 0.6 mg/day absorbed must leave in urine, which puts non-ceruloplasmin copper near 0.2 mg against 0.16 in health, and liver copper follows it.
+        - At 180 days the liver starts from a very large load and is unlikely to have reached even that state.
+        - So with these settings the model almost certainly agrees, and agreement says little beyond "the chelator dial at 30 does not strip the liver below normal".
+        - It could fail with a much larger clearance factor (roughly 100 or more) held for long enough, where the estimate puts liver copper below healthy. The result therefore rests on the chosen factor and duration, neither of which comes from the paper.
+      assumptions:
+      - assume-bridge-model-organism-bridge-model-organism-e6fef446
+      - assume-bridge-worker-bridge-lec-rat-as-null-atp7b
+      - assume-bridge-worker-bridge-trientine-as-30-fold-urinary-clearance
+      - assume-struct-hand-chelation-1
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-tissue-concentrations-1
+    claim: claim-5a94bafbf5@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Only weakly; nothing was run, and the figures below are hand estimates.
+  - Without ATP7B the model has no biliary route and no ceruloplasmin loading, so on a chelator the liver empties only through plasma and urine.
+  - At a 30-fold clearance the settled state still sits somewhat above healthy: about 0.6 mg/day absorbed must leave in urine, which puts non-ceruloplasmin copper near 0.2 mg against 0.16 in health, and liver copper follows it.
+  - At 180 days the liver starts from a very large load and is unlikely to have reached even that state.
+  - So with these settings the model almost certainly agrees, and agreement says little beyond "the chelator dial at 30 does not strip the liver below normal".
+  - It could fail with a much larger clearance factor (roughly 100 or more) held for long enough, where the estimate puts liver copper below healthy. The result therefore rests on the chosen factor and duration, neither of which comes from the paper.
