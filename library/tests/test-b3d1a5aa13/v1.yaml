@@ -1,0 +1,194 @@
+id: test-b3d1a5aa13
+version: 1
+compares:
+  claim: claim-5d645c7df3@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 200.0
+    interval_days: 5.0
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: plasma proteins measured in pregnant women (PMID:489712). Only one sentence of the abstract was read, so the following are not known: gestational week, number of women, assay, and what pregnancy was compared with. The claim says third trimester. I read the comparison as against non-pregnant women, the usual control for a pregnancy finding. Both arms are therefore female = 1, and only the perturbed arm has pregnant = 1.
+
+    Simulation:
+    - Perturbed arm: female = 1, pregnant = 1.
+    - Reference arm: female = 1.
+    - Duration: 200 days, about 28.5 weeks, roughly the start of the third trimester counted from conception. The real figure is not given; 200 days is my choice. It is more than 30 half-lives of copper on ceruloplasmin (6.1 days) and of ceruloplasmin message, so Cp_serum is read near its pregnant steady state.
+    - Observable: Cp_serum, ceruloplasmin protein with and without copper, as an immunoassay reads it. The source assay is unknown; an oxidase assay would correspond to Cp_holo_serum instead.
+
+    What is lost:
+    - Pregnancy is one fixed on/off state. The model has no week-by-week rise in oestrogen or plasma volume, so 'third trimester' is just the steady pregnant state.
+    - The pregnancy synthesis factor (2.5) and plasma volume factor (1.45) are general-knowledge figures with no source checked.
+    - No oestrogen dose is set; placental oestrogen acts only through the pregnancy setting.
+    - Inflammation in pregnancy is not represented (IL6_relative stays at 1).
+
+    Hand estimate, not run: protein mass about 2.5 times, diluted into 1.45 times the plasma, gives about 2.5/1.45 = 1.72 times the concentration. If hepatocyte copper falls as more copper is loaded onto ceruloplasmin, the loaded share drops a little and the ratio comes out somewhat lower.
+prediction:
+  observable: Cp_serum
+  healthy: 36.13702263590093
+  perturbed: 52.349935021950905
+  ratio: 1.4486510288742767
+observed:
+  statement: In humans, plasma ceruloplasmin roughly doubles in pregnancy (third trimester).
+  supports: null
+  passage: 4) Transcortin, ceruloplasmin, and alpha 1-antitrypsin doubled in pregnancy but were not influenced
+    by danazol.
+  span: Transcortin, ceruloplasmin, and alpha 1-antitrypsin doubled in pregnancy
+  expected:
+    low: 1.6
+    high: 2.5
+  reading: '''roughly doubles in pregnancy'' (span: ''ceruloplasmin ... doubled in pregnancy'') read as
+    a pregnant/non-pregnant ratio of serum ceruloplasmin protein near 2. ''Roughly'' is allowed for with
+    bounds of 1.6 to 2.5. These bounds are my choice; the abstract gives no spread.'
+method:
+  kind: ratio_range
+  low: 1.6
+  high: 2.5
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-third-trimester-as-steady-pregnant-state
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T16:59:45+00:00'
+  code_version:
+    commit: 3673a904c63576c64a7841612d7d9033a9c5fb33
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-5d645c7df3
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: plasma proteins measured in pregnant women (PMID:489712). Only one sentence of the abstract was read, so the following are not known: gestational week, number of women, assay, and what pregnancy was compared with. The claim says third trimester. I read the comparison as against non-pregnant women, the usual control for a pregnancy finding. Both arms are therefore female = 1, and only the perturbed arm has pregnant = 1.
+
+        Simulation:
+        - Perturbed arm: female = 1, pregnant = 1.
+        - Reference arm: female = 1.
+        - Duration: 200 days, about 28.5 weeks, roughly the start of the third trimester counted from conception. The real figure is not given; 200 days is my choice. It is more than 30 half-lives of copper on ceruloplasmin (6.1 days) and of ceruloplasmin message, so Cp_serum is read near its pregnant steady state.
+        - Observable: Cp_serum, ceruloplasmin protein with and without copper, as an immunoassay reads it. The source assay is unknown; an oxidase assay would correspond to Cp_holo_serum instead.
+
+        What is lost:
+        - Pregnancy is one fixed on/off state. The model has no week-by-week rise in oestrogen or plasma volume, so 'third trimester' is just the steady pregnant state.
+        - The pregnancy synthesis factor (2.5) and plasma volume factor (1.45) are general-knowledge figures with no source checked.
+        - No oestrogen dose is set; placental oestrogen acts only through the pregnancy setting.
+        - Inflammation in pregnancy is not represented (IL6_relative stays at 1).
+
+        Hand estimate, not run: protein mass about 2.5 times, diluted into 1.45 times the plasma, gives about 2.5/1.45 = 1.72 times the concentration. If hepatocyte copper falls as more copper is loaded onto ceruloplasmin, the loaded share drops a little and the ratio comes out somewhat lower.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 200.0
+        interval_days: 5.0
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: Cp_serum
+        low: 1.6
+        high: 2.5
+        reading: '''roughly doubles in pregnancy'' (span: ''ceruloplasmin ... doubled in pregnancy'')
+          read as a pregnant/non-pregnant ratio of serum ceruloplasmin protein near 2. ''Roughly'' is
+          allowed for with bounds of 1.6 to 2.5. These bounds are my choice; the abstract gives no spread.'
+      could_have_disagreed: 'Yes, but only partly. The direction is certain, because synthesis is multiplied
+        by 2.5. The size is not: the 1.45-fold plasma volume dilutes the protein, and the loaded share
+        may fall as more copper is loaded. My hand estimate is about 1.7, close to the lower bound of
+        1.6, so a small extra loss of loading or dilution would fail the test. However, Cp_synthesis_pregnancy
+        (2.5) was chosen from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy,
+        which is close to the claim itself. Passing mainly checks that 2.5 divided by 1.45 lands near
+        2. It is not independent evidence for how the model produces the rise.'
+      assumptions:
+      - assume-bridge-worker-third-trimester-as-steady-pregnant-state
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-5d645c7df3@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, but only partly. The direction is certain, because synthesis is multiplied
+  by 2.5. The size is not: the 1.45-fold plasma volume dilutes the protein, and the loaded share may fall
+  as more copper is loaded. My hand estimate is about 1.7, close to the lower bound of 1.6, so a small
+  extra loss of loading or dilution would fail the test. However, Cp_synthesis_pregnancy (2.5) was chosen
+  from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy, which is close to the
+  claim itself. Passing mainly checks that 2.5 divided by 1.45 lands near 2. It is not independent evidence
+  for how the model produces the rise.'
