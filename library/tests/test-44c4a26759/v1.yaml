@@ -1,0 +1,195 @@
+id: test-44c4a26759
+version: 1
+compares:
+  claim: claim-900b909e52@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 300.0
+      after_history: true
+    duration_days: 1.0
+    interval_days: 0.025
+    history_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: adults having cholecystectomy or cardiac surgery, with serum copper followed after the operation (PMID:2582624). Only one abstract sentence was read. The number of patients, their sex, the sampling times, anaesthesia, blood loss, fluids and cardiopulmonary bypass are not known.
+
+    Simulation:
+    - Both arms are the model as written, a healthy adult man. Each runs a 30-day history with nothing changed, so both start from the same steady state. The 30 days serve only as the point at which the operation is applied.
+    - Perturbed arm: IL6_relative in copper-oestrogen-status is multiplied by 300 when the history ends (after_history). This stands for the operation. The factor 300 comes from the component's own description: after major surgery, interleukin-6 peaks near 470 pg/mL, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174). The component's description also uses 300 for its surgical pulse example.
+    - Reference arm: no change, read at the same time.
+    - duration_days = 1. "Early postoperative period" is read as about the first day. The passage puts the start of the C-reactive protein rise at 8 h after incision, and copper is said to be constant over the same early window. The paper's actual sampling times are not known.
+    - Observable: Cu_serum, serum total copper in microgram/dL.
+
+    Hand estimate, not run:
+    - At steady state, ceruloplasmin transcription at 300-fold interleukin-6 is about 1 + 0.115 x ln(300) = 1.66.
+    - After 1 day the message has reached about 1 + 0.66 x (1 - e^-1.4) = 1.50.
+    - Loading capacity scales with synthesis. Copper on ceruloplasmin (2.74 mg) gains roughly 0.33 mg/day x an average excess of about 0.3, so about 0.1 mg in a day, a 3 to 5% rise. The model is therefore expected to give a small rise, not a flat line.
+
+    What is lost:
+    - Interleukin-6 is a step held for the whole day. In patients it rises and falls over hours.
+    - Blood loss, haemodilution (large in cardiopulmonary bypass), transfusion, fluids and anaesthesia are not represented. Haemodilution alone could lower serum copper.
+    - The patients' sex mix is unknown; the model is a man.
+    - The zinc and iron changes in the same passage are separate claims.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12767497032485
+  perturbed: 98.85225549150591
+  ratio: 1.0283433519225567
+  direction: unchanged
+observed:
+  statement: In humans, serum copper concentration remains constant in the early postoperative period
+    after cholecystectomy and cardiac surgery.
+  supports: null
+  passage: Zinc and iron concentrations change before the increase in C-reactive protein, which begins
+    8 h after incision, whereas the copper concentration in the serum remains constant in the early postoperative
+    period.
+  span: the copper concentration in the serum remains constant in the early postoperative period
+  expected: unchanged
+  reading: '"the copper concentration in the serum remains constant in the early postoperative period"
+    is read as serum total copper one day after the operation being unchanged against the same person
+    without the operation.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-surgery-as-sustained-il6-step
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T18:55:56+00:00'
+  code_version:
+    commit: 2c02dbc46f716f2cb0279d779f0047e0e9602c0f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-900b909e52
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: adults having cholecystectomy or cardiac surgery, with serum copper followed after the operation (PMID:2582624). Only one abstract sentence was read. The number of patients, their sex, the sampling times, anaesthesia, blood loss, fluids and cardiopulmonary bypass are not known.
+
+        Simulation:
+        - Both arms are the model as written, a healthy adult man. Each runs a 30-day history with nothing changed, so both start from the same steady state. The 30 days serve only as the point at which the operation is applied.
+        - Perturbed arm: IL6_relative in copper-oestrogen-status is multiplied by 300 when the history ends (after_history). This stands for the operation. The factor 300 comes from the component's own description: after major surgery, interleukin-6 peaks near 470 pg/mL, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174). The component's description also uses 300 for its surgical pulse example.
+        - Reference arm: no change, read at the same time.
+        - duration_days = 1. "Early postoperative period" is read as about the first day. The passage puts the start of the C-reactive protein rise at 8 h after incision, and copper is said to be constant over the same early window. The paper's actual sampling times are not known.
+        - Observable: Cu_serum, serum total copper in microgram/dL.
+
+        Hand estimate, not run:
+        - At steady state, ceruloplasmin transcription at 300-fold interleukin-6 is about 1 + 0.115 x ln(300) = 1.66.
+        - After 1 day the message has reached about 1 + 0.66 x (1 - e^-1.4) = 1.50.
+        - Loading capacity scales with synthesis. Copper on ceruloplasmin (2.74 mg) gains roughly 0.33 mg/day x an average excess of about 0.3, so about 0.1 mg in a day, a 3 to 5% rise. The model is therefore expected to give a small rise, not a flat line.
+
+        What is lost:
+        - Interleukin-6 is a step held for the whole day. In patients it rises and falls over hours.
+        - Blood loss, haemodilution (large in cardiopulmonary bypass), transfusion, fluids and anaesthesia are not represented. Haemodilution alone could lower serum copper.
+        - The patients' sex mix is unknown; the model is a man.
+        - The zinc and iron changes in the same passage are separate claims.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 300.0
+          after_history: true
+        duration_days: 1.0
+        interval_days: 0.025
+        history_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"the copper concentration in the serum remains constant in the early postoperative period"
+          is read as serum total copper one day after the operation being unchanged against the same person
+          without the operation.'
+      could_have_disagreed: 'Yes, partly. The model has a route by which surgery raises serum copper:
+        interleukin-6 raises ceruloplasmin transcription, which raises copper loading. At longer durations
+        it predicts a clear rise. Within one day, a flat line is held mainly by the 12-hour message clock
+        and the 6.1-day half-life of copper on ceruloplasmin. By hand estimate the model gives a 3 to
+        5% rise. Whether that counts as "unchanged" depends on the tolerance the test harness uses, and
+        on the chosen duration and interleukin-6 factor, neither of which the source fixes. A run with
+        a longer window, or a stricter tolerance, could fail. Agreement would be weak evidence for the
+        pathway''s clocks. It would say nothing about haemodilution or blood loss, which the model lacks
+        and which could also keep copper flat or lower it.'
+      assumptions:
+      - assume-bridge-worker-surgery-as-sustained-il6-step
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-900b909e52@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, partly. The model has a route by which surgery raises serum copper: interleukin-6
+  raises ceruloplasmin transcription, which raises copper loading. At longer durations it predicts a clear
+  rise. Within one day, a flat line is held mainly by the 12-hour message clock and the 6.1-day half-life
+  of copper on ceruloplasmin. By hand estimate the model gives a 3 to 5% rise. Whether that counts as
+  "unchanged" depends on the tolerance the test harness uses, and on the chosen duration and interleukin-6
+  factor, neither of which the source fixes. A run with a longer window, or a stricter tolerance, could
+  fail. Agreement would be weak evidence for the pathway''s clocks. It would say nothing about haemodilution
+  or blood loss, which the model lacks and which could also keep copper flat or lower it.'
