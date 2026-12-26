@@ -1,0 +1,75 @@
+// The person: sex, pregnancy, inflammation and oestrogen, and what they do to the liver's proteins and to plasma volume. Written by hand.
+model copper_person_gestation()
+  compartment hepatocyte = 1;
+  compartment plasma = 1;
+  species CP_mRNA in hepatocyte; CP_mRNA = 1.0;     // ceruloplasmin message in hepatocytes relative to a man with little inflammation
+  species CRP_mRNA in hepatocyte; CRP_mRNA = 1.0;   // C-reactive protein message in hepatocytes, on the same scale
+  species CRP_serum in plasma; CRP_serum = 0.5;     // serum C-reactive protein, mg/L
+
+  female = 0;                    // setting: 1 for a woman, 0 for a man
+  pregnant = 0;                  // setting: 1 while pregnant, with female also 1. The weeks of gestation then count up.
+  gestation_weeks = 0;           // weeks of gestation; 0 when not pregnant
+  weeks_at_term = 40;            // the count stops here
+  k_gestation_end = 24;          // how fast the count returns to 0 when a pregnancy ends, 1/day
+  plasma_volume_relative = 1;    // plasma volume relative to the model's adult
+  k_plasma_volume = 0.13;        // how fast plasma volume moves to where the body is holding it, 1/day
+  V_week_half = 21;              // week of gestation at which half the expansion of plasma volume is reached
+  V_week_steepness = 3.5;        // how sharply the expansion comes on around that week
+  oestradiol_man = 0.02;         // serum oestradiol in a man, ng/mL
+  oestradiol_woman = 0.1;        // serum oestradiol in a woman, averaged over the cycle, ng/mL
+  oestradiol_term = 29;          // serum oestradiol at 40 weeks of gestation, ng/mL
+  oestradiol_week_power = 1.9;   // serum oestradiol rises with the week of gestation to this power
+  oestradiol_per_oral_microgram = 0.19;  // serum oestradiol that acts on the liver as 1 microgram of oral ethinyl oestradiol a day does, ng/mL
+  IL6_relative = 1.0;            // setting: interleukin-6 reaching the liver relative to a man with little inflammation
+  oral_oestrogen_dose = 0.0;     // setting: oestrogen taken by mouth, as microgram of ethinyl oestradiol a day; 0 for none and for a patch or gel
+  Cp_per_ln_CRP = 0.115;         // rise in ceruloplasmin synthesis per natural-log unit of C-reactive protein, at steady state
+  CRP_IL6_exponent = 1.0;        // steady-state C-reactive protein goes as interleukin-6 to this power
+  CP_basal_share = 0.5;          // share of ceruloplasmin transcription that goes on with no interleukin-6 at all
+  CRP_ref = 0.5;                 // serum C-reactive protein of the man with little inflammation, mg/L
+  k_CP_mRNA = 1.4;               // turnover of ceruloplasmin message, 1/day
+  k_CRP_mRNA = 4.0;              // turnover of C-reactive protein message, 1/day
+  k_CRP_clearance = 0.8755;      // clearance of C-reactive protein from plasma, 1/day
+  oestrogen_Cp_max = 2.5;        // largest rise in ceruloplasmin transcription that oral oestrogen can give, as a multiple added to 1
+  oestrogen_CRP_max = 5.76;      // the same for C-reactive protein
+  K_oestrogen = 60.0;            // oral dose giving half the largest rise, microgram of ethinyl oestradiol a day
+  Cp_synthesis_female = 1.169;   // ceruloplasmin synthesis in a woman relative to a man that her oestradiol does not explain
+  V_plasma_pregnancy = 1.52;     // plasma volume late in pregnancy relative to not pregnant, where the expansion levels off
+  oestrogen_Cp_synthesis = 1.0;  // dial for an oestrogen effect on ceruloplasmin synthesis not given as an oral dose; 1 with none
+  CP_function = 1.0;             // input from copper-ceruloplasmin-gene: function of the ceruloplasmin gene; 1 is normal
+
+  // Interleukin-6 at the hepatocyte. The logarithm needs a number above zero.
+  ln_IL6 := ln(piecewise(IL6_relative, IL6_relative > 1e-9, 1e-9));
+  IL6_on_CP := piecewise(1 + Cp_per_ln_CRP * CRP_IL6_exponent * ln_IL6, 1 + Cp_per_ln_CRP * CRP_IL6_exponent * ln_IL6 > CP_basal_share, CP_basal_share);
+  IL6_on_CRP := IL6_relative ^ CRP_IL6_exponent;
+  // The weeks of gestation count up while pregnant and stop at term; they go back to 0 when the pregnancy ends.
+  gestation_weeks' = pregnant * piecewise(1 / 7, gestation_weeks < weeks_at_term, 0) - (1 - pregnant) * k_gestation_end * gestation_weeks;
+  weeks := piecewise(gestation_weeks, gestation_weeks > 0, 0);  // the count, never below 0 for the powers below
+  // The body's own oestradiol: a man's, a woman's, and the placenta's, which rises through gestation.
+  oestradiol_serum := oestradiol_man + female * (oestradiol_woman - oestradiol_man) + (oestradiol_term - oestradiol_woman) * (weeks / weeks_at_term) ^ oestradiol_week_power;
+  // One oestrogen exposure at the liver, on the scale of an oral dose: what is swallowed plus what the blood carries.
+  oestrogen_exposure := oral_oestrogen_dose + oestradiol_serum / oestradiol_per_oral_microgram;
+  oestrogen_at_liver := oestrogen_exposure / (K_oestrogen + oestrogen_exposure);
+  oestrogen_at_liver_man := (oestradiol_man / oestradiol_per_oral_microgram) / (K_oestrogen + oestradiol_man / oestradiol_per_oral_microgram);
+  sex_on_CP := 1 + female * (Cp_synthesis_female - 1);
+  CP_transcription_drive := sex_on_CP * IL6_on_CP * (1 + oestrogen_Cp_max * oestrogen_at_liver) / (1 + oestrogen_Cp_max * oestrogen_at_liver_man);
+  CRP_transcription_drive := IL6_on_CRP * (1 + oestrogen_CRP_max * oestrogen_at_liver) / (1 + oestrogen_CRP_max * oestrogen_at_liver_man);
+  // Plasma volume moves toward what the body is holding it at. In pregnancy that rises with the weeks, slowly at first.
+  plasma_volume_target := 1 + (V_plasma_pregnancy - 1) * weeks ^ V_week_steepness / (V_week_half ^ V_week_steepness + weeks ^ V_week_steepness);
+  plasma_volume_relative' = k_plasma_volume * (plasma_volume_target - plasma_volume_relative);
+
+  CP_transcription: -> CP_mRNA; k_CP_mRNA * CP_transcription_drive;
+  CP_mRNA_decay: CP_mRNA -> ; k_CP_mRNA * CP_mRNA;
+  CRP_transcription: -> CRP_mRNA; k_CRP_mRNA * CRP_transcription_drive;
+  CRP_mRNA_decay: CRP_mRNA -> ; k_CRP_mRNA * CRP_mRNA;
+  CRP_secretion: -> CRP_serum; k_CRP_clearance * CRP_ref * CRP_mRNA;
+  CRP_clearance: CRP_serum -> ; k_CRP_clearance * CRP_serum;
+
+  Cp_synthesis_factor := oestrogen_Cp_synthesis * CP_function * CP_mRNA;
+  plasma_volume_factor := plasma_volume_relative;
+  J_CP_transcription := k_CP_mRNA * CP_transcription_drive;
+  J_CP_mRNA_decay := k_CP_mRNA * CP_mRNA;
+  J_CRP_transcription := k_CRP_mRNA * CRP_transcription_drive;
+  J_CRP_mRNA_decay := k_CRP_mRNA * CRP_mRNA;
+  J_CRP_secretion := k_CRP_clearance * CRP_ref * CRP_mRNA;
+  J_CRP_clearance := k_CRP_clearance * CRP_serum;
+end

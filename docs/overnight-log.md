@@ -988,3 +988,55 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   before every item, about 20 s for one model call at a time, the rest writing. It now takes
   claims and passages eight at a time, with one queue lookup for the lot and the questions asked
   together, and a record no longer starts git three times.
+
+## Test results derived, not versioned (2026-12-26)
+
+- Every adoption used to write a new version of every test that depended on the change: about
+  34,000 files for 1,262 tests. A test record now holds what the test is and the result it gave
+  when written. Its result under the present components is recomputed by `mech reconcile` and
+  kept in `library/.results`, one file per test, overwritten, outside git.
+- Reading a test gives the present result. If it has not been derived for the components as
+  they are, the read fails and says so; an old result is never shown as current. A fresh clone
+  runs `mech reconcile` once, about a minute.
+- The adoptions below wrote no test files. Old versions are still in the tree; nothing was
+  deleted.
+
+## Gestation, oestradiol at the liver, plasma volume in time (2026-12-26)
+
+- **What was there.** Pregnancy was a switch: ceruloplasmin synthesis and plasma volume jumped
+  on the first day and back on the last. Eleven of the eighteen tests that disagreed with the
+  acute-phase pathway were about that.
+- **A reading round first** (61 citations, 8 differences) for three planned pieces. It supported
+  two and not the third.
+- **Plasma volume is a quantity.** It moves at 0.13 per day toward a level that follows the week
+  of gestation: 1.07, 1.20, 1.32, 1.41 and 1.45 at weeks 10, 17, 24, 31 and 36.5 (pooled
+  measurements 1.06, 1.18, 1.29, 1.42, 1.48). After delivery it comes down over two to three
+  weeks. What drives the expansion is not written; the course is put in as measured.
+- **One oestrogen exposure at the liver.** Serum oestradiol is computed (a man's, a woman's, the
+  placenta's by week) and added to any oral dose on one scale: 0.19 ng/mL acts as 1 microgram
+  of ethinyl oestradiol a day. That conversion is fitted to ceruloplasmin by trimester; no paper
+  gives it. The rise of pregnancy is then the pill's response at a higher exposure, and the
+  separate pregnancy factor is gone. The cycle and a patch come out at 2 to 3%, which is the
+  "no change" that is reported.
+- **The sex difference.** Of a woman's 1.19 times a man's ceruloplasmin synthesis, her oestradiol
+  explains 0.02. The other 1.169 is kept and said to have no mechanism.
+- **Pregnancy is still switched on with one setting.** The weeks then count up, so the stored
+  tests ran unchanged and their durations now mean a week of gestation.
+- **Not built: a slow state.** After a heart attack and after stopping the pill, the return of
+  ceruloplasmin is what a 6-day half-life gives. After delivery it is about twice as slow, and
+  shrinking plasma volume supplies part of that. Only bypass surgery, still raised at six weeks,
+  has no explanation. No longer half-life and no pool outside the plasma has been measured.
+- **Regression:** 346 unchanged, 8 newly agreeing, 1 newly disagreeing (a series in which copper
+  is flat after month four, against two in which it climbs to term). A refit of the early weeks
+  of plasma volume then turned one more. Of the 18 tests that involve pregnancy, 14 agree.
+- **Still disagreeing:** copper and ceruloplasmin falling within hours of a first-trimester
+  termination; copper still 20% up five weeks after delivery (the model has 4%); the flat series.
+  In the whole model serum ceruloplasmin in pregnancy comes out about 10% under the measured
+  means.
+- **NHANES pregnant women re-mapped:** to week 22 and interleukin-6 at 2.8 times, where they were
+  at term and 9.8 times. Oestradiol now raises C-reactive protein itself, so reading all of it as
+  inflammation counted it twice. The model gives 191 microgram/dL against a measured mean of 211.
+- **Two differences opened against the new structure:** a sister liver protein answers to
+  oestradiol with a threshold, not a smooth curve; and one study argues that oestradiol does not
+  drive the rise of early pregnancy.
+- **Times, for the record:** regression 38 s, adoption about a minute.
