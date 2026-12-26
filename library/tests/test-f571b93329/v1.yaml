@@ -1,0 +1,211 @@
+id: test-f571b93329
+version: 1
+compares:
+  claim: claim-3294ac091e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy nulliparous women, with and without oral contraceptives (PMID:3660157). Only one sentence of the abstract was available. The paper's full text was not read, so the pill formulation and dose, duration of use, ages, group sizes and the ceruloplasmin assay are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1). The reference arm is a woman taking no oral oestrogen. The perturbed arm adds oral_oestrogen_dose = 30 microgram/day of ethinyl oestradiol.
+    - The dose is my choice, not the paper's. 30 microgram stands for a typical combined pill of the mid-1980s; pills then ranged from about 20 to 50 microgram. The model has no progestogen, and no pill-free week (the dose is held constant).
+    - duration_days = 365, so that both arms are settled. Ceruloplasmin message turns over in about 12 hours and copper on ceruloplasmin has a 6.1-day half-life, so a year is far more than needed. Duration of pill use in the study is not known.
+    - Observable: Cp_holo_serum, the copper-carrying ceruloplasmin an oxidase assay measures. IU/ml is read as an enzymatic (oxidase) activity unit. If the assay was in fact immunological, Cp_serum would be the right observable; in these two arms the two should move nearly together, because ATP7B and liver copper are normal.
+    - Comparison: ratio of means, 181/110 = 1.645. The IU/ml values themselves are not converted, since no calibration of IU to mg of protein is given.
+    - Window: 1.3 to 2.0, about 20% either side of 1.645. The width is my choice. It covers the unknown pill dose and the unknown group sizes; the +/- figures are read as standard deviations between women (43.9 and 22.7), not as uncertainty of the means.
+
+    What is lost:
+    - Nulliparity is not represented; a woman who has not been pregnant is the model's non-pregnant woman.
+    - Variation between women, the menstrual cycle phase at sampling and any difference in inflammation (C-reactive protein) between users and non-users.
+    - Any small rise in plasma volume on the pill, which the oestrogen component says it does not have.
+    - A companion claim from the same sentence, serum copper 26.5 against 16.9 micromol/L, is a separate test.
+prediction:
+  observable: Cp_holo_serum
+  healthy: 34.290946824257354
+  perturbed: 61.853509815865095
+  ratio: 1.803785416975131
+observed:
+  statement: In healthy nulliparous women (Homo sapiens), mean serum ceruloplasmin is 181 +/- 43.9 IU/ml
+    in those taking oral contraceptives and 110 +/- 22.7 IU/ml in those not taking them.
+  supports: null
+  passage: The mean serum copper values were 26.5 +/- 4.2 mumol/l and 16.9 +/- 2.7 mumol/l for those taking
+    and not taking oral contraceptives respectively; corresponding values for ceruloplasmin were 181 +/-
+    43.9 IU/ml and 110 +/- 22.7 IU/ml respectively.
+  span: corresponding values for ceruloplasmin were 181 +/- 43.9 IU/ml and 110 +/- 22.7 IU/ml respectively
+  expected:
+    low: 1.3
+    high: 2
+  reading: '"corresponding values for ceruloplasmin were 181 +/- 43.9 IU/ml and 110 +/- 22.7 IU/ml respectively",
+    for those taking and not taking oral contraceptives. Read as the ratio of group means, users over
+    non-users: 181/110 = 1.645. The window 1.3 to 2.0 is about 20% either side and is my choice; the claim
+    gives no interval for the ratio. IU/ml is read as oxidase activity, so the observable is the copper-carrying
+    form.'
+method:
+  kind: ratio_range
+  low: 1.3
+  high: 2
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-ceruloplasmin-iu-per-ml-as-oxidase-activity
+- assume-bridge-worker-oral-contraceptive-as-30-microgram-ethinyl-oestradiol
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:38:08+00:00'
+  code_version:
+    commit: 22bc568b3d8cb4acd508e3cebf8293942f4be04f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-3294ac091e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy nulliparous women, with and without oral contraceptives (PMID:3660157). Only one sentence of the abstract was available. The paper's full text was not read, so the pill formulation and dose, duration of use, ages, group sizes and the ceruloplasmin assay are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1). The reference arm is a woman taking no oral oestrogen. The perturbed arm adds oral_oestrogen_dose = 30 microgram/day of ethinyl oestradiol.
+        - The dose is my choice, not the paper's. 30 microgram stands for a typical combined pill of the mid-1980s; pills then ranged from about 20 to 50 microgram. The model has no progestogen, and no pill-free week (the dose is held constant).
+        - duration_days = 365, so that both arms are settled. Ceruloplasmin message turns over in about 12 hours and copper on ceruloplasmin has a 6.1-day half-life, so a year is far more than needed. Duration of pill use in the study is not known.
+        - Observable: Cp_holo_serum, the copper-carrying ceruloplasmin an oxidase assay measures. IU/ml is read as an enzymatic (oxidase) activity unit. If the assay was in fact immunological, Cp_serum would be the right observable; in these two arms the two should move nearly together, because ATP7B and liver copper are normal.
+        - Comparison: ratio of means, 181/110 = 1.645. The IU/ml values themselves are not converted, since no calibration of IU to mg of protein is given.
+        - Window: 1.3 to 2.0, about 20% either side of 1.645. The width is my choice. It covers the unknown pill dose and the unknown group sizes; the +/- figures are read as standard deviations between women (43.9 and 22.7), not as uncertainty of the means.
+
+        What is lost:
+        - Nulliparity is not represented; a woman who has not been pregnant is the model's non-pregnant woman.
+        - Variation between women, the menstrual cycle phase at sampling and any difference in inflammation (C-reactive protein) between users and non-users.
+        - Any small rise in plasma volume on the pill, which the oestrogen component says it does not have.
+        - A companion claim from the same sentence, serum copper 26.5 against 16.9 micromol/L, is a separate test.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: Cp_holo_serum
+        low: 1.3
+        high: 2
+        reading: '"corresponding values for ceruloplasmin were 181 +/- 43.9 IU/ml and 110 +/- 22.7 IU/ml
+          respectively", for those taking and not taking oral contraceptives. Read as the ratio of group
+          means, users over non-users: 181/110 = 1.645. The window 1.3 to 2.0 is about 20% either side
+          and is my choice; the claim gives no interval for the ratio. IU/ml is read as oxidase activity,
+          so the observable is the copper-carrying form.'
+      could_have_disagreed: 'Partly. The direction could not have failed: any oral oestrogen dose raises
+        ceruloplasmin transcription in the model by construction. The size could have failed, but the
+        test is weak. The oestrogen response (oestrogen_Cp_max and K_oestrogen) was fitted to ceruloplasmin
+        rises on 30 to 35 and 50 microgram pills in other studies (PMID:2498034, PMID:6461916), so agreement
+        here is mostly a check that an independent cohort is consistent with that fit, not independent
+        support for the structure. By hand, not run: if the response is 1 + 2.5 x dose/(60 + dose), 30
+        microgram gives about 1.8 times, inside the window but above the 1.65 measured; 50 microgram would
+        give about 2.1, outside it. So the result depends on the assumed dose, which the paper''s abstract
+        does not give. The window''s width is also my choice. A ratio outside it would point at the dose
+        assumption before it pointed at the model.'
+      assumptions:
+      - assume-bridge-worker-ceruloplasmin-iu-per-ml-as-oxidase-activity
+      - assume-bridge-worker-oral-contraceptive-as-30-microgram-ethinyl-oestradiol
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-3294ac091e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Partly. The direction could not have failed: any oral oestrogen dose raises ceruloplasmin
+  transcription in the model by construction. The size could have failed, but the test is weak. The oestrogen
+  response (oestrogen_Cp_max and K_oestrogen) was fitted to ceruloplasmin rises on 30 to 35 and 50 microgram
+  pills in other studies (PMID:2498034, PMID:6461916), so agreement here is mostly a check that an independent
+  cohort is consistent with that fit, not independent support for the structure. By hand, not run: if
+  the response is 1 + 2.5 x dose/(60 + dose), 30 microgram gives about 1.8 times, inside the window but
+  above the 1.65 measured; 50 microgram would give about 2.1, outside it. So the result depends on the
+  assumed dose, which the paper''s abstract does not give. The window''s width is also my choice. A ratio
+  outside it would point at the dose assumption before it pointed at the model.'
