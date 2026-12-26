@@ -1,0 +1,204 @@
+id: test-e37c33cad4
+version: 1
+compares:
+  claim: claim-315c8f3946@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 0.0
+      after_history: true
+    duration_days: 35.0
+    interval_days: 0.875
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    history_days: 266.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: women followed through pregnancy and after delivery (PMID:6510781). Only the abstract was read. Group sizes, ages, diet, lactation, contraception and the nonpregnant mean are not available.
+
+    Simulation:
+    - Both arms are women (female = 1).
+    - Both arms get a 266-day history, about 38 weeks of gestation.
+    - Perturbed arm: pregnant = 1 through the history, then pregnant = 0 from the end of the history (after_history). This stands for delivery.
+    - Reference arm: female = 1 and never pregnant. It runs the same total time.
+    - duration_days = 35, the paper's 5 weeks postpartum.
+    - Both arms are read on Cu_serum (microgram/dL).
+
+    What is lost:
+    - In the model, pregnancy is a constant setting. The ceruloplasmin synthesis factor (2.5) and plasma volume factor (1.45) apply from day 0 of the history, not as a rise over the trimesters.
+    - Delivery is a step: synthesis and plasma volume return to non-pregnant values at once. In reality oestrogen and plasma volume fall over days to weeks after delivery.
+    - The model has no fetus or placenta taking copper and no breast-milk copper loss in lactation. Whether these women breastfed is not stated.
+    - The nonpregnant mean is not in the passage, and 1.09 mg/l cannot be set against a model reference value. So only the direction is used. For scale only, not used in the comparison: 1.09 mg/l = 109 microgram/dL.
+
+    Hand reasoning, not run: once the switch is off, the extra copper on ceruloplasmin should decay with the 6.1-day ceruloplasmin half-life (k_Cp_turnover 0.1136/day). After 35 days that is about 5.7 half-lives, leaving roughly 2% of the pregnancy excess. Liver copper drawn down during pregnancy could also hold ceruloplasmin loading slightly below the never-pregnant arm. So the model may come out only marginally higher, or lower.
+prediction:
+  observable: Cu_serum
+  healthy: 113.38499920121437
+  perturbed: 117.0576792973519
+  ratio: 1.0323912344843778
+  direction: unchanged
+observed:
+  statement: In women followed longitudinally, serum copper 5 weeks postpartum (about 1.09 mg/l) is still
+    higher than in nonpregnant women. The passage says "it" and does not name the analyte. Serum copper
+    is taken from the paper's title and the copper model.
+  supports: null
+  passage: During pregnancy it was significantly higher (1.48 +/- 0.31, 1.91 +/- 0.25 and 2.20 +/- 0.36
+    mg/l during the 1st, 2nd and 3rd trimesters, respectively) and 5 weeks postpartum it was still higher
+    (1.09 +/- 0.17 mg/l) than in the nonpregnant women.
+  span: 5 weeks postpartum it was still higher (1.09 +/- 0.17 mg/l) than in the nonpregnant women
+  expected: increased
+  reading: '"5 weeks postpartum it was still higher (1.09 +/- 0.17 mg/l) than in the nonpregnant women"
+    is read as follows: Cu_serum in a woman 35 days after a 266-day pregnancy is higher than in a never-pregnant
+    woman at the same time. Following the claim''s note, "it" is taken to be serum copper.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-delivery-as-step-off-of-pregnancy-switch
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:35:17+00:00'
+  code_version:
+    commit: 1f901716a4d7c5644fe0e46e60a991230ce4f1ed
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-315c8f3946
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: women followed through pregnancy and after delivery (PMID:6510781). Only the abstract was read. Group sizes, ages, diet, lactation, contraception and the nonpregnant mean are not available.
+
+        Simulation:
+        - Both arms are women (female = 1).
+        - Both arms get a 266-day history, about 38 weeks of gestation.
+        - Perturbed arm: pregnant = 1 through the history, then pregnant = 0 from the end of the history (after_history). This stands for delivery.
+        - Reference arm: female = 1 and never pregnant. It runs the same total time.
+        - duration_days = 35, the paper's 5 weeks postpartum.
+        - Both arms are read on Cu_serum (microgram/dL).
+
+        What is lost:
+        - In the model, pregnancy is a constant setting. The ceruloplasmin synthesis factor (2.5) and plasma volume factor (1.45) apply from day 0 of the history, not as a rise over the trimesters.
+        - Delivery is a step: synthesis and plasma volume return to non-pregnant values at once. In reality oestrogen and plasma volume fall over days to weeks after delivery.
+        - The model has no fetus or placenta taking copper and no breast-milk copper loss in lactation. Whether these women breastfed is not stated.
+        - The nonpregnant mean is not in the passage, and 1.09 mg/l cannot be set against a model reference value. So only the direction is used. For scale only, not used in the comparison: 1.09 mg/l = 109 microgram/dL.
+
+        Hand reasoning, not run: once the switch is off, the extra copper on ceruloplasmin should decay with the 6.1-day ceruloplasmin half-life (k_Cp_turnover 0.1136/day). After 35 days that is about 5.7 half-lives, leaving roughly 2% of the pregnancy excess. Liver copper drawn down during pregnancy could also hold ceruloplasmin loading slightly below the never-pregnant arm. So the model may come out only marginally higher, or lower.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 0.0
+          after_history: true
+        duration_days: 35.0
+        interval_days: 0.875
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        history_days: 266.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"5 weeks postpartum it was still higher (1.09 +/- 0.17 mg/l) than in the nonpregnant
+          women" is read as follows: Cu_serum in a woman 35 days after a 266-day pregnancy is higher than
+          in a never-pregnant woman at the same time. Following the claim''s note, "it" is taken to be
+          serum copper.'
+      could_have_disagreed: |-
+        Yes. Nothing in the model holds serum copper up after delivery: no slow fall of oestrogen, no lasting acute-phase signal after delivery, no gradual return of plasma volume. Any excess left at 35 days is only the tail of the 6.1-day ceruloplasmin turnover, about 2% of the pregnancy excess. Liver copper drawn down during pregnancy could push the postpartum arm below the reference arm. So the model may well fail this test.
+
+        If it passes, the margin is likely to be a few percent, far smaller than the measured gap probably is. The nonpregnant mean is not given, so the gap cannot be checked. A pass on direction alone would therefore be weak evidence.
+      assumptions:
+      - assume-bridge-worker-bridge-delivery-as-step-off-of-pregnancy-switch
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-315c8f3946@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes. Nothing in the model holds serum copper up after delivery: no slow fall of oestrogen, no lasting acute-phase signal after delivery, no gradual return of plasma volume. Any excess left at 35 days is only the tail of the 6.1-day ceruloplasmin turnover, about 2% of the pregnancy excess. Liver copper drawn down during pregnancy could push the postpartum arm below the reference arm. So the model may well fail this test.
+
+  If it passes, the margin is likely to be a few percent, far smaller than the measured gap probably is. The nonpregnant mean is not given, so the gap cannot be checked. A pass on direction alone would therefore be weak evidence.
