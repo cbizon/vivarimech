@@ -26,6 +26,7 @@ overwritten: every change is a new version with its regression report, and every
 step leaves a ``work`` record.
 """
 
+import threading
 import datetime
 import hashlib
 import json
@@ -1678,23 +1679,30 @@ def ask_ahead(root, items: list[dict], model, ask=llm.ask, parallel: int = 8) ->
     answered, is kept as that, and is not asked a second time.
     """
     ids = current_model(root, model)
+    # Only the waiting for an answer overlaps. Putting a question together reads the library and loads models, and
+    # the simulation library is not safe to load from two threads at once: it crashed the process.
+    one_at_a_time = threading.Lock()
 
     def think(item):
         heard = []
 
         def listening(system, prompt, schema, **options):
+            one_at_a_time.release()
             try:
                 answer = ask(system, prompt, schema, **options)
             except (urllib.error.URLError, llm.Unanswered, llm.Declined) as problem:
                 heard.append(problem)
                 raise
+            finally:
+                one_at_a_time.acquire()
             heard.append(answer)
             return answer
 
-        try:
-            _decide(root, item, ids, listening)
-        except (KeyError, ValueError, urllib.error.URLError, llm.Unanswered, llm.Declined):
-            pass  # doing the item meets the same problem, from the kept answers, and records it
+        with one_at_a_time:
+            try:
+                _decide(root, item, ids, listening)
+            except (KeyError, ValueError, urllib.error.URLError, llm.Unanswered, llm.Declined):
+                pass  # doing the item meets the same problem, from the kept answers, and records it
         return heard
 
     import concurrent.futures
