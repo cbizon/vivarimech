@@ -1,0 +1,206 @@
+id: test-a8804d0f64
+version: 1
+compares:
+  claim: claim-06e4945767@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+      after_history: true
+    duration_days: 238.0
+    interval_days: 5.95
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+      after_history: true
+    history_days: 365.0
+    reference_duration_days: 70.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy pregnant women, with serum ceruloplasmin measured across the three trimesters (PMID:6600623). Only the abstract was read, so the sampling weeks, number of women and assay method are unknown.
+
+    How this maps onto the model:
+    - Both arms are a woman (female = 1). Each gets a 365-day history as a non-pregnant woman, so she starts at her own steady state.
+    - Pregnancy (pregnant = 1) is switched on when the history ends (after_history). Time from then stands in for time since conception.
+    - The perturbed arm is read at 238 days, about 34 weeks after conception: mid third trimester. The reference arm has the same settings and is read at 70 days, about 10 weeks after conception: late first trimester.
+    - These two times are my choice. The abstract gives no sampling weeks. Weeks are counted from conception, not from the last menstrual period, so they are about 2 weeks short of the obstetric count. That difference does not matter here.
+    - Serum ceruloplasmin is read as Cp_serum (mg/dL): protein with and without copper, as an immunoassay measures it. The abstract does not name the assay.
+
+    What is lost:
+    - The gestational time course itself. The component says "Pregnancy as a time course by week ... stay[s] as [a] setting". Switching pregnancy on makes ceruloplasmin synthesis jump by Cp_synthesis_pregnancy (2.5) and plasma volume by V_plasma_pregnancy (1.45) at once. Nothing in the model rises with gestational age: no placental oestrogen, no growth in plasma volume over the weeks.
+    - After the switch, Cp_serum follows ceruloplasmin turnover (half-life 6.1 days), message turnover (12 hours) and copper-free ceruloplasmin clearance (5 hours). It should therefore settle within about a month, well before the 70-day reading.
+
+    Hand expectation, not run: the 238-day/70-day ratio will be close to 1. Slow liver and tissue copper pools may shift it slightly. The claim expects a rise, so the test should disagree, and the cause is structural.
+prediction:
+  observable: Cp_serum
+  healthy: 52.20197145234896
+  perturbed: 52.354690907870626
+  ratio: 1.0029255495773963
+  direction: unchanged
+observed:
+  statement: In normal human pregnancy, serum caeruloplasmin concentration increases gradually over gestation
+    to its highest level in the third trimester.
+  supports: null
+  passage: alpha 1-Antitrypsin and caeruloplasmin concentrations increased gradually to reach their highest
+    levels in the third trimester.
+  span: alpha 1-Antitrypsin and caeruloplasmin concentrations increased gradually to reach their highest
+    levels in the third trimester.
+  expected: increased
+  reading: '"increases gradually over gestation to its highest level in the third trimester" is read as:
+    serum ceruloplasmin in the third trimester (34 weeks after conception) is higher than in the first
+    trimester (10 weeks), in the same pregnancy. The claim gives no numbers, so only the direction is
+    tested. "Gradually" and "highest" are not tested beyond this one pair of times.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-pregnancy-as-step-setting
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T16:17:56+00:00'
+  code_version:
+    commit: 8a3503aba5ed96fad097f0f705c52517a3e5bf93
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-06e4945767
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy pregnant women, with serum ceruloplasmin measured across the three trimesters (PMID:6600623). Only the abstract was read, so the sampling weeks, number of women and assay method are unknown.
+
+        How this maps onto the model:
+        - Both arms are a woman (female = 1). Each gets a 365-day history as a non-pregnant woman, so she starts at her own steady state.
+        - Pregnancy (pregnant = 1) is switched on when the history ends (after_history). Time from then stands in for time since conception.
+        - The perturbed arm is read at 238 days, about 34 weeks after conception: mid third trimester. The reference arm has the same settings and is read at 70 days, about 10 weeks after conception: late first trimester.
+        - These two times are my choice. The abstract gives no sampling weeks. Weeks are counted from conception, not from the last menstrual period, so they are about 2 weeks short of the obstetric count. That difference does not matter here.
+        - Serum ceruloplasmin is read as Cp_serum (mg/dL): protein with and without copper, as an immunoassay measures it. The abstract does not name the assay.
+
+        What is lost:
+        - The gestational time course itself. The component says "Pregnancy as a time course by week ... stay[s] as [a] setting". Switching pregnancy on makes ceruloplasmin synthesis jump by Cp_synthesis_pregnancy (2.5) and plasma volume by V_plasma_pregnancy (1.45) at once. Nothing in the model rises with gestational age: no placental oestrogen, no growth in plasma volume over the weeks.
+        - After the switch, Cp_serum follows ceruloplasmin turnover (half-life 6.1 days), message turnover (12 hours) and copper-free ceruloplasmin clearance (5 hours). It should therefore settle within about a month, well before the 70-day reading.
+
+        Hand expectation, not run: the 238-day/70-day ratio will be close to 1. Slow liver and tissue copper pools may shift it slightly. The claim expects a rise, so the test should disagree, and the cause is structural.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+          after_history: true
+        duration_days: 238.0
+        interval_days: 5.95
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+          after_history: true
+        history_days: 365.0
+        reference_duration_days: 70.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"increases gradually over gestation to its highest level in the third trimester" is
+          read as: serum ceruloplasmin in the third trimester (34 weeks after conception) is higher than
+          in the first trimester (10 weeks), in the same pregnancy. The claim gives no numbers, so only
+          the direction is tested. "Gradually" and "highest" are not tested beyond this one pair of times.'
+      could_have_disagreed: Yes, and it is expected to. Pregnancy is a step setting, and Cp_serum settles
+        within weeks of the switch. At 70 and 238 days the model should give nearly the same value, which
+        does not meet the claimed rise. If the test somehow agreed, it would come from slow drift in liver
+        or tissue copper pools, not from anything that stands for gestation, and should not be read as
+        support. A plain pregnant-against-non-pregnant comparison would have agreed by construction, because
+        Cp_synthesis_pregnancy (2.5) was set from general knowledge that ceruloplasmin rises in pregnancy
+        and is larger than the plasma volume factor (1.45). That comparison would not test this claim.
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-step-setting
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-06e4945767@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it is expected to. Pregnancy is a step setting, and Cp_serum settles within
+  weeks of the switch. At 70 and 238 days the model should give nearly the same value, which does not
+  meet the claimed rise. If the test somehow agreed, it would come from slow drift in liver or tissue
+  copper pools, not from anything that stands for gestation, and should not be read as support. A plain
+  pregnant-against-non-pregnant comparison would have agreed by construction, because Cp_synthesis_pregnancy
+  (2.5) was set from general knowledge that ceruloplasmin rises in pregnancy and is larger than the plasma
+  volume factor (1.45). That comparison would not test this claim.
