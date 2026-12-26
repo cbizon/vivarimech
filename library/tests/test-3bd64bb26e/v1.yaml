@@ -1,0 +1,300 @@
+id: test-3bd64bb26e
+version: 1
+compares:
+  claim: claim-2e1861677b@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 9.0
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 2.667
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 1.0
+      after_history: true
+    duration_days: 35.0
+    interval_days: 0.875
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    history_days: 365.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: one 74-year-old woman (PMID:38846187) taking PreserVision twice daily, which the paper says contained 40 mg of zinc and 1 mg of copper. Ceruloplasmin was below 3.0 mg/dL on June 15, 2021. She was told to stop the supplement and start oral copper at 2 mg daily. Ceruloplasmin was 14.4 mg/dL on July 20, 2021, against a reference range of 19-39 mg/dL.
+
+    Settings for the arm the claim is about:
+    - female = 1. Her age is not represented. The model has no menopause effect on ceruloplasmin, and a woman's own oestradiol contributes only 0.02 of her synthesis factor.
+    - Zinc while on the supplement: read as 40 mg twice daily, so 80 mg a day on top of the model's dietary 10 mg a day. (10 + 80)/10 = 9, so diet_Zn x9 through the history. If the 40 mg is the daily total, the factor would be 5.
+    - Copper while on the supplement: 1 mg twice daily on top of the model's 1.2 mg a day. (1.2 + 2)/1.2 = 2.667, so diet_Cu x2.667.
+    - At the end of the history, diet_Zn returns to x1 (after_history), standing for stopping the supplement.
+    - Copper after stopping: the supplement's 2 mg a day is replaced by 2 mg a day of oral copper, so intake stays at 3.2 mg a day. diet_Cu x2.667 holds for the whole run.
+    - history_days = 365. The paper's conditions do not say how long she took the supplement. One year is my choice. It is long enough for the 11-day zinc signal, liver copper and the deep tissue pool (return rate 0.0863 per day) to be near their zinc-treated levels.
+    - duration_days = 35, June 15 to July 20. The paper says "approximately four weeks", and the exact day she stopped is not given, so 35 days is an upper bound on time off zinc.
+
+    Observable: Cp_serum, ceruloplasmin protein with and without copper in mg/dL. The assay is taken to be an immunoassay; the paper's conditions do not say.
+
+    Reference arm: a woman (female = 1) on the model's ordinary intake. The comparison is a value range on the zinc-stopped arm, so the reference arm does not enter the verdict.
+
+    What is lost:
+    - Her real dietary copper and zinc intakes are unknown; the model's defaults are assumed.
+    - Her serum zinc was only modestly raised (188 microgram/dL). The model has no serum zinc, so this cannot be checked.
+    - The zinc component's stated context excludes high zinc supplementation. Its uptake is linear, so enterocyte zinc is taken as 9 times normal.
+    - The anaemia and neutropenia are not represented.
+    - Body size is not represented: plasma volume is 3 L for everyone.
+    - This is one patient and one measurement.
+
+    In health the model's woman has Cp_serum of roughly 36 mg/dL by my hand estimate (not run), near the top of the paper's 19-39 range.
+  source_details:
+  - A 74-year-old Caucasian female initially presented to her primary care physician’s office with complaints
+    of progressive fatigue, generalized weakness, and shortness of breath for two weeks.
+  - 'The patient was found to have a decreased ceruloplasmin level of <3 mg/dL (normal range: 19.0-39.0
+    mg/dL) and copper level of 6 սg/dL (normal range: 80-158 սg/dL) with an elevated zinc level of 188
+    սg/dL (normal range: 80-158 սg/dL) on June 15, 2021.'
+  - Further investigation into the patient’s current medications revealed that she had been taking the
+    over-the-counter oral medication PreserVision twice daily, which contained 40 mg of zinc and 1 mg
+    of copper.
+  - The patient was instructed to discontinue the ocular vitamin and mineral supplement, and oral copper
+    supplementation was initiated at 2 mg daily.
+  - After approximately four weeks, her copper, ceruloplasmin, and zinc levels began to normalize with
+    an improvement of her hemoglobin to 11.4 g/dL and absolute neutrophil count to 5,960 K/μL.
+  - 'Table 1 (Interval laboratory studies of a 74-year-old female over the course of two months with noticeable
+    improvement after discontinuing the zinc-containing over-the-counter supplement) :: Serum ceruloplasmin
+    :: column 1 = -; column 2 = < 3.0; column 3 = 14.4; column 4 = 19-39 mg/dL'
+  - 'Table 1 (Interval laboratory studies of a 74-year-old female over the course of two months with noticeable
+    improvement after discontinuing the zinc-containing over-the-counter supplement) :: Laboratory studies
+    :: column 1 = May 4, 2021; column 2 = June 15, 2021; column 3 = July 20, 2021; column 4 = Reference
+    ranges'
+prediction:
+  observable: Cp_serum
+  healthy: 36.11357938174638
+  perturbed: 31.756753506645634
+  ratio: 0.8793576834617809
+observed:
+  statement: In the same 74-year-old woman, serum ceruloplasmin rose to 14.4 mg/dL after the zinc-containing
+    supplement was discontinued. This is a partial recovery, still below the 19-39 mg/dL reference range.
+  supports: null
+  passage: 'Table 1 (Interval laboratory studies of a 74-year-old female over the course of two months
+    with noticeable improvement after discontinuing the zinc-containing over-the-counter supplement) ::
+    Serum ceruloplasmin :: column 1 = -; column 2 = < 3.0; column 3 = 14.4; column 4 = 19-39 mg/dL'
+  span: column 3 = 14.4
+  expected:
+    low: 3
+    high: 19
+  reading: '"Serum ceruloplasmin ... column 3 = 14.4" against "column 2 = < 3.0" and a reference range
+    of "19-39 mg/dL", read as a partial recovery. About five weeks after stopping zinc, Cp_serum should
+    be above the 3.0 mg/dL it had been below and still under the 19 mg/dL lower reference limit. The units
+    are already mg/dL, so no conversion is needed. The band is the claim''s own two bounds and not a margin
+    around 14.4, because this is one measurement in one patient and the model''s intakes and history length
+    are assumed.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 3
+  high: 19
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-bridge-zinc-induced-deficiency-history-one-year
+- assume-bridge-worker-bridge-zinc-supplement-as-added-dietary-zinc-and-copper
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-worker-intestinal-zinc-absorption-1
+run:
+  timestamp: '2026-12-26T20:04:55+00:00'
+  code_version:
+    commit: 4b12e1af2a37fcb60c94a278c684bba3a1c4efee
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-2e1861677b
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: one 74-year-old woman (PMID:38846187) taking PreserVision twice daily, which the paper says contained 40 mg of zinc and 1 mg of copper. Ceruloplasmin was below 3.0 mg/dL on June 15, 2021. She was told to stop the supplement and start oral copper at 2 mg daily. Ceruloplasmin was 14.4 mg/dL on July 20, 2021, against a reference range of 19-39 mg/dL.
+
+        Settings for the arm the claim is about:
+        - female = 1. Her age is not represented. The model has no menopause effect on ceruloplasmin, and a woman's own oestradiol contributes only 0.02 of her synthesis factor.
+        - Zinc while on the supplement: read as 40 mg twice daily, so 80 mg a day on top of the model's dietary 10 mg a day. (10 + 80)/10 = 9, so diet_Zn x9 through the history. If the 40 mg is the daily total, the factor would be 5.
+        - Copper while on the supplement: 1 mg twice daily on top of the model's 1.2 mg a day. (1.2 + 2)/1.2 = 2.667, so diet_Cu x2.667.
+        - At the end of the history, diet_Zn returns to x1 (after_history), standing for stopping the supplement.
+        - Copper after stopping: the supplement's 2 mg a day is replaced by 2 mg a day of oral copper, so intake stays at 3.2 mg a day. diet_Cu x2.667 holds for the whole run.
+        - history_days = 365. The paper's conditions do not say how long she took the supplement. One year is my choice. It is long enough for the 11-day zinc signal, liver copper and the deep tissue pool (return rate 0.0863 per day) to be near their zinc-treated levels.
+        - duration_days = 35, June 15 to July 20. The paper says "approximately four weeks", and the exact day she stopped is not given, so 35 days is an upper bound on time off zinc.
+
+        Observable: Cp_serum, ceruloplasmin protein with and without copper in mg/dL. The assay is taken to be an immunoassay; the paper's conditions do not say.
+
+        Reference arm: a woman (female = 1) on the model's ordinary intake. The comparison is a value range on the zinc-stopped arm, so the reference arm does not enter the verdict.
+
+        What is lost:
+        - Her real dietary copper and zinc intakes are unknown; the model's defaults are assumed.
+        - Her serum zinc was only modestly raised (188 microgram/dL). The model has no serum zinc, so this cannot be checked.
+        - The zinc component's stated context excludes high zinc supplementation. Its uptake is linear, so enterocyte zinc is taken as 9 times normal.
+        - The anaemia and neutropenia are not represented.
+        - Body size is not represented: plasma volume is 3 L for everyone.
+        - This is one patient and one measurement.
+
+        In health the model's woman has Cp_serum of roughly 36 mg/dL by my hand estimate (not run), near the top of the paper's 19-39 range.
+      source_details:
+      - A 74-year-old Caucasian female initially presented to her primary care physician’s office with
+        complaints of progressive fatigue, generalized weakness, and shortness of breath for two weeks.
+      - 'The patient was found to have a decreased ceruloplasmin level of <3 mg/dL (normal range: 19.0-39.0
+        mg/dL) and copper level of 6 սg/dL (normal range: 80-158 սg/dL) with an elevated zinc level of
+        188 սg/dL (normal range: 80-158 սg/dL) on June 15, 2021.'
+      - Further investigation into the patient’s current medications revealed that she had been taking
+        the over-the-counter oral medication PreserVision twice daily, which contained 40 mg of zinc and
+        1 mg of copper.
+      - The patient was instructed to discontinue the ocular vitamin and mineral supplement, and oral
+        copper supplementation was initiated at 2 mg daily.
+      - After approximately four weeks, her copper, ceruloplasmin, and zinc levels began to normalize
+        with an improvement of her hemoglobin to 11.4 g/dL and absolute neutrophil count to 5,960 K/μL.
+      - 'Table 1 (Interval laboratory studies of a 74-year-old female over the course of two months with
+        noticeable improvement after discontinuing the zinc-containing over-the-counter supplement) ::
+        Serum ceruloplasmin :: column 1 = -; column 2 = < 3.0; column 3 = 14.4; column 4 = 19-39 mg/dL'
+      - 'Table 1 (Interval laboratory studies of a 74-year-old female over the course of two months with
+        noticeable improvement after discontinuing the zinc-containing over-the-counter supplement) ::
+        Laboratory studies :: column 1 = May 4, 2021; column 2 = June 15, 2021; column 3 = July 20, 2021;
+        column 4 = Reference ranges'
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          factor: 9.0
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 2.667
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          factor: 1.0
+          after_history: true
+        duration_days: 35.0
+        interval_days: 0.875
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        history_days: 365.0
+      comparison:
+        kind: value_range
+        observable: Cp_serum
+        arm: perturbed
+        low: 3
+        high: 19
+        reading: '"Serum ceruloplasmin ... column 3 = 14.4" against "column 2 = < 3.0" and a reference
+          range of "19-39 mg/dL", read as a partial recovery. About five weeks after stopping zinc, Cp_serum
+          should be above the 3.0 mg/dL it had been below and still under the 19 mg/dL lower reference
+          limit. The units are already mg/dL, so no conversion is needed. The band is the claim''s own
+          two bounds and not a margin around 14.4, because this is one measurement in one patient and
+          the model''s intakes and history length are assumed.'
+      could_have_disagreed: |-
+        Yes. Recovery in the model depends on several rates fixed from other data: the zinc signal's 11-day half-time, refilling of liver copper to the 4 mg half-point of cooperative ceruloplasmin loading, and the 6.1-day ceruloplasmin half-life.
+        - It would fail high (above 19 mg/dL) if the model recovers fully within 35 days at 3.2 mg of copper a day, or if 80 mg of zinc with 2 mg of copper never lowers ceruloplasmin much in the first place.
+        - It would fail low (below 3 mg/dL) if the liver stays below the loading threshold at day 35.
+
+        Limits on what a result shows:
+        - The band is wide, 3 to 19 mg/dL.
+        - The outcome depends on the assumed 365-day history and the assumed dietary intakes.
+        - A failure caused by the model not reaching low ceruloplasmin during the history is a failure of the depletion phase, which is a separate claim (the "< 3.0" column), and not of the recovery phase.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-bridge-zinc-induced-deficiency-history-one-year
+      - assume-bridge-worker-bridge-zinc-supplement-as-added-dietary-zinc-and-copper
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-worker-intestinal-zinc-absorption-1
+    claim: claim-2e1861677b@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes. Recovery in the model depends on several rates fixed from other data: the zinc signal's 11-day half-time, refilling of liver copper to the 4 mg half-point of cooperative ceruloplasmin loading, and the 6.1-day ceruloplasmin half-life.
+  - It would fail high (above 19 mg/dL) if the model recovers fully within 35 days at 3.2 mg of copper a day, or if 80 mg of zinc with 2 mg of copper never lowers ceruloplasmin much in the first place.
+  - It would fail low (below 3 mg/dL) if the liver stays below the loading threshold at day 35.
+
+  Limits on what a result shows:
+  - The band is wide, 3 to 19 mg/dL.
+  - The outcome depends on the assumed 365-day history and the assumed dietary intakes.
+  - A failure caused by the model not reaching low ceruloplasmin during the history is a failure of the depletion phase, which is a separate claim (the "< 3.0" column), and not of the recovery phase.
