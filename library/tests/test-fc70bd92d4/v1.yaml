@@ -1,0 +1,179 @@
+id: test-fc70bd92d4
+version: 1
+compares:
+  claim: claim-068280b378@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: 127 healthy, free-living men and women aged 20 to 83. Plasma copper was significantly higher in women (P < 0.005). The full text was not read, so I do not know the group sizes, the means, menopausal status, or use of oral contraceptives or hormone therapy.
+
+    How this maps onto the model:
+    - Women: female = 1 in copper-oestrogen-status. This raises ceruloplasmin synthesis by Cp_synthesis_female (value 1.19). Through assume-struct-hand-oestrogen-status-2, it also raises the capacity to load copper onto ceruloplasmin.
+    - Men: the model as written, so the reference arm is empty.
+    - Oral oestrogen dose is left at 0, so the women are modelled as not taking oral oestrogen.
+    - Duration: 365 days. Ceruloplasmin copper has a half-life of 6.1 days, so the run reaches the new steady state well before then. The reading stands for adults settled in their sex, not for a change over time.
+
+    What is lost:
+    - The age range of 20 to 83 and the mix of pre- and postmenopausal women. The female setting is one constant and does not change with age or menopause.
+    - Any pill or hormone-therapy use among the women.
+    - Sex differences in plasma volume and body size. V_plasma is fixed at 3 L for everyone (assume-hypothesis-92149d252c-1), so a higher concentration in women can come only from more copper in plasma, not from a smaller plasma volume.
+    - The paper's numbers. Only the direction is tested.
+
+    Enzymatic and immunoreactive ceruloplasmin are in the same sentence but are separate claims.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12766553228228
+  perturbed: 113.38516859340315
+  ratio: 1.1795269131478632
+  direction: increased
+observed:
+  statement: In healthy adult humans (127 free-living men and women aged 20-83), plasma copper is significantly
+    higher in women than in men.
+  supports: null
+  passage: Plasma copper, enzymatic ceruloplasmin (Cp), and immunoreactive (RID) Cp were significantly
+    higher in women than in men (P < 0.005), but superoxide dismutase (SOD) and in vitro 67Cu uptake by
+    red blood cells did not differ.
+  span: Plasma copper, enzymatic ceruloplasmin (Cp), and immunoreactive (RID) Cp were significantly higher
+    in women than in men (P < 0.005)
+  expected: increased
+  reading: '"Plasma copper ... significantly higher in women than in men" is read as Cu_serum (total serum
+    copper, taken to equal plasma copper under assume-struct-hand-plasma-concentrations-2) being higher
+    in the female arm than in the male model. Only the direction is tested; ''significantly'' gives no
+    size.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-women-of-all-ages-as-female-setting
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:16:57+00:00'
+  code_version:
+    commit: a00f11897d1d79cbf6d45d576d01f30073ebaeb3
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-068280b378
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: 127 healthy, free-living men and women aged 20 to 83. Plasma copper was significantly higher in women (P < 0.005). The full text was not read, so I do not know the group sizes, the means, menopausal status, or use of oral contraceptives or hormone therapy.
+
+        How this maps onto the model:
+        - Women: female = 1 in copper-oestrogen-status. This raises ceruloplasmin synthesis by Cp_synthesis_female (value 1.19). Through assume-struct-hand-oestrogen-status-2, it also raises the capacity to load copper onto ceruloplasmin.
+        - Men: the model as written, so the reference arm is empty.
+        - Oral oestrogen dose is left at 0, so the women are modelled as not taking oral oestrogen.
+        - Duration: 365 days. Ceruloplasmin copper has a half-life of 6.1 days, so the run reaches the new steady state well before then. The reading stands for adults settled in their sex, not for a change over time.
+
+        What is lost:
+        - The age range of 20 to 83 and the mix of pre- and postmenopausal women. The female setting is one constant and does not change with age or menopause.
+        - Any pill or hormone-therapy use among the women.
+        - Sex differences in plasma volume and body size. V_plasma is fixed at 3 L for everyone (assume-hypothesis-92149d252c-1), so a higher concentration in women can come only from more copper in plasma, not from a smaller plasma volume.
+        - The paper's numbers. Only the direction is tested.
+
+        Enzymatic and immunoreactive ceruloplasmin are in the same sentence but are separate claims.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"Plasma copper ... significantly higher in women than in men" is read as Cu_serum (total
+          serum copper, taken to equal plasma copper under assume-struct-hand-plasma-concentrations-2)
+          being higher in the female arm than in the male model. Only the direction is tested; ''significantly''
+          gives no size.'
+      could_have_disagreed: |-
+        In practice, no. The female setting was written to raise ceruloplasmin synthesis, and Cp_synthesis_female was fitted so that serum copper in women comes out near the NHANES mean for non-pregnant women (131 against 107 microgram/dL in men). The rise was built in to match a population difference in this same direction, so agreeing with this claim is not independent evidence for the model.
+
+        The only way the test could fail is if extra ceruloplasmin synthesis did not carry copper into plasma, for example because loading were limited by hepatocyte copper. With loading nearly saturated in health, that is not expected.
+
+        The component's notes disagree with each other. The parameter value is 1.19, but its basis text says 1.4. Someone should reconcile this, although it does not affect the direction.
+      assumptions:
+      - assume-bridge-worker-bridge-women-of-all-ages-as-female-setting
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-068280b378@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  In practice, no. The female setting was written to raise ceruloplasmin synthesis, and Cp_synthesis_female was fitted so that serum copper in women comes out near the NHANES mean for non-pregnant women (131 against 107 microgram/dL in men). The rise was built in to match a population difference in this same direction, so agreeing with this claim is not independent evidence for the model.
+
+  The only way the test could fail is if extra ceruloplasmin synthesis did not carry copper into plasma, for example because loading were limited by hepatocyte copper. With loading nearly saturated in health, that is not expected.
+
+  The component's notes disagree with each other. The parameter value is 1.19, but its basis text says 1.4. Someone should reconcile this, although it does not affect the direction.
