@@ -1,0 +1,102 @@
+id: test-21c9b58c5a
+version: 1
+compares:
+  claim: claim-93016e581d@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions: null
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: Not mapped. The source is patients after cholecystectomy and cardiac surgery (PMID:2582624,
+    abstract only). The model can represent inflammation only as a constant interleukin-6 setting, or
+    as a step in that setting at a chosen time using after_history. It has nothing for tissue injury and
+    no interleukin-6 kinetics. The onset time the claim reports therefore cannot come out of the model.
+    It could only be put in through the choice of input.
+prediction: null
+observed:
+  statement: In humans after surgery, C-reactive protein begins to increase 8 hours after incision.
+  supports: null
+  passage: Zinc and iron concentrations change before the increase in C-reactive protein, which begins
+    8 h after incision, whereas the copper concentration in the serum remains constant in the early postoperative
+    period.
+  span: the increase in C-reactive protein, which begins 8 h after incision
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-26T17:21:05+00:00'
+  code_version:
+    commit: 05188869778b0bda2168d2ec8daf86e258a9e9c0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-93016e581d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: Not mapped. The source is patients after cholecystectomy and cardiac surgery (PMID:2582624,
+        abstract only). The model can represent inflammation only as a constant interleukin-6 setting,
+        or as a step in that setting at a chosen time using after_history. It has nothing for tissue injury
+        and no interleukin-6 kinetics. The onset time the claim reports therefore cannot come out of the
+        model. It could only be put in through the choice of input.
+      uninformative_because: |-
+        The claim is about when C-reactive protein starts to rise after a surgical incision: not before about 8 hours. The model does have CRP_serum (copper-oestrogen-status). But its only driver is IL6_relative, which is a setting held at one value for the run. Nothing in the model stands for surgery, and interleukin-6 has no pool, source or clearance of its own. The component lists this as missing ("interleukin-6 as a pool with its own sources and clearance"). So the time between incision and the start of the CRP rise would be set almost entirely by when and how the test switched IL6_relative on, not by anything the model computes.
+
+        If interleukin-6 is stepped up at incision, the model's only delays are CRP message turnover (k_CRP_mRNA 4 per day, about a 4-hour half-life) and plasma clearance. CRP then starts rising at once and is already well above baseline by 4 hours. If the step is placed later, any onset time can be produced. A model with a continuous ODE also has no detection threshold, so "begins at 8 h" has no exact counterpart in it. Either way, the result would reflect how the input was chosen, not the model's biology.
+
+        To make this claim testable, the model would need interleukin-6 written as a pool driven by surgical injury, with its own time course. It does not have one.
+    claim: claim-93016e581d@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+uninformative_because: |-
+  The claim is about when C-reactive protein starts to rise after a surgical incision: not before about 8 hours. The model does have CRP_serum (copper-oestrogen-status). But its only driver is IL6_relative, which is a setting held at one value for the run. Nothing in the model stands for surgery, and interleukin-6 has no pool, source or clearance of its own. The component lists this as missing ("interleukin-6 as a pool with its own sources and clearance"). So the time between incision and the start of the CRP rise would be set almost entirely by when and how the test switched IL6_relative on, not by anything the model computes.
+
+  If interleukin-6 is stepped up at incision, the model's only delays are CRP message turnover (k_CRP_mRNA 4 per day, about a 4-hour half-life) and plasma clearance. CRP then starts rising at once and is already well above baseline by 4 hours. If the step is placed later, any onset time can be produced. A model with a continuous ODE also has no detection threshold, so "begins at 8 h" has no exact counterpart in it. Either way, the result would reflect how the input was chosen, not the model's biology.
+
+  To make this claim testable, the model would need interleukin-6 written as a pool driven by surgical injury, with its own time course. It does not have one.
