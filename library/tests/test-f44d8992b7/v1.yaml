@@ -1,0 +1,209 @@
+id: test-f44d8992b7
+version: 1
+compares:
+  claim: claim-aa7ec89621@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+      after_history: true
+    duration_days: 217.0
+    interval_days: 5.425
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+      after_history: true
+    history_days: 365.0
+    reference_duration_days: 49.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: pregnant Spanish women with serum copper measured by trimester (PMID:9498332). Only one abstract sentence was read. Group sizes, whether the groups are cross-sectional or followed over time, gestational weeks at sampling, supplement use, oral contraceptive history and the assay are all unknown.
+
+    Simulation:
+    - Both arms have the same settings: a woman (female = 1), settled as a non-pregnant woman for a history of 365 days. pregnant = 1 is applied when the history ends (after_history), standing for conception.
+    - Times are counted from conception. Mid first trimester is about gestational week 9 from the last menstrual period, about 7 weeks after conception: 7 x 7 = 49 days, read in the reference arm (reference_duration_days = 49). Mid third trimester is about week 33, about 31 weeks after conception: 31 x 7 = 217 days, read in the perturbed arm (duration_days = 217). These midpoints are my choice; the paper's sampling weeks are not known.
+    - Units: 1.053 mg/L = 105.3 microgram/dL and 1.689 mg/L = 168.9 microgram/dL, matching Cu_serum. Serum and plasma copper are taken as the same.
+    - The claim is compared as third against first trimester. The second-trimester value (161.6 microgram/dL, a ratio of 1.53 to the first) is not used. Neither is any absolute value. A value-range test of the pregnant serum copper level would be a separate check.
+
+    What is lost:
+    - Pregnancy in the model is one fixed state: ceruloplasmin synthesis x2.5 (Cp_synthesis_pregnancy) and plasma volume x1.45 (V_plasma_pregnancy), applied in full from the moment of the switch. Both are general-knowledge figures for pregnancy as a whole. The component states that pregnancy as a time course by week is not written.
+    - Copper on ceruloplasmin turns over with a 6.1-day half-life, so by day 49 it is about 8 half-lives past the switch and near its pregnant level. Between day 49 and day 217 only slow drift in liver and body copper can change serum copper. By hand, not run, the expected ratio is near 1.
+    - Rising placental oestrogen across gestation, haemodilution that grows over weeks, and any inflammation are not represented. No oral_oestrogen_dose is set, because placental oestrogen is not an oral dose.
+    - If the groups were different women at different stages, reading one simulated woman at two times stands in for a cohort comparison.
+prediction:
+  observable: Cu_serum
+  healthy: 158.947982575933
+  perturbed: 160.23863615456776
+  ratio: 1.0081199745836231
+observed:
+  statement: In pregnant Spanish women, serum copper concentration rises with gestational age, from about
+    1.053 mg/L in the first trimester to about 1.616 mg/L in the second and 1.689 mg/L in the third.
+  supports: null
+  passage: In contrast, Cu levels increased with period of gestation from 1.053+/-0.498 mg/L in the first
+    trimester to 1.616+/-0.304 mg/L in the second and 1.689+/-0.344 mg/L in the third.
+  span: Cu levels increased with period of gestation from 1.053+/-0.498 mg/L in the first trimester to
+    1.616+/-0.304 mg/L in the second and 1.689+/-0.344 mg/L in the third
+  expected:
+    low: 1.2
+    high: 2
+  reading: '"Cu levels increased with period of gestation from 1.053+/-0.498 mg/L in the first trimester
+    to ... 1.689+/-0.344 mg/L in the third" is read as serum copper in the third trimester over serum
+    copper in the first: 1.689/1.053 = 1.60. The bounds 1.2 to 2.0 are my choice. They are wide because
+    the first-trimester SD is about 47% of its mean and the group sizes are not given. They still need
+    a real rise, not just any increase. Units: 1.053 mg/L = 105.3 microgram/dL and 1.689 mg/L = 168.9
+    microgram/dL.'
+method:
+  kind: ratio_range
+  low: 1.2
+  high: 2
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-pregnancy-as-step-setting
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T17:29:45+00:00'
+  code_version:
+    commit: 254ec6414d293f7b0a8dd6adf36a7635ec47eefb
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-aa7ec89621
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: pregnant Spanish women with serum copper measured by trimester (PMID:9498332). Only one abstract sentence was read. Group sizes, whether the groups are cross-sectional or followed over time, gestational weeks at sampling, supplement use, oral contraceptive history and the assay are all unknown.
+
+        Simulation:
+        - Both arms have the same settings: a woman (female = 1), settled as a non-pregnant woman for a history of 365 days. pregnant = 1 is applied when the history ends (after_history), standing for conception.
+        - Times are counted from conception. Mid first trimester is about gestational week 9 from the last menstrual period, about 7 weeks after conception: 7 x 7 = 49 days, read in the reference arm (reference_duration_days = 49). Mid third trimester is about week 33, about 31 weeks after conception: 31 x 7 = 217 days, read in the perturbed arm (duration_days = 217). These midpoints are my choice; the paper's sampling weeks are not known.
+        - Units: 1.053 mg/L = 105.3 microgram/dL and 1.689 mg/L = 168.9 microgram/dL, matching Cu_serum. Serum and plasma copper are taken as the same.
+        - The claim is compared as third against first trimester. The second-trimester value (161.6 microgram/dL, a ratio of 1.53 to the first) is not used. Neither is any absolute value. A value-range test of the pregnant serum copper level would be a separate check.
+
+        What is lost:
+        - Pregnancy in the model is one fixed state: ceruloplasmin synthesis x2.5 (Cp_synthesis_pregnancy) and plasma volume x1.45 (V_plasma_pregnancy), applied in full from the moment of the switch. Both are general-knowledge figures for pregnancy as a whole. The component states that pregnancy as a time course by week is not written.
+        - Copper on ceruloplasmin turns over with a 6.1-day half-life, so by day 49 it is about 8 half-lives past the switch and near its pregnant level. Between day 49 and day 217 only slow drift in liver and body copper can change serum copper. By hand, not run, the expected ratio is near 1.
+        - Rising placental oestrogen across gestation, haemodilution that grows over weeks, and any inflammation are not represented. No oral_oestrogen_dose is set, because placental oestrogen is not an oral dose.
+        - If the groups were different women at different stages, reading one simulated woman at two times stands in for a cohort comparison.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+          after_history: true
+        duration_days: 217.0
+        interval_days: 5.425
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+          after_history: true
+        history_days: 365.0
+        reference_duration_days: 49.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_serum
+        low: 1.2
+        high: 2
+        reading: '"Cu levels increased with period of gestation from 1.053+/-0.498 mg/L in the first trimester
+          to ... 1.689+/-0.344 mg/L in the third" is read as serum copper in the third trimester over
+          serum copper in the first: 1.689/1.053 = 1.60. The bounds 1.2 to 2.0 are my choice. They are
+          wide because the first-trimester SD is about 47% of its mean and the group sizes are not given.
+          They still need a real rise, not just any increase. Units: 1.053 mg/L = 105.3 microgram/dL and
+          1.689 mg/L = 168.9 microgram/dL.'
+      could_have_disagreed: Yes, and it is expected to disagree. Pregnancy is a step change in the model,
+        and serum copper reaches its pregnant level within a few weeks because copper on ceruloplasmin
+        has a 6.1-day half-life. So readings at day 49 and day 217 should differ by only slow drift, a
+        ratio near 1 by hand estimate (not run), below the 1.2 floor. If the test fails, the failure points
+        at the missing gestational time course of ceruloplasmin synthesis and plasma volume. It does not
+        point at a parameter value. Raising Cp_synthesis_pregnancy cannot fix it, because a bigger step
+        still settles by day 49.
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-step-setting
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-aa7ec89621@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it is expected to disagree. Pregnancy is a step change in the model, and
+  serum copper reaches its pregnant level within a few weeks because copper on ceruloplasmin has a 6.1-day
+  half-life. So readings at day 49 and day 217 should differ by only slow drift, a ratio near 1 by hand
+  estimate (not run), below the 1.2 floor. If the test fails, the failure points at the missing gestational
+  time course of ceruloplasmin synthesis and plasma volume. It does not point at a parameter value. Raising
+  Cp_synthesis_pregnancy cannot fix it, because a bigger step still settles by day 49.
