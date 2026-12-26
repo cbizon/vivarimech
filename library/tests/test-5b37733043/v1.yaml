@@ -1,0 +1,203 @@
+id: test-5b37733043
+version: 1
+compares:
+  claim: claim-6e439e59d1@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 50.0
+      after_history: true
+    duration_days: 21.0
+    interval_days: 0.525
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    history_days: 60.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: women given ethinyl oestradiol alone, with serum SHBG and caeruloplasmin followed (PMID:7194172). Only one abstract sentence was available. The dose, how long it was taken, sampling times, the assay and the women's ages are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1) through a history of 60 days. The model as written is a man, so the history lets her ceruloplasmin settle at the female level before the drug starts. 60 days is about ten half-lives of ceruloplasmin copper (6.1 days). It is my choice.
+    - Perturbed arm: oral_oestrogen_dose is set to 50 microgram/day when the history ends (after_history). Reference arm: the same woman with no dose, read at the same time. In the source the comparison is presumably each woman against her own pre-treatment value; an untreated woman at the same time point stands in for that and should be flat.
+    - Dose: 50 microgram/day is my choice, not the paper's. It is a common ethinyl oestradiol dose of the period and one of the two doses the model's curve was fitted to.
+    - duration_days = 21, one pill cycle. "Rapid" is not quantified in the passage, so the test asks only whether Cp_serum is up within three weeks. By hand, with message half-life of 12 hours and ceruloplasmin half-life of 6.1 days, the model should be about 90% of the way to its new level by then. Not run.
+    - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it. The assay in the paper is not known; if it was an oxidase assay, Cp_holo_serum would be the nearer reading, and it should move the same way.
+
+    What is lost:
+    - SHBG, half of the claim. The model has no such protein.
+    - "Rapidly" as a rate. A direction at 21 days does not test how fast the rise is.
+    - The actual dose and duration, any progestogen-free regimen details, and the women's baseline (age, cycle, menopausal state).
+    - The small rise in plasma volume on the pill, which the model does not have.
+    - The passage's second statement, that levels were still raised 10 days after the last tablet, is a separate claim.
+prediction:
+  observable: Cp_serum
+  healthy: 36.07374080762634
+  perturbed: 70.88155440286741
+  ratio: 1.9649072376736252
+  direction: increased
+observed:
+  statement: In women taking ethinyl oestradiol alone, serum levels of both sex hormone binding globulin
+    and caeruloplasmin rose rapidly.
+  supports: null
+  passage: In women taking ethinyl oestradiol alone, there was a rapid increase in the levels of both
+    proteins, and even 10 days after the last tablet the levels were still elevated.
+  span: In women taking ethinyl oestradiol alone, there was a rapid increase in the levels of both proteins
+  expected: increased
+  reading: '"In women taking ethinyl oestradiol alone, there was a rapid increase in the levels of both
+    proteins" is read, for caeruloplasmin only, as serum ceruloplasmin protein being higher in a woman
+    three weeks into ethinyl oestradiol than in the same woman untreated. The SHBG half is not read, and
+    "rapid" is read only as "within one pill cycle".'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-ethinyl-oestradiol-alone-as-50-microgram-for-21-days
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:59:14+00:00'
+  code_version:
+    commit: ea51c6c0cdd718220601a77e1b23e26e91be66c1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-6e439e59d1
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: women given ethinyl oestradiol alone, with serum SHBG and caeruloplasmin followed (PMID:7194172). Only one abstract sentence was available. The dose, how long it was taken, sampling times, the assay and the women's ages are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1) through a history of 60 days. The model as written is a man, so the history lets her ceruloplasmin settle at the female level before the drug starts. 60 days is about ten half-lives of ceruloplasmin copper (6.1 days). It is my choice.
+        - Perturbed arm: oral_oestrogen_dose is set to 50 microgram/day when the history ends (after_history). Reference arm: the same woman with no dose, read at the same time. In the source the comparison is presumably each woman against her own pre-treatment value; an untreated woman at the same time point stands in for that and should be flat.
+        - Dose: 50 microgram/day is my choice, not the paper's. It is a common ethinyl oestradiol dose of the period and one of the two doses the model's curve was fitted to.
+        - duration_days = 21, one pill cycle. "Rapid" is not quantified in the passage, so the test asks only whether Cp_serum is up within three weeks. By hand, with message half-life of 12 hours and ceruloplasmin half-life of 6.1 days, the model should be about 90% of the way to its new level by then. Not run.
+        - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it. The assay in the paper is not known; if it was an oxidase assay, Cp_holo_serum would be the nearer reading, and it should move the same way.
+
+        What is lost:
+        - SHBG, half of the claim. The model has no such protein.
+        - "Rapidly" as a rate. A direction at 21 days does not test how fast the rise is.
+        - The actual dose and duration, any progestogen-free regimen details, and the women's baseline (age, cycle, menopausal state).
+        - The small rise in plasma volume on the pill, which the model does not have.
+        - The passage's second statement, that levels were still raised 10 days after the last tablet, is a separate claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 50.0
+          after_history: true
+        duration_days: 21.0
+        interval_days: 0.525
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        history_days: 60.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"In women taking ethinyl oestradiol alone, there was a rapid increase in the levels
+          of both proteins" is read, for caeruloplasmin only, as serum ceruloplasmin protein being higher
+          in a woman three weeks into ethinyl oestradiol than in the same woman untreated. The SHBG half
+          is not read, and "rapid" is read only as "within one pill cycle".'
+      could_have_disagreed: Hardly. An oral oestrogen dose raises ceruloplasmin transcription by construction,
+        and the size of that response (oestrogen_Cp_max, K_oestrogen) was fitted to ceruloplasmin in pill
+        users (PMID:2498034, PMID:6461916). The direction is therefore built in, and agreement shows only
+        that the wiring from dose through message, synthesis and copper loading to Cp_serum works as intended.
+        The one way it could fail is if the rise were too slow to show at 21 days, and with a 12-hour
+        message half-life and a 6.1-day ceruloplasmin half-life it is not. A test of speed would need
+        the paper's time points and values, which were not read.
+      assumptions:
+      - assume-bridge-worker-bridge-ethinyl-oestradiol-alone-as-50-microgram-for-21-days
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-6e439e59d1@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. An oral oestrogen dose raises ceruloplasmin transcription by construction,
+  and the size of that response (oestrogen_Cp_max, K_oestrogen) was fitted to ceruloplasmin in pill users
+  (PMID:2498034, PMID:6461916). The direction is therefore built in, and agreement shows only that the
+  wiring from dose through message, synthesis and copper loading to Cp_serum works as intended. The one
+  way it could fail is if the rise were too slow to show at 21 days, and with a 12-hour message half-life
+  and a 6.1-day ceruloplasmin half-life it is not. A test of speed would need the paper's time points
+  and values, which were not read.
