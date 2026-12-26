@@ -1,0 +1,186 @@
+id: test-eded0ee30e
+version: 1
+compares:
+  claim: claim-5184fecea2@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v10
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 6.0
+    interval_days: 0.15
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients having conventional (on-pump) CABG, with plasma copper measured before the operation and at 6 days and 6 weeks after it (PMID:12440608). Only the abstract was read. Patient numbers, age, sex mix, drugs, transfusion, fluids and inflammatory markers are not known.
+
+    Simulation:
+    - Reference arm: the model as written, a healthy adult man with IL6_relative = 1. This stands for the preoperative sample. The preoperative patient has coronary disease and probably some low-grade inflammation, and none of that is represented.
+    - Perturbed arm: the same man with IL6_relative x100 for 6 days, read at day 6. The operation is represented only as a rise in interleukin-6 at the liver.
+    - The factor of 100 is my choice. The material says only that after major surgery interleukin-6 and C-reactive protein peak a few hundred times above resting (PMID:11248174, cited in CRP_IL6_exponent). I set a value below that peak because by day 6 interleukin-6 has fallen from it. The paper gives no interleukin-6 or C-reactive protein, so the factor is not constrained.
+    - The model holds the setting constant. A real postoperative course has a peak within a day and then a decline. Holding it constant overstates the stimulus late in the 6 days and understates it early.
+    - Observable: Cu_serum_molar in micromol/L. The paper's 13.5 to 20.3 micromol/L is already in these units.
+
+    What is lost:
+    - Cardiopulmonary bypass: haemodilution, blood loss, transfusion, cell salvage, heparin and protamine, hypothermia. Any copper given in transfused blood or priming fluid is also not represented.
+    - Plasma volume stays fixed at 3 L, so dilution or contraction of plasma after surgery cannot move the concentration.
+    - Postoperative drugs and diet.
+    - The 6-week value. It needs a falling interleukin-6 course that the model's constant setting does not give.
+    - The size of the rise, a ratio of 20.3/13.5 = 1.50. It is not used as a bound, because the model's ratio is set by the unconstrained factor on IL6_relative. Fitting the factor to 1.50 would make the test unable to disagree.
+prediction:
+  observable: Cu_serum_molar
+  healthy: 15.127278106497736
+  perturbed: 18.29205031930704
+  ratio: 1.2092096271734383
+  direction: increased
+observed:
+  statement: In patients undergoing conventional coronary artery bypass grafting (CABG), plasma copper
+    rose significantly from 13.5 micromol/L preoperatively to 20.3 micromol/L at 6 days and 18.5 micromol/L
+    at 6 weeks postoperatively.
+  supports: null
+  passage: In the conventional CABG group, there were significant increases in the plasma concentrations
+    at 6 days and 6 weeks postoperatively of Hcy (from 10.1 to 11.6 and 13.5 micromol/L, respectively),
+    plasma copper (from 13.5 to 20.3 and 18.5 micromol/L), and serum ceruloplasmin (from 0.3 to 0.41 and
+    0.44 g/L).
+  span: plasma copper (from 13.5 to 20.3 and 18.5 micromol/L)
+  expected: increased
+  reading: '"plasma copper rose significantly from 13.5 micromol/L preoperatively to 20.3 micromol/L at
+    6 days" is read as serum total copper higher at day 6 after surgery than before it. Only the direction
+    is used. The phrase "and 18.5 micromol/L at 6 weeks" is not tested here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-surgery-as-sustained-interleukin-6
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T23:10:37+00:00'
+  code_version:
+    commit: d036b330bb8d01852ba532863aae62ea03905e96
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v25
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v10
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-5184fecea2
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients having conventional (on-pump) CABG, with plasma copper measured before the operation and at 6 days and 6 weeks after it (PMID:12440608). Only the abstract was read. Patient numbers, age, sex mix, drugs, transfusion, fluids and inflammatory markers are not known.
+
+        Simulation:
+        - Reference arm: the model as written, a healthy adult man with IL6_relative = 1. This stands for the preoperative sample. The preoperative patient has coronary disease and probably some low-grade inflammation, and none of that is represented.
+        - Perturbed arm: the same man with IL6_relative x100 for 6 days, read at day 6. The operation is represented only as a rise in interleukin-6 at the liver.
+        - The factor of 100 is my choice. The material says only that after major surgery interleukin-6 and C-reactive protein peak a few hundred times above resting (PMID:11248174, cited in CRP_IL6_exponent). I set a value below that peak because by day 6 interleukin-6 has fallen from it. The paper gives no interleukin-6 or C-reactive protein, so the factor is not constrained.
+        - The model holds the setting constant. A real postoperative course has a peak within a day and then a decline. Holding it constant overstates the stimulus late in the 6 days and understates it early.
+        - Observable: Cu_serum_molar in micromol/L. The paper's 13.5 to 20.3 micromol/L is already in these units.
+
+        What is lost:
+        - Cardiopulmonary bypass: haemodilution, blood loss, transfusion, cell salvage, heparin and protamine, hypothermia. Any copper given in transfused blood or priming fluid is also not represented.
+        - Plasma volume stays fixed at 3 L, so dilution or contraction of plasma after surgery cannot move the concentration.
+        - Postoperative drugs and diet.
+        - The 6-week value. It needs a falling interleukin-6 course that the model's constant setting does not give.
+        - The size of the rise, a ratio of 20.3/13.5 = 1.50. It is not used as a bound, because the model's ratio is set by the unconstrained factor on IL6_relative. Fitting the factor to 1.50 would make the test unable to disagree.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 6.0
+        interval_days: 0.15
+      comparison:
+        kind: direction
+        observable: Cu_serum_molar
+        expected: increased
+        tolerance: 0.1
+        reading: '"plasma copper rose significantly from 13.5 micromol/L preoperatively to 20.3 micromol/L
+          at 6 days" is read as serum total copper higher at day 6 after surgery than before it. Only
+          the direction is used. The phrase "and 18.5 micromol/L at 6 weeks" is not tested here.'
+      could_have_disagreed: Barely. In the model, raising interleukin-6 raises ceruloplasmin transcription
+        by construction. Through assume-struct-hand-oestrogen-status-2 that raises the capacity to load
+        copper onto ceruloplasmin, so serum copper must go up. The only way the run could fail is if loading
+        were limited by hepatocyte copper so strongly that 6 days of extra protein carried no extra copper.
+        With healthy liver copper and loading near saturation this is unlikely. Agreement therefore checks
+        that the wiring has the right sign and that the copper-on-ceruloplasmin pool (6.1-day half-life)
+        responds visibly within 6 days. It is not evidence that interleukin-6 is the cause of the rise
+        after CABG. A test that could disagree would need the study's own C-reactive protein or interleukin-6
+        to set the factor. Then the 1.50 ratio could be a bound.
+      assumptions:
+      - assume-bridge-worker-surgery-as-sustained-interleukin-6
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-5184fecea2@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v10
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Barely. In the model, raising interleukin-6 raises ceruloplasmin transcription by
+  construction. Through assume-struct-hand-oestrogen-status-2 that raises the capacity to load copper
+  onto ceruloplasmin, so serum copper must go up. The only way the run could fail is if loading were limited
+  by hepatocyte copper so strongly that 6 days of extra protein carried no extra copper. With healthy
+  liver copper and loading near saturation this is unlikely. Agreement therefore checks that the wiring
+  has the right sign and that the copper-on-ceruloplasmin pool (6.1-day half-life) responds visibly within
+  6 days. It is not evidence that interleukin-6 is the cause of the rise after CABG. A test that could
+  disagree would need the study's own C-reactive protein or interleukin-6 to set the factor. Then the
+  1.50 ratio could be a bound.
