@@ -1,0 +1,208 @@
+id: test-6b857a44d1
+version: 1
+compares:
+  claim: claim-74614cdac6@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 200.0
+    interval_days: 5.0
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: serum copper in pregnant women compared with non-pregnant values (PMID:7304478). Only the abstract sentence was read. Gestational age at sampling, the number of women, the assay and the nutritional state are not known.
+
+    Simulation:
+    - Perturbed arm: a woman (female = 1) who is pregnant (pregnant = 1).
+    - Reference arm: a woman (female = 1) who is not pregnant. The claim compares pregnant women with non-pregnant values, not with men, so female is set in both arms.
+    - In the model, pregnancy is one fixed state switched on at time 0. It multiplies ceruloplasmin synthesis by 2.5 (Cp_synthesis_pregnancy) and plasma volume by 1.45 (V_plasma_pregnancy).
+    - duration_days = 200. This is my choice, standing for mid-to-late gestation; the abstract gives no gestational age. 200 days is more than 30 half-lives of copper on ceruloplasmin (6.1 days) and several time constants of the liver store and deep tissue exchange (k_deep_out 0.0863/day), so both arms are near their settled state.
+    - Observable: Cu_serum (microgram/dL), serum total copper.
+
+    Numbers: 1.71 to 1.79 microgram/mL is 171 to 179 microgram/dL. The non-pregnant value is 0.98 microgram/mL, which is 98 microgram/dL. The ratios are 171/98 = 1.74 and 179/98 = 1.83. The model's non-pregnant woman is fitted to 131 microgram/dL (NHANES), not 98, so the absolute values cannot be compared directly. Only the ratio is used.
+
+    What is lost:
+    - The model has no week-by-week course of pregnancy. The source's gestational ages are unknown, and the rise in copper and in plasma volume both change across gestation.
+    - The 2.5-fold ceruloplasmin factor and the 1.45-fold plasma volume factor are general-knowledge figures with no source checked. They were not fitted to this paper.
+    - The 1981 cohort's baseline (98 microgram/dL) is lower than the model's woman, which may reflect a different assay or population.
+    - Placental and fetal copper uptake are not represented, so the drain on maternal copper is missing.
+prediction:
+  observable: Cu_serum
+  healthy: 113.38263122137356
+  perturbed: 160.22747068588674
+  ratio: 1.4131571031638093
+observed:
+  statement: In humans, serum copper concentration in pregnant women is approximately twice the normal
+    nonpregnant value, at 1.71 to 1.79 micrograms/ml.
+  supports: null
+  passage: The serum copper concentration in pregnant women was approximately twice (1.71 to 1.79 micrograms/ml)
+    the normal nonpregnant values (0.98 micrograms/ml).
+  span: The serum copper concentration in pregnant women was approximately twice (1.71 to 1.79 micrograms/ml)
+  expected:
+    low: 1.6
+    high: 2
+  reading: '"approximately twice (1.71 to 1.79 micrograms/ml) the normal nonpregnant values (0.98 micrograms/ml)"
+    is read as the ratio of serum copper in the pregnant woman to the non-pregnant woman. The stated numbers
+    give 1.74 to 1.83. "Approximately twice" sets the upper bound at 2.0. The lower bound of 1.6 allows
+    some room below the measured 1.74 for group means of unknown spread and gestational age. Both bounds
+    are my choice; the abstract gives no variance.'
+method:
+  kind: ratio_range
+  low: 1.6
+  high: 2
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-pregnancy-as-fixed-state-from-conception
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T17:07:22+00:00'
+  code_version:
+    commit: 90b7ecba3a4291fb8512fa52e2ca6844babe0031
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-74614cdac6
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: serum copper in pregnant women compared with non-pregnant values (PMID:7304478). Only the abstract sentence was read. Gestational age at sampling, the number of women, the assay and the nutritional state are not known.
+
+        Simulation:
+        - Perturbed arm: a woman (female = 1) who is pregnant (pregnant = 1).
+        - Reference arm: a woman (female = 1) who is not pregnant. The claim compares pregnant women with non-pregnant values, not with men, so female is set in both arms.
+        - In the model, pregnancy is one fixed state switched on at time 0. It multiplies ceruloplasmin synthesis by 2.5 (Cp_synthesis_pregnancy) and plasma volume by 1.45 (V_plasma_pregnancy).
+        - duration_days = 200. This is my choice, standing for mid-to-late gestation; the abstract gives no gestational age. 200 days is more than 30 half-lives of copper on ceruloplasmin (6.1 days) and several time constants of the liver store and deep tissue exchange (k_deep_out 0.0863/day), so both arms are near their settled state.
+        - Observable: Cu_serum (microgram/dL), serum total copper.
+
+        Numbers: 1.71 to 1.79 microgram/mL is 171 to 179 microgram/dL. The non-pregnant value is 0.98 microgram/mL, which is 98 microgram/dL. The ratios are 171/98 = 1.74 and 179/98 = 1.83. The model's non-pregnant woman is fitted to 131 microgram/dL (NHANES), not 98, so the absolute values cannot be compared directly. Only the ratio is used.
+
+        What is lost:
+        - The model has no week-by-week course of pregnancy. The source's gestational ages are unknown, and the rise in copper and in plasma volume both change across gestation.
+        - The 2.5-fold ceruloplasmin factor and the 1.45-fold plasma volume factor are general-knowledge figures with no source checked. They were not fitted to this paper.
+        - The 1981 cohort's baseline (98 microgram/dL) is lower than the model's woman, which may reflect a different assay or population.
+        - Placental and fetal copper uptake are not represented, so the drain on maternal copper is missing.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 200.0
+        interval_days: 5.0
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_serum
+        low: 1.6
+        high: 2
+        reading: '"approximately twice (1.71 to 1.79 micrograms/ml) the normal nonpregnant values (0.98
+          micrograms/ml)" is read as the ratio of serum copper in the pregnant woman to the non-pregnant
+          woman. The stated numbers give 1.74 to 1.83. "Approximately twice" sets the upper bound at 2.0.
+          The lower bound of 1.6 allows some room below the measured 1.74 for group means of unknown spread
+          and gestational age. Both bounds are my choice; the abstract gives no variance.'
+      could_have_disagreed: Yes. The ratio is not set by construction, and neither pregnancy factor was
+        fitted to this paper. Copper on ceruloplasmin can rise at most 2.5-fold, and only if the liver
+        keeps enough copper to load the extra protein. That copper is diluted into 1.45 times the plasma
+        volume, so the ceruloplasmin part of serum copper can rise at most about 2.5/1.45 = 1.72-fold.
+        Non-ceruloplasmin copper is also diluted. By hand, then, the model's ratio should be at or below
+        about 1.7. It could fall below 1.6 if cooperative loading (K_Cp_load 4 mg, n 3) is limited as
+        liver copper is drawn down to fill the extra ceruloplasmin. It cannot reach the upper end of the
+        measured range (1.83) unless the factors change. I have not run it. A pass near the low bound
+        would be weak support; a fail would point at the general-knowledge pregnancy factors or at the
+        plasma-volume dilution.
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-fixed-state-from-conception
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-74614cdac6@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes. The ratio is not set by construction, and neither pregnancy factor was fitted
+  to this paper. Copper on ceruloplasmin can rise at most 2.5-fold, and only if the liver keeps enough
+  copper to load the extra protein. That copper is diluted into 1.45 times the plasma volume, so the ceruloplasmin
+  part of serum copper can rise at most about 2.5/1.45 = 1.72-fold. Non-ceruloplasmin copper is also diluted.
+  By hand, then, the model's ratio should be at or below about 1.7. It could fall below 1.6 if cooperative
+  loading (K_Cp_load 4 mg, n 3) is limited as liver copper is drawn down to fill the extra ceruloplasmin.
+  It cannot reach the upper end of the measured range (1.83) unless the factors change. I have not run
+  it. A pass near the low bound would be weak support; a fail would point at the general-knowledge pregnancy
+  factors or at the plasma-volume dilution.
