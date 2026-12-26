@@ -1,0 +1,172 @@
+id: test-ed6364d4d3
+version: 1
+compares:
+  claim: claim-c67d9499eb@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 300.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1.0
+      after_history: true
+    duration_days: 40.5
+    interval_days: 1.0125
+    history_days: 1.5
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients undergoing coronary artery bypass grafting (PMID:12440608). Only the abstract sentence was read. Age, sex, anaesthesia, bypass time, complications, drugs and the CRP assay are not known.
+
+    Simulation:
+    - The operation and the acute-phase response after it are an interleukin-6 pulse. IL6_relative in copper-oestrogen-status is 300 for a history of 1.5 days, then set back to 1 when the history ends (after_history). The size and length are taken from the example run in the component's description (pulse of 300 times for a day and a half gives CRP 99 mg/L at its end, 16 mg/L three days later, baseline within a week). The paper gives no interleukin-6 values. The component's notes cite interleukin-6 near 470 pg/mL after major surgery, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174), so 300 is in that range.
+    - Reference arm: the model as written, a man with little inflammation (IL6_relative 1, CRP 0.5 mg/L). The paper's comparison is with the patients' own preoperative values. Nothing in the model is meant to be different before the operation, so the unperturbed model stands in for the preoperative state.
+    - Time: 6 weeks is 42 days from the operation. The history (1.5 days) covers the operation, so duration_days = 42 - 1.5 = 40.5.
+    - Observable: CRP_serum, mg/L.
+
+    What is lost:
+    - Vitamin B12 is not in the model and is not tested.
+    - The real interleukin-6 course after bypass surgery lasts days, falls gradually, and comes from more than one source (surgical trauma, cardiopulmonary bypass, wound healing). Here it is a square pulse with no interleukin-6 pool, and interleukin-1 and TNF are left out. The claim's other half, that CRP was still raised at 6 days, is not tested here and may not be reproduced by a 1.5-day pulse.
+    - Coronary artery disease itself (chronic low-grade inflammation, statins, aspirin) is not represented in either arm.
+    - Patients are a single deterministic adult man.
+prediction:
+  observable: CRP_serum
+  healthy: 0.5
+  perturbed: 0.5000000000144704
+  ratio: 1.0000000000289408
+  direction: unchanged
+observed:
+  statement: In patients undergoing coronary artery bypass grafting, CRP and vitamin B12 were no longer
+    elevated 6 weeks after the operation.
+  supports: null
+  passage: CRP and vitamin B12 were elevated at 6 days but not 6 weeks after the operation.
+  span: but not 6 weeks after the operation
+  expected: unchanged
+  reading: '"CRP ... were no longer elevated 6 weeks after the operation" (span: "but not 6 weeks after
+    the operation") is read as serum CRP 42 days after the operation being unchanged from the model''s
+    pre-operative baseline. Only CRP is read; vitamin B12 has no observable.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-surgery-as-interleukin-6-pulse
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T17:42:00+00:00'
+  code_version:
+    commit: 07517821e77757f5475bca5e79bb324ef0a1713b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v5
+  inputs:
+    spec:
+      claim: claim-c67d9499eb
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients undergoing coronary artery bypass grafting (PMID:12440608). Only the abstract sentence was read. Age, sex, anaesthesia, bypass time, complications, drugs and the CRP assay are not known.
+
+        Simulation:
+        - The operation and the acute-phase response after it are an interleukin-6 pulse. IL6_relative in copper-oestrogen-status is 300 for a history of 1.5 days, then set back to 1 when the history ends (after_history). The size and length are taken from the example run in the component's description (pulse of 300 times for a day and a half gives CRP 99 mg/L at its end, 16 mg/L three days later, baseline within a week). The paper gives no interleukin-6 values. The component's notes cite interleukin-6 near 470 pg/mL after major surgery, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174), so 300 is in that range.
+        - Reference arm: the model as written, a man with little inflammation (IL6_relative 1, CRP 0.5 mg/L). The paper's comparison is with the patients' own preoperative values. Nothing in the model is meant to be different before the operation, so the unperturbed model stands in for the preoperative state.
+        - Time: 6 weeks is 42 days from the operation. The history (1.5 days) covers the operation, so duration_days = 42 - 1.5 = 40.5.
+        - Observable: CRP_serum, mg/L.
+
+        What is lost:
+        - Vitamin B12 is not in the model and is not tested.
+        - The real interleukin-6 course after bypass surgery lasts days, falls gradually, and comes from more than one source (surgical trauma, cardiopulmonary bypass, wound healing). Here it is a square pulse with no interleukin-6 pool, and interleukin-1 and TNF are left out. The claim's other half, that CRP was still raised at 6 days, is not tested here and may not be reproduced by a 1.5-day pulse.
+        - Coronary artery disease itself (chronic low-grade inflammation, statins, aspirin) is not represented in either arm.
+        - Patients are a single deterministic adult man.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 300.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 1.0
+          after_history: true
+        duration_days: 40.5
+        interval_days: 1.0125
+        history_days: 1.5
+      comparison:
+        kind: direction
+        observable: CRP_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"CRP ... were no longer elevated 6 weeks after the operation" (span: "but not 6 weeks
+          after the operation") is read as serum CRP 42 days after the operation being unchanged from
+          the model''s pre-operative baseline. Only CRP is read; vitamin B12 has no observable.'
+      could_have_disagreed: Hardly. In the model, interleukin-6 is a setting, not something it computes.
+        The test turns interleukin-6 back to 1 after 1.5 days, and once it does, CRP returns to baseline
+        through a message turning over at about 4 hours and plasma clearance at a 19-hour half-life. After
+        40 days there are about 50 half-lives, so CRP must be at baseline. The test could have failed
+        only if the CRP clocks were weeks long, and they are written from measured values. The substance
+        of the claim is whether inflammation has resolved by 6 weeks after bypass surgery. The model has
+        no way to decide that, because the test chooses it. Agreement says nothing about the pathway,
+        and it says nothing about the copper and ceruloplasmin findings of the same paper either.
+      assumptions:
+      - assume-bridge-worker-surgery-as-interleukin-6-pulse
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-c67d9499eb@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. In the model, interleukin-6 is a setting, not something it computes. The
+  test turns interleukin-6 back to 1 after 1.5 days, and once it does, CRP returns to baseline through
+  a message turning over at about 4 hours and plasma clearance at a 19-hour half-life. After 40 days there
+  are about 50 half-lives, so CRP must be at baseline. The test could have failed only if the CRP clocks
+  were weeks long, and they are written from measured values. The substance of the claim is whether inflammation
+  has resolved by 6 weeks after bypass surgery. The model has no way to decide that, because the test
+  chooses it. Agreement says nothing about the pathway, and it says nothing about the copper and ceruloplasmin
+  findings of the same paper either.
