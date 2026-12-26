@@ -1,0 +1,188 @@
+id: test-638f5cd07c
+version: 1
+compares:
+  claim: claim-f90853db4e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 0.5
+    duration_days: 90.0
+    interval_days: 2.25
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: morbidly obese adults, plasma copper measured before and 3 months after laparoscopic adjustable gastric banding (PMID:21271298). Only the abstract was read, so post-operative diet, energy or copper intake, weight lost, number of patients, sex mix and inflammatory status are not known.
+
+    Simulation:
+    - Reference arm: the model as written, a healthy adult man at steady state. This stands for the patient before surgery.
+    - Perturbed arm: diet_Cu in copper-intestinal-absorption multiplied by 0.5 from the start of the run, standing for the smaller meals a band forces. 0.5 (0.6 mg/day against 1.2) is my guess at how much intake falls after a restrictive operation; the paper gives no intake figure. The direction does not depend on the factor, but the size of the change does.
+    - duration_days = 90, the claim's 3 months. No history is needed: the model starts at its healthy steady state, the reference arm stays there, and the change in intake starts at the operation.
+    - Observable: Cu_serum (microgram/dL), with plasma copper read as serum copper.
+
+    What is lost:
+    - Morbid obesity is not represented. The model is a 70 kg adult with 3 L of plasma. Plasma volume, fat mass and any change in them with weight loss are not in the model (assume-hypothesis-92149d252c-1).
+    - The inflammation that goes with obesity, and its fall with weight loss, could lower ceruloplasmin through interleukin-6 (IL6_relative). The early effect of surgery on inflammation could push the other way. Neither is set, because the abstract gives no CRP or interleukin-6 values. Ceruloplasmin fell in the same patients, which a fall in interleukin-6 would also explain. The intake mapping is therefore one candidate cause, not the established one.
+    - Food choices after banding, vomiting, and any supplements are not represented.
+    - Absolute values: the paper's pre-operative copper, 370 ng/ml = 37 microgram/dL, is about a third of the model's healthy Cu_serum (about 107 microgram/dL) and of usual reference ranges. That suggests a difference in assay or units, so only the ratio is compared.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12766619134844
+  perturbed: 93.9004055144765
+  ratio: 0.9768301804764673
+observed:
+  statement: In morbidly obese adults 3 months after laparoscopic adjustable gastric banding, plasma copper
+    (280 ± 80 ng/ml) was statistically significantly lower than before surgery (370 ± 80 ng/ml) (p < 0.05).
+  supports: null
+  passage: The postoperative Zn (500 ± 130 ng/ml), Cu (280 ± 80 ng/ml), and CP (23.9 ± 8.8 mg/dl) values
+    were statistically significantly lower than the preooperative Zn (740 ± 230 ng/ml), Cu (370 ± 80 ng/ml)
+    and CP (33.3 ± 15.7 mg/dl) levels (p < 0.05).
+  span: Cu (280 ± 80 ng/ml)
+  expected:
+    low: 0.6
+    high: 0.9
+  reading: '"plasma copper (280 ± 80 ng/ml) was statistically significantly lower than before surgery
+    (370 ± 80 ng/ml)" is read as the post-operative/pre-operative ratio of serum copper. The ratio of
+    means is 280/370 = 0.757. The abstract gives no number of patients and no paired spread, so the bounds
+    0.6 to 0.9 are a loose band around 0.757 chosen here, not a confidence interval. The upper bound of
+    0.9 asks for a fall of at least 10%, consistent with a fall the paper found significant.'
+method:
+  kind: ratio_range
+  low: 0.6
+  high: 0.9
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-restrictive-bariatric-surgery-as-reduced-copper-intake
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T18:04:52+00:00'
+  code_version:
+    commit: a67dfebb444e1d01848fb48228bfd7d5415727d7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-f90853db4e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: morbidly obese adults, plasma copper measured before and 3 months after laparoscopic adjustable gastric banding (PMID:21271298). Only the abstract was read, so post-operative diet, energy or copper intake, weight lost, number of patients, sex mix and inflammatory status are not known.
+
+        Simulation:
+        - Reference arm: the model as written, a healthy adult man at steady state. This stands for the patient before surgery.
+        - Perturbed arm: diet_Cu in copper-intestinal-absorption multiplied by 0.5 from the start of the run, standing for the smaller meals a band forces. 0.5 (0.6 mg/day against 1.2) is my guess at how much intake falls after a restrictive operation; the paper gives no intake figure. The direction does not depend on the factor, but the size of the change does.
+        - duration_days = 90, the claim's 3 months. No history is needed: the model starts at its healthy steady state, the reference arm stays there, and the change in intake starts at the operation.
+        - Observable: Cu_serum (microgram/dL), with plasma copper read as serum copper.
+
+        What is lost:
+        - Morbid obesity is not represented. The model is a 70 kg adult with 3 L of plasma. Plasma volume, fat mass and any change in them with weight loss are not in the model (assume-hypothesis-92149d252c-1).
+        - The inflammation that goes with obesity, and its fall with weight loss, could lower ceruloplasmin through interleukin-6 (IL6_relative). The early effect of surgery on inflammation could push the other way. Neither is set, because the abstract gives no CRP or interleukin-6 values. Ceruloplasmin fell in the same patients, which a fall in interleukin-6 would also explain. The intake mapping is therefore one candidate cause, not the established one.
+        - Food choices after banding, vomiting, and any supplements are not represented.
+        - Absolute values: the paper's pre-operative copper, 370 ng/ml = 37 microgram/dL, is about a third of the model's healthy Cu_serum (about 107 microgram/dL) and of usual reference ranges. That suggests a difference in assay or units, so only the ratio is compared.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 0.5
+        duration_days: 90.0
+        interval_days: 2.25
+      comparison:
+        kind: ratio_range
+        observable: Cu_serum
+        low: 0.6
+        high: 0.9
+        reading: '"plasma copper (280 ± 80 ng/ml) was statistically significantly lower than before surgery
+          (370 ± 80 ng/ml)" is read as the post-operative/pre-operative ratio of serum copper. The ratio
+          of means is 280/370 = 0.757. The abstract gives no number of patients and no paired spread,
+          so the bounds 0.6 to 0.9 are a loose band around 0.757 chosen here, not a confidence interval.
+          The upper bound of 0.9 asks for a fall of at least 10%, consistent with a fall the paper found
+          significant.'
+      could_have_disagreed: Only in size, not direction. In this model any cut in diet_Cu lowers plasma
+        copper, so a direction test could not have disagreed. The ratio bound can fail. The enterocyte
+        uptake block (n_block 2) makes the gut absorb a larger share of a smaller intake. Ceruloplasmin
+        loading is cooperative and nearly saturated at healthy liver copper (K_Cp_load 4 mg against about
+        10 mg). Liver and deep-tissue stores empty slowly (k_unstore 0.42 per day, k_deep_out 0.086 per
+        day). A rough hand estimate, not run, puts the 90-day ratio near or above 0.9, so the model may
+        fail the upper bound. The intake factor of 0.5 is my choice, so a pass or a fail partly reflects
+        that choice. A failure would point first at the mapping and the dose, and only then at the model's
+        buffering of plasma copper.
+      assumptions:
+      - assume-bridge-worker-restrictive-bariatric-surgery-as-reduced-copper-intake
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-f90853db4e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Only in size, not direction. In this model any cut in diet_Cu lowers plasma copper,
+  so a direction test could not have disagreed. The ratio bound can fail. The enterocyte uptake block
+  (n_block 2) makes the gut absorb a larger share of a smaller intake. Ceruloplasmin loading is cooperative
+  and nearly saturated at healthy liver copper (K_Cp_load 4 mg against about 10 mg). Liver and deep-tissue
+  stores empty slowly (k_unstore 0.42 per day, k_deep_out 0.086 per day). A rough hand estimate, not run,
+  puts the 90-day ratio near or above 0.9, so the model may fail the upper bound. The intake factor of
+  0.5 is my choice, so a pass or a fail partly reflects that choice. A failure would point first at the
+  mapping and the dose, and only then at the model's buffering of plasma copper.
