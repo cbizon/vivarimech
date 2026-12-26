@@ -1,0 +1,171 @@
+id: test-afa1139e79
+version: 1
+compares:
+  claim: claim-fb6b606e85@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+      after_history: true
+    duration_days: 0.5
+    interval_days: 0.0125
+    history_days: 10.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: Syrian hamsters given turpentine to induce sterile inflammation, with hepatic ceruloplasmin mRNA measured over time against control (PMID:3360784). Only the abstract sentence was read. Dose, route, sex, the assay and the exact sampling times are not known.
+
+    Simulation:
+    - Both arms are the model as written (an adult man with little inflammation) for a history of 10 days, so that CP_mRNA sits at its resting value of 1. The 10 days is a choice; it is many times the 12-hour half-life of the message.
+    - Perturbed arm: IL6_relative x100 applied when the history ends (after_history), standing for turpentine. Reference arm: no change, standing for control animals.
+    - duration_days = 0.5, the claim's 12 h (12/24 = 0.5 day). "Within 12 h" is read as the value at 12 h.
+    - Observable: CP_mRNA, relative, perturbed over reference.
+    - Range: the claim gives "2-fold" with no spread. The window 1.5 to 2.5 is my choice, not the paper's.
+
+    What is assumed and lost:
+    - The factor of 100 is not from the paper. No interleukin-6 measurement was available. It is chosen as a strong acute-phase stimulus, of the order of the few-hundred-fold peak after major surgery that the component cites for CRP_IL6_exponent. The result depends on this choice, so a misfit may reflect the factor and not the structure.
+    - The stimulus is a step held for 12 h. In the animal, interleukin-6 rises over hours after turpentine and other mediators (interleukin-1, glucocorticoids) also act on the liver; the model has interleukin-6 only.
+    - Species: a hamster's response is read on a human-labelled component. The message turnover rate itself (k_CP_mRNA) was taken from this hamster paper.
+    - The model's mRNA is relative transcript level; the paper's "mRNA content" is taken to be the same quantity.
+prediction:
+  observable: CP_mRNA
+  healthy: 1.0
+  perturbed: 1.2665996971797036
+  ratio: 1.2665996971797036
+observed:
+  statement: In turpentine-induced inflammation in Syrian hamsters, hepatic ceruloplasmin mRNA content
+    increased 2-fold within 12 h of induction.
+  supports: null
+  passage: Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction, reached
+    maximum values by 24 h, and returned to control within 72 h. In contrast, serum ceruloplasmin concentration
+    did not increase until 36 h, reached maximal levels by 120 h, and remained elevated for the course
+    of the study.
+  span: Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction
+  expected:
+    low: 1.5
+    high: 2.5
+  reading: '"Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction" is read
+    as CP_mRNA at 12 h in the inflamed arm being about twice the control arm. The claim gives no spread;
+    1.5 to 2.5 is a window of my choosing around 2.'
+method:
+  kind: ratio_range
+  low: 1.5
+  high: 2.5
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-turpentine-inflammation-as-il6-step
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:50:53+00:00'
+  code_version:
+    commit: 57a3fe42a4f42177e4163d6e3b4a1e4dcf3e4b40
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-fb6b606e85
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Syrian hamsters given turpentine to induce sterile inflammation, with hepatic ceruloplasmin mRNA measured over time against control (PMID:3360784). Only the abstract sentence was read. Dose, route, sex, the assay and the exact sampling times are not known.
+
+        Simulation:
+        - Both arms are the model as written (an adult man with little inflammation) for a history of 10 days, so that CP_mRNA sits at its resting value of 1. The 10 days is a choice; it is many times the 12-hour half-life of the message.
+        - Perturbed arm: IL6_relative x100 applied when the history ends (after_history), standing for turpentine. Reference arm: no change, standing for control animals.
+        - duration_days = 0.5, the claim's 12 h (12/24 = 0.5 day). "Within 12 h" is read as the value at 12 h.
+        - Observable: CP_mRNA, relative, perturbed over reference.
+        - Range: the claim gives "2-fold" with no spread. The window 1.5 to 2.5 is my choice, not the paper's.
+
+        What is assumed and lost:
+        - The factor of 100 is not from the paper. No interleukin-6 measurement was available. It is chosen as a strong acute-phase stimulus, of the order of the few-hundred-fold peak after major surgery that the component cites for CRP_IL6_exponent. The result depends on this choice, so a misfit may reflect the factor and not the structure.
+        - The stimulus is a step held for 12 h. In the animal, interleukin-6 rises over hours after turpentine and other mediators (interleukin-1, glucocorticoids) also act on the liver; the model has interleukin-6 only.
+        - Species: a hamster's response is read on a human-labelled component. The message turnover rate itself (k_CP_mRNA) was taken from this hamster paper.
+        - The model's mRNA is relative transcript level; the paper's "mRNA content" is taken to be the same quantity.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+          after_history: true
+        duration_days: 0.5
+        interval_days: 0.0125
+        history_days: 10.0
+      comparison:
+        kind: ratio_range
+        observable: CP_mRNA
+        low: 1.5
+        high: 2.5
+        reading: '"Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction"
+          is read as CP_mRNA at 12 h in the inflamed arm being about twice the control arm. The claim
+          gives no spread; 1.5 to 2.5 is a window of my choosing around 2.'
+      could_have_disagreed: |-
+        Yes, on size; the direction alone could not have disagreed. Any rise in IL6_relative raises CP transcription by construction. The size at 12 h is not fixed by this paper.
+        - The gain of transcription on interleukin-6 (Cp_per_ln_CRP, CP_basal_share) was fitted to serum copper by C-reactive protein in NHANES men, a shallow steady-state relation, not to this paper.
+        - With a 12-hour message half-life only about half of any new steady state is reached at 12 h (1 - exp(-1.4 x 0.5) = 0.50). The model may well fall short of 1.5-fold even for a 100-fold step; this is a hand estimate, not run, and the exact form of the transcription term was not available to me.
+
+        Two limits on what a result shows:
+        - k_CP_mRNA was set from the same paper's time course (peak by 24 h, back by 72 h), so the timing is not independent of the source.
+        - The factor of 100 is assumed, so a misfit cannot by itself separate a too-shallow gain from a wrong stimulus size. Because the response is logarithmic in interleukin-6, the outcome should be only weakly sensitive to the factor.
+      assumptions:
+      - assume-bridge-worker-bridge-turpentine-inflammation-as-il6-step
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-fb6b606e85@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, on size; the direction alone could not have disagreed. Any rise in IL6_relative raises CP transcription by construction. The size at 12 h is not fixed by this paper.
+  - The gain of transcription on interleukin-6 (Cp_per_ln_CRP, CP_basal_share) was fitted to serum copper by C-reactive protein in NHANES men, a shallow steady-state relation, not to this paper.
+  - With a 12-hour message half-life only about half of any new steady state is reached at 12 h (1 - exp(-1.4 x 0.5) = 0.50). The model may well fall short of 1.5-fold even for a 100-fold step; this is a hand estimate, not run, and the exact form of the transcription term was not available to me.
+
+  Two limits on what a result shows:
+  - k_CP_mRNA was set from the same paper's time course (peak by 24 h, back by 72 h), so the timing is not independent of the source.
+  - The factor of 100 is assumed, so a misfit cannot by itself separate a too-shallow gain from a wrong stimulus size. Because the response is logarithmic in interleukin-6, the outcome should be only weakly sensitive to the factor.
