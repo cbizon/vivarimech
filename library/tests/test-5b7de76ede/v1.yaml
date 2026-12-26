@@ -1,0 +1,234 @@
+id: test-5b7de76ede
+version: 1
+compares:
+  claim: claim-b7f9bbfdf9@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 0.02
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 5.0
+      after_history: true
+    duration_days: 1.0
+    interval_days: 0.025
+    reference:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 5.0
+      after_history: true
+    history_days: 21.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species: null
+    evidence_source: IN_VITRO
+  mapping: |-
+    Source: iPSC-derived hepatocytes from one male Wilson disease patient homozygous for ATP7B R778L, against a wild-type male iPSC line. Cells were given 0, 50, 75 or 100 microM CuCl2 for 24 hours, and intracellular copper was read with an MRE-driven luciferase reporter (n = 4). The mutant cells gave more luminescence, which the authors read as lower copper export.
+
+    Simulation:
+    - The mutant cells are ATP7B_activity x0.02 in copper-hepatic-systemic. The liver's own dial is used, not the germline one, because the system is a hepatocyte line. ATP7B is read only by the liver component, so the two dials would give the same run. The 0.02 is the library's stand-in for Wilson disease; the residual function of R778L is not given in the material.
+    - Both arms have a 21-day history, with the defect present throughout in the perturbed arm. This stands for cells that carried the mutation through differentiation and culture before the copper was added. The 21 days is my choice; the differentiation protocol's length is in the supplement and was not available.
+    - The copper load is diet_Cu x5 (1.2 to 6.0 mg/day) in both arms, applied when the history ends. It is read 1 day later, matching the 24-hour exposure. 6.0 mg/day is the top of the intake range the biliary pathway was fitted to.
+    - The copper concentration cannot be converted. The model has no medium concentration, and 50 to 100 microM in the medium has no dietary equivalent. Because enterocyte uptake is turned down at high intake, the load reaching the model's hepatocytes rises much less than 5-fold, far less than the cells saw.
+    - Observable: hepatic_copper_loss_rate, the fraction of hepatocyte copper leaving each day to bile, ceruloplasmin and plasma together.
+
+    What is lost:
+    - The cell system: an isolated, immature hepatocyte-like monolayer with no bile canaliculi draining to a gut, no plasma and no ceruloplasmin sink, mapped onto a whole liver in a whole person.
+    - The dose series.
+    - The reporter. It reads MTF1-sensed cytosolic copper, not export; the claim is the authors' inference from higher intracellular copper.
+    - The gene-corrected line, which is another claim.
+    - n = 4 wells from one patient line and one control line.
+  source_details:
+  - We used a wild-type (ATP7BWT/WT) male human iPSC line14 and 1 male WD patient-specific iPSC line homozygous
+    for the ATP7B R778L mutation (ATP7BR778L/R778L),13 which was previously generated in our laboratories.
+  - To further determine whether the copper exportation function was recovered following gene correction,
+    an MRE-driven luciferase reporter assay was performed (Fig. 2C left panel).
+  - iHeps transfected with MRE-driven luciferase were treated with different doses of CuCl2 for 24 hours,
+    and the relative intracellular copper level was measured by reading the induced luminescence signals.
+  - '(C) Left panel: Schematic view of the copper-responsive element luciferase reporter assay. Right
+    panel: Line chart shows luminescence induction fold-change of the indicated iHeps after 0 μM, 50 μM,
+    75 μM and 100 μM CuCl2 treatment for 24 hours (n = 4).'
+  - Interestingly, ATP7BR778L/R778L iHeps showed significantly increased luminescence signals after copper
+    treatment in comparison with ATP7BWT/WT iHeps or ATP7BWT/R778L iHeps (Fig. 2C right panel), indicating
+    a much higher intracellular copper level in ATP7BR778L/R778L iHeps than in ATP7BWT/WT and ATP7BWT/-
+    iHeps.
+  - Our previously modified 3-step protocol was used for differentiation of iHeps from iPSCs.14 Details
+    can also be found in the supplementary methods.
+prediction:
+  observable: hepatic_copper_loss_rate
+  healthy: 5.0797140294442045
+  perturbed: 3.9406793196257817
+  ratio: 0.7757679461449821
+  direction: decreased
+observed:
+  statement: In Wilson's disease patient-derived iPSC hepatocytes (iHeps) homozygous for ATP7B R778L (ATP7BR778L/R778L),
+    the cells are less capable of exporting excess copper than control cells.
+  supports: null
+  passage: These results confirmed that ATP7BR778L/R778L iHeps were less capable of exporting excess copper
+    from the cell, and that the copper exporting deficiency could be rescued after gene correction in
+    ATP7BWT/- iHeps.
+  span: ATP7BR778L/R778L iHeps were less capable of exporting excess copper from the cell
+  expected: decreased
+  reading: '"less capable of exporting excess copper from the cell" is read as a lower fraction of hepatocyte
+    copper leaving per day in ATP7B-deficient hepatocytes than in control hepatocytes, both under a copper
+    load. "Excess copper" is the raised intake in both arms. The paper gives fold-changes in luminescence
+    only in a figure, so no number is used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-in-vitro-bridge-in-vitro-eef5064f
+- assume-bridge-worker-bridge-medium-copper-as-dietary-load
+- assume-bridge-worker-bridge-r778l-ihep-as-residual-hepatic-atp7b
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-loading-with-reserve-in-atp7b-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+run:
+  timestamp: '2026-12-26T20:20:44+00:00'
+  code_version:
+    commit: 19d9a896b1dbe3b79dd789544d2cdbac77e4fd73
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-b7f9bbfdf9
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: iPSC-derived hepatocytes from one male Wilson disease patient homozygous for ATP7B R778L, against a wild-type male iPSC line. Cells were given 0, 50, 75 or 100 microM CuCl2 for 24 hours, and intracellular copper was read with an MRE-driven luciferase reporter (n = 4). The mutant cells gave more luminescence, which the authors read as lower copper export.
+
+        Simulation:
+        - The mutant cells are ATP7B_activity x0.02 in copper-hepatic-systemic. The liver's own dial is used, not the germline one, because the system is a hepatocyte line. ATP7B is read only by the liver component, so the two dials would give the same run. The 0.02 is the library's stand-in for Wilson disease; the residual function of R778L is not given in the material.
+        - Both arms have a 21-day history, with the defect present throughout in the perturbed arm. This stands for cells that carried the mutation through differentiation and culture before the copper was added. The 21 days is my choice; the differentiation protocol's length is in the supplement and was not available.
+        - The copper load is diet_Cu x5 (1.2 to 6.0 mg/day) in both arms, applied when the history ends. It is read 1 day later, matching the 24-hour exposure. 6.0 mg/day is the top of the intake range the biliary pathway was fitted to.
+        - The copper concentration cannot be converted. The model has no medium concentration, and 50 to 100 microM in the medium has no dietary equivalent. Because enterocyte uptake is turned down at high intake, the load reaching the model's hepatocytes rises much less than 5-fold, far less than the cells saw.
+        - Observable: hepatic_copper_loss_rate, the fraction of hepatocyte copper leaving each day to bile, ceruloplasmin and plasma together.
+
+        What is lost:
+        - The cell system: an isolated, immature hepatocyte-like monolayer with no bile canaliculi draining to a gut, no plasma and no ceruloplasmin sink, mapped onto a whole liver in a whole person.
+        - The dose series.
+        - The reporter. It reads MTF1-sensed cytosolic copper, not export; the claim is the authors' inference from higher intracellular copper.
+        - The gene-corrected line, which is another claim.
+        - n = 4 wells from one patient line and one control line.
+      source_details:
+      - We used a wild-type (ATP7BWT/WT) male human iPSC line14 and 1 male WD patient-specific iPSC line
+        homozygous for the ATP7B R778L mutation (ATP7BR778L/R778L),13 which was previously generated in
+        our laboratories.
+      - To further determine whether the copper exportation function was recovered following gene correction,
+        an MRE-driven luciferase reporter assay was performed (Fig. 2C left panel).
+      - iHeps transfected with MRE-driven luciferase were treated with different doses of CuCl2 for 24
+        hours, and the relative intracellular copper level was measured by reading the induced luminescence
+        signals.
+      - '(C) Left panel: Schematic view of the copper-responsive element luciferase reporter assay. Right
+        panel: Line chart shows luminescence induction fold-change of the indicated iHeps after 0 μM,
+        50 μM, 75 μM and 100 μM CuCl2 treatment for 24 hours (n = 4).'
+      - Interestingly, ATP7BR778L/R778L iHeps showed significantly increased luminescence signals after
+        copper treatment in comparison with ATP7BWT/WT iHeps or ATP7BWT/R778L iHeps (Fig. 2C right panel),
+        indicating a much higher intracellular copper level in ATP7BR778L/R778L iHeps than in ATP7BWT/WT
+        and ATP7BWT/- iHeps.
+      - Our previously modified 3-step protocol was used for differentiation of iHeps from iPSCs.14 Details
+        can also be found in the supplementary methods.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 0.02
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 5.0
+          after_history: true
+        duration_days: 1.0
+        interval_days: 0.025
+        reference:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 5.0
+          after_history: true
+        history_days: 21.0
+      comparison:
+        kind: direction
+        observable: hepatic_copper_loss_rate
+        expected: decreased
+        tolerance: 0.1
+        reading: '"less capable of exporting excess copper from the cell" is read as a lower fraction
+          of hepatocyte copper leaving per day in ATP7B-deficient hepatocytes than in control hepatocytes,
+          both under a copper load. "Excess copper" is the raised intake in both arms. The paper gives
+          fold-changes in luminescence only in a figure, so no number is used.'
+      could_have_disagreed: |-
+        Hardly. Biliary excretion is proportional to ATP7B function and ceruloplasmin loading falls with it, both by construction. The model also induces metallothionein, which moves copper into the deep store. So with 2% ATP7B the fraction of hepatocyte copper leaving per day must fall. Agreement restates the structure and is not evidence for it.
+
+        A reading of "unchanged" is the only realistic way to fail. Return to the liver's fast pool (k_hep_out, about 11 mg/day in health) is far larger than bile plus ceruloplasmin (about 0.9 mg/day). It no longer depends on ATP7B (hep_out_without_ATP7B = 1). The drop in the loss rate could therefore be only several percent after a 21-day history and fall inside the tolerance for a direction. That would point to how this output weights reversible exchange against true export, not to ATP7B biology. Not run.
+      assumptions:
+      - assume-bridge-in-vitro-bridge-in-vitro-eef5064f
+      - assume-bridge-worker-bridge-medium-copper-as-dietary-load
+      - assume-bridge-worker-bridge-r778l-ihep-as-residual-hepatic-atp7b
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-loading-with-reserve-in-atp7b-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+    claim: claim-b7f9bbfdf9@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Hardly. Biliary excretion is proportional to ATP7B function and ceruloplasmin loading falls with it, both by construction. The model also induces metallothionein, which moves copper into the deep store. So with 2% ATP7B the fraction of hepatocyte copper leaving per day must fall. Agreement restates the structure and is not evidence for it.
+
+  A reading of "unchanged" is the only realistic way to fail. Return to the liver's fast pool (k_hep_out, about 11 mg/day in health) is far larger than bile plus ceruloplasmin (about 0.9 mg/day). It no longer depends on ATP7B (hep_out_without_ATP7B = 1). The drop in the loss rate could therefore be only several percent after a 21-day history and fall inside the tolerance for a direction. That would point to how this output weights reversible exchange against true export, not to ATP7B biology. Not run.
