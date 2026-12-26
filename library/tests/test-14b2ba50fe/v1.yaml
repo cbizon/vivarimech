@@ -1,0 +1,219 @@
+id: test-14b2ba50fe
+version: 1
+compares:
+  claim: claim-139cc0a8e3@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 10.0
+      after_history: true
+    duration_days: 28.0
+    interval_days: 0.7
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    history_days: 365.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: postmenopausal women given oral oestrogen replacement therapy, with serum liver proteins measured after the first treatment cycle (PMID:6682335). Only one sentence of the abstract was available. The names of the three proteins, the oestrogen preparation, its dose, the cycle length and the number of women are not given.
+
+    Simulation:
+    - Both arms are a woman (female = 1) with her own serum oestradiol lowered to a postmenopausal level: oestradiol_woman x0.07. The component's basis gives about 370 pmol/L for a cycling woman and below 26 pmol/L after the menopause; 26/370 = 0.07. This is an upper figure for postmenopausal oestradiol, and it has little effect on ceruloplasmin in the model.
+    - history_days = 365, so that both arms are settled as an untreated postmenopausal woman before treatment starts.
+    - Perturbed arm: oral_oestrogen_dose set to 10 microgram/day when the history ends (after_history). The parameter is in ethinyl-oestradiol equivalents. The paper's dose and preparation are unknown, so 10 is my choice, placed below the 30 to 50 microgram pill doses the response curve was fitted to. Any positive dose gives the same direction; the size of the rise in the model depends entirely on this choice and should not be compared with "marked".
+    - Reference arm: the same woman with no dose, read at the same time. In the source this is the same woman before treatment.
+    - duration_days = 28, standing for one treatment cycle. The cycle length is not stated; 28 days is assumed. It is about 4.6 half-lives of copper on ceruloplasmin (6.1 days), so the loaded protein is most of the way to its new level.
+    - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it.
+
+    What is lost:
+    - Two of the three proteins, whatever they are, have no counterpart in the model. C-reactive protein is in the model but nothing suggests it was measured.
+    - "Marked" is not quantified, so no ratio is tested.
+    - The second half of the sentence (levels then stable) and the percutaneous arm are other claims.
+    - Cyclic dosing (treatment-free days within a cycle) is not represented; the dose is constant for 28 days.
+prediction:
+  observable: Cp_serum
+  healthy: 35.39943543761108
+  perturbed: 47.28052506966216
+  ratio: 1.3356293535525625
+  direction: increased
+observed:
+  statement: In postmenopausal women on oral oestrogen replacement therapy, serum levels of all three
+    measured liver proteins rose markedly after the first treatment cycle.
+  supports: null
+  passage: During oral therapy the serum levels of all three proteins showed a marked increase after the
+    first cycle and the levels then remained stable. In contrast, protein levels were unchanged during
+    percutaneous treatment, in spite of the highly increased concentrations of circulating oestrogens.
+  span: During oral therapy the serum levels of all three proteins showed a marked increase after the
+    first cycle
+  expected: increased
+  reading: '"During oral therapy the serum levels of all three proteins showed a marked increase after
+    the first cycle" is read as: serum ceruloplasmin protein is higher after one cycle of oral oestrogen
+    than in the same untreated postmenopausal woman. This holds only if ceruloplasmin is one of the three
+    proteins, which the passage does not say. "Marked" carries no number, so only the direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-ceruloplasmin-among-three-liver-proteins-pmid-6682335
+- assume-bridge-worker-oral-hrt-as-ethinyl-oestradiol-equivalent-dose
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:51:52+00:00'
+  code_version:
+    commit: f9e5642e1e6df144aa2e37f5d9b7a17800bb457a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-139cc0a8e3
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: postmenopausal women given oral oestrogen replacement therapy, with serum liver proteins measured after the first treatment cycle (PMID:6682335). Only one sentence of the abstract was available. The names of the three proteins, the oestrogen preparation, its dose, the cycle length and the number of women are not given.
+
+        Simulation:
+        - Both arms are a woman (female = 1) with her own serum oestradiol lowered to a postmenopausal level: oestradiol_woman x0.07. The component's basis gives about 370 pmol/L for a cycling woman and below 26 pmol/L after the menopause; 26/370 = 0.07. This is an upper figure for postmenopausal oestradiol, and it has little effect on ceruloplasmin in the model.
+        - history_days = 365, so that both arms are settled as an untreated postmenopausal woman before treatment starts.
+        - Perturbed arm: oral_oestrogen_dose set to 10 microgram/day when the history ends (after_history). The parameter is in ethinyl-oestradiol equivalents. The paper's dose and preparation are unknown, so 10 is my choice, placed below the 30 to 50 microgram pill doses the response curve was fitted to. Any positive dose gives the same direction; the size of the rise in the model depends entirely on this choice and should not be compared with "marked".
+        - Reference arm: the same woman with no dose, read at the same time. In the source this is the same woman before treatment.
+        - duration_days = 28, standing for one treatment cycle. The cycle length is not stated; 28 days is assumed. It is about 4.6 half-lives of copper on ceruloplasmin (6.1 days), so the loaded protein is most of the way to its new level.
+        - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it.
+
+        What is lost:
+        - Two of the three proteins, whatever they are, have no counterpart in the model. C-reactive protein is in the model but nothing suggests it was measured.
+        - "Marked" is not quantified, so no ratio is tested.
+        - The second half of the sentence (levels then stable) and the percutaneous arm are other claims.
+        - Cyclic dosing (treatment-free days within a cycle) is not represented; the dose is constant for 28 days.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 10.0
+          after_history: true
+        duration_days: 28.0
+        interval_days: 0.7
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        history_days: 365.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"During oral therapy the serum levels of all three proteins showed a marked increase
+          after the first cycle" is read as: serum ceruloplasmin protein is higher after one cycle of
+          oral oestrogen than in the same untreated postmenopausal woman. This holds only if ceruloplasmin
+          is one of the three proteins, which the passage does not say. "Marked" carries no number, so
+          only the direction is tested.'
+      could_have_disagreed: Hardly. In the model an oral oestrogen dose raises ceruloplasmin transcription
+        through a saturating curve fitted to ceruloplasmin in pill users, and Cp_serum counts the protein
+        with and without copper, so it rises with synthesis whatever the copper supply. Any positive dose
+        gives "increased". The only ways to fail would be a wiring fault or a rise too slow to show by
+        28 days, and with a message half-life of 12 hours and a ceruloplasmin half-life of 6.1 days that
+        is not expected. Agreement would show the oestrogen input is wired as intended and little more.
+        It is not independent evidence for the dose-response curve, since the dose here is chosen and
+        not the study's.
+      assumptions:
+      - assume-bridge-worker-ceruloplasmin-among-three-liver-proteins-pmid-6682335
+      - assume-bridge-worker-oral-hrt-as-ethinyl-oestradiol-equivalent-dose
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+    claim: claim-139cc0a8e3@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. In the model an oral oestrogen dose raises ceruloplasmin transcription through
+  a saturating curve fitted to ceruloplasmin in pill users, and Cp_serum counts the protein with and without
+  copper, so it rises with synthesis whatever the copper supply. Any positive dose gives "increased".
+  The only ways to fail would be a wiring fault or a rise too slow to show by 28 days, and with a message
+  half-life of 12 hours and a ceruloplasmin half-life of 6.1 days that is not expected. Agreement would
+  show the oestrogen input is wired as intended and little more. It is not independent evidence for the
+  dose-response curve, since the dose here is chosen and not the study's.
