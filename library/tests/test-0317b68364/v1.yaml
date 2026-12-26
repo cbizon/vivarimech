@@ -1,0 +1,195 @@
+id: test-0317b68364
+version: 1
+compares:
+  claim: claim-a27f57ee99@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.0
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: a review of animal models (PMID:12769823) reporting, from its reference 57, that hepatic copper in the LEC rat "can rise to 2,126 ppm dry weight". Only this sentence and two other lines of conditions were available. The age of the animals, their diet and the number of animals behind the figure are not given.
+
+    Simulation:
+    - The LEC rat carries a germline deletion in Atp7b. It is mapped as ATP7B_germline x0 in copper-gene-function, set once body-wide, and compared with the model as written. Zero is my choice. The material gives no residual function for the LEC allele. This differs from the 2% used for Wilson patients in earlier tests, which stands for a range of patient variants.
+    - Duration is 3650 days, the library's convention for long-standing ATP7B loss, so that liver copper is read near where the model settles. "Can rise to" is read as the high end reached, so the model's late value is the fair comparison. The rat's own time course cannot be carried over to a human-scale model: LEC rats develop hepatitis at about 4 months.
+    - Observable: Cu_liver_dry in the perturbed arm. Units: 2,126 ppm = 2,126 microgram/g dry weight, no conversion needed.
+    - Range: the claim gives one number, an upper figure from one study. I set the window at a factor of two either side, 1,063 to 4,252 microgram/g dry weight. The width is my choice, not the paper's.
+
+    What is lost:
+    - Species. The model is an adult human: liver 1,500 g, dry fraction 0.29, intake 1.2 mg/day. Rat chow supplies far more copper per kg body weight than a human diet. No extra intake is set, because the passage gives none.
+    - The claim statement calls the rat "copper-loaded". This is read as copper accumulating from the gene defect, not as a dietary load.
+    - One line of the paper's conditions says concentrations are recorded per gram wet weight. The span itself says dry weight, and that is what is used. If the figure were in fact wet weight, the comparison would be off by about 3.4-fold.
+    - A peak figure is being compared with one deterministic run. In the LEC rat, liver copper falls after the hepatitis crisis as hepatocytes die. The model has copper-driven hepatocyte loss, but Cu_liver_dry divides by a fixed liver mass.
+  source_details:
+  - The hepatic copper concentration can rise to 2,126 ppm dry weight [57].
+  - Long Evans Cinnamon rats suffer from fulminant hepatitis and severe jaundice at about 4 months of
+    age and show similarities to Wilson's disease in many clinical and biochemical features [10,36].
+  - Cu concentrations are recorded in μg/g wet weight tissue.
+prediction:
+  observable: Cu_liver_dry
+  healthy: 23.674741774641053
+  perturbed: 465.23332196207207
+  ratio: 19.651041028899492
+observed:
+  statement: In the copper-loaded Long Evans Cinnamon (LEC) rat model of copper-associated liver disease
+    (Atp7b loss), hepatic copper concentration can rise to 2,126 ppm dry weight.
+  supports: null
+  passage: The hepatic copper concentration can rise to 2,126 ppm dry weight [57].
+  span: The hepatic copper concentration can rise to 2,126 ppm dry weight
+  expected:
+    low: 1063
+    high: 4252
+  reading: '"The hepatic copper concentration can rise to 2,126 ppm dry weight" is read as liver copper
+    of about 2,126 microgram/g dry weight in the Atp7b-deficient arm (1 ppm = 1 microgram/g, no conversion).
+    The bounds are 2,126 / 2 = 1,063 and 2,126 x 2 = 4,252. The factor of two is my allowance for one
+    reported upper figure carried from rat to a human-scale model; the claim gives no range.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 1063
+  high: 4252
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-model-organism-struct-single-atp7b-activity
+- assume-bridge-worker-bridge-lec-rat-peak-liver-copper-as-null-atp7b-late-value
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-tissue-concentrations-1
+run:
+  timestamp: '2026-12-26T20:16:52+00:00'
+  code_version:
+    commit: 3d5a58474365ad9b62a0d393d38505b3f9b1965c
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-a27f57ee99
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a review of animal models (PMID:12769823) reporting, from its reference 57, that hepatic copper in the LEC rat "can rise to 2,126 ppm dry weight". Only this sentence and two other lines of conditions were available. The age of the animals, their diet and the number of animals behind the figure are not given.
+
+        Simulation:
+        - The LEC rat carries a germline deletion in Atp7b. It is mapped as ATP7B_germline x0 in copper-gene-function, set once body-wide, and compared with the model as written. Zero is my choice. The material gives no residual function for the LEC allele. This differs from the 2% used for Wilson patients in earlier tests, which stands for a range of patient variants.
+        - Duration is 3650 days, the library's convention for long-standing ATP7B loss, so that liver copper is read near where the model settles. "Can rise to" is read as the high end reached, so the model's late value is the fair comparison. The rat's own time course cannot be carried over to a human-scale model: LEC rats develop hepatitis at about 4 months.
+        - Observable: Cu_liver_dry in the perturbed arm. Units: 2,126 ppm = 2,126 microgram/g dry weight, no conversion needed.
+        - Range: the claim gives one number, an upper figure from one study. I set the window at a factor of two either side, 1,063 to 4,252 microgram/g dry weight. The width is my choice, not the paper's.
+
+        What is lost:
+        - Species. The model is an adult human: liver 1,500 g, dry fraction 0.29, intake 1.2 mg/day. Rat chow supplies far more copper per kg body weight than a human diet. No extra intake is set, because the passage gives none.
+        - The claim statement calls the rat "copper-loaded". This is read as copper accumulating from the gene defect, not as a dietary load.
+        - One line of the paper's conditions says concentrations are recorded per gram wet weight. The span itself says dry weight, and that is what is used. If the figure were in fact wet weight, the comparison would be off by about 3.4-fold.
+        - A peak figure is being compared with one deterministic run. In the LEC rat, liver copper falls after the hepatitis crisis as hepatocytes die. The model has copper-driven hepatocyte loss, but Cu_liver_dry divides by a fixed liver mass.
+      source_details:
+      - The hepatic copper concentration can rise to 2,126 ppm dry weight [57].
+      - Long Evans Cinnamon rats suffer from fulminant hepatitis and severe jaundice at about 4 months
+        of age and show similarities to Wilson's disease in many clinical and biochemical features [10,36].
+      - Cu concentrations are recorded in μg/g wet weight tissue.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.0
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: Cu_liver_dry
+        arm: perturbed
+        low: 1063
+        high: 4252
+        reading: '"The hepatic copper concentration can rise to 2,126 ppm dry weight" is read as liver
+          copper of about 2,126 microgram/g dry weight in the Atp7b-deficient arm (1 ppm = 1 microgram/g,
+          no conversion). The bounds are 2,126 / 2 = 1,063 and 2,126 x 2 = 4,252. The factor of two is
+          my allowance for one reported upper figure carried from rat to a human-scale model; the claim
+          gives no range.'
+      could_have_disagreed: 'Yes. Nothing in the model was fitted to this figure. With no ATP7B function
+        biliary excretion is zero, so liver copper is set by absorption, urinary loss, metallothionein
+        storage (MT_capacity of 400 mg, about 920 microgram/g dry weight) and hepatocyte death, and it
+        could settle below 1,063 or above 4,252. Earlier records give about 16 times normal (roughly 380
+        microgram/g) at 2% function, and about 2,900 microgram/g for an older version at 5%, so both sides
+        of the window are in reach. The weakness is the window: its width is chosen by me, and a miss
+        could reflect the rat-to-human mapping (intake, time course, fixed liver mass) rather than the
+        liver structure.'
+      assumptions:
+      - assume-bridge-model-organism-struct-single-atp7b-activity
+      - assume-bridge-worker-bridge-lec-rat-peak-liver-copper-as-null-atp7b-late-value
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-tissue-concentrations-1
+    claim: claim-a27f57ee99@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes. Nothing in the model was fitted to this figure. With no ATP7B function biliary
+  excretion is zero, so liver copper is set by absorption, urinary loss, metallothionein storage (MT_capacity
+  of 400 mg, about 920 microgram/g dry weight) and hepatocyte death, and it could settle below 1,063 or
+  above 4,252. Earlier records give about 16 times normal (roughly 380 microgram/g) at 2% function, and
+  about 2,900 microgram/g for an older version at 5%, so both sides of the window are in reach. The weakness
+  is the window: its width is chosen by me, and a miss could reflect the rat-to-human mapping (intake,
+  time course, fixed liver mass) rather than the liver structure.'
