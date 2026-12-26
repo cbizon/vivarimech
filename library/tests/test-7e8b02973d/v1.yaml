@@ -1,0 +1,191 @@
+id: test-7e8b02973d
+version: 1
+compares:
+  claim: claim-ec42c1faee@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: null
+      label: Wilson's Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: adults with Wilson disease in the 5E12 VG/kg arm of the VTX-801 trial (NCT04537377), n=2. 24-hour urinary copper was read at the primary completion visit, on average 1 year after dosing. Only the registry passage was read.
+
+    Simulation:
+    - Perturbed arm: the adult model with ATP7B_germline in copper-gene-function x0.02, held for 3650 days. This is the library's current Wilson mapping from earlier tests (2% of ATP7B function, 10 years). No reference settings are needed because the comparison is a value range on this one arm.
+    - Observable: Cu_urine_24h in copper-tissue-concentrations, in microgram/day. The claim's mcg/24hr is the same unit, so no conversion is needed.
+    - Range: the arm mean plus or minus 2 SD, 78.0 - 2 x 5.66 = 66.7 and 78.0 + 2 x 5.66 = 89.3 microgram/day. With n=2 and SD 5.66 the two patients were about 74 and 82. The width of the band is my choice.
+
+    What is lost:
+    - The gene therapy itself. VTX-801 delivers an ATP7B transgene to the liver. That could be set as ATP7B_activity in copper-hepatic-systemic raised after a disease history, but the passage gives no figure for restored function, so any factor would be invented. The vector is left out. The same passage gives a change from baseline of -7.0 mcg/24hr in this arm (a separate claim), so urinary copper was about 85 before dosing and changed little. This is the only support for treating the low dose as having no effect on this observable.
+    - Background treatment. The passage does not say whether patients were on a chelator or zinc at baseline or at the reading, or whether it was withdrawn. No chelator_clearance or zinc setting is applied. Adults enrolled in a trial have usually been treated for years and may be far less copper-loaded than the model's untreated patient at 10 years. This is the largest gap in the mapping.
+    - Age, genotype, disease duration, liver status, and the spread between the two patients. The single 2% figure stands in for a range of residual function.
+    - The 1-year timing does nothing in the run, because nothing is switched at dosing.
+prediction:
+  observable: Cu_urine_24h
+  healthy: 15.890062500734565
+  perturbed: 299.03059718797925
+  ratio: 18.81871749555143
+observed:
+  statement: In the VTX-801 phase I/II trial in adults with Wilson's disease (NCT04537377), the 5E12 VG/kg
+    arm (n=2) had a mean absolute 24-hour urinary copper of 78.0 mcg/24hr (SD 5.66).
+  supports: null
+  passage: 'ClinicalTrials.gov NCT04537377, secondary outcome: 24-hour Urinary Cu, measured at through
+    primary completion visit, an average of 1 year, in mcg/24hr. 24-hour urinary Cu will be summarized
+    descriptively for all patients by dose cohort and planned visit, for absolute values and changes from
+    baseline. In the VTX-801 5E12 VG/kg arm (n=2), Absolut value: mean 78.0 (SD 5.66) mcg/24hr. In the
+    VTX-801 1.5E13 VG/kg arm (n=2), Absolut value: mean 85.5 (SD 61.52) mcg/24hr. In the VTX-801 5E12
+    VG/kg arm (n=2), CFB: mean -7.0 (SD 1.41) mcg/24hr. In the VTX-801 1.5E13 VG/kg arm (n=2), CFB: mean
+    7.0 (SD 22.63) mcg/24hr.'
+  span: 'In the VTX-801 5E12 VG/kg arm (n=2), Absolut value: mean 78.0 (SD 5.66) mcg/24hr.'
+  expected:
+    low: 66.7
+    high: 89.3
+  reading: '"Absolut value: mean 78.0 (SD 5.66) mcg/24hr" in the 5E12 VG/kg arm was read as the value
+    of Cu_urine_24h in the Wilson arm. mcg/24hr equals microgram/day, so there is no conversion. The bounds
+    are the mean plus or minus 2 SD: 78.0 - 11.32 = 66.7 and 78.0 + 11.32 = 89.3.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 66.7
+  high: 89.3
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-arm-mean-2sd-as-typical-patient-band
+- assume-bridge-worker-bridge-vtx801-low-dose-arm-as-untreated-wilson
+- assume-data-ctgov-posted-results
+- assume-hypothesis-65c9748031-3
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-gene-function-2
+run:
+  timestamp: '2026-12-26T20:04:30+00:00'
+  code_version:
+    commit: bd20d48dc7921e235360f33e24f86c565116e87c
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-ec42c1faee
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: adults with Wilson disease in the 5E12 VG/kg arm of the VTX-801 trial (NCT04537377), n=2. 24-hour urinary copper was read at the primary completion visit, on average 1 year after dosing. Only the registry passage was read.
+
+        Simulation:
+        - Perturbed arm: the adult model with ATP7B_germline in copper-gene-function x0.02, held for 3650 days. This is the library's current Wilson mapping from earlier tests (2% of ATP7B function, 10 years). No reference settings are needed because the comparison is a value range on this one arm.
+        - Observable: Cu_urine_24h in copper-tissue-concentrations, in microgram/day. The claim's mcg/24hr is the same unit, so no conversion is needed.
+        - Range: the arm mean plus or minus 2 SD, 78.0 - 2 x 5.66 = 66.7 and 78.0 + 2 x 5.66 = 89.3 microgram/day. With n=2 and SD 5.66 the two patients were about 74 and 82. The width of the band is my choice.
+
+        What is lost:
+        - The gene therapy itself. VTX-801 delivers an ATP7B transgene to the liver. That could be set as ATP7B_activity in copper-hepatic-systemic raised after a disease history, but the passage gives no figure for restored function, so any factor would be invented. The vector is left out. The same passage gives a change from baseline of -7.0 mcg/24hr in this arm (a separate claim), so urinary copper was about 85 before dosing and changed little. This is the only support for treating the low dose as having no effect on this observable.
+        - Background treatment. The passage does not say whether patients were on a chelator or zinc at baseline or at the reading, or whether it was withdrawn. No chelator_clearance or zinc setting is applied. Adults enrolled in a trial have usually been treated for years and may be far less copper-loaded than the model's untreated patient at 10 years. This is the largest gap in the mapping.
+        - Age, genotype, disease duration, liver status, and the spread between the two patients. The single 2% figure stands in for a range of residual function.
+        - The 1-year timing does nothing in the run, because nothing is switched at dosing.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: Cu_urine_24h
+        arm: perturbed
+        low: 66.7
+        high: 89.3
+        reading: '"Absolut value: mean 78.0 (SD 5.66) mcg/24hr" in the 5E12 VG/kg arm was read as the
+          value of Cu_urine_24h in the Wilson arm. mcg/24hr equals microgram/day, so there is no conversion.
+          The bounds are the mean plus or minus 2 SD: 78.0 - 11.32 = 66.7 and 78.0 + 11.32 = 89.3.'
+      could_have_disagreed: Yes. Nothing in the model is fitted to this number. Healthy Cu_urine_24h is
+        15.9 microgram/day, and notes on earlier Wilson runs put urinary copper near or above 100 microgram/day,
+        so the model can fall on either side of a band 23 microgram wide. A disagreement would not be
+        clean evidence against the model, though. The arm is run as an untreated patient with no vector
+        effect, while the trial patients' background therapy and copper load are unknown. A value outside
+        the band could reflect that mapping and not the urinary or hepatic structure. Agreement would
+        be modest evidence for the same reason, and rests on two patients.
+      assumptions:
+      - assume-bridge-worker-bridge-arm-mean-2sd-as-typical-patient-band
+      - assume-bridge-worker-bridge-vtx801-low-dose-arm-as-untreated-wilson
+      - assume-data-ctgov-posted-results
+      - assume-hypothesis-65c9748031-3
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-gene-function-2
+    claim: claim-ec42c1faee@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes. Nothing in the model is fitted to this number. Healthy Cu_urine_24h is 15.9
+  microgram/day, and notes on earlier Wilson runs put urinary copper near or above 100 microgram/day,
+  so the model can fall on either side of a band 23 microgram wide. A disagreement would not be clean
+  evidence against the model, though. The arm is run as an untreated patient with no vector effect, while
+  the trial patients' background therapy and copper load are unknown. A value outside the band could reflect
+  that mapping and not the urinary or hepatic structure. Agreement would be modest evidence for the same
+  reason, and rests on two patients.
