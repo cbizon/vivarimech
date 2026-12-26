@@ -1,0 +1,220 @@
+id: test-16a4e764fa
+version: 1
+compares:
+  claim: claim-f20cf544e3@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    duration_days: 9125.0
+    interval_days: 30.0
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a single case, a 25-year-old woman with no prior history presenting with fulminant hepatic failure from Wilson disease (PMID:35103209). Only the one sentence and one line of presentation were available. Genotype, the timing of the urine collection relative to presentation, renal function and any treatment before the collection are not given.
+
+    Simulation:
+    - Perturbed arm: a woman (female = 1) with ATP7B_germline x0.02 in copper-gene-function, set once body-wide. 2% is the library's current stand-in for Wilson disease, not a property of this patient's variant.
+    - Reference arm: a woman (female = 1) with normal ATP7B. The comparison is a value range on the perturbed arm, so the reference does not enter the verdict, but it keeps the arms matched for sex.
+    - Duration: 25 years x 365 = 9125 days, the patient's age, since the defect is inherited. Earlier Wilson tests in the library used 3650 days. The model is an adult throughout, with no childhood.
+    - Observable: Cu_urine_24h in the perturbed arm. Units: 7269 microgram/24 h = 7269 microgram/day, no conversion needed.
+    - Range: the claim gives one number from one patient. I set the window at a factor of two either side, 3635 to 14538 microgram/day. The width is my choice, not the paper's.
+
+    What is lost:
+    - Fulminant failure is an acute event: massive hepatocyte necrosis releasing stored copper over days. The run has no trigger for it. It is read at whatever state the model has reached at 25 years. The model's copper-driven hepatocyte death (at most 2% of hepatocytes a day, k_Cu_death) and J_injury_release are the only stand-in for it.
+    - A sustained urinary loss of 7.3 mg/day is about six times the model's dietary intake of 1.2 mg/day. It cannot be a steady state and can only come from stored copper being released. A late read of a settled run is bounded by mass balance at roughly absorbed copper less biliary loss, a few hundred microgram a day. Not run.
+    - Haemolysis, renal tubular injury and reduced renal function in acute liver failure all change urinary copper and are not represented.
+    - One patient is compared with one deterministic run.
+    - The low ceruloplasmin in the same sentence is a separate claim.
+  source_details:
+  - A 25-year-old female with no prior medical history presented with jaundice and fatigue with laboratory
+    studies demonstrating marked hyperbilirubinemia and coagulopathy.
+  - 'Serum ceruloplasmin level was low: 70 mg/L (range: 190-390 mg/L), and 24-hour urine copper was markedly
+    elevated at 7269 μg/24 h (range: 5-50 μg /24 h).'
+prediction:
+  observable: Cu_urine_24h
+  healthy: 15.890062500734576
+  perturbed: 301.90820982543335
+  ratio: 18.99981260687153
+observed:
+  statement: In a 25-year-old woman with Wilson disease presenting with fulminant hepatic failure, 24-hour
+    urine copper was markedly elevated at 7269 μg/24 h (reference range 5-50 μg/24 h).
+  supports: null
+  passage: 'Serum ceruloplasmin level was low: 70 mg/L (range: 190-390 mg/L), and 24-hour urine copper
+    was markedly elevated at 7269 μg/24 h (range: 5-50 μg /24 h).'
+  span: '24-hour urine copper was markedly elevated at 7269 μg/24 h (range: 5-50 μg /24 h)'
+  expected:
+    low: 3635
+    high: 14538
+  reading: '"24-hour urine copper was markedly elevated at 7269 μg/24 h" is read as the value of Cu_urine_24h
+    in the Wilson arm. 7269 microgram/24 h = 7269 microgram/day, the observable''s units, with no conversion.
+    The window is a factor of two either side of the single reported value (7269/2 = 3635; 7269 x 2 =
+    14538); the width is chosen here, not given by the paper. The reference range of 5-50 microgram/24
+    h is not used as a bound.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 3635
+  high: 14538
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+- assume-bridge-human-clinical-struct-single-atp7b-activity
+- assume-bridge-worker-bridge-fulminant-wilson-as-long-standing-atp7b-loss
+- assume-hypothesis-2aa8b65012-2
+- assume-hypothesis-65c9748031-3
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-gene-function-2
+run:
+  timestamp: '2026-12-26T20:22:10+00:00'
+  code_version:
+    commit: 5b8569434f321fdd75a63a74603355bf31c9706d
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-f20cf544e3
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a single case, a 25-year-old woman with no prior history presenting with fulminant hepatic failure from Wilson disease (PMID:35103209). Only the one sentence and one line of presentation were available. Genotype, the timing of the urine collection relative to presentation, renal function and any treatment before the collection are not given.
+
+        Simulation:
+        - Perturbed arm: a woman (female = 1) with ATP7B_germline x0.02 in copper-gene-function, set once body-wide. 2% is the library's current stand-in for Wilson disease, not a property of this patient's variant.
+        - Reference arm: a woman (female = 1) with normal ATP7B. The comparison is a value range on the perturbed arm, so the reference does not enter the verdict, but it keeps the arms matched for sex.
+        - Duration: 25 years x 365 = 9125 days, the patient's age, since the defect is inherited. Earlier Wilson tests in the library used 3650 days. The model is an adult throughout, with no childhood.
+        - Observable: Cu_urine_24h in the perturbed arm. Units: 7269 microgram/24 h = 7269 microgram/day, no conversion needed.
+        - Range: the claim gives one number from one patient. I set the window at a factor of two either side, 3635 to 14538 microgram/day. The width is my choice, not the paper's.
+
+        What is lost:
+        - Fulminant failure is an acute event: massive hepatocyte necrosis releasing stored copper over days. The run has no trigger for it. It is read at whatever state the model has reached at 25 years. The model's copper-driven hepatocyte death (at most 2% of hepatocytes a day, k_Cu_death) and J_injury_release are the only stand-in for it.
+        - A sustained urinary loss of 7.3 mg/day is about six times the model's dietary intake of 1.2 mg/day. It cannot be a steady state and can only come from stored copper being released. A late read of a settled run is bounded by mass balance at roughly absorbed copper less biliary loss, a few hundred microgram a day. Not run.
+        - Haemolysis, renal tubular injury and reduced renal function in acute liver failure all change urinary copper and are not represented.
+        - One patient is compared with one deterministic run.
+        - The low ceruloplasmin in the same sentence is a separate claim.
+      source_details:
+      - A 25-year-old female with no prior medical history presented with jaundice and fatigue with laboratory
+        studies demonstrating marked hyperbilirubinemia and coagulopathy.
+      - 'Serum ceruloplasmin level was low: 70 mg/L (range: 190-390 mg/L), and 24-hour urine copper was
+        markedly elevated at 7269 μg/24 h (range: 5-50 μg /24 h).'
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        duration_days: 9125.0
+        interval_days: 30.0
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: value_range
+        observable: Cu_urine_24h
+        arm: perturbed
+        low: 3635
+        high: 14538
+        reading: '"24-hour urine copper was markedly elevated at 7269 μg/24 h" is read as the value of
+          Cu_urine_24h in the Wilson arm. 7269 microgram/24 h = 7269 microgram/day, the observable''s
+          units, with no conversion. The window is a factor of two either side of the single reported
+          value (7269/2 = 3635; 7269 x 2 = 14538); the width is chosen here, not given by the paper. The
+          reference range of 5-50 microgram/24 h is not used as a bound.'
+      could_have_disagreed: 'Yes, and it probably will. Nothing in the model is fitted to this value.
+        Urinary copper is first-order in plasma non-ceruloplasmin copper (k_urine 0.1 per day), so 7.3
+        mg/day needs a plasma non-ceruloplasmin pool far above anything a settled Wilson run holds. At
+        a late time point urinary loss is bounded by absorbed copper less biliary loss, well under 1 mg/day.
+        The model could reach the window only if copper-driven hepatocyte death were releasing stored
+        copper at several mg a day at the moment of reading. A miss would be informative about a real
+        gap: the model has no acute necrotic crisis. It would not show that a parameter is wrong, and
+        should not be closed by raising k_urine or k_Cu_death.'
+      assumptions:
+      - assume-bridge-human-clinical-struct-cp-loading-linear
+      - assume-bridge-human-clinical-struct-single-atp7b-activity
+      - assume-bridge-worker-bridge-fulminant-wilson-as-long-standing-atp7b-loss
+      - assume-hypothesis-2aa8b65012-2
+      - assume-hypothesis-65c9748031-3
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-gene-function-2
+    claim: claim-f20cf544e3@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably will. Nothing in the model is fitted to this value. Urinary
+  copper is first-order in plasma non-ceruloplasmin copper (k_urine 0.1 per day), so 7.3 mg/day needs
+  a plasma non-ceruloplasmin pool far above anything a settled Wilson run holds. At a late time point
+  urinary loss is bounded by absorbed copper less biliary loss, well under 1 mg/day. The model could reach
+  the window only if copper-driven hepatocyte death were releasing stored copper at several mg a day at
+  the moment of reading. A miss would be informative about a real gap: the model has no acute necrotic
+  crisis. It would not show that a parameter is wrong, and should not be closed by raising k_urine or
+  k_Cu_death.'
