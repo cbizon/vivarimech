@@ -20,6 +20,8 @@ How a passage bears on its target:
 - ``differs``: the passage reports something else. Every such citation belongs to a difference.
 - ``context``: bears on it without settling it either way: another species, an indirect measure.
 """
+import shutil
+import subprocess
 import datetime
 import fcntl
 import hashlib
@@ -115,6 +117,34 @@ def paper(root, pmid: str, where: str = "abstract") -> dict:
     if not found["text"]:
         raise LookupError(f"PMID:{pmid} has no {'abstract in PubMed' if where == 'abstract' else 'open full text in PubMed Central'}")
     return found
+
+
+def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
+    """Keep a paper's full text from a file someone obtained: a PDF or plain text.
+
+    Most papers have no open full text, and a quote can then only be checked against the abstract. A file added here
+    is read and cited exactly as an open full text is. A PDF is turned into text with ``pdftotext``. As a guard
+    against a file kept under the wrong number, most of the words of the paper's title in PubMed must appear in the
+    text; ``sure`` skips that, for a scan whose title page did not come through.
+    """
+    pmid, file = str(pmid).removeprefix("PMID:"), Path(file)
+    title = paper(root, pmid)["title"]
+    if file.suffix.lower() == ".pdf":
+        if shutil.which("pdftotext") is None:
+            raise RuntimeError("reading a PDF needs pdftotext (poppler); it is not installed")
+        text = subprocess.run(["pdftotext", str(file), "-"], check=True, capture_output=True, text=True).stdout
+    else:
+        text = file.read_text()
+    text = "\n".join(line.rstrip() for line in text.replace("\x0c", "\n").split("\n"))
+    if len(text.split()) < 300:
+        raise ValueError(f"{file.name} gives only {len(text.split())} words of text; a scanned PDF needs text recognition first")
+    words = [word for word in re.findall(r"[a-z]{4,}", title.lower())]
+    squashed = re.sub(r"[^a-z]", "", text.lower())
+    found = [word for word in words if word in squashed]
+    if not sure and words and len(found) < 0.6 * len(words):
+        raise ValueError(f"{file.name} does not look like PMID:{pmid} ({title!r}): only {len(found)} of {len(words)} title "
+                         "words are in it")
+    return _store(root, pmid, "fulltext", {"title": title, "text": text, "pmcid": None, "added_from": file.name})
 
 
 def matching_lines(text: str, pattern: str, around: int = 0) -> list[str]:

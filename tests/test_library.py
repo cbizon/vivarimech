@@ -2155,3 +2155,28 @@ def test_proteins_are_named_on_fluxes_without_changing_the_component(root):
     with pytest.raises(ValueError, match="gene, name, role"):
         definitions.name_proteins(root, HEPATIC, {"bile": [{"gene": "ATP7B"}]})
 
+
+
+def test_a_full_text_someone_obtained_is_kept_and_checked_against_the_title(tmp_path):
+    """A paper with no open full text can be added from a file; a file under the wrong number is turned away."""
+    from mech_vivarium import literature
+    root = tmp_path / "library"
+    (root / "components").mkdir(parents=True)
+    cache = literature._cache(root)
+    (cache / "111.abstract.json").write_text(json.dumps({"title": "Biliary copper excretion in the cholestatic rat", "text": "An abstract."}))
+    (cache / "111.fulltext.json").write_text(json.dumps({"title": "x", "text": "", "pmcid": None}))  # looked for, not open
+    with pytest.raises(LookupError):
+        literature.paper(root, "111", "fulltext")
+    body = " ".join(["Copper output fell to a tenth within two days of ligation."] * 60)
+    right, wrong = tmp_path / "right.txt", tmp_path / "wrong.txt"
+    right.write_text("Biliary copper excretion\nin the cholestatic rat\n\n" + body)
+    wrong.write_text("Zinc absorption in the pig\n\n" + body)
+    with pytest.raises(ValueError, match="does not look like PMID:111"):
+        literature.add_fulltext(root, "111", wrong)
+    kept = literature.add_fulltext(root, "PMID:111", right)
+    assert kept["added_from"] == "right.txt"
+    assert "fell to a tenth within two days" in literature.paper(root, "111", "fulltext")["text"]
+    short = tmp_path / "short.txt"
+    short.write_text("Biliary copper excretion in the cholestatic rat")
+    with pytest.raises(ValueError, match="only 7 words"):
+        literature.add_fulltext(root, "111", short)

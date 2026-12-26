@@ -105,8 +105,10 @@ def main(argv=None):
     cmd = commands.add_parser("define-fluxes", help="record what each flux of a model's components is, and make each readable")
     cmd.add_argument("definitions", type=Path)
     cmd = commands.add_parser("lit", help="read the literature: search PubMed, or print a paper's abstract or open full text")
-    cmd.add_argument("action", choices=["search", "read"])
+    cmd.add_argument("action", choices=["search", "read", "add"])
     cmd.add_argument("what", help="a PubMed query, or a PMID")
+    cmd.add_argument("--file", type=Path, help="add: the paper's full text as a PDF or plain text file")
+    cmd.add_argument("--sure", action="store_true", help="add: keep the file although its text does not show the paper's title")
     cmd.add_argument("--limit", type=int, default=10, help="search: how many papers")
     cmd.add_argument("--full", action="store_true", help="read: the open full text from PubMed Central, not the abstract")
     cmd.add_argument("--grep", help="read --full: only lines matching this regular expression, case ignored")
@@ -273,6 +275,11 @@ def main(argv=None):
         if args.action == "search":
             for found in literature.search(root, args.what, args.limit):
                 print(f"{found['pmid']}  {found['year']}  {found['journal']}  {'' if found['has_abstract'] else '[no abstract] '}{found['title']}")
+        elif args.action == "add":
+            if not args.file:
+                parser.error("lit add needs --file")
+            kept = literature.add_fulltext(root, args.what, args.file, args.sure)
+            print(f"PMID:{args.what.removeprefix('PMID:')}  {len(kept['text'].split())} words kept from {kept['added_from']}  {kept['title']}")
         else:
             found = literature.paper(root, args.what, "fulltext" if args.full else "abstract")
             print(found["title"])
