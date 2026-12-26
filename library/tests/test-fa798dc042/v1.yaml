@@ -1,0 +1,188 @@
+id: test-fa798dc042
+version: 1
+compares:
+  claim: claim-b2bc5ce46e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 252.0
+    interval_days: 6.3
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: normal and toxic milk mutant female mice, hepatic ceruloplasmin mRNA in pregnant against non-pregnant adults (PMID:2033473). Only the abstract sentence was read. The day of gestation, the strain, the number of animals and the mRNA assay are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1). The perturbed arm is also pregnant (pregnant = 1) from the start of the run. The reference is the non-pregnant woman, not the default man, because the claim compares females with females.
+    - Duration is 252 days in both arms, which is week 36 of the model's 40-week gestation. This is my choice, not the paper's. It stands for late gestation, about day 17 of a 19-day mouse pregnancy (252/280 = 0.9; 0.9 x 19 = 17). Late pregnancy is assumed because the abstract gives no stage.
+    - Observable: CP_mRNA, ceruloplasmin message in hepatocytes, read as the ratio of the pregnant to the non-pregnant arm. "Two- to fourfold elevation" is read as a ratio between 2 and 4.
+
+    Rough expectation by hand, not run:
+    - The component description gives ceruloplasmin synthesis of 1.36, 1.97 and 2.54 times a non-pregnant woman's at weeks 10, 20 and 33.
+    - At week 36 the ratio should be about 2.6 if CP_mRNA follows the same curve.
+    - The result depends on the stage chosen: before about week 20 the model would fall below 2.
+
+    What is lost:
+    - Species. The model's pregnancy is human: 40 weeks, with placental oestradiol rising to 29 ng/mL. Mouse pregnancy is about 19 days, and its oestrogen course is not the human one. The test checks whether a human-calibrated transcriptional response gives the fold change seen in mouse liver. It does not check the mouse mechanism.
+    - The toxic milk mutant arm is not run. In the model the ratio for a mutant female would be the same as for a normal one by construction, so the "both normal and mutant" part of the claim is not tested.
+    - Inflammation, lactation and litter size are not set. IL6_relative stays at 1 in both arms.
+    - mRNA in the paper is relative to non-pregnant controls on a blot or similar assay. The model's CP_mRNA is relative to a man. The ratio of the arms removes that difference.
+prediction:
+  observable: CP_mRNA
+  healthy: 1.1892063606383383
+  perturbed: 3.095773508036609
+  ratio: 2.603226496682098
+observed:
+  statement: Pregnancy produced a two- to fourfold elevation of hepatic ceruloplasmin (CP) mRNA in both
+    normal and toxic milk mutant female mice.
+  supports: null
+  passage: In the adults that had accumulated 600-700 micrograms/g dry wt of copper in the liver, the
+    CP mRNA level was normal, but pregnancy produced two-to fourfold elevation of the mRNA in both normal
+    and mutant females.
+  span: pregnancy produced two-to fourfold elevation of the mRNA in both normal and mutant females
+  expected:
+    low: 2
+    high: 4
+  reading: '"pregnancy produced two-to fourfold elevation of the mRNA in both normal and mutant females"
+    is read as hepatic ceruloplasmin mRNA in pregnant females being 2 to 4 times that of non-pregnant
+    females. "The mRNA" is CP mRNA from the preceding clause of the passage. Only the normal females are
+    tested.'
+method:
+  kind: ratio_range
+  low: 2
+  high: 4
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-mouse-pregnancy-as-late-human-gestation
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+run:
+  timestamp: '2026-12-26T21:04:14+00:00'
+  code_version:
+    commit: 5eb9aa0f9e2ed279595c93c122474d43f73df5e3
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-b2bc5ce46e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: normal and toxic milk mutant female mice, hepatic ceruloplasmin mRNA in pregnant against non-pregnant adults (PMID:2033473). Only the abstract sentence was read. The day of gestation, the strain, the number of animals and the mRNA assay are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1). The perturbed arm is also pregnant (pregnant = 1) from the start of the run. The reference is the non-pregnant woman, not the default man, because the claim compares females with females.
+        - Duration is 252 days in both arms, which is week 36 of the model's 40-week gestation. This is my choice, not the paper's. It stands for late gestation, about day 17 of a 19-day mouse pregnancy (252/280 = 0.9; 0.9 x 19 = 17). Late pregnancy is assumed because the abstract gives no stage.
+        - Observable: CP_mRNA, ceruloplasmin message in hepatocytes, read as the ratio of the pregnant to the non-pregnant arm. "Two- to fourfold elevation" is read as a ratio between 2 and 4.
+
+        Rough expectation by hand, not run:
+        - The component description gives ceruloplasmin synthesis of 1.36, 1.97 and 2.54 times a non-pregnant woman's at weeks 10, 20 and 33.
+        - At week 36 the ratio should be about 2.6 if CP_mRNA follows the same curve.
+        - The result depends on the stage chosen: before about week 20 the model would fall below 2.
+
+        What is lost:
+        - Species. The model's pregnancy is human: 40 weeks, with placental oestradiol rising to 29 ng/mL. Mouse pregnancy is about 19 days, and its oestrogen course is not the human one. The test checks whether a human-calibrated transcriptional response gives the fold change seen in mouse liver. It does not check the mouse mechanism.
+        - The toxic milk mutant arm is not run. In the model the ratio for a mutant female would be the same as for a normal one by construction, so the "both normal and mutant" part of the claim is not tested.
+        - Inflammation, lactation and litter size are not set. IL6_relative stays at 1 in both arms.
+        - mRNA in the paper is relative to non-pregnant controls on a blot or similar assay. The model's CP_mRNA is relative to a man. The ratio of the arms removes that difference.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 252.0
+        interval_days: 6.3
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: CP_mRNA
+        low: 2
+        high: 4
+        reading: '"pregnancy produced two-to fourfold elevation of the mRNA in both normal and mutant
+          females" is read as hepatic ceruloplasmin mRNA in pregnant females being 2 to 4 times that of
+          non-pregnant females. "The mRNA" is CP mRNA from the preceding clause of the passage. Only the
+          normal females are tested.'
+      could_have_disagreed: |-
+        Partly.
+        - The lower bound can fail. The pregnancy response saturates and depends on the week: by the component's own figures synthesis is about 1.4 times at week 10 and about 2.0 at week 20, so the model passes only in late gestation. The stage read (week 36) is my choice because the paper's stage is unknown, and that choice largely decides the outcome.
+        - The upper bound of 4 probably cannot fail. With oestrogen_Cp_max at 2.5 the oestrogen response appears to top out near 3.5 times.
+        - The response curve was fitted to human ceruloplasmin protein mass by trimester and to pill data, not to mouse mRNA. Agreement is therefore not built in by fitting to this claim.
+        - Agreement would show only that a human-calibrated curve lands in a wide mouse range. It is weak evidence.
+        - The "mutant" half of the claim could not have disagreed and is not tested.
+      assumptions:
+      - assume-bridge-worker-mouse-pregnancy-as-late-human-gestation
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+    claim: claim-b2bc5ce46e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Partly.
+  - The lower bound can fail. The pregnancy response saturates and depends on the week: by the component's own figures synthesis is about 1.4 times at week 10 and about 2.0 at week 20, so the model passes only in late gestation. The stage read (week 36) is my choice because the paper's stage is unknown, and that choice largely decides the outcome.
+  - The upper bound of 4 probably cannot fail. With oestrogen_Cp_max at 2.5 the oestrogen response appears to top out near 3.5 times.
+  - The response curve was fitted to human ceruloplasmin protein mass by trimester and to pill data, not to mouse mRNA. Agreement is therefore not built in by fitting to this claim.
+  - Agreement would show only that a human-calibrated curve lands in a wide mouse range. It is weak evidence.
+  - The "mutant" half of the claim could not have disagreed and is not tested.
