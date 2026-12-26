@@ -1622,10 +1622,15 @@ def next_item(root, kinds=None, model_id: str | None = None) -> dict | None:
                  and (model_id is None or belongs(root, item, model_id))), None)
 
 
-def pending(root) -> list[dict]:
-    """The queue, in order, without the items already worked in their current state."""
+def pending(root, again_declined: bool = False) -> list[dict]:
+    """The queue, in order, without the items already worked in their current state.
+
+    With ``again_declined``, an item whose only outcome so far is that a model's safeguards declined it counts as not
+    yet worked. That is for asking it of a different model, at the request of the person running the worker.
+    """
     # An item that failed because a source could not be reached was not done and may be taken again.
-    worked = [work["item"] for work in records.latest(root, "work") if not work.get("error", "").startswith("Unavailable:")]
+    undone = ("Unavailable:", "Declined") if again_declined else ("Unavailable:",)
+    worked = [work["item"] for work in records.latest(root, "work") if not work.get("error", "").startswith(undone)]
     targets = {(item["kind"], item["target"]) for item in worked if item["kind"] != "conflict"}
 
     def same_conflict_as_before(item) -> bool:
@@ -1802,7 +1807,7 @@ def commit_work(root, work: dict):
 
 
 def work(root, model: list[str], items: int, max_usd: float | None = None, commit: bool = False, ask=llm.ask,
-         kinds=None, only=None, parallel: int = 1):
+         kinds=None, only=None, parallel: int = 1, again_declined: bool = False):
     """Do up to ``items`` queue items, stopping early at the spending limit or an empty queue.
 
     ``kinds`` restricts the work to some kinds of item; the order within them is still the queue's.
@@ -1811,11 +1816,12 @@ def work(root, model: list[str], items: int, max_usd: float | None = None, commi
     ``parallel`` above 1 takes claims and passages that many at a time: their questions are asked together and
     the queue is looked up once for the lot, where it was looked up before every item. Items of other kinds change
     what the queue holds, so they are still taken one at a time from a fresh queue.
+    ``again_declined`` takes up items that a model's safeguards declined before (see ``pending``).
     """
     spent, tried, done = 0.0, set(), 0
 
     def eligible():
-        return [i for i in pending(root) if (not kinds or i["kind"] in kinds)
+        return [i for i in pending(root, again_declined) if (not kinds or i["kind"] in kinds)
                 and (only is None or i["target"] in only)
                 and (not isinstance(model, str) or belongs(root, i, model))
                 and (i["kind"], i["target"]) not in tried]

@@ -739,6 +739,33 @@ def test_worker_asks_about_several_claims_at_once_and_each_once(root):
     assert sum(len(record["actions"]) for record in done) == 2
 
 
+def test_a_declined_item_is_asked_again_only_when_asked_for_and_of_the_model_named(root):
+    """A declined claim stays undone and is not offered again, unless the run says to take declined items up."""
+    target = next(item for item in queue(root) if item["kind"] == "claim")["target"]
+    asked = []
+
+    def declining(system, prompt, schema, **options):
+        if schema is worker.CLAIM_SCHEMA:
+            raise llm.Declined("no")
+        return {"lines": []}, {"model": "none", "cost_usd": 0.0}
+
+    def answering(system, prompt, schema, **options):
+        asked.append(options.get("model"))
+        if schema is not worker.CLAIM_SCHEMA:
+            return {"lines": []}, {"model": "none", "cost_usd": 0.0}
+        decision = claim_decision(decision="uninformative", reason="Nothing it bears on.", perturbation=[],
+                                  duration_days=None, comparison=None)
+        return decision, {"model": options["model"], "cost_usd": 0.01}
+
+    (first,) = worker.work(root, MODEL, 1, ask=declining, kinds=["claim"], only={target})
+    assert first["error"].startswith("Declined")
+    assert not list(worker.work(root, MODEL, 1, ask=answering, kinds=["claim"], only={target}))
+    named = lambda system, prompt, schema, **options: answering(system, prompt, schema, **{"model": "other", **options})
+    (second,) = worker.work(root, MODEL, 1, ask=named, kinds=["claim"], only={target}, again_declined=True)
+    assert "error" not in second and second["llm"]["models"] == ["other"] and "other" in asked
+    assert not list(worker.work(root, MODEL, 1, ask=named, kinds=["claim"], only={target}, again_declined=True))
+
+
 def test_worker_can_record_a_claim_as_uninformative(root):
     claim = records.read(root, "claims", UNTESTED)
     decision = claim_decision(decision="uninformative", reason="No such observable.", perturbation=[],

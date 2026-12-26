@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import compare, biomodels_import, migrate, records, site, worker
+from mech_vivarium import compare, biomodels_import, llm, migrate, records, site, worker
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
@@ -133,6 +133,9 @@ def main(argv=None):
     cmd.add_argument("--need", nargs="+", help="only re-ask the claims waiting on these needs (use with --kind gap)")
     cmd.add_argument("--parallel", type=int, default=8,
                      help="how many claims or passages to ask about at once (default 8); other kinds go one at a time")
+    cmd.add_argument("--ask-model", help="the model to put the worker's questions to (default: the worker's own choice)")
+    cmd.add_argument("--retry-declined", action="store_true",
+                     help="take up items that a model's safeguards declined before; use with --ask-model to ask another model")
     cmd.add_argument("--target", nargs="+", help="only take items with these targets, as refs (passage-...@v1)")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
@@ -336,7 +339,9 @@ def main(argv=None):
         if args.need and args.target:
             parser.error("--need and --target both choose the items; give one")
         only = worker.waiting_on(root, args.need) if args.need else set(args.target) if args.target else None
-        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only, parallel=args.parallel):
+        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only,
+                                  parallel=args.parallel, again_declined=args.retry_declined,
+                                  **({"ask": llm.asking(args.ask_model)} if args.ask_model else {})):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:
