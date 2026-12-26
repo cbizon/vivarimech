@@ -1,0 +1,212 @@
+id: test-35ed3de9de
+version: 1
+compares:
+  claim: claim-e23a8c365d@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: 194 healthy Japanese women from a 2007 health check-up. People with Wilson disease, cancer, stroke, diabetes, ischaemic heart disease or asthma were excluded, as was anyone taking medicines or supplements. Blood was drawn after at least 10 h of fasting. Serum ceruloplasmin was measured by nephelometry, an immunoassay.
+
+    Simulation: the model adult with female = 1 in copper-oestrogen-status. Nothing else is changed. Oral oestrogen dose stays 0, which fits the exclusion of medicines. IL6_relative stays 1, which stands for little inflammation in a healthy, screened group. The run lasts 365 days, so ceruloplasmin (half-life 6.1 days) and the liver and deep tissue copper pools settle under the higher synthesis. Cp_serum is read at the end.
+
+    Units: Table 2 gives ceruloplasmin in mg/dl, the same as Cp_serum (mg/dL), so no conversion is needed.
+
+    Rough healthy-man check, worked by hand and not run: 2.738 mg of ceruloplasmin-bound copper / 3 L = 91.3 µg/dL. Divided by 3.15 µg/mg that is about 29.0 mg/dL of loaded protein, about 30.5 mg/dL with the copper-free share. The paper's men measured 30.20. With female = 1 the synthesis factor is 1.19, so the woman should come out around 34 to 36 mg/dL. This has not been run.
+
+    What is lost:
+    - Ethnicity and body size. The model uses a fixed 3 L plasma volume. Japanese women are likely smaller, so the model may read lower than they would for the same ceruloplasmin mass.
+    - The age range, menopausal status and hormonal state of the women, none of which is given in the material.
+    - Variation between people. The model is one typical woman.
+    - The assay detects only 21 to 37 mg/dL (per the paper), so values above 37 mg/dL may be compressed in the reported mean and SD.
+  source_details:
+  - 'Table 2 (Clinical characteristics of subjects by sex) :: Ceruloplasmin (mg/dl) :: All (n = 389) =
+    31.87 ± 6.79; Male (n = 195) = 30.20 ± 5.63; Female (n = 194) = 33.54 ± 7.43; p value = <0.001'
+  - A cross-sectional study concerning the relationship between CP and oxidative stress biomarkers including
+    ferritin was designed within the framework of a laboratory and field study.
+  - To examine the characteristics of CP in healthy population, we excluded subjects who had any history
+    of Wilson’s disease, cancer, stroke, diabetes, ischemic heart disease or asthma, and who takes any
+    kind of medicines or supplements such as vitamins.
+  - Therefore, we finally used health check-up data of 389 healthy Japanese individuals whose serum CP
+    levels were able to be measured.
+  - All subjects were instructed to fast overnight and not consume any beverage and food except plain
+    water before the measurement.
+  - Health assessment was performed from September to December, 2007 by collecting blood samples after
+    overnight fasting for at least 10 h.
+  - Serum CP was analyzed by nephelometry tests.
+  - The tests were able to detect 21–37 (mg/dl) of CP.
+  - Serum and plasma samples were stored at −80°C before analysis.
+  - The data were expressed as a percentage, the arithmetic mean ± SD values.
+prediction:
+  observable: Cp_serum
+  healthy: 30.367852662013597
+  perturbed: 36.13765379373141
+  ratio: 1.1899970075571105
+observed:
+  statement: In healthy Japanese adult women (n = 194), serum ceruloplasmin concentration is 33.54 ± 7.43
+    (mean ± SD; units not given in the passage).
+  supports: null
+  passage: 'Table 4 (Effect of sex and age on ceruloplasmin) :: Female :: (n = 194) = 33.54 ± 7.43'
+  span: 'Female :: (n = 194) = 33.54 ± 7.43'
+  expected:
+    low: 26.11
+    high: 40.97
+  reading: '"Female (n = 194) = 33.54 ± 7.43", with units of mg/dl from the same row of Table 2. The bound
+    is mean ± 1 SD: 33.54 − 7.43 = 26.11 and 33.54 + 7.43 = 40.97 mg/dL. Cp_serum is already in mg/dL,
+    so no conversion. The perturbed arm is the woman.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 26.11
+  high: 40.97
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-cohort-mean-as-typical-individual-sd-bound
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:11:21+00:00'
+  code_version:
+    commit: 4ffdb643f9bb638ea357ff588bb8d10f19a08458
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-e23a8c365d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: 194 healthy Japanese women from a 2007 health check-up. People with Wilson disease, cancer, stroke, diabetes, ischaemic heart disease or asthma were excluded, as was anyone taking medicines or supplements. Blood was drawn after at least 10 h of fasting. Serum ceruloplasmin was measured by nephelometry, an immunoassay.
+
+        Simulation: the model adult with female = 1 in copper-oestrogen-status. Nothing else is changed. Oral oestrogen dose stays 0, which fits the exclusion of medicines. IL6_relative stays 1, which stands for little inflammation in a healthy, screened group. The run lasts 365 days, so ceruloplasmin (half-life 6.1 days) and the liver and deep tissue copper pools settle under the higher synthesis. Cp_serum is read at the end.
+
+        Units: Table 2 gives ceruloplasmin in mg/dl, the same as Cp_serum (mg/dL), so no conversion is needed.
+
+        Rough healthy-man check, worked by hand and not run: 2.738 mg of ceruloplasmin-bound copper / 3 L = 91.3 µg/dL. Divided by 3.15 µg/mg that is about 29.0 mg/dL of loaded protein, about 30.5 mg/dL with the copper-free share. The paper's men measured 30.20. With female = 1 the synthesis factor is 1.19, so the woman should come out around 34 to 36 mg/dL. This has not been run.
+
+        What is lost:
+        - Ethnicity and body size. The model uses a fixed 3 L plasma volume. Japanese women are likely smaller, so the model may read lower than they would for the same ceruloplasmin mass.
+        - The age range, menopausal status and hormonal state of the women, none of which is given in the material.
+        - Variation between people. The model is one typical woman.
+        - The assay detects only 21 to 37 mg/dL (per the paper), so values above 37 mg/dL may be compressed in the reported mean and SD.
+      source_details:
+      - 'Table 2 (Clinical characteristics of subjects by sex) :: Ceruloplasmin (mg/dl) :: All (n = 389)
+        = 31.87 ± 6.79; Male (n = 195) = 30.20 ± 5.63; Female (n = 194) = 33.54 ± 7.43; p value = <0.001'
+      - A cross-sectional study concerning the relationship between CP and oxidative stress biomarkers
+        including ferritin was designed within the framework of a laboratory and field study.
+      - To examine the characteristics of CP in healthy population, we excluded subjects who had any history
+        of Wilson’s disease, cancer, stroke, diabetes, ischemic heart disease or asthma, and who takes
+        any kind of medicines or supplements such as vitamins.
+      - Therefore, we finally used health check-up data of 389 healthy Japanese individuals whose serum
+        CP levels were able to be measured.
+      - All subjects were instructed to fast overnight and not consume any beverage and food except plain
+        water before the measurement.
+      - Health assessment was performed from September to December, 2007 by collecting blood samples after
+        overnight fasting for at least 10 h.
+      - Serum CP was analyzed by nephelometry tests.
+      - The tests were able to detect 21–37 (mg/dl) of CP.
+      - Serum and plasma samples were stored at −80°C before analysis.
+      - The data were expressed as a percentage, the arithmetic mean ± SD values.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cp_serum
+        arm: perturbed
+        low: 26.11
+        high: 40.97
+        reading: '"Female (n = 194) = 33.54 ± 7.43", with units of mg/dl from the same row of Table 2.
+          The bound is mean ± 1 SD: 33.54 − 7.43 = 26.11 and 33.54 + 7.43 = 40.97 mg/dL. Cp_serum is already
+          in mg/dL, so no conversion. The perturbed arm is the woman.'
+      could_have_disagreed: |-
+        Yes, but not easily. The model's absolute ceruloplasmin comes from hand-set and literature-based values: the protein production rate, the copper per protein, the 6.1-day half-life and a 3 L plasma volume. None of these was fitted to this study, so a wrong absolute level would fail the test.
+
+        Two things weaken it. First, Cp_synthesis_female was fitted to the female/male serum copper ratio in NHANES, so the sex difference is partly fitted, though not to this claim. Second, the bound of ±1 SD (about ±22% of the mean) is wide. By hand arithmetic the model should give roughly 34 to 36 mg/dL. Only an error of more than about a fifth in the absolute level would fail. Agreement shows that the absolute scale is plausible. It does not show how the sex difference arises.
+      assumptions:
+      - assume-bridge-worker-bridge-cohort-mean-as-typical-individual-sd-bound
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-e23a8c365d@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, but not easily. The model's absolute ceruloplasmin comes from hand-set and literature-based values: the protein production rate, the copper per protein, the 6.1-day half-life and a 3 L plasma volume. None of these was fitted to this study, so a wrong absolute level would fail the test.
+
+  Two things weaken it. First, Cp_synthesis_female was fitted to the female/male serum copper ratio in NHANES, so the sex difference is partly fitted, though not to this claim. Second, the bound of ±1 SD (about ±22% of the mean) is wide. By hand arithmetic the model should give roughly 34 to 36 mg/dL. Only an error of more than about a fifth in the absolute level would fail. Agreement shows that the absolute scale is plausible. It does not show how the sex difference arises.
