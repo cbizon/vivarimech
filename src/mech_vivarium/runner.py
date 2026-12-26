@@ -262,6 +262,17 @@ def _setting_key(setting: dict) -> list:
     return [setting["component"], setting["parameter"], float(setting["factor"]), *late]
 
 
+def _in_order(settings: list[dict]) -> list[list]:
+    """The keys of an arm's settings in a fixed order.
+
+    One parameter may be both set and multiplied in one arm, as when it is held at a value through the history and
+    scaled after it. The two keys then differ where one has "=" and the other a number, which do not compare, so
+    text is put before numbers. Keys that compared before are in the order they had.
+    """
+    keys = [_setting_key(setting) for setting in settings]
+    return sorted(keys, key=lambda key: [(0, part, 0.0) if isinstance(part, str) else (1, "", part) for part in key])
+
+
 def identity(claim_id: str, spec: dict) -> str:
     """What makes two tests the same test: everything that determines the result.
 
@@ -277,9 +288,9 @@ def identity(claim_id: str, spec: dict) -> str:
     return json.dumps({
         "claim": claim_id,
         "model": sorted(spec["model"]),
-        "perturbation": sorted(_setting_key(m) for m in conditions.get("perturbation") or []),
+        "perturbation": _in_order(conditions.get("perturbation") or []),
         # Left out when there is none, so tests written before arms could differ keep their identity.
-        **({"reference": sorted(_setting_key(m) for m in conditions["reference"])} if conditions.get("reference") else {}),
+        **({"reference": _in_order(conditions["reference"])} if conditions.get("reference") else {}),
         **({"reference_duration": number(conditions["reference_duration_days"])}
            if conditions.get("reference_duration_days") is not None else {}),
         "duration": number(conditions.get("duration_days")),

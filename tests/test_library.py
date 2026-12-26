@@ -1239,6 +1239,20 @@ def test_an_alternative_restates_the_basis_of_a_parameter_it_keeps(root):
     assert shed["basis"] == "Written by the worker. Restated for this alternative."
 
 
+def test_a_parameter_set_and_then_multiplied_in_one_arm_has_an_identity():
+    """Holding a parameter at a value and scaling it later are two settings of one parameter; sorting them used to fail."""
+    from mech_vivarium.runner import identity
+    held = {"component": HEPATIC, "parameter": "ATP7B_activity", "value": 0.5}
+    scaled = {"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 2.0, "after_history": True}
+    both = spec("wilson-hepatic-copper")
+    both["conditions"]["perturbation"], both["conditions"]["reference"] = [held, scaled], [scaled, held]
+    swapped = yaml.safe_load(yaml.safe_dump(both))
+    swapped["conditions"]["perturbation"] = [scaled, held]
+    assert identity("claim-x", both) == identity("claim-x", swapped)
+    plain = spec("wilson-hepatic-copper")
+    assert identity("claim-x", plain) != identity("claim-x", both)
+
+
 def test_a_setting_the_new_structure_replaced_still_runs(root):
     """A stored test sets a parameter the adopted structure no longer has; the component says what stands in its place."""
     base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
