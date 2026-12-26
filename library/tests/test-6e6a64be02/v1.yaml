@@ -1,0 +1,213 @@
+id: test-6e6a64be02
+version: 1
+compares:
+  claim: claim-aae5d7f48c@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+    duration_days: 90.0
+    interval_days: 2.25
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: ovariectomised sheep with and without oestrogen treatment (PMID:6265997). Only one sentence of the abstract was available. Dose, oestrogen compound, route, time from ovariectomy to sampling, diet and number of animals are not known.
+
+    Simulation:
+    - Both arms are a female (female = 1) with the body's own oestradiol lowered to stand for ovariectomy: oestradiol_woman x0.07. The factor comes from the parameter's own basis, below 26 pmol/L after the menopause against about 370 pmol/L, 26/370 = 0.07. The model has no ovary and no ovariectomy setting.
+    - Perturbed arm: oestrogen treatment as oral_oestrogen_dose = 30 microgram/day of ethinyl oestradiol equivalent. This is my choice, not the paper's. It is a pill-level exposure at the liver, which raises ceruloplasmin transcription about 1.5-fold on the model's curve (1 + 1.5 x 30/90). It is deliberately larger than physiological replacement, which the model says does almost nothing, so that a failure to raise liver copper is about structure and not about too small a dose. If the sheep had oestradiol by injection or implant at replacement level, the model's own scale would put the exposure near 0.5 microgram/day and both arms would be nearly identical.
+    - Reference arm: the same ovariectomised female, no oestrogen.
+    - Treatment is read as starting at ovariectomy ("prevented"), so there is no history period. Duration is 90 days, my choice: several times the roughly 18 days in which the model's liver pool turns over through bile (about 10 mg at 0.58 mg/day), and plausible for a sheep experiment. The true interval is not known.
+    - Observable: Cu_liver_dry, direction only. "Prevents the decrease" is read as liver copper higher in treated than in untreated ovariectomised animals.
+
+    What is lost:
+    - Species. The model is an adult human. Sheep handle copper differently: they excrete little in bile and accumulate liver copper readily, at concentrations far above human ones. Nothing is changed for this.
+    - The intact control. The claim's first half, that ovariectomy lowers liver copper, is a separate claim. In this model lowering oestradiol_woman changes ceruloplasmin synthesis by about 2% and liver copper hardly at all, so there is little decrease to prevent.
+    - The paper is about the subcellular distribution of liver copper. The model has exchangeable and stored hepatocyte copper but no subcellular fractions.
+    - The comparison with progesterone in the same sentence is another claim.
+    - Both arms start from the model's healthy man with female switched on at time 0. They share this transient.
+
+    Not run. By hand: more ceruloplasmin loading moves about 1 to 1.5 mg of copper from liver onto plasma ceruloplasmin over the first weeks, and at steady state liver copper is set by absorption against biliary and urinary loss, which oestrogen does not touch. So the model is likely to give liver copper unchanged or slightly lower with oestrogen, against the claim.
+prediction:
+  observable: Cu_liver_dry
+  healthy: 23.636357080533145
+  perturbed: 23.40805600443628
+  ratio: 0.9903411056399679
+  direction: unchanged
+observed:
+  statement: In ovariectomised sheep, oestrogen treatment prevents the decrease in liver copper and ceruloplasmin.
+  supports: null
+  passage: After ovariectomy there was a decrease in liver copper and ceruloplasmin which was prevented
+    by treatment with oestrogens but not with progesterone.
+  span: prevented by treatment with oestrogens
+  expected: increased
+  reading: '"After ovariectomy there was a decrease in liver copper ... which was prevented by treatment
+    with oestrogens" is read as: ovariectomised animals given oestrogen have higher liver copper than
+    ovariectomised animals not given it. Only liver copper is compared; the ceruloplasmin half of the
+    sentence is not tested here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-oestrogen-treatment-as-30-microgram-oral-equivalent
+- assume-bridge-worker-bridge-ovariectomy-as-low-own-oestradiol
+- assume-bridge-worker-bridge-sheep-liver-copper-as-human-direction
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-tissue-concentrations-1
+run:
+  timestamp: '2026-12-26T21:03:50+00:00'
+  code_version:
+    commit: cf08068dd81f6a5f77ae4dea71fe55a8f20bae04
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-aae5d7f48c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: ovariectomised sheep with and without oestrogen treatment (PMID:6265997). Only one sentence of the abstract was available. Dose, oestrogen compound, route, time from ovariectomy to sampling, diet and number of animals are not known.
+
+        Simulation:
+        - Both arms are a female (female = 1) with the body's own oestradiol lowered to stand for ovariectomy: oestradiol_woman x0.07. The factor comes from the parameter's own basis, below 26 pmol/L after the menopause against about 370 pmol/L, 26/370 = 0.07. The model has no ovary and no ovariectomy setting.
+        - Perturbed arm: oestrogen treatment as oral_oestrogen_dose = 30 microgram/day of ethinyl oestradiol equivalent. This is my choice, not the paper's. It is a pill-level exposure at the liver, which raises ceruloplasmin transcription about 1.5-fold on the model's curve (1 + 1.5 x 30/90). It is deliberately larger than physiological replacement, which the model says does almost nothing, so that a failure to raise liver copper is about structure and not about too small a dose. If the sheep had oestradiol by injection or implant at replacement level, the model's own scale would put the exposure near 0.5 microgram/day and both arms would be nearly identical.
+        - Reference arm: the same ovariectomised female, no oestrogen.
+        - Treatment is read as starting at ovariectomy ("prevented"), so there is no history period. Duration is 90 days, my choice: several times the roughly 18 days in which the model's liver pool turns over through bile (about 10 mg at 0.58 mg/day), and plausible for a sheep experiment. The true interval is not known.
+        - Observable: Cu_liver_dry, direction only. "Prevents the decrease" is read as liver copper higher in treated than in untreated ovariectomised animals.
+
+        What is lost:
+        - Species. The model is an adult human. Sheep handle copper differently: they excrete little in bile and accumulate liver copper readily, at concentrations far above human ones. Nothing is changed for this.
+        - The intact control. The claim's first half, that ovariectomy lowers liver copper, is a separate claim. In this model lowering oestradiol_woman changes ceruloplasmin synthesis by about 2% and liver copper hardly at all, so there is little decrease to prevent.
+        - The paper is about the subcellular distribution of liver copper. The model has exchangeable and stored hepatocyte copper but no subcellular fractions.
+        - The comparison with progesterone in the same sentence is another claim.
+        - Both arms start from the model's healthy man with female switched on at time 0. They share this transient.
+
+        Not run. By hand: more ceruloplasmin loading moves about 1 to 1.5 mg of copper from liver onto plasma ceruloplasmin over the first weeks, and at steady state liver copper is set by absorption against biliary and urinary loss, which oestrogen does not touch. So the model is likely to give liver copper unchanged or slightly lower with oestrogen, against the claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+        duration_days: 90.0
+        interval_days: 2.25
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+      comparison:
+        kind: direction
+        observable: Cu_liver_dry
+        expected: increased
+        tolerance: 0.1
+        reading: '"After ovariectomy there was a decrease in liver copper ... which was prevented by treatment
+          with oestrogens" is read as: ovariectomised animals given oestrogen have higher liver copper
+          than ovariectomised animals not given it. Only liver copper is compared; the ceruloplasmin half
+          of the sentence is not tested here.'
+      could_have_disagreed: Yes, and it probably will. Oestrogen acts in the model only by raising ceruloplasmin
+        synthesis and the maximal rate of copper loading onto it. That draws copper out of the hepatocyte,
+        and no term makes oestrogen raise hepatic uptake, storage or absorption, or lower biliary loss.
+        So the model has no route to "increased" and should give unchanged or slightly decreased liver
+        copper. A disagreement would point at structure (oestrogen acting on liver copper retention, or
+        a sheep-specific effect), not at a parameter value. It is weakened by the unknown dose, route
+        and duration and by the species gap. An agreement would be unexpected and should be checked before
+        being counted.
+      assumptions:
+      - assume-bridge-worker-bridge-oestrogen-treatment-as-30-microgram-oral-equivalent
+      - assume-bridge-worker-bridge-ovariectomy-as-low-own-oestradiol
+      - assume-bridge-worker-bridge-sheep-liver-copper-as-human-direction
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-tissue-concentrations-1
+    claim: claim-aae5d7f48c@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it probably will. Oestrogen acts in the model only by raising ceruloplasmin
+  synthesis and the maximal rate of copper loading onto it. That draws copper out of the hepatocyte, and
+  no term makes oestrogen raise hepatic uptake, storage or absorption, or lower biliary loss. So the model
+  has no route to "increased" and should give unchanged or slightly decreased liver copper. A disagreement
+  would point at structure (oestrogen acting on liver copper retention, or a sheep-specific effect), not
+  at a parameter value. It is weakened by the unknown dose, route and duration and by the species gap.
+  An agreement would be unexpected and should be checked before being counted.
