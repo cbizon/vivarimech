@@ -1,0 +1,39 @@
+id: work-20261226T172516Z-ae7d12c8978a
+version: 1
+item:
+  category: 5
+  kind: claim
+  target: claim-a566c04f25@v1
+  score: 1
+  why: Untested. Context matches no component.
+fingerprint: ae7d12c8978a
+actions:
+- wrote: test
+  ref: test-457fce2a4b@v1
+  outcome: uninformative
+notes: |-
+  The model has the right observable: CP_mRNA in copper-oestrogen-status. But it cannot predict when that message peaks after an inflammatory stimulus, for two reasons.
+
+  1. Inflammation enters the model only as the setting IL6_relative. Interleukin-6 is not a pool with its own sources and clearance; the component lists this under "what it still does not have". So CP_mRNA rises while IL6_relative is raised and starts to fall at the moment the setting is lowered. The time of the peak is therefore the time at which the tester switches interleukin-6 back down, not something the model works out:
+     - A turpentine stimulus can only be written as a raised IL6_relative over a history period, then set back to 1 with after_history. Whatever history length is chosen becomes the peak time. A 1-day pulse gives a peak at 24 h by construction.
+     - Holding interleukin-6 raised instead gives a message that is still rising at 24 h: 1 − e^(−1.4) ≈ 75% of the way to its plateau, and ≈ 94% by 48 h. That would be a disagreement caused by the mapping, because turpentine inflammation does not keep interleukin-6 raised indefinitely.
+
+  2. The one parameter that shapes the curve, k_CP_mRNA = 1.4 per day, was set from this very sentence of PMID:3360784: "peaks within 24 hours ... back to control by 72 hours". Checking the model against the claim its rate constant was fitted to would show nothing.
+
+  Either way the result is fixed either by the pulse length the tester picks or by the fit, so no outcome would be evidence about the model.
+llm:
+  calls: 1
+  cost_usd: 0.5588552
+  models:
+  - opus
+run:
+  timestamp: '2026-12-26T17:25:16+00:00'
+  code_version:
+    commit: 069024182414a840f1e79c29d5db042f82638ed4
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,122 @@
+id: test-457fce2a4b
+version: 1
+compares:
+  claim: claim-a566c04f25@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions: null
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    No test was set up. If one were attempted:
+    - Turpentine-induced inflammation in Syrian hamsters would be raised IL6_relative in the human-scale copper-oestrogen-status component.
+    - Hepatic ceruloplasmin mRNA would be CP_mRNA.
+
+    What is lost:
+    - Species: hamster against a human-scale component.
+    - The stimulus: turpentine causes a local sterile abscess with its own course of interleukin-1, TNF and interleukin-6. The model has only an interleukin-6 setting, with no clearance of its own.
+    - The size of the message rise: the component's own note says measured liver message rises 6- to 10-fold where its scaled CP_mRNA rises much less. This bears on the separate 2-fold claim in the same passage, not on this one.
+
+    Because the timing of the interleukin-6 signal has to be supplied by hand, the timing of the message peak would be an input rather than an output.
+prediction: null
+observed:
+  statement: In turpentine-induced inflammation in Syrian hamsters, hepatic ceruloplasmin mRNA reached
+    maximum values by 24 h after induction.
+  supports: null
+  passage: Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction, reached
+    maximum values by 24 h, and returned to control within 72 h. In contrast, serum ceruloplasmin concentration
+    did not increase until 36 h, reached maximal levels by 120 h, and remained elevated for the course
+    of the study.
+  span: reached maximum values by 24 h
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-26T17:25:16+00:00'
+  code_version:
+    commit: 069024182414a840f1e79c29d5db042f82638ed4
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-a566c04f25
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        No test was set up. If one were attempted:
+        - Turpentine-induced inflammation in Syrian hamsters would be raised IL6_relative in the human-scale copper-oestrogen-status component.
+        - Hepatic ceruloplasmin mRNA would be CP_mRNA.
+
+        What is lost:
+        - Species: hamster against a human-scale component.
+        - The stimulus: turpentine causes a local sterile abscess with its own course of interleukin-1, TNF and interleukin-6. The model has only an interleukin-6 setting, with no clearance of its own.
+        - The size of the message rise: the component's own note says measured liver message rises 6- to 10-fold where its scaled CP_mRNA rises much less. This bears on the separate 2-fold claim in the same passage, not on this one.
+
+        Because the timing of the interleukin-6 signal has to be supplied by hand, the timing of the message peak would be an input rather than an output.
+      uninformative_because: |-
+        The model has the right observable: CP_mRNA in copper-oestrogen-status. But it cannot predict when that message peaks after an inflammatory stimulus, for two reasons.
+
+        1. Inflammation enters the model only as the setting IL6_relative. Interleukin-6 is not a pool with its own sources and clearance; the component lists this under "what it still does not have". So CP_mRNA rises while IL6_relative is raised and starts to fall at the moment the setting is lowered. The time of the peak is therefore the time at which the tester switches interleukin-6 back down, not something the model works out:
+           - A turpentine stimulus can only be written as a raised IL6_relative over a history period, then set back to 1 with after_history. Whatever history length is chosen becomes the peak time. A 1-day pulse gives a peak at 24 h by construction.
+           - Holding interleukin-6 raised instead gives a message that is still rising at 24 h: 1 − e^(−1.4) ≈ 75% of the way to its plateau, and ≈ 94% by 48 h. That would be a disagreement caused by the mapping, because turpentine inflammation does not keep interleukin-6 raised indefinitely.
+
+        2. The one parameter that shapes the curve, k_CP_mRNA = 1.4 per day, was set from this very sentence of PMID:3360784: "peaks within 24 hours ... back to control by 72 hours". Checking the model against the claim its rate constant was fitted to would show nothing.
+
+        Either way the result is fixed either by the pulse length the tester picks or by the fit, so no outcome would be evidence about the model.
+    claim: claim-a566c04f25@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+uninformative_because: |-
+  The model has the right observable: CP_mRNA in copper-oestrogen-status. But it cannot predict when that message peaks after an inflammatory stimulus, for two reasons.
+
+  1. Inflammation enters the model only as the setting IL6_relative. Interleukin-6 is not a pool with its own sources and clearance; the component lists this under "what it still does not have". So CP_mRNA rises while IL6_relative is raised and starts to fall at the moment the setting is lowered. The time of the peak is therefore the time at which the tester switches interleukin-6 back down, not something the model works out:
+     - A turpentine stimulus can only be written as a raised IL6_relative over a history period, then set back to 1 with after_history. Whatever history length is chosen becomes the peak time. A 1-day pulse gives a peak at 24 h by construction.
+     - Holding interleukin-6 raised instead gives a message that is still rising at 24 h: 1 − e^(−1.4) ≈ 75% of the way to its plateau, and ≈ 94% by 48 h. That would be a disagreement caused by the mapping, because turpentine inflammation does not keep interleukin-6 raised indefinitely.
+
+  2. The one parameter that shapes the curve, k_CP_mRNA = 1.4 per day, was set from this very sentence of PMID:3360784: "peaks within 24 hours ... back to control by 72 hours". Checking the model against the claim its rate constant was fitted to would show nothing.
+
+  Either way the result is fixed either by the pulse length the tester picks or by the fit, so no outcome would be evidence about the model.
