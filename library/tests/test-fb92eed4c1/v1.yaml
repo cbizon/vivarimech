@@ -1,0 +1,160 @@
+id: test-fb92eed4c1
+version: 1
+compares:
+  claim: claim-fa2011f35e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 10.0
+    duration_days: 1.0
+    interval_days: 0.025
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: marmosets given recombinant IL-6 at 25 microgram/kg (PMID:7512839). Only the abstract sentence was read. The route, dosing interval, number of animals, which acute-phase proteins were measured and by how much they rose are not known.
+
+    Simulation:
+    - Perturbed arm: IL6_relative in copper-oestrogen-status multiplied by 10, held from the start of the run. Reference arm: the model as written, a healthy adult man with little inflammation.
+    - The factor of 10 is my choice, not a conversion. Nothing in the material turns 25 microgram/kg of injected IL-6 into interleukin-6 reaching the liver relative to resting. The direction of the result does not depend on the factor for any value above 1; its size does, so no ratio is tested.
+    - duration_days = 1, for "within 24 hours after the first IL-6 administration". The model starts at its healthy state and IL-6 is raised at time 0, so no history is needed.
+    - Observable: CRP_serum, the model's serum acute-phase protein. Direction only.
+
+    What is lost:
+    - Species. The model is an adult human; the animals are marmosets. The clocks used (CRP message half-life about 4 hours from human hepatoma cells, CRP plasma half-life 19 hours from humans) are human values, and the major acute-phase proteins differ between primates.
+    - Which protein. The passage says "acute-phase protein response" without naming proteins. Reading it as C-reactive protein is an assumption. Ceruloplasmin (Cp_serum) is the model's other acute-phase product, but with a 12-hour message half-life and a 6.1-day protein half-life it moves little in one day, and the passage does not say it was among the proteins measured.
+    - Dosing. A single injection gives a pulse of IL-6 that decays over hours; the model holds IL-6 constant at the raised level for the whole day. This makes the model's response at 24 hours larger than a pulse would give.
+    - The second half of the passage (maximum after 1 week) is a separate claim and is not tested here.
+prediction:
+  observable: CRP_serum
+  healthy: 0.5
+  perturbed: 2.5720117914811462
+  ratio: 5.1440235829622925
+  direction: increased
+observed:
+  statement: In marmosets given IL-6 at 25 micrograms/kg, an acute-phase protein response appeared within
+    24 hours of the first IL-6 administration.
+  supports: null
+  passage: An acute-phase protein response was observed within 24 hours after the first IL-6 administration
+    and reached a maximum after 1 week of IL-6 administration at 25 micrograms/kg.
+  span: An acute-phase protein response was observed within 24 hours after the first IL-6 administration
+  expected: increased
+  reading: '"An acute-phase protein response was observed within 24 hours after the first IL-6 administration"
+    is read as: serum C-reactive protein one day after interleukin-6 is raised is higher than in the same
+    model without the rise.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-marmoset-il6-dose-as-raised-il6-relative
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:48:13+00:00'
+  code_version:
+    commit: efd698a2ebe67bd377604ac9aebc229906525f4e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-fa2011f35e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: marmosets given recombinant IL-6 at 25 microgram/kg (PMID:7512839). Only the abstract sentence was read. The route, dosing interval, number of animals, which acute-phase proteins were measured and by how much they rose are not known.
+
+        Simulation:
+        - Perturbed arm: IL6_relative in copper-oestrogen-status multiplied by 10, held from the start of the run. Reference arm: the model as written, a healthy adult man with little inflammation.
+        - The factor of 10 is my choice, not a conversion. Nothing in the material turns 25 microgram/kg of injected IL-6 into interleukin-6 reaching the liver relative to resting. The direction of the result does not depend on the factor for any value above 1; its size does, so no ratio is tested.
+        - duration_days = 1, for "within 24 hours after the first IL-6 administration". The model starts at its healthy state and IL-6 is raised at time 0, so no history is needed.
+        - Observable: CRP_serum, the model's serum acute-phase protein. Direction only.
+
+        What is lost:
+        - Species. The model is an adult human; the animals are marmosets. The clocks used (CRP message half-life about 4 hours from human hepatoma cells, CRP plasma half-life 19 hours from humans) are human values, and the major acute-phase proteins differ between primates.
+        - Which protein. The passage says "acute-phase protein response" without naming proteins. Reading it as C-reactive protein is an assumption. Ceruloplasmin (Cp_serum) is the model's other acute-phase product, but with a 12-hour message half-life and a 6.1-day protein half-life it moves little in one day, and the passage does not say it was among the proteins measured.
+        - Dosing. A single injection gives a pulse of IL-6 that decays over hours; the model holds IL-6 constant at the raised level for the whole day. This makes the model's response at 24 hours larger than a pulse would give.
+        - The second half of the passage (maximum after 1 week) is a separate claim and is not tested here.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 10.0
+        duration_days: 1.0
+        interval_days: 0.025
+      comparison:
+        kind: direction
+        observable: CRP_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"An acute-phase protein response was observed within 24 hours after the first IL-6 administration"
+          is read as: serum C-reactive protein one day after interleukin-6 is raised is higher than in
+          the same model without the rise.'
+      could_have_disagreed: 'Hardly. In this component interleukin-6 raises CRP transcription by construction,
+        so the direction cannot come out wrong for any factor above 1. The only part that is not fixed
+        by the wiring is timing: CRP message turns over at 4 per day and the protein at 0.8755 per day,
+        so the rise is well under way at one day, and by hand it should be several-fold at a 10-fold IL-6
+        (not run). The test would fail only if those clocks were much slower than a day, and they were
+        set from human data that already show a response within hours. Agreement here shows that the model''s
+        clocks are not inconsistent with a response inside 24 hours in a primate; it is not evidence for
+        the interleukin-6 route itself.'
+      assumptions:
+      - assume-bridge-worker-bridge-marmoset-il6-dose-as-raised-il6-relative
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-fa2011f35e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Hardly. In this component interleukin-6 raises CRP transcription by construction,
+  so the direction cannot come out wrong for any factor above 1. The only part that is not fixed by the
+  wiring is timing: CRP message turns over at 4 per day and the protein at 0.8755 per day, so the rise
+  is well under way at one day, and by hand it should be several-fold at a 10-fold IL-6 (not run). The
+  test would fail only if those clocks were much slower than a day, and they were set from human data
+  that already show a response within hours. Agreement here shows that the model''s clocks are not inconsistent
+  with a response inside 24 hours in a primate; it is not evidence for the interleukin-6 route itself.'
