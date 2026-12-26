@@ -1,0 +1,178 @@
+id: test-afaab17707
+version: 1
+compares:
+  claim: claim-b3ceb9b6e3@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 50.0
+    duration_days: 14.0
+    interval_days: 0.35
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: adult female Fischer rats given 17 beta-estradiol, with ceruloplasmin synthesis rate compared with controls at 7 and 14 days (PMID:8489241). Only the abstract sentence was available. The dose, route, the method used to measure synthesis, and whether the animals were intact or ovariectomised are not known.
+
+    Simulation:
+    - Both arms are a female (female = 1), because the controls are untreated female rats.
+    - Perturbed arm: oral_oestrogen_dose is set to 50 microgram/day for the whole run. This is a stand-in, not a conversion of the rats' dose, which is unknown. 50 is the highest pill dose the model's oestrogen curve was fitted to. The setting is used as the liver's oestrogen exposure, although the rats were probably dosed by injection or implant.
+    - The oestrogen_Cp_synthesis dial was not used: multiplying it sets the answer directly.
+    - duration_days = 14, the claim's Day 14. The Day 7 statement is not read separately, because a test compares one observable at one time. The model's ceruloplasmin message has a 12-hour half-life, so it will be at its plateau by Day 7 as well as Day 14.
+    - Observable: Cp_synthesis_factor, ceruloplasmin synthesis relative to an adult man. The ratio between the arms is synthesis in treated females relative to control females.
+
+    Expected model result, by hand and not run: assuming the response is 1 + oestrogen_Cp_max x exposure / (K_oestrogen + exposure), which is the form that reproduces the fitted pill points, 50 microgram/day gives about 2.1 times control. The model's ceiling at very high exposure would then be about 3.4 times control, so 2.5 times is within reach (at about 90 microgram/day) but is not predicted.
+
+    What is lost:
+    - Species. The curve is fitted to women on ethinyl oestradiol pills; the claim is about rats given oestradiol. Message and protein turnover are human or hamster values.
+    - The dose, so the 2.5-fold figure is not tested.
+    - The time course between Day 7 and Day 14. If synthesis in the rat was still rising over that interval, the model has no slow step that would show it.
+    - The two forms of ceruloplasmin mentioned in the passage belong to another claim.
+prediction:
+  observable: Cp_synthesis_factor
+  healthy: 1.189206358095512
+  perturbed: 2.4940802003019344
+  ratio: 2.0972644346572027
+  direction: increased
+observed:
+  statement: In adult female Fischer rats treated with 17 beta-estradiol, the rate of ceruloplasmin synthesis
+    was increased by 7 days of treatment and reached 2.5 times that of controls by Day 14.
+  supports: null
+  passage: Synthesis was increased by 7 days and was 2.5 times that of controls by Day 14. Both forms
+    of ceruloplasmin showed the same specific activities and degree of increase in rate of synthesis.
+  span: Synthesis was increased by 7 days and was 2.5 times that of controls by Day 14.
+  expected: increased
+  reading: '"Synthesis was increased by 7 days and was 2.5 times that of controls by Day 14" is read as:
+    ceruloplasmin synthesis in oestradiol-treated females is higher than in untreated females at Day 14.
+    The 2.5-fold figure is not used as a bound because the dose behind it is unknown.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-rat-oestradiol-treatment-as-oral-oestrogen-dose
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:42:53+00:00'
+  code_version:
+    commit: f216d807b1bb599fad4451c55253b3e8f9cf04ec
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-b3ceb9b6e3
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: adult female Fischer rats given 17 beta-estradiol, with ceruloplasmin synthesis rate compared with controls at 7 and 14 days (PMID:8489241). Only the abstract sentence was available. The dose, route, the method used to measure synthesis, and whether the animals were intact or ovariectomised are not known.
+
+        Simulation:
+        - Both arms are a female (female = 1), because the controls are untreated female rats.
+        - Perturbed arm: oral_oestrogen_dose is set to 50 microgram/day for the whole run. This is a stand-in, not a conversion of the rats' dose, which is unknown. 50 is the highest pill dose the model's oestrogen curve was fitted to. The setting is used as the liver's oestrogen exposure, although the rats were probably dosed by injection or implant.
+        - The oestrogen_Cp_synthesis dial was not used: multiplying it sets the answer directly.
+        - duration_days = 14, the claim's Day 14. The Day 7 statement is not read separately, because a test compares one observable at one time. The model's ceruloplasmin message has a 12-hour half-life, so it will be at its plateau by Day 7 as well as Day 14.
+        - Observable: Cp_synthesis_factor, ceruloplasmin synthesis relative to an adult man. The ratio between the arms is synthesis in treated females relative to control females.
+
+        Expected model result, by hand and not run: assuming the response is 1 + oestrogen_Cp_max x exposure / (K_oestrogen + exposure), which is the form that reproduces the fitted pill points, 50 microgram/day gives about 2.1 times control. The model's ceiling at very high exposure would then be about 3.4 times control, so 2.5 times is within reach (at about 90 microgram/day) but is not predicted.
+
+        What is lost:
+        - Species. The curve is fitted to women on ethinyl oestradiol pills; the claim is about rats given oestradiol. Message and protein turnover are human or hamster values.
+        - The dose, so the 2.5-fold figure is not tested.
+        - The time course between Day 7 and Day 14. If synthesis in the rat was still rising over that interval, the model has no slow step that would show it.
+        - The two forms of ceruloplasmin mentioned in the passage belong to another claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 50.0
+        duration_days: 14.0
+        interval_days: 0.35
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: direction
+        observable: Cp_synthesis_factor
+        expected: increased
+        tolerance: 0.1
+        reading: '"Synthesis was increased by 7 days and was 2.5 times that of controls by Day 14" is
+          read as: ceruloplasmin synthesis in oestradiol-treated females is higher than in untreated females
+          at Day 14. The 2.5-fold figure is not used as a bound because the dose behind it is unknown.'
+      could_have_disagreed: Hardly. The model's oestrogen response was built so that oestrogen exposure
+        raises ceruloplasmin transcription, and it was fitted to pill data, so any positive dose gives
+        an increase by Day 14. Agreement only shows that the wiring is intact and that the rat result
+        has the same sign as the human pill data the curve was fitted to. The magnitude could have been
+        informative, since 2.5 times lies below the model's ceiling of about 3.4 times, but without the
+        dose it cannot be tested.
+      assumptions:
+      - assume-bridge-worker-rat-oestradiol-treatment-as-oral-oestrogen-dose
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+    claim: claim-b3ceb9b6e3@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. The model's oestrogen response was built so that oestrogen exposure raises
+  ceruloplasmin transcription, and it was fitted to pill data, so any positive dose gives an increase
+  by Day 14. Agreement only shows that the wiring is intact and that the rat result has the same sign
+  as the human pill data the curve was fitted to. The magnitude could have been informative, since 2.5
+  times lies below the model's ceiling of about 3.4 times, but without the dose it cannot be tested.
