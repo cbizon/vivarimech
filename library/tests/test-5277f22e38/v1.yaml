@@ -1,0 +1,170 @@
+id: test-5277f22e38
+version: 1
+compares:
+  claim: claim-478fa21b4e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 1.0
+      after_history: true
+    duration_days: 2.0
+    interval_days: 0.05
+    history_days: 1.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: Syrian hamsters given turpentine to induce inflammation, hepatic ceruloplasmin mRNA followed over time (PMID:3360784). Only the abstract sentence was read; dose, route, number of animals, the assay and what "control" was (untreated animals or time zero) are not known.
+
+    Simulation:
+    - Inflammation is mapped as raised interleukin-6 at the liver: IL6_relative x100 in copper-oestrogen-status. The factor 100 is my choice. The paper gives no interleukin-6 values; the component notes peaks of a few hundred times resting after major surgery. The passage says message was 2-fold at 12 h and higher at 24 h; the factor was not tuned to reproduce that.
+    - The stimulus is held for a history of 1 day, because the passage puts the maximum of message at 24 h. It is then set back to 1 (after_history). duration_days = 2, so the reading is at 72 h after induction (1 + 2 days).
+    - Reference arm: the model as written, with no inflammation, standing for control animals.
+    - Observable: CP_mRNA, relative.
+
+    Expected by hand, not run: with breakdown at 1.4 per day, message reaches 1 - exp(-1.4) = 75% of its excess E by 24 h, and exp(-2.8) = 6% of that is left two days later, 0.046 x E. For E between 0.5 and 2 the model's message at 72 h is 2% to 9% above control. Whether that counts as "unchanged" depends on the tolerance applied.
+
+    What is lost:
+    - Species. The components are human; the rate k_CP_mRNA is itself the hamster figure from this paper.
+    - The real course of the stimulus. Turpentine makes a sterile abscess and interleukin-6 does not switch off at 24 h; the same passage has serum ceruloplasmin still raised at 120 h. In the animal, message returning to control while the inflammation persists may reflect regulation of transcription that the model does not have. Here the return is produced by switching the stimulus off.
+    - The model is an adult man with no sex or oestrogen setting changed; the animals' sex is not known.
+prediction:
+  observable: CP_mRNA
+  healthy: 1.0
+  perturbed: 1.5216470732986827
+  ratio: 1.5216470732986827
+  direction: increased
+observed:
+  statement: In turpentine-induced inflammation in Syrian hamsters, hepatic ceruloplasmin mRNA returned
+    to control levels within 72 h of induction.
+  supports: null
+  passage: Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction, reached
+    maximum values by 24 h, and returned to control within 72 h. In contrast, serum ceruloplasmin concentration
+    did not increase until 36 h, reached maximal levels by 120 h, and remained elevated for the course
+    of the study.
+  span: returned to control within 72 h
+  expected: unchanged
+  reading: '"returned to control within 72 h" is read as hepatic ceruloplasmin message at 72 h after induction
+    being no different from control, so CP_mRNA in the inflamed arm against the uninflamed arm is expected
+    unchanged. The claim gives no number for how close to control, so no ratio bound is set.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-turpentine-inflammation-as-one-day-il6-pulse
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:38:20+00:00'
+  code_version:
+    commit: abb9e8df22c12fc6a5d5b995df2352f39ead8b80
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-478fa21b4e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Syrian hamsters given turpentine to induce inflammation, hepatic ceruloplasmin mRNA followed over time (PMID:3360784). Only the abstract sentence was read; dose, route, number of animals, the assay and what "control" was (untreated animals or time zero) are not known.
+
+        Simulation:
+        - Inflammation is mapped as raised interleukin-6 at the liver: IL6_relative x100 in copper-oestrogen-status. The factor 100 is my choice. The paper gives no interleukin-6 values; the component notes peaks of a few hundred times resting after major surgery. The passage says message was 2-fold at 12 h and higher at 24 h; the factor was not tuned to reproduce that.
+        - The stimulus is held for a history of 1 day, because the passage puts the maximum of message at 24 h. It is then set back to 1 (after_history). duration_days = 2, so the reading is at 72 h after induction (1 + 2 days).
+        - Reference arm: the model as written, with no inflammation, standing for control animals.
+        - Observable: CP_mRNA, relative.
+
+        Expected by hand, not run: with breakdown at 1.4 per day, message reaches 1 - exp(-1.4) = 75% of its excess E by 24 h, and exp(-2.8) = 6% of that is left two days later, 0.046 x E. For E between 0.5 and 2 the model's message at 72 h is 2% to 9% above control. Whether that counts as "unchanged" depends on the tolerance applied.
+
+        What is lost:
+        - Species. The components are human; the rate k_CP_mRNA is itself the hamster figure from this paper.
+        - The real course of the stimulus. Turpentine makes a sterile abscess and interleukin-6 does not switch off at 24 h; the same passage has serum ceruloplasmin still raised at 120 h. In the animal, message returning to control while the inflammation persists may reflect regulation of transcription that the model does not have. Here the return is produced by switching the stimulus off.
+        - The model is an adult man with no sex or oestrogen setting changed; the animals' sex is not known.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 1.0
+          after_history: true
+        duration_days: 2.0
+        interval_days: 0.05
+        history_days: 1.0
+      comparison:
+        kind: direction
+        observable: CP_mRNA
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"returned to control within 72 h" is read as hepatic ceruloplasmin message at 72 h after
+          induction being no different from control, so CP_mRNA in the inflamed arm against the uninflamed
+          arm is expected unchanged. The claim gives no number for how close to control, so no ratio bound
+          is set.'
+      could_have_disagreed: |-
+        Hardly. Two things make agreement close to built in:
+        - k_CP_mRNA, 1.4 per day, was chosen from this same sentence of this paper, so the test partly reads back its own calibration.
+        - The model has no dynamics for the inflammatory stimulus. The test switches interleukin-6 off at 24 h, and any first-order message with a half-life of 12 hours is then back within a few percent two days later.
+        The test could still fail if the residual excess at 72 h (2% to 9% by hand) is outside the tolerance for "unchanged", or if CP_mRNA does not follow transcription as a simple first-order pool. Had the stimulus been held for the whole 72 h the model would give message still raised; that would be a statement about the mapping, not about the model. Agreement here shows that the wiring and the rate are consistent with their source, and little more.
+      assumptions:
+      - assume-bridge-worker-bridge-turpentine-inflammation-as-one-day-il6-pulse
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-478fa21b4e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Hardly. Two things make agreement close to built in:
+  - k_CP_mRNA, 1.4 per day, was chosen from this same sentence of this paper, so the test partly reads back its own calibration.
+  - The model has no dynamics for the inflammatory stimulus. The test switches interleukin-6 off at 24 h, and any first-order message with a half-life of 12 hours is then back within a few percent two days later.
+  The test could still fail if the residual excess at 72 h (2% to 9% by hand) is outside the tolerance for "unchanged", or if CP_mRNA does not follow transcription as a simple first-order pool. Had the stimulus been held for the whole 72 h the model would give message still raised; that would be a statement about the mapping, not about the model. Agreement here shows that the wiring and the rate are consistent with their source, and little more.
