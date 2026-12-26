@@ -1,0 +1,225 @@
+id: test-f857fcdb84
+version: 1
+compares:
+  claim: claim-1019a133da@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.5
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: Iranian women on long-term combined oral contraceptives (PMID:7391523). Only one sentence of the abstract was available. Pill formulation, dose, duration of use, and the kind and severity of cholestasis are not given.
+
+    Simulation:
+    - Both arms are a woman (female = 1) taking oral oestrogen. oral_oestrogen_dose is set to 30 microgram of ethinyl oestradiol a day. This is my choice of a typical combined pill; the paper's dose is unknown, and pills of that era were often 50 microgram.
+    - Perturbed arm: cholestasis as well, mapped as k_bile x0.5 in copper-hepatic-systemic, the scale of biliary copper excretion. The factor of 0.5 is my choice. The claim gives no severity, and cholestasis on the pill is usually mild, so a near-complete block was not used.
+    - Reference arm: the same woman on the same pill with normal bile flow. The claim is that cholestasis adds to the pill's rise, so the pill is in both arms and cholestasis in one.
+    - Duration is 365 days in both arms, with no history. "Long term intake" is read as steady state. By hand, liver copper turns over in a few weeks (about 10 mg against 0.6 mg a day) and copper on ceruloplasmin has a 6.1-day half-life, so a year is enough.
+    - Observable: Cp_holo_serum. "Ceruloplasmin activity" is read as oxidase activity, the copper-carrying form.
+
+    Hand estimate, not run:
+    - With k_bile halved, the share of ATP7B at the bile side has to roughly double, from 6% to 12%, to excrete what is absorbed. On the S-curve (K_bile 40 mg, steepness 2) that puts liver copper near 15 mg, about 1.45 times healthy.
+    - Cooperative loading (K_Cp_load 4 mg, steepness 3) then goes from about 0.945 to about 0.98 of its maximum.
+    - Expected rise in Cp_holo_serum: about 4%.
+
+    What is lost:
+    - This comparison shows only whether cholestasis raises ceruloplasmin activity in a pill user. It does not separate "cholestasis amplifies the oestrogen effect" from "cholestasis raises ceruloplasmin by itself". A difference of differences against women off the pill would be needed for that, and one test compares two runs.
+    - Cholestasis here is only reduced biliary copper excretion. Retained bile acids, liver injury and inflammation are not represented. The passage's second cause, "the liver undergoing a physiological stress", is a separate claim; it would enter through IL6_relative and is deliberately left at 1.
+    - The model does not link oestrogen to cholestasis; they are two independent settings.
+    - Ethnicity, diet, and the progestogen in the pill are not represented.
+prediction:
+  observable: Cp_holo_serum
+  healthy: 61.853509815865095
+  perturbed: 64.00230603977408
+  ratio: 1.0347400855716329
+  direction: unchanged
+observed:
+  statement: In humans, the increase in serum ceruloplasmin activity (in the setting of combined oral
+    contraceptive use) is aggravated by cholestasis.
+  supports: null
+  passage: The increase in activity of ceruloplasmin was said to be aggravated by cholestasis and the
+    liver undergoing a physiological stress.
+  span: The increase in activity of ceruloplasmin was said to be aggravated by cholestasis
+  expected: increased
+  reading: '"The increase in activity of ceruloplasmin was said to be aggravated by cholestasis": in a
+    woman on the pill, serum ceruloplasmin oxidase activity is higher with cholestasis than without. Perturbed
+    arm is pill plus cholestasis, reference arm is pill alone. No numbers are given, so direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-cholestasis-as-halved-biliary-copper-excretion-scale
+- assume-bridge-worker-bridge-combined-pill-as-30-microgram-ethinyl-oestradiol
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:51:40+00:00'
+  code_version:
+    commit: b35a8bad290d51efa7820b3759f1faf70d45f466
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-1019a133da
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Iranian women on long-term combined oral contraceptives (PMID:7391523). Only one sentence of the abstract was available. Pill formulation, dose, duration of use, and the kind and severity of cholestasis are not given.
+
+        Simulation:
+        - Both arms are a woman (female = 1) taking oral oestrogen. oral_oestrogen_dose is set to 30 microgram of ethinyl oestradiol a day. This is my choice of a typical combined pill; the paper's dose is unknown, and pills of that era were often 50 microgram.
+        - Perturbed arm: cholestasis as well, mapped as k_bile x0.5 in copper-hepatic-systemic, the scale of biliary copper excretion. The factor of 0.5 is my choice. The claim gives no severity, and cholestasis on the pill is usually mild, so a near-complete block was not used.
+        - Reference arm: the same woman on the same pill with normal bile flow. The claim is that cholestasis adds to the pill's rise, so the pill is in both arms and cholestasis in one.
+        - Duration is 365 days in both arms, with no history. "Long term intake" is read as steady state. By hand, liver copper turns over in a few weeks (about 10 mg against 0.6 mg a day) and copper on ceruloplasmin has a 6.1-day half-life, so a year is enough.
+        - Observable: Cp_holo_serum. "Ceruloplasmin activity" is read as oxidase activity, the copper-carrying form.
+
+        Hand estimate, not run:
+        - With k_bile halved, the share of ATP7B at the bile side has to roughly double, from 6% to 12%, to excrete what is absorbed. On the S-curve (K_bile 40 mg, steepness 2) that puts liver copper near 15 mg, about 1.45 times healthy.
+        - Cooperative loading (K_Cp_load 4 mg, steepness 3) then goes from about 0.945 to about 0.98 of its maximum.
+        - Expected rise in Cp_holo_serum: about 4%.
+
+        What is lost:
+        - This comparison shows only whether cholestasis raises ceruloplasmin activity in a pill user. It does not separate "cholestasis amplifies the oestrogen effect" from "cholestasis raises ceruloplasmin by itself". A difference of differences against women off the pill would be needed for that, and one test compares two runs.
+        - Cholestasis here is only reduced biliary copper excretion. Retained bile acids, liver injury and inflammation are not represented. The passage's second cause, "the liver undergoing a physiological stress", is a separate claim; it would enter through IL6_relative and is deliberately left at 1.
+        - The model does not link oestrogen to cholestasis; they are two independent settings.
+        - Ethnicity, diet, and the progestogen in the pill are not represented.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.5
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+      comparison:
+        kind: direction
+        observable: Cp_holo_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"The increase in activity of ceruloplasmin was said to be aggravated by cholestasis":
+          in a woman on the pill, serum ceruloplasmin oxidase activity is higher with cholestasis than
+          without. Perturbed arm is pill plus cholestasis, reference arm is pill alone. No numbers are
+          given, so direction only.'
+      could_have_disagreed: Yes, and it is a close call. Ceruloplasmin loading is cooperative and about
+        94% saturated at healthy liver copper, so extra liver copper from reduced bile flow can raise
+        loaded ceruloplasmin by at most about 6%. My hand estimate at k_bile x0.5 is about 4%. If the
+        test's threshold for "increased" is above that, the model returns unchanged and disagrees. The
+        standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic already notes
+        that raised ceruloplasmin in cholestasis is against that structure unless the rise is inflammation.
+        The model cannot give a decrease here, so a pass by a few percent is weak support. A fail points
+        at the saturation of loading or at the missing inflammatory route, not at a parameter value.
+      assumptions:
+      - assume-bridge-worker-bridge-cholestasis-as-halved-biliary-copper-excretion-scale
+      - assume-bridge-worker-bridge-combined-pill-as-30-microgram-ethinyl-oestradiol
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-1019a133da@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it is a close call. Ceruloplasmin loading is cooperative and about 94%
+  saturated at healthy liver copper, so extra liver copper from reduced bile flow can raise loaded ceruloplasmin
+  by at most about 6%. My hand estimate at k_bile x0.5 is about 4%. If the test's threshold for "increased"
+  is above that, the model returns unchanged and disagrees. The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+  already notes that raised ceruloplasmin in cholestasis is against that structure unless the rise is
+  inflammation. The model cannot give a decrease here, so a pass by a few percent is weak support. A fail
+  points at the saturation of loading or at the missing inflammatory route, not at a parameter value.
