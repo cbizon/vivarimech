@@ -1,0 +1,196 @@
+id: test-126b78f6b5
+version: 1
+compares:
+  claim: claim-03793cabeb@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 0.01
+    duration_days: 91.0
+    interval_days: 2.275
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: male wild-type and IL-6 knockout mice (B6.129S2-Il6tm1Kopf/J, C57BL6 background), fed a 60 kcal% fat diet from 4 weeks of age for 13 weeks, fasted overnight, with liver and visceral fat mRNA measured by real-time RT-PCR (PMID:21996012). Only the abstract sentence and the listed conditions were available.
+
+    Simulation:
+    - Perturbed arm: IL6_relative in copper-oestrogen-status x0.01, standing for the IL-6 knockout. The knockout is complete. 0.01 is used, not 0, because the component's interleukin-6 response was fitted per natural-log unit and its rate expression is not in the material, so an exact zero may be undefined. If the expression accepts zero, x0 is the truer setting. With CP_basal_share at 0.5 the difference should be small.
+    - Reference arm: the model as written (a man, IL6_relative = 1), standing for the wild-type mouse on the same diet.
+    - The high-fat diet is not set in either arm. The model has no dietary fat or adiposity. The paper reports that ceruloplasmin expression was unaffected by obesity, which is consistent with leaving it out, but that is a separate claim. If obesity raises IL-6 in the wild-type mice, the reference IL-6 would be above 1 and the model's predicted difference between arms would be larger, not smaller.
+    - Duration: 13 weeks x 7 = 91 days, the feeding period. The knockout is lifelong. CP message turns over at 1.4 per day, so it has settled long before 91 days.
+    - Observable: CP_mRNA, relative ceruloplasmin message in hepatocytes. The paper measured liver mRNA relative to housekeeping genes by the delta-delta-CT method, so a ratio between arms is the like-for-like comparison.
+
+    What is lost:
+    - Species. The component is human, with its interleukin-6 response fitted to serum copper against C-reactive protein in NHANES men. The claim is from mice.
+    - The visceral fat measurement. The model has ceruloplasmin message only in hepatocytes.
+    - The overnight fast, the age of the animals, and any compensation by other cytokines (interleukin-1, other gp130 ligands) in a lifelong knockout.
+    - "IL-6-independent" in the source means no significant difference between genotypes in small groups (mean +/- SEM). The group size and the size of difference the study could have detected are not known.
+  source_details:
+  - Four-week-old male WT and KO mice (B6.129S2-Il6tm1Kopf/J) on a C57BL6 background were obtained from
+    The Jackson Laboratories (Bar Harbor, ME).
+  - Mice were fed either a chow diet (10 Kcal% fat) or a HFD (60 Kcal% fat, from Research Diets, Inc.,
+    New Brunswick, NJ) ad libitum for 13 weeks.
+  - At 17 weeks of age, mice were fasted overnight.
+  - Total RNA was isolated from liver and VAT using Trizol and reverse transcribed.
+  - Gene expression levels were assessed by real time RT-PCR using the TaqMan system and primers from
+    Applied Biosystems (Foster City, CA).
+  - Relative expression was calculated using the ΔΔCT method after normalizing for expression of the geometric
+    mean of the housekeeping markers GAPDH and S18.
+  - Data are expressed as mean +/− SEM.
+  - Expression of ceruloplasmin (CP) was unaffected by obesity in either liver or VAT, whereas expression
+    of LPS-binding protein (LBP) was significantly elevated in VAT, but not liver, of DIO WT and KO mice
+    in comparison with lean mice (Fig 5 A-C)..
+  - A limitation of the present study is that, with the exception of SAA, evaluation of the acute-phase
+    response was only performed at the level of mRNA expression.
+prediction:
+  observable: CP_mRNA
+  healthy: 1.0
+  perturbed: 0.5
+  ratio: 0.5
+  direction: decreased
+observed:
+  statement: In high-fat-diet-fed mice, expression of ceruloplasmin does not depend on IL-6.
+  supports: null
+  passage: Deficiency of IL-6 resulted in blunted hepatic induction of the acute-phase protein serum amyloid
+    A-1, whereas expression of hepcidin-1 and -2, LPS-binding protein, ceruloplasmin, plasminogen activator
+    inhibitor-1 and thrombospondin-1 was IL-6-independent.
+  span: expression of hepcidin-1 and -2, LPS-binding protein, ceruloplasmin, plasminogen activator inhibitor-1
+    and thrombospondin-1 was IL-6-independent
+  expected: unchanged
+  reading: '"expression of ... ceruloplasmin ... was IL-6-independent" is read as: ceruloplasmin mRNA
+    in liver is the same in IL-6 knockout mice as in wild-type mice on the same diet, so CP_mRNA with
+    interleukin-6 removed is unchanged against CP_mRNA with interleukin-6 present.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-high-fat-diet-not-represented
+- assume-bridge-worker-bridge-il6-knockout-mouse-as-il6-relative-near-zero
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:34:22+00:00'
+  code_version:
+    commit: e4fcc115db1bc77281a1fb0fb35cddae65c048e5
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-03793cabeb
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: male wild-type and IL-6 knockout mice (B6.129S2-Il6tm1Kopf/J, C57BL6 background), fed a 60 kcal% fat diet from 4 weeks of age for 13 weeks, fasted overnight, with liver and visceral fat mRNA measured by real-time RT-PCR (PMID:21996012). Only the abstract sentence and the listed conditions were available.
+
+        Simulation:
+        - Perturbed arm: IL6_relative in copper-oestrogen-status x0.01, standing for the IL-6 knockout. The knockout is complete. 0.01 is used, not 0, because the component's interleukin-6 response was fitted per natural-log unit and its rate expression is not in the material, so an exact zero may be undefined. If the expression accepts zero, x0 is the truer setting. With CP_basal_share at 0.5 the difference should be small.
+        - Reference arm: the model as written (a man, IL6_relative = 1), standing for the wild-type mouse on the same diet.
+        - The high-fat diet is not set in either arm. The model has no dietary fat or adiposity. The paper reports that ceruloplasmin expression was unaffected by obesity, which is consistent with leaving it out, but that is a separate claim. If obesity raises IL-6 in the wild-type mice, the reference IL-6 would be above 1 and the model's predicted difference between arms would be larger, not smaller.
+        - Duration: 13 weeks x 7 = 91 days, the feeding period. The knockout is lifelong. CP message turns over at 1.4 per day, so it has settled long before 91 days.
+        - Observable: CP_mRNA, relative ceruloplasmin message in hepatocytes. The paper measured liver mRNA relative to housekeeping genes by the delta-delta-CT method, so a ratio between arms is the like-for-like comparison.
+
+        What is lost:
+        - Species. The component is human, with its interleukin-6 response fitted to serum copper against C-reactive protein in NHANES men. The claim is from mice.
+        - The visceral fat measurement. The model has ceruloplasmin message only in hepatocytes.
+        - The overnight fast, the age of the animals, and any compensation by other cytokines (interleukin-1, other gp130 ligands) in a lifelong knockout.
+        - "IL-6-independent" in the source means no significant difference between genotypes in small groups (mean +/- SEM). The group size and the size of difference the study could have detected are not known.
+      source_details:
+      - Four-week-old male WT and KO mice (B6.129S2-Il6tm1Kopf/J) on a C57BL6 background were obtained
+        from The Jackson Laboratories (Bar Harbor, ME).
+      - Mice were fed either a chow diet (10 Kcal% fat) or a HFD (60 Kcal% fat, from Research Diets, Inc.,
+        New Brunswick, NJ) ad libitum for 13 weeks.
+      - At 17 weeks of age, mice were fasted overnight.
+      - Total RNA was isolated from liver and VAT using Trizol and reverse transcribed.
+      - Gene expression levels were assessed by real time RT-PCR using the TaqMan system and primers from
+        Applied Biosystems (Foster City, CA).
+      - Relative expression was calculated using the ΔΔCT method after normalizing for expression of the
+        geometric mean of the housekeeping markers GAPDH and S18.
+      - Data are expressed as mean +/− SEM.
+      - Expression of ceruloplasmin (CP) was unaffected by obesity in either liver or VAT, whereas expression
+        of LPS-binding protein (LBP) was significantly elevated in VAT, but not liver, of DIO WT and KO
+        mice in comparison with lean mice (Fig 5 A-C)..
+      - A limitation of the present study is that, with the exception of SAA, evaluation of the acute-phase
+        response was only performed at the level of mRNA expression.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 0.01
+        duration_days: 91.0
+        interval_days: 2.275
+      comparison:
+        kind: direction
+        observable: CP_mRNA
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"expression of ... ceruloplasmin ... was IL-6-independent" is read as: ceruloplasmin
+          mRNA in liver is the same in IL-6 knockout mice as in wild-type mice on the same diet, so CP_mRNA
+          with interleukin-6 removed is unchanged against CP_mRNA with interleukin-6 present.'
+      could_have_disagreed: |-
+        Yes, and it probably does. The model makes interleukin-6 a driver of ceruloplasmin transcription, with CP_basal_share = 0.5 as the share that continues with no interleukin-6. Removing interleukin-6 should therefore lower CP_mRNA to roughly half of the reference, which is not "unchanged". This is a hand reading of the parameter descriptions; it has not been run.
+
+        If it disagrees, the points in question are the guessed CP_basal_share (its only basis is one patient on an interleukin-6 receptor blocker) and whether resting interleukin-6 carries any of baseline ceruloplasmin transcription, as opposed to only the rise in inflammation. Raising CP_basal_share toward 1 would make this test pass, but it would leave the form of the interleukin-6 response unexamined.
+
+        Limits on what a disagreement shows: the mouse result is a non-significant difference at the mRNA level in a lifelong knockout where other cytokines may compensate, and the model is human.
+      assumptions:
+      - assume-bridge-worker-bridge-high-fat-diet-not-represented
+      - assume-bridge-worker-bridge-il6-knockout-mouse-as-il6-relative-near-zero
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-03793cabeb@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, and it probably does. The model makes interleukin-6 a driver of ceruloplasmin transcription, with CP_basal_share = 0.5 as the share that continues with no interleukin-6. Removing interleukin-6 should therefore lower CP_mRNA to roughly half of the reference, which is not "unchanged". This is a hand reading of the parameter descriptions; it has not been run.
+
+  If it disagrees, the points in question are the guessed CP_basal_share (its only basis is one patient on an interleukin-6 receptor blocker) and whether resting interleukin-6 carries any of baseline ceruloplasmin transcription, as opposed to only the rise in inflammation. Raising CP_basal_share toward 1 would make this test pass, but it would leave the form of the interleukin-6 response unexamined.
+
+  Limits on what a disagreement shows: the mouse result is a non-significant difference at the mRNA level in a lifelong knockout where other cytokines may compensate, and the model is human.
