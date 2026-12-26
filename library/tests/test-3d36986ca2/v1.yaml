@@ -1,0 +1,188 @@
+id: test-3d36986ca2
+version: 1
+compares:
+  claim: claim-5395ba2606@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 40.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: PMID:11130855, an immunochemical and enzymatic study of ceruloplasmin in rheumatoid arthritis patients. Only one sentence of the abstract was available. Patient numbers, sex, disease activity, C-reactive protein, treatment and the assays are not known. The sentence is the authors' interpretation ("these results suggest"), not a direct measurement of apoceruloplasmin.
+
+    Simulation:
+    - Rheumatoid arthritis is mapped as chronic inflammation only: IL6_relative x40 in copper-oestrogen-status, held for the whole run. By the parameter's own basis, C-reactive protein in mg/L is interleukin-6 at twice that number (0.5 mg/L at 1), so x40 stands for a C-reactive protein of about 20 mg/L. The 20 mg/L is my choice for active disease; the paper gives no value. Any factor well above 1 should give the same direction.
+    - Reference: the model as written, a healthy man with little inflammation. Rheumatoid arthritis patients are mostly women, but the paper's sex mix is unknown, so female is not set in either arm.
+    - Duration 365 days, so the run is read at steady state. Ceruloplasmin message (half-life 12 hours), ceruloplasmin copper (half-life 6.1 days) and the liver pools have all settled by then. Disease lasting years is not otherwise represented.
+    - Observable: Cp_apo_share, perturbed against reference, by direction.
+
+    What is lost:
+    - "Other forms poor in copper" are not in the model. It has two forms only, fully loaded and copper-free.
+    - Everything about rheumatoid arthritis other than interleukin-6 at the liver: other cytokines, drugs (corticosteroids, penicillamine, which was used in this disease), anaemia of inflammation, changes in copper intake or absorption.
+    - The claim's context terms (hepatocyte, ATP7B) come from the assumption the search was made for, not from the paper.
+prediction:
+  observable: Cp_apo_share
+  healthy: 0.05046855158864765
+  perturbed: 0.050469018906317456
+  ratio: 1.000009259581563
+  direction: unchanged
+observed:
+  statement: In rheumatoid arthritis (humans), the proportion of apoceruloplasmin and other copper-poor
+    forms of ceruloplasmin is reduced.
+  supports: null
+  passage: These results suggest that in RA increases of serum copper are produced at the expense of the
+    fraction linked to the ceruloplasmin, diminishing the proportion of apoceruloplasmin and other forms
+    poor in copper.
+  span: diminishing the proportion of apoceruloplasmin and other forms poor in copper
+  expected: decreased
+  reading: '"diminishing the proportion of apoceruloplasmin and other forms poor in copper" in rheumatoid
+    arthritis is read as: the share of circulating ceruloplasmin protein without copper is lower in the
+    inflamed arm than in the healthy arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-bridge-rheumatoid-arthritis-as-raised-interleukin-6
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:25:34+00:00'
+  code_version:
+    commit: 449ea22769b082d6d574ea0314834ec05a73c55b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-5395ba2606
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: PMID:11130855, an immunochemical and enzymatic study of ceruloplasmin in rheumatoid arthritis patients. Only one sentence of the abstract was available. Patient numbers, sex, disease activity, C-reactive protein, treatment and the assays are not known. The sentence is the authors' interpretation ("these results suggest"), not a direct measurement of apoceruloplasmin.
+
+        Simulation:
+        - Rheumatoid arthritis is mapped as chronic inflammation only: IL6_relative x40 in copper-oestrogen-status, held for the whole run. By the parameter's own basis, C-reactive protein in mg/L is interleukin-6 at twice that number (0.5 mg/L at 1), so x40 stands for a C-reactive protein of about 20 mg/L. The 20 mg/L is my choice for active disease; the paper gives no value. Any factor well above 1 should give the same direction.
+        - Reference: the model as written, a healthy man with little inflammation. Rheumatoid arthritis patients are mostly women, but the paper's sex mix is unknown, so female is not set in either arm.
+        - Duration 365 days, so the run is read at steady state. Ceruloplasmin message (half-life 12 hours), ceruloplasmin copper (half-life 6.1 days) and the liver pools have all settled by then. Disease lasting years is not otherwise represented.
+        - Observable: Cp_apo_share, perturbed against reference, by direction.
+
+        What is lost:
+        - "Other forms poor in copper" are not in the model. It has two forms only, fully loaded and copper-free.
+        - Everything about rheumatoid arthritis other than interleukin-6 at the liver: other cytokines, drugs (corticosteroids, penicillamine, which was used in this disease), anaemia of inflammation, changes in copper intake or absorption.
+        - The claim's context terms (hepatocyte, ATP7B) come from the assumption the search was made for, not from the paper.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 40.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cp_apo_share
+        expected: decreased
+        tolerance: 0.1
+        reading: '"diminishing the proportion of apoceruloplasmin and other forms poor in copper" in rheumatoid
+          arthritis is read as: the share of circulating ceruloplasmin protein without copper is lower
+          in the inflamed arm than in the healthy arm.'
+      could_have_disagreed: Yes, and it probably will; this was not run. In the model, inflammation raises
+        ceruloplasmin synthesis, and by assume-struct-hand-oestrogen-status-2 the capacity to load copper
+        rises in proportion. If the protein made and the loading capacity scale together, the loaded share
+        stays where hepatocyte copper and ATP7B put it and Cp_apo_share is unchanged. If the extra loading
+        draws hepatocyte copper down, the loaded share falls slightly and Cp_apo_share rises. Nothing
+        in the structure obviously lowers it. The material does not show the rate expressions, so whether
+        Cp_protein_synthesis is scaled by Cp_synthesis_factor is not certain. If only loading capacity
+        is scaled, the share could fall. All three outcomes are open, so agreement would not be by construction.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-bridge-rheumatoid-arthritis-as-raised-interleukin-6
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-5395ba2606@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it probably will; this was not run. In the model, inflammation raises ceruloplasmin
+  synthesis, and by assume-struct-hand-oestrogen-status-2 the capacity to load copper rises in proportion.
+  If the protein made and the loading capacity scale together, the loaded share stays where hepatocyte
+  copper and ATP7B put it and Cp_apo_share is unchanged. If the extra loading draws hepatocyte copper
+  down, the loaded share falls slightly and Cp_apo_share rises. Nothing in the structure obviously lowers
+  it. The material does not show the rate expressions, so whether Cp_protein_synthesis is scaled by Cp_synthesis_factor
+  is not certain. If only loading capacity is scaled, the share could fall. All three outcomes are open,
+  so agreement would not be by construction.
