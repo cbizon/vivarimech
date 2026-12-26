@@ -1,0 +1,189 @@
+id: test-aef334467f
+version: 1
+compares:
+  claim: claim-eea593a738@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: Vmax_Cp_load
+      factor: 0.5
+    duration_days: 60.0
+    interval_days: 1.5
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: mice given disulfiram (PMID:33120881). Only one sentence of the abstract was available; dose, route, duration, strain, diet and the size of the fall in serum copper are not known.
+
+    Simulation:
+    - The model has no disulfiram. The passage's stated mechanism, impaired incorporation of copper into ceruloplasmin, is mapped as Vmax_Cp_load in copper-hepatic-systemic x0.5, compared with the model as written (healthy adult man).
+    - The factor 0.5 is my choice, not the paper's. The passage gives no size for the impairment. Only the direction of the result should be read; the size of the fall follows the chosen factor.
+    - Vmax_Cp_load was used rather than ATP7B_activity because the passage names ceruloplasmin loading specifically, and ATP7B_activity would also cut biliary excretion, which the passage does not claim.
+    - Duration 60 days, my choice: about ten half-lives of copper on ceruloplasmin (6.1 days), so plasma copper has settled. The mouse treatment period is not known and a mouse time course cannot be carried onto a human-scale model.
+    - Observable: Cu_serum, serum total copper in microgram/dL.
+
+    What is lost:
+    - Species. The model is an adult human; the claim is from mice.
+    - Disulfiram is a copper ionophore. Its other effects (copper moved into cells, changed hepatic copper content, any change in absorption or excretion, effects on body weight and fat) are not represented. The passage says hepatic copper metabolism was altered more broadly; that is another claim.
+    - "Subsequently" (the order of events: loading impaired first, serum copper falling after) is not tested, only the end state.
+    - Whether disulfiram lowers ceruloplasmin protein synthesis or only its copper loading is not known from the passage; only loading is changed here.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12766781474473
+  perturbed: 50.860934405151106
+  ratio: 0.5290977671815492
+  direction: decreased
+observed:
+  statement: In mice, disulfiram treatment subsequently reduced serum copper concentrations, following
+    impaired holo-ceruloplasmin biosynthesis.
+  supports: null
+  passage: Disulfiram specifically altered systemic copper in mice and altered hepatic copper metabolism,
+    perturbing the incorporation of copper into ceruloplasmin (holo-ceruloplasmin biosynthesis) and subsequently
+    reducing serum copper concentrations.
+  span: subsequently reducing serum copper concentrations
+  expected: decreased
+  reading: '"subsequently reducing serum copper concentrations" is read as serum total copper lower in
+    disulfiram-treated mice than in untreated ones. "perturbing the incorporation of copper into ceruloplasmin"
+    is read as the perturbation, not as the observable. No numbers are given, so direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-bridge-disulfiram-as-reduced-cp-loading
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:30:24+00:00'
+  code_version:
+    commit: 581820b54c9b9ff4378eeb1698c4df9bc4433a0e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-eea593a738
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: mice given disulfiram (PMID:33120881). Only one sentence of the abstract was available; dose, route, duration, strain, diet and the size of the fall in serum copper are not known.
+
+        Simulation:
+        - The model has no disulfiram. The passage's stated mechanism, impaired incorporation of copper into ceruloplasmin, is mapped as Vmax_Cp_load in copper-hepatic-systemic x0.5, compared with the model as written (healthy adult man).
+        - The factor 0.5 is my choice, not the paper's. The passage gives no size for the impairment. Only the direction of the result should be read; the size of the fall follows the chosen factor.
+        - Vmax_Cp_load was used rather than ATP7B_activity because the passage names ceruloplasmin loading specifically, and ATP7B_activity would also cut biliary excretion, which the passage does not claim.
+        - Duration 60 days, my choice: about ten half-lives of copper on ceruloplasmin (6.1 days), so plasma copper has settled. The mouse treatment period is not known and a mouse time course cannot be carried onto a human-scale model.
+        - Observable: Cu_serum, serum total copper in microgram/dL.
+
+        What is lost:
+        - Species. The model is an adult human; the claim is from mice.
+        - Disulfiram is a copper ionophore. Its other effects (copper moved into cells, changed hepatic copper content, any change in absorption or excretion, effects on body weight and fat) are not represented. The passage says hepatic copper metabolism was altered more broadly; that is another claim.
+        - "Subsequently" (the order of events: loading impaired first, serum copper falling after) is not tested, only the end state.
+        - Whether disulfiram lowers ceruloplasmin protein synthesis or only its copper loading is not known from the passage; only loading is changed here.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: Vmax_Cp_load
+          factor: 0.5
+        duration_days: 60.0
+        interval_days: 1.5
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: '"subsequently reducing serum copper concentrations" is read as serum total copper lower
+          in disulfiram-treated mice than in untreated ones. "perturbing the incorporation of copper into
+          ceruloplasmin" is read as the perturbation, not as the observable. No numbers are given, so
+          direction only.'
+      could_have_disagreed: 'Hardly. In health about 2.74 mg of the model''s roughly 2.9 mg of plasma
+        copper is on ceruloplasmin, and that pool is loading divided by a fixed turnover. Halving Vmax_Cp_load
+        nearly halves it. Two things push the other way: hepatocyte copper rises a little when less leaves
+        on ceruloplasmin, which raises loading (already about 94% saturated at healthy liver copper, so
+        little room) and raises non-ceruloplasmin copper slightly (about 0.16 mg in health). Neither can
+        plausibly offset the loss. The test would fail only if the wiring were broken. Agreement shows
+        that the model carries a loading defect through to serum copper; it is not evidence about disulfiram,
+        and it says nothing about the size of the effect since the factor was chosen by hand.'
+      assumptions:
+      - assume-bridge-model-organism-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-bridge-disulfiram-as-reduced-cp-loading
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-eea593a738@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Hardly. In health about 2.74 mg of the model''s roughly 2.9 mg of plasma copper
+  is on ceruloplasmin, and that pool is loading divided by a fixed turnover. Halving Vmax_Cp_load nearly
+  halves it. Two things push the other way: hepatocyte copper rises a little when less leaves on ceruloplasmin,
+  which raises loading (already about 94% saturated at healthy liver copper, so little room) and raises
+  non-ceruloplasmin copper slightly (about 0.16 mg in health). Neither can plausibly offset the loss.
+  The test would fail only if the wiring were broken. Agreement shows that the model carries a loading
+  defect through to serum copper; it is not evidence about disulfiram, and it says nothing about the size
+  of the effect since the factor was chosen by hand.'
