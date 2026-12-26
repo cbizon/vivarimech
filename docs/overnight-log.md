@@ -931,3 +931,34 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   corrected the same hour.
 - Not built: lysosomes as a pool, the fast glutathione route to bile, CTR1 leaving the
   hepatocyte surface, enzyme copper as a destination, bile flow as its own input.
+
+## Acute-phase pathway (2026-12-26)
+
+- **What was there.** Inflammation was a setting, serum C-reactive protein, and ceruloplasmin
+  synthesis was multiplied by 1 + 0.115 x ln(CRP / 0.5) at once. The reading round found that
+  CRP is a product of the liver's response, not its cause, that it runs on a much faster clock
+  than ceruloplasmin, and that oral oestrogen raises it three-fold with no inflammation.
+- **What is there now.** Interleukin-6 is the setting. It raises transcription of CP and CRP in
+  the hepatocyte; each message is a pool (half-lives 12 hours and about 4 hours); serum CRP is
+  computed and cleared with its measured 19-hour half-life. Oral oestrogen is a dose that acts
+  on both genes at the liver; a patch or gel is a dose of 0. With no interleukin-6, half of CP
+  transcription goes on.
+- **Checked alone.** A pulse of interleukin-6 at 300 times for a day and a half: CRP 99 mg/L at
+  the end, 16 mg/L three days later, baseline in a week; CP message peaks at 1.58 and is back in
+  three days. A 30 microgram pill: 1.83 times the ceruloplasmin synthesis and 2.9 times the CRP.
+- **Regression:** all 308 tests of the model unchanged. That was the design: at steady state
+  with no oestrogen the new structure is the same function of CRP as the old one.
+- **Guesses, said to be guesses:** CRP proportional to interleukin-6 (power 1); the basal half;
+  which pill dose the measured CRP rise on conjugated oestrogens belongs to.
+- **A setting that became a computed quantity.** 19 stored tests set CRP, which no longer
+  exists as a setting. A component can now say what replaced a setting and by what factor, and
+  runs translate it. The 19 tests were then rewritten by hand to set interleukin-6 at CRP / 0.5,
+  with a bridging assumption that names pill use and body fat as what could make that wrong. All
+  19 still agree.
+- 19 citations mark where the new numbers were taken from; the six new fluxes name IL6, CEBPB,
+  STAT3, CP and CRP; six differences are marked changed, each with what it still leaves out.
+- **Not built:** the step that keeps a 6- to 10-fold rise in message down to a less than 2-fold
+  rise in synthesis; interleukin-1 and TNF; copper still raised six weeks after surgery;
+  progestogens; pregnancy by week; interleukin-6 on iron and zinc.
+- **No test yet exercises the time course.** The passages the reader cited for this component
+  (104 not yet split into claims) are the place to get them.
