@@ -1,0 +1,171 @@
+id: test-4c52cd6363
+version: 1
+compares:
+  claim: claim-dffd54c846@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 300.0
+    duration_days: 1.0
+    interval_days: 0.025
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: adult rats given endotoxin, ceruloplasmin mRNA measured in lung and liver (PMID:1996664). Only one sentence of the abstract was available. The dose, route, strain, sampling times and how mRNA was quantified are not known.
+
+    Simulation:
+    - Endotoxin is mapped as a rise in interleukin-6 reaching the liver: IL6_relative x300 in copper-oestrogen-status, held for the whole run, compared with the model as written.
+    - The factor of 300 is a choice. The paper gives no interleukin-6 values. The only figure in the material is the basis of CRP_IL6_exponent, that interleukin-6 peaks a few hundred times above resting after major surgery; 300 is taken from that. It is not a measured value for endotoxin in rats.
+    - Duration is 1 day. "Within 24 h" with a "maximum" is read as the peak inside the first day. With interleukin-6 held constant, CP_mRNA rises monotonically, so its value at 1 day is its maximum over the window.
+    - Observable: CP_mRNA, perturbed over healthy. The healthy arm is 1 by definition, so the ratio is the fold change over baseline.
+
+    What is lost:
+    - Lung. The claim says both tissues; only liver is tested.
+    - Species. The model is an adult human. The message decay rate, 1.4 per day, comes from hamster liver; no rat value is used.
+    - The shape of the stimulus. After endotoxin, interleukin-6 is a pulse lasting hours. Holding it at 300 times for the full day gives the model more stimulus than a pulse would, so this is generous to the model.
+    - Other signals. Endotoxin acts through interleukin-1, TNF and glucocorticoids as well as interleukin-6. The model has only interleukin-6.
+
+    Expected outcome, by hand and not run: the component's basis text says interleukin-6 raises ceruloplasmin transcription on a logarithmic scale (0.115 per natural-log unit, with a basal share of 0.5). The exact rate expression was not given. If transcription is about 1 + 0.115 x ln(300) = 1.66 times baseline, CP_mRNA at 1 day is about 1 + 0.66 x (1 - exp(-1.4)) = 1.5, far below 7. On that form no interleukin-6 factor reaches sevenfold: it would need ln(factor) of about 52. A misfit here would be structural, about how steeply message responds to an acute stimulus, and not about the factor chosen.
+prediction:
+  observable: CP_mRNA
+  healthy: 1.0
+  perturbed: 1.4884078666180744
+  ratio: 1.4884078666180744
+observed:
+  statement: In adult rats given endotoxin, ceruloplasmin mRNA content in both lung and liver rises to
+    a maximum of seven- to ninefold above baseline within 24 hours.
+  supports: null
+  passage: The kinetics of ceruloplasmin mRNA accumulation in lung and liver tissue were similar with
+    a maximum seven- to ninefold increase in ceruloplasmin mRNA content in each tissue within 24 h.
+  span: with a maximum seven- to ninefold increase in ceruloplasmin mRNA content in each tissue within
+    24 h
+  expected:
+    low: 7
+    high: 9
+  reading: '"a maximum seven- to ninefold increase in ceruloplasmin mRNA content in each tissue within
+    24 h" is read, for liver only, as hepatocyte ceruloplasmin message at 1 day being 7 to 9 times its
+    baseline value. The bounds are the claim''s own numbers; no conversion is needed because both are
+    fold changes.'
+method:
+  kind: ratio_range
+  low: 7
+  high: 9
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-endotoxin-as-sustained-interleukin-6
+- assume-bridge-worker-bridge-rat-liver-cp-mrna-as-model-cp-mrna
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:47:00+00:00'
+  code_version:
+    commit: eb040c3b84c4bf51d7af0ef7ef513c8e00961e80
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-dffd54c846
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: adult rats given endotoxin, ceruloplasmin mRNA measured in lung and liver (PMID:1996664). Only one sentence of the abstract was available. The dose, route, strain, sampling times and how mRNA was quantified are not known.
+
+        Simulation:
+        - Endotoxin is mapped as a rise in interleukin-6 reaching the liver: IL6_relative x300 in copper-oestrogen-status, held for the whole run, compared with the model as written.
+        - The factor of 300 is a choice. The paper gives no interleukin-6 values. The only figure in the material is the basis of CRP_IL6_exponent, that interleukin-6 peaks a few hundred times above resting after major surgery; 300 is taken from that. It is not a measured value for endotoxin in rats.
+        - Duration is 1 day. "Within 24 h" with a "maximum" is read as the peak inside the first day. With interleukin-6 held constant, CP_mRNA rises monotonically, so its value at 1 day is its maximum over the window.
+        - Observable: CP_mRNA, perturbed over healthy. The healthy arm is 1 by definition, so the ratio is the fold change over baseline.
+
+        What is lost:
+        - Lung. The claim says both tissues; only liver is tested.
+        - Species. The model is an adult human. The message decay rate, 1.4 per day, comes from hamster liver; no rat value is used.
+        - The shape of the stimulus. After endotoxin, interleukin-6 is a pulse lasting hours. Holding it at 300 times for the full day gives the model more stimulus than a pulse would, so this is generous to the model.
+        - Other signals. Endotoxin acts through interleukin-1, TNF and glucocorticoids as well as interleukin-6. The model has only interleukin-6.
+
+        Expected outcome, by hand and not run: the component's basis text says interleukin-6 raises ceruloplasmin transcription on a logarithmic scale (0.115 per natural-log unit, with a basal share of 0.5). The exact rate expression was not given. If transcription is about 1 + 0.115 x ln(300) = 1.66 times baseline, CP_mRNA at 1 day is about 1 + 0.66 x (1 - exp(-1.4)) = 1.5, far below 7. On that form no interleukin-6 factor reaches sevenfold: it would need ln(factor) of about 52. A misfit here would be structural, about how steeply message responds to an acute stimulus, and not about the factor chosen.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 300.0
+        duration_days: 1.0
+        interval_days: 0.025
+      comparison:
+        kind: ratio_range
+        observable: CP_mRNA
+        low: 7
+        high: 9
+        reading: '"a maximum seven- to ninefold increase in ceruloplasmin mRNA content in each tissue
+          within 24 h" is read, for liver only, as hepatocyte ceruloplasmin message at 1 day being 7 to
+          9 times its baseline value. The bounds are the claim''s own numbers; no conversion is needed
+          because both are fold changes.'
+      could_have_disagreed: 'Yes, and it probably will. CP_mRNA is computed from interleukin-6 through
+        a fitted response and a decay rate, neither of which was set from this paper, so the fold change
+        is not fixed by construction. The response was fitted to steady-state serum copper across thirds
+        of C-reactive protein in men, a shallow logarithmic relation, and by hand it gives about 1.5-fold
+        at 1 day, well short of sevenfold. The interleukin-6 factor is a free choice, which would normally
+        weaken a ratio test, but on the logarithmic form no plausible factor closes the gap, so the result
+        does not hinge on it. A pass would mean less than a failure: it would depend on the chosen factor
+        of 300.'
+      assumptions:
+      - assume-bridge-worker-bridge-endotoxin-as-sustained-interleukin-6
+      - assume-bridge-worker-bridge-rat-liver-cp-mrna-as-model-cp-mrna
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-dffd54c846@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably will. CP_mRNA is computed from interleukin-6 through a fitted
+  response and a decay rate, neither of which was set from this paper, so the fold change is not fixed
+  by construction. The response was fitted to steady-state serum copper across thirds of C-reactive protein
+  in men, a shallow logarithmic relation, and by hand it gives about 1.5-fold at 1 day, well short of
+  sevenfold. The interleukin-6 factor is a free choice, which would normally weaken a ratio test, but
+  on the logarithmic form no plausible factor closes the gap, so the result does not hinge on it. A pass
+  would mean less than a failure: it would depend on the chosen factor of 300.'
