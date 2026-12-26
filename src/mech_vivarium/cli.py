@@ -131,6 +131,8 @@ def main(argv=None):
     cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis", "sort", "need"],
                      help="only take items of these kinds")
     cmd.add_argument("--need", nargs="+", help="only re-ask the claims waiting on these needs (use with --kind gap)")
+    cmd.add_argument("--parallel", type=int, default=8,
+                     help="how many claims or passages to ask about at once (default 8); other kinds go one at a time")
     cmd.add_argument("--target", nargs="+", help="only take items with these targets, as refs (passage-...@v1)")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
@@ -334,7 +336,7 @@ def main(argv=None):
         if args.need and args.target:
             parser.error("--need and --target both choose the items; give one")
         only = worker.waiting_on(root, args.need) if args.need else set(args.target) if args.target else None
-        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only):
+        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only, parallel=args.parallel):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:

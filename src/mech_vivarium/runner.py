@@ -51,19 +51,50 @@ DIRECTIONS = ("increased", "decreased", "unchanged")
 CODE = Path(__file__).parent
 
 
-def run_metadata() -> dict:
-    """Timestamp and pinned code and package versions."""
-    def git(*args):
-        return subprocess.run(["git", "-C", str(CODE), *args], check=True, capture_output=True, text=True).stdout.strip()
+_code_versions: dict[str, dict] = {}
 
-    top = git("rev-parse", "--show-toplevel")
-    return {
-        "timestamp": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-        "code_version": {
+
+def _head() -> str | None:
+    """What HEAD points at, read from the files git keeps without starting git; None where it cannot be read that way
+    (a packed reference, a linked worktree), and git is then asked each time."""
+    directory = next((parent / ".git" for parent in CODE.parents if (parent / ".git").exists()), None)
+    if directory is None or not directory.is_dir():
+        return None
+    head = (directory / "HEAD").read_text().strip()
+    if not head.startswith("ref: "):
+        return head
+    reference = directory / head.removeprefix("ref: ")
+    return reference.read_text().strip() if reference.exists() else None
+
+
+def _code_version() -> dict:
+    """The commit and whether the code differs from it.
+
+    Asked of git once for each commit this process sees. It was three git calls for every record written, which was
+    half the time of writing one. A process that edits its own source between records would not be noticed.
+    """
+    head = _head()
+    if head is None or head not in _code_versions:
+        def git(*args):
+            return subprocess.run(["git", "-C", str(CODE), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+        top = git("rev-parse", "--show-toplevel")
+        found = {
             "commit": git("rev-parse", "HEAD"),
             # uncommitted changes to code or dependencies; record files do not count
             "dirty": bool(git("status", "--porcelain", "--", f"{top}/src", f"{top}/pyproject.toml", f"{top}/uv.lock")),
-        },
+        }
+        if head is None:
+            return found
+        _code_versions[head] = found
+    return dict(_code_versions[head])
+
+
+def run_metadata() -> dict:
+    """Timestamp and pinned code and package versions."""
+    return {
+        "timestamp": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+        "code_version": _code_version(),
         "python": sys.version.split()[0],
         "packages": {name: version(name) for name in PACKAGES},
     }

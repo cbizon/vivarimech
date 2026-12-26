@@ -962,3 +962,29 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   progestogens; pregnancy by week; interleukin-6 on iron and zinc.
 - **No test yet exercises the time course.** The passages the reader cited for this component
   (104 not yet split into claims) are the place to get them.
+
+### First tests of the acute-phase pathway (2026-12-26)
+
+- The worker split the 104 passages cited for the person into 277 claims and worked 279 claims
+  in all. 47 could be tested: 29 agree, 18 disagree. 166 have nothing in the model they bear
+  on. 66 were declined by the worker model's safeguards and are left undone; they are mostly
+  claims about rats and hamsters, interleukin-6 and oral contraceptives.
+- **Agree:** C-reactive protein raised six days after bypass surgery and normal at six weeks;
+  copper or ceruloplasmin up from day 3 after surgery and unchanged in the first day;
+  ceruloplasmin following C-reactive protein and interleukin-6 in dialysis patients; the extra
+  copper of rheumatoid arthritis on ceruloplasmin; copper back to normal when Hodgkin disease
+  remits.
+- **Disagree, pregnancy (11):** it is a switch. Plasma volume is 1.45 times from the first
+  day; copper does not climb through the trimesters; ceruloplasmin reaches 1.45 times where it
+  is reported to double; copper is not still raised five weeks after delivery; and ending a
+  pregnancy makes serum copper jump, because volume snaps back at once and the protein does not.
+- **Disagree, other:** the fall of plasma copper two to four hours after surgery; serum copper
+  hardly following intake; women absorbing more copper than men at ages 20 to 59; the peak of
+  ceruloplasmin at four to six days after surgery (in dogs).
+- **The worker stopped twice** on a test that both sets and scales one parameter in one arm:
+  sorting the two settings raised. Fixed, with a test.
+- **Why writing tests was slow, measured.** A test run takes 0.4 s and a regression of 354
+  tests under a minute. The worker took 38 s a claim: 11 to 15 s recomputing the whole queue
+  before every item, about 20 s for one model call at a time, the rest writing. It now takes
+  claims and passages eight at a time, with one queue lookup for the lot and the questions asked
+  together, and a record no longer starts git three times.

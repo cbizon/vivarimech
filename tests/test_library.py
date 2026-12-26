@@ -687,6 +687,31 @@ def test_worker_claim_decision_becomes_a_recorded_test(root):
     assert test["compares"]["claim"] == f"{UNTESTED}@v1"
 
 
+def test_worker_asks_about_several_claims_at_once_and_each_once(root):
+    """Claims are asked about together and written one at a time; a declined one is recorded and not asked again."""
+    import threading
+    waiting = [item for item in queue(root) if item["kind"] == "claim"][:3]
+    assert len(waiting) == 3
+    declined, asked, together = waiting[1]["target"].rpartition("@v")[0], [], threading.Barrier(3, timeout=20)
+
+    def scripted(system, prompt, schema, **options):
+        if schema is not worker.CLAIM_SCHEMA:
+            return {"lines": []}, {"model": "none", "cost_usd": 0.0}
+        asked.append(prompt)
+        together.wait()  # passes only if all three questions are out at the same time
+        if declined in prompt.split("passage_the_claim_was_drawn_from")[0]:
+            raise llm.Declined("no")
+        decision = claim_decision(decision="uninformative", reason="Nothing it bears on.", perturbation=[],
+                                  duration_days=None, comparison=None)
+        return decision, {"model": "none", "cost_usd": 0.01}
+
+    done = list(worker.work(root, MODEL, 3, ask=scripted, kinds=["claim"], only={item["target"] for item in waiting}, parallel=3))
+    assert len(asked) == 3 and len(done) == 3
+    errors = [record.get("error", "") for record in done]
+    assert sum(error.startswith("Declined") for error in errors) == 1 and errors.count("") == 2
+    assert sum(len(record["actions"]) for record in done) == 2
+
+
 def test_worker_can_record_a_claim_as_uninformative(root):
     claim = records.read(root, "claims", UNTESTED)
     decision = claim_decision(decision="uninformative", reason="No such observable.", perturbation=[],

@@ -1643,6 +1643,70 @@ def pending(root) -> list[dict]:
             and not (item["kind"] == "conflict" and same_conflict_as_before(item))]
 
 
+ASKED_AHEAD = ("claim", "passage")  # kinds whose questions only read the library, so several can be asked at once
+
+
+def _decide(root, item: dict, model: list[str], ask) -> tuple[dict, list, list[dict]]:
+    """What the model says about one claim or passage: the decision, the lines read from the paper, and usage."""
+    if item["kind"] == "passage":
+        decision, used = decide_split(root, records.read_ref(root, "passages", item["target"]), ask=ask)
+        return decision, [], [used]
+    claim = records.read_ref(root, "claims", item["target"])
+    details, usage = [], []
+    if re.search(r"\d", claim.get("span") or claim["statement"]):  # a claim with a number: read its conditions
+        details, usage = source_details(claim, ask=ask)
+    decision, used = decide_claim(root, claim, model, ask=ask, details=details)
+    return decision, details, [*usage, used]
+
+
+def ask_ahead(root, items: list[dict], model, ask=llm.ask, parallel: int = 8) -> dict:
+    """Ask the questions of several claims or passages at once, and keep the answers for when each is done.
+
+    Deciding what a claim says about the model takes most of a minute and only reads the library; writing the result
+    takes a second and must be done one at a time. So the questions go out together and the items are then done in
+    order with the answers already in hand. Each answer was given on the library as it stood when the lot was asked:
+    a claim does not see the tests written for the others asked with it. A question that was declined, or not
+    answered, is kept as that, and is not asked a second time.
+    """
+    ids = current_model(root, model)
+
+    def think(item):
+        heard = []
+
+        def listening(system, prompt, schema, **options):
+            try:
+                answer = ask(system, prompt, schema, **options)
+            except (urllib.error.URLError, llm.Unanswered, llm.Declined) as problem:
+                heard.append(problem)
+                raise
+            heard.append(answer)
+            return answer
+
+        try:
+            _decide(root, item, ids, listening)
+        except (KeyError, ValueError, urllib.error.URLError, llm.Unanswered, llm.Declined):
+            pass  # doing the item meets the same problem, from the kept answers, and records it
+        return heard
+
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max(1, parallel)) as pool:
+        return {(item["kind"], item["target"]): heard for item, heard in zip(items, pool.map(think, items))}
+
+
+def answering_from(heard: list, ask=llm.ask):
+    """An ``ask`` that gives the answers kept by ``ask_ahead``, in the order they were asked, and then asks afresh."""
+    kept = list(heard)
+
+    def answer(system, prompt, schema, **options):
+        if not kept:
+            return ask(system, prompt, schema, **options)
+        result = kept.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+    return answer
+
+
 def do_item(root, item: dict, model, ask=llm.ask) -> dict:
     """Do one item and append its work record. ``model`` is component ids or the id of a models record."""
     usage, notes, actions, error = [], "", [], None
@@ -1655,20 +1719,15 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
 
     try:
         if item["kind"] == "passage":
-            passage = records.read_ref(root, "passages", item["target"])
-            decision = call(decide_split, root, passage)
+            decision, _, used = _decide(root, item, model, ask)
+            usage.extend(used)
             notes = decision["note"]
-            actions = passages.apply_split(root, passage, decision)
+            actions = passages.apply_split(root, records.read_ref(root, "passages", item["target"]), decision)
         elif item["kind"] == "claim":
-            claim = records.read_ref(root, "claims", item["target"])
-            details = []
-            if re.search(r"\d", claim.get("span") or claim["statement"]):  # a claim with a number: read its conditions
-                details, used = source_details(claim, ask=ask)
-                usage.extend(used)
-            decision, used = decide_claim(root, claim, model, ask=ask, details=details)
-            usage.append(used)
+            decision, details, used = _decide(root, item, model, ask)
+            usage.extend(used)
             notes = decision["reason"]
-            actions = apply_claim_decision(root, claim, decision, model, details)
+            actions = apply_claim_decision(root, records.read_ref(root, "claims", item["target"]), decision, model, details)
         elif item["kind"] == "widen":
             actions, notes, used = work_widen(root, original_model, ask)
             usage.extend(used)
@@ -1739,24 +1798,37 @@ def commit_work(root, work: dict):
 
 
 def work(root, model: list[str], items: int, max_usd: float | None = None, commit: bool = False, ask=llm.ask,
-         kinds=None, only=None):
+         kinds=None, only=None, parallel: int = 1):
     """Do up to ``items`` queue items, stopping early at the spending limit or an empty queue.
 
     ``kinds`` restricts the work to some kinds of item; the order within them is still the queue's.
     ``only`` restricts it to items with these targets, as when the claims waiting on one need are
     asked again after something was built for it.
+    ``parallel`` above 1 takes claims and passages that many at a time: their questions are asked together and
+    the queue is looked up once for the lot, where it was looked up before every item. Items of other kinds change
+    what the queue holds, so they are still taken one at a time from a fresh queue.
     """
-    spent, tried = 0.0, set()
-    for _ in range(items):
-        item = next((i for i in pending(root) if (not kinds or i["kind"] in kinds)
-                     and (only is None or i["target"] in only)
-                     and (not isinstance(model, str) or belongs(root, i, model))
-                     and (i["kind"], i["target"]) not in tried), None)
-        if item is None or (max_usd is not None and spent >= max_usd):
+    spent, tried, done = 0.0, set(), 0
+
+    def eligible():
+        return [i for i in pending(root) if (not kinds or i["kind"] in kinds)
+                and (only is None or i["target"] in only)
+                and (not isinstance(model, str) or belongs(root, i, model))
+                and (i["kind"], i["target"]) not in tried]
+
+    while done < items and (max_usd is None or spent < max_usd):
+        waiting = eligible()
+        if not waiting:
             break
-        tried.add((item["kind"], item["target"]))  # never the same item twice in one run, whatever happened to it
-        record = do_item(root, item, model, ask)
-        spent += record["llm"]["cost_usd"]
-        if commit:
-            commit_work(root, record)
-        yield record
+        batch = waiting[:1]
+        if parallel > 1 and waiting[0]["kind"] in ASKED_AHEAD:
+            batch = [i for i in waiting[:min(parallel, items - done)] if i["kind"] in ASKED_AHEAD]
+        heard = ask_ahead(root, batch, model, ask, parallel) if len(batch) > 1 else {}
+        for item in batch:
+            tried.add((item["kind"], item["target"]))  # never the same item twice in one run, whatever happened to it
+            record = do_item(root, item, model, answering_from(heard.get((item["kind"], item["target"]), []), ask))
+            spent += record["llm"]["cost_usd"]
+            done += 1
+            if commit:
+                commit_work(root, record)
+            yield record
