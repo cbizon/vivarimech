@@ -183,6 +183,12 @@ def _bib_field(entry: str, name: str) -> str | None:
     return " ".join(found.group(1).split()).strip('"{}').replace("\\%", "%")
 
 
+def kept_fulltext(root, pmid: str) -> str | None:
+    """A paper's full text if it is already kept, whether fetched or added from a file; nothing is fetched."""
+    kept = _cache(root) / f"{str(pmid).removeprefix('PMID:')}.fulltext.json"
+    return (json.loads(kept.read_text())["text"] or None) if kept.exists() else None
+
+
 def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
     """Keep a paper's full text from a file someone obtained: a PDF or plain text.
 

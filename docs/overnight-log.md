@@ -1107,3 +1107,35 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   from the title, first author and year. Each file must show the paper's title.
 - The six papers asked for by name were taken from the Paperpile folder: PMID 2455429, 16169406,
   15817856, 12440608, 4284083, 7772511. They have not been read yet.
+
+## Six papers read in full (2026-12-26)
+
+- 36 citations and 8 differences from the full texts. Three of the six abstracts overstated or
+  misdescribed what the paper measured.
+- **Early pregnancy (PMID:2455429):** concludes oestrogen is probably not the main regulator, from
+  counting significant rank correlations within two-week windows of 10 to 22 women. Too weak to
+  tell against a saturating response; ceruloplasmin was one of the proteins that did correlate.
+  The values are in a figure and in a 1987 companion paper.
+- **Oestradiol by mass spectrometry (PMID:16169406):** 0.87, 4.24 and 6.18 ng/mL at weeks 12, 22
+  and 32. The model has 3.0, 9.4 and 19.0. Ceruloplasmin does not move with this, because only
+  oestradiol divided by its conversion reaches the liver. Recorded as a difference; not changed
+  on one paper whose method reads lower than the others.
+- **Oestrogen dose-response (PMID:4284083):** a largest ceruloplasmin rise of about 60% after six
+  days at 300 microgram of ethinyl oestradiol or more. The model, run for six days in a man, gives
+  +94% at 300 and +107% at 1000 microgram. A lower ceiling would fit this and leave pregnancy
+  unable to reach its measured rise on oestradiol alone; the pill data are fitted well as it is
+  (+83% and +113% at 30 and 50 microgram). Left as an open conflict.
+- **Plasma volume (PMID:7772511):** 3.0 L for an average man, 2.34 L for an average woman. Not
+  changed: a woman's volume alone would raise her concentrations 28%; it needs a body size that
+  scales the liver's output too.
+- **Bypass surgery (PMID:12440608):** still unexplained. No C-reactive protein value is printed;
+  ceruloplasmin rises between day 6 and week 6 while copper falls.
+- **Stable-isotope model (PMID:15817856):** absorption 48 to 49% (model 50%), ceruloplasmin copper
+  2.6 mg (2.72), exchangeable copper 43 +/- 30 mg (35.8). Its 27-day ceruloplasmin half-life comes
+  from how its compartments are wired. Two leads: a route of copper into the gut other than bile,
+  larger than bile, with reabsorption; and the first plasma peak after an oral dose, 2.8% of the
+  dose at 90 minutes, as a test of the first pass.
+- **Tests from them:** 43 passages split, 34 claims worked: 4 agree, 1 disagrees, 27 untestable,
+  2 declined. Many were untestable because the quoted sentence did not name its analyte and the
+  worker read conditions only from open-access text. It now also reads full texts that were added.
+- `docs/papers-wanted.bib` holds the other 60 wanted papers for import into a reference manager.

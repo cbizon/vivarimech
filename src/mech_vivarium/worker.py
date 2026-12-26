@@ -36,7 +36,7 @@ import tempfile
 import urllib.error
 from pathlib import Path
 
-from mech_vivarium import compare, composite, definitions, llm, passages, pubmed, records
+from mech_vivarium import compare, composite, definitions, literature, llm, passages, pubmed, records
 from mech_vivarium.changes import accept, sync_parameter_assumptions
 from mech_vivarium.queue import queue
 from mech_vivarium.regression import regress
@@ -316,14 +316,17 @@ exactly; it is checked against the text and dropped if it does not match. At mos
 paper does not state the conditions, return an empty list and say so in note."""
 
 
-def source_details(claim: dict, ask=llm.ask) -> tuple[list[str], list[dict]]:
+def source_details(claim: dict, ask=llm.ask, root=None) -> tuple[list[str], list[dict]]:
     """Lines from the claim's paper stating the conditions of what it measured, where the full text
-    is open access. Returns the lines (verbatim-checked) and usage."""
+    is open access or has been added to the reading cache of the library at ``root``. Returns the
+    lines (verbatim-checked) and usage."""
     reference = claim["source"].get("reference", "")
     if not reference.startswith("PMID:"):
         return [], []
-    pmcid = pubmed.pmc_id(reference.removeprefix("PMID:"))
-    text = pubmed.fulltext(pmcid) if pmcid else None
+    text = literature.kept_fulltext(root, reference) if root is not None else None
+    if not text:
+        pmcid = pubmed.pmc_id(reference.removeprefix("PMID:"))
+        text = pubmed.fulltext(pmcid) if pmcid else None
     if not text:
         return [], []
     answer, used = ask(SYSTEM, DETAILS_TASK + "\n\n" + _dump(claim={"statement": claim["statement"], "span": claim.get("span")})
@@ -1664,7 +1667,7 @@ def _decide(root, item: dict, model: list[str], ask) -> tuple[dict, list, list[d
     claim = records.read_ref(root, "claims", item["target"])
     details, usage = [], []
     if re.search(r"\d", claim.get("span") or claim["statement"]):  # a claim with a number: read its conditions
-        details, usage = source_details(claim, ask=ask)
+        details, usage = source_details(claim, ask=ask, root=root)
     decision, used = decide_claim(root, claim, model, ask=ask, details=details)
     return decision, details, [*usage, used]
 
