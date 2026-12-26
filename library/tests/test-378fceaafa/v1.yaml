@@ -1,0 +1,96 @@
+id: test-378fceaafa
+version: 1
+compares:
+  claim: claim-692086f60e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v10
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions: null
+  source_context:
+    species: null
+    model: copper
+    evidence_source: COMPUTATIONAL
+  mapping: 'No mapping made. A test would need absorbed copper to pass through the liver before reaching
+    systemic plasma, and an output for the share removed on that pass. The model has neither: J_absorbed
+    feeds systemic Cu_plasma_NCC directly.'
+prediction: null
+observed:
+  statement: In a compartmental model of copper metabolism in humans, 74% of newly absorbed copper entering
+    the blood is removed by the liver on first entry.
+  supports: null
+  passage: A more complicated compartmental model predicted that, when newly absorbed copper first enters
+    the blood, 74% is removed by the liver and 99% is bound to ceruloplasmin in the plasma.
+  span: when newly absorbed copper first enters the blood, 74% is removed by the liver
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions: []
+run:
+  timestamp: '2026-12-26T23:14:13+00:00'
+  code_version:
+    commit: bbadd27f022e08f3a9c1e956627102c7690c1cdd
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-692086f60e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: 'No mapping made. A test would need absorbed copper to pass through the liver before reaching
+        systemic plasma, and an output for the share removed on that pass. The model has neither: J_absorbed
+        feeds systemic Cu_plasma_NCC directly.'
+      uninformative_because: |-
+        The claim is a first-pass extraction fraction: of newly absorbed copper arriving in the blood, the share the liver removes on its first passage. The model has nothing that matches this, for three reasons.
+        - Structure: there is no portal circulation. Exported copper (J_absorbed, J_label_absorbed) goes straight into the systemic non-ceruloplasmin plasma pool (Cu_plasma_NCC, label_plasma_NCC), which is well mixed (see assume-hypothesis-42e93689eb-3). Without a separate pass through the liver, "removed on first entry" has no meaning in the model.
+        - Observable: none of the outputs is a single-pass extraction fraction. plasma_NCC_hepatic_clearance_rate is a rate per day, not a fraction of one passage. The nearest stand-in would be a ratio of two outputs at one moment of an oral-tracer run, such as (label_liver_fast + label_hepatocyte) / label_absorbed. A test compares one observable between two runs, so that ratio cannot be used. It would not be well defined anyway: the liver's fast pool sends most of what it takes up back to plasma (k_release 778 per day against k_hep_in 184 per day), so the answer would depend on when it was read.
+        - Nature of the claim: the 74% is what another compartmental model predicts (evidence source COMPUTATIONAL), taken from an abstract. It is not a measurement. Agreeing or disagreeing with it would compare two models' structures, not this model against biology.
+        One coincidence is worth recording, but it is not a test. If you split clearance from the model's plasma NCC by competing rate constants, the liver's share is about 305 / (305 + 91.8 + 12 + 0.1 + 0.25) ≈ 0.745. The terms are hepatic uptake, fast tissue, deep tissue, urine and the brain barrier. That share counts copper the liver takes up and then returns, it is not the same quantity as first-pass removal, and several of these rate constants come from a published kinetic model (PMID:41251113). So it should not be read as the model agreeing with the claim. A real test would need a portal-blood compartment upstream of the liver, plus an output for the share of absorbed copper taken out on the first pass. Even then, the reference value is another model's prediction.
+    claim: claim-692086f60e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v10
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+uninformative_because: |-
+  The claim is a first-pass extraction fraction: of newly absorbed copper arriving in the blood, the share the liver removes on its first passage. The model has nothing that matches this, for three reasons.
+  - Structure: there is no portal circulation. Exported copper (J_absorbed, J_label_absorbed) goes straight into the systemic non-ceruloplasmin plasma pool (Cu_plasma_NCC, label_plasma_NCC), which is well mixed (see assume-hypothesis-42e93689eb-3). Without a separate pass through the liver, "removed on first entry" has no meaning in the model.
+  - Observable: none of the outputs is a single-pass extraction fraction. plasma_NCC_hepatic_clearance_rate is a rate per day, not a fraction of one passage. The nearest stand-in would be a ratio of two outputs at one moment of an oral-tracer run, such as (label_liver_fast + label_hepatocyte) / label_absorbed. A test compares one observable between two runs, so that ratio cannot be used. It would not be well defined anyway: the liver's fast pool sends most of what it takes up back to plasma (k_release 778 per day against k_hep_in 184 per day), so the answer would depend on when it was read.
+  - Nature of the claim: the 74% is what another compartmental model predicts (evidence source COMPUTATIONAL), taken from an abstract. It is not a measurement. Agreeing or disagreeing with it would compare two models' structures, not this model against biology.
+  One coincidence is worth recording, but it is not a test. If you split clearance from the model's plasma NCC by competing rate constants, the liver's share is about 305 / (305 + 91.8 + 12 + 0.1 + 0.25) ≈ 0.745. The terms are hepatic uptake, fast tissue, deep tissue, urine and the brain barrier. That share counts copper the liver takes up and then returns, it is not the same quantity as first-pass removal, and several of these rate constants come from a published kinetic model (PMID:41251113). So it should not be read as the model agreeing with the claim. A real test would need a portal-blood compartment upstream of the liver, plus an output for the share of absorbed copper taken out on the first pass. Even then, the reference value is another model's prediction.
