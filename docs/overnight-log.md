@@ -901,3 +901,33 @@ Read and recorded, not yet built:
 - **Iron and copper.** Not read. The links stay as single factors.
 
 Also: diagram tooltips are cards with a title, labelled rows and the equation set apart.
+
+### Hepatocyte pathway (2026-12-25)
+
+- **Bile.** ATP7B's position is a state. It follows copper per hepatocyte as an S-curve with a
+  two-hour clock, and biliary excretion is proportional to the share at the bile side and to
+  COMMD1 function, which now has a dial. Fitted to endogenous copper loss at three intakes in
+  men and to biliary copper in copper-loaded rats: 2.4 mg a day at 3.7 times liver copper
+  (2.46 measured), and up to 16-fold where the old form stopped at 6.
+- **Store.** Hepatocyte metallothionein is a protein pool that copper raises; the store takes
+  copper in proportion to it.
+- **A term removed.** The return of copper from hepatocytes had been slowed to 17% without
+  ATP7B, from the PET fit, with no mechanism. Induced metallothionein gives that trapping, as
+  the PET authors read it, and cell work has efflux normal without ATP7B. The term is off.
+- **Wilson disease is now 2% of ATP7B function, was 5%.** Under the new form a liver at 5%
+  reaches only 11 times normal copper. At 2% it reaches 16 times, ceruloplasmin protein is 4.8
+  mg/dL (5.7 reported), serum copper 0.40 of normal (0.33 to 0.44) and urinary copper about 300
+  microgram a day. The 2% is fitted to those cohort means and says so; the sources give a range
+  from none to a half. 120 tests were re-mapped: 6 newly agree, 1 newly disagrees by 1%.
+- **Regression before the re-mapping:** 295 unchanged, 5 newly agreeing, 8 newly disagreeing.
+  After it the model's tests stand at 269 agreeing and 43 disagreeing.
+- **What it costs.** Three Menkes tests of serum copper and ceruloplasmin now disagree: steep
+  bile conserves copper when little is absorbed, so the model's liver keeps loading
+  ceruloplasmin. Patients' very low values probably need what the model lacks: they are
+  infants, and ATP7A loss traps copper in kidney and gut.
+- **Two tracer tests fixed on the way:** a dose is now excreted faster on a high intake.
+- Eleven numbers in the three pathway models now carry a citation marking where they were
+  taken from. Three of those were first tied to the wrong sentence of the right paper and were
+  corrected the same hour.
+- Not built: lysosomes as a pool, the fast glutathione route to bile, CTR1 leaving the
+  hepatocyte surface, enzyme copper as a destination, bile flow as its own input.

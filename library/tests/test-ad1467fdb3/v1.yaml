@@ -1,0 +1,190 @@
+id: test-ad1467fdb3
+version: 1
+compares:
+  claim: claim-555cee02bb@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    duration_days: 3650.0
+    interval_days: 30.0
+    perturbation:
+    - component: copper-gene-function
+      factor: 0.02
+      parameter: ATP7B_germline
+  source_context:
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |
+    Wilson disease patients are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days (ten years). This is compared with the same model unperturbed. It is the same Wilson mapping used in earlier tests from this source (claim-6e7daec405, claim-9a87870486, claim-f5842e89c2). The source is a table of diagnostic tests citing EASL 2012. It gives no ages, variants, treatment status or disease duration, so none of these is represented. The one deterministic model stands for the typical patient.
+
+    What is lost:
+    - The number itself. The model's NCC copper is a mass in mg, and the model has no plasma volume. Converting 100 µg/l (1.6 µmol/l) to mg would need a plasma volume. None is in the material, so no value comparison is made.
+      - For orientation only: an assumed 3 l plasma would put the threshold at 0.3 mg. That is close to the healthy NCC value given in the original calibration (0.29995 mg). If so, the model's healthy state already sits near the clinical diagnostic cutoff, so the model's absolute NCC level should not be read clinically.
+      - k_hepatic_uptake has since been changed from 2.067 to 4.0. By hand, that moves the healthy NCC to about 0.65/4.1 ≈ 0.16 mg. This was not run.
+    - The table's caveat that the value depends on how ceruloplasmin is assayed (immunological overestimation can produce falsely normal or negative values). The model computes NCC directly rather than as total minus 3.15 × ceruloplasmin, so assay artifacts are not represented.
+    - Patient-to-patient spread. "Typical finding" is read as describing the typical patient.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+
+    ATP7B function, changed by hand on 2026-12-25:
+    - Wilson disease is now mapped as 2% of ATP7B function, where it was 5%. Measured function of patients' variants runs from none to about a half, so any one figure is a stand-in for a range.
+    - 2% is the figure at which the model, with biliary excretion and storage rebuilt as pathways, sits nearest the cohort means: ceruloplasmin protein 4.8 mg/dL against 5.7 reported, serum copper 0.40 of normal against 0.33 to 0.44, liver copper 16 times normal.
+  source_details:
+  - 'Table 1. (Routine tests for the diagnosis of Wilson disease [Ref EASL 2012]) :: Non-ceruloplasmin-bound
+    copper :: Typical finding = >100 μg/l (1.6 μmol/l); False ‘negative’ = May appear normal if ceruloplasmin
+    is overestimated by immunological assayA negative value may be obtained if ceruloplasmin is measured
+    immunologically'
+  - 'In WD, levels of total serum copper may be decreased due to low ceruloplasmin formation; however,
+    levels of toxic non-ceruloplasmin-bound copper are often elevated (ref: EASL 2012).'
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.15890062480143824
+  perturbed: 0.8775535790727506
+  ratio: 5.522656567079827
+  direction: increased
+observed:
+  statement: In Wilson disease (ATP7B), the typical finding for non-ceruloplasmin-bound copper is greater
+    than 100 μg/l (1.6 μmol/l).
+  supports: null
+  passage: 'Table 1. (Routine tests for the diagnosis of Wilson disease [Ref EASL 2012]) :: Non-ceruloplasmin-bound
+    copper :: Typical finding = >100 μg/l (1.6 μmol/l); False ‘negative’ = May appear normal if ceruloplasmin
+    is overestimated by immunological assayA negative value may be obtained if ceruloplasmin is measured
+    immunologically'
+  span: Typical finding = >100 μg/l (1.6 μmol/l)
+  expected: increased
+  reading: '"Typical finding = >100 µg/l (1.6 µmol/l)" for non-ceruloplasmin-bound copper in Wilson disease
+    is read as: NCC copper is typically raised above healthy values. The companion sentence in the paper
+    ("levels of toxic non-ceruloplasmin-bound copper are often elevated") supports this reading. The numeric
+    threshold is not compared, because Cu_plasma_NCC is in mg and the model has no plasma volume to convert
+    µg/l to mg.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-hand-wilson-as-atp7b-2-percent
+- assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+- assume-bridge-worker-ncc-copper-as-clinical-free-copper
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-25T23:57:30+00:00'
+  code_version:
+    commit: dee93943221ce745d08be4ba9f178d2d3d4cad9a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      assumptions:
+      - assume-bridge-hand-wilson-as-atp7b-2-percent
+      - assume-bridge-human-clinical-bridge-wilson-as-residual-atp7b
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-cohort-criterion-fraction-as-typical-direction
+      - assume-bridge-worker-ncc-copper-as-clinical-free-copper
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+      comparison:
+        expected: increased
+        kind: direction
+        observable: Cu_plasma_NCC
+        reading: '"Typical finding = >100 µg/l (1.6 µmol/l)" for non-ceruloplasmin-bound copper in Wilson
+          disease is read as: NCC copper is typically raised above healthy values. The companion sentence
+          in the paper ("levels of toxic non-ceruloplasmin-bound copper are often elevated") supports
+          this reading. The numeric threshold is not compared, because Cu_plasma_NCC is in mg and the
+          model has no plasma volume to convert µg/l to mg.'
+        tolerance: 0.1
+      conditions:
+        duration_days: 3650.0
+        interval_days: 30.0
+        perturbation:
+        - component: copper-gene-function
+          factor: 0.02
+          parameter: ATP7B_germline
+      could_have_disagreed: 'In practice, no. With ATP7B reduced, hepatocyte copper grows: by hand, to
+        about 1000 mg at 3650 days under saturable bile. Release to plasma is a fixed fraction (k_release
+        > 0) of that pool. So Cu_plasma_NCC must rise for any ATP7B factor below 1 and any positive k_release.
+        An earlier hand estimate put the rise at about 8.8× under saturable bile and about 2.3× under
+        linear bile. The direction is built into the structure, so agreement shows only that the model
+        is wired consistently with the clinical finding. It does not show the right mechanism or the right
+        size. The test could only have failed on the threshold, and that cannot be compared without a
+        plasma volume.'
+      mapping: |
+        Wilson disease patients are mapped to the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days (ten years). This is compared with the same model unperturbed. It is the same Wilson mapping used in earlier tests from this source (claim-6e7daec405, claim-9a87870486, claim-f5842e89c2). The source is a table of diagnostic tests citing EASL 2012. It gives no ages, variants, treatment status or disease duration, so none of these is represented. The one deterministic model stands for the typical patient.
+
+        What is lost:
+        - The number itself. The model's NCC copper is a mass in mg, and the model has no plasma volume. Converting 100 µg/l (1.6 µmol/l) to mg would need a plasma volume. None is in the material, so no value comparison is made.
+          - For orientation only: an assumed 3 l plasma would put the threshold at 0.3 mg. That is close to the healthy NCC value given in the original calibration (0.29995 mg). If so, the model's healthy state already sits near the clinical diagnostic cutoff, so the model's absolute NCC level should not be read clinically.
+          - k_hepatic_uptake has since been changed from 2.067 to 4.0. By hand, that moves the healthy NCC to about 0.65/4.1 ≈ 0.16 mg. This was not run.
+        - The table's caveat that the value depends on how ceruloplasmin is assayed (immunological overestimation can produce falsely normal or negative values). The model computes NCC directly rather than as total minus 3.15 × ceruloplasmin, so assay artifacts are not represented.
+        - Patient-to-patient spread. "Typical finding" is read as describing the typical patient.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+
+        ATP7B function, changed by hand on 2026-12-25:
+        - Wilson disease is now mapped as 2% of ATP7B function, where it was 5%. Measured function of patients' variants runs from none to about a half, so any one figure is a stand-in for a range.
+        - 2% is the figure at which the model, with biliary excretion and storage rebuilt as pathways, sits nearest the cohort means: ceruloplasmin protein 4.8 mg/dL against 5.7 reported, serum copper 0.40 of normal against 0.33 to 0.44, liver copper 16 times normal.
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      source_details:
+      - 'Table 1. (Routine tests for the diagnosis of Wilson disease [Ref EASL 2012]) :: Non-ceruloplasmin-bound
+        copper :: Typical finding = >100 μg/l (1.6 μmol/l); False ‘negative’ = May appear normal if ceruloplasmin
+        is overestimated by immunological assayA negative value may be obtained if ceruloplasmin is measured
+        immunologically'
+      - 'In WD, levels of total serum copper may be decreased due to low ceruloplasmin formation; however,
+        levels of toxic non-ceruloplasmin-bound copper are often elevated (ref: EASL 2012).'
+      claim: claim-555cee02bb
+    claim: claim-555cee02bb@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v24
+    - copper-intestinal-absorption@v14
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: 'In practice, no. With ATP7B reduced, hepatocyte copper grows: by hand, to about
+  1000 mg at 3650 days under saturable bile. Release to plasma is a fixed fraction (k_release > 0) of
+  that pool. So Cu_plasma_NCC must rise for any ATP7B factor below 1 and any positive k_release. An earlier
+  hand estimate put the rise at about 8.8× under saturable bile and about 2.3× under linear bile. The
+  direction is built into the structure, so agreement shows only that the model is wired consistently
+  with the clinical finding. It does not show the right mechanism or the right size. The test could only
+  have failed on the threshold, and that cannot be compared without a plasma volume.'
