@@ -1,0 +1,206 @@
+id: test-693a828331
+version: 1
+compares:
+  claim: claim-92ebb7f68f@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 1.0
+      after_history: true
+    duration_days: 25.0
+    interval_days: 0.625
+    history_days: 5.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients after acute myocardial infarction, with serum copper, ceruloplasmin and procollagen III peptide followed over about five weeks (PMID:2370952). Only one sentence of the abstract was available. Patient numbers, sex, age, infarct size, treatment, C-reactive protein and interleukin-6 values, and the assays are not known.
+
+    Simulation:
+    - The infarct is mapped as a pulse of interleukin-6 at the liver. IL6_relative is multiplied by 100 through a history of 5 days, then returned to 1 (factor 1, after_history) when the history ends.
+    - The factor of 100 is my choice. By the component's rule (C-reactive protein in mg/L is interleukin-6 at twice that number) it corresponds to a C-reactive protein of about 50 mg/L, a general-knowledge figure for the peak after an infarct. The paper gives none.
+    - The 5 days is also my choice. The passage puts the peaks of serum copper and ceruloplasmin on days 4 and 6. In the model, copper on ceruloplasmin rises for as long as transcription is raised and turns down within about a day of the signal ending (message half-life 12 hours), so a peak on days 4 to 6 corresponds to a pulse of about 5 days. A square pulse replaces the real rise and fall of interleukin-6.
+    - duration_days = 25, so the reading is on day 30 after the infarct (5 + 25), the middle of the claim's 25th to 35th day.
+    - Reference: the model as written, a healthy man with IL6_relative of 1, read at the same time. The passage compares with "normal values".
+    - Observable: Cu_serum, total serum copper in microgram/dL, for "cupraemia". Cp_serum would move with it and is not tested separately.
+
+    Hand estimate, not run:
+    - Ceruloplasmin synthesis is about 1.5 times normal at the plateau (0.115 x ln 100 = 0.53).
+    - Over 5 days at 0.1136 per day, copper on ceruloplasmin reaches about 0.43 of that rise, roughly +20%.
+    - 25 days later, exp(-0.1136 x 25) = 0.058 of the excess is left, about +1% in serum copper.
+
+    What is lost:
+    - Infarct size, and so the "varying degree" in the claim.
+    - The real time course of interleukin-6, and any low-grade inflammation that continues during healing.
+    - Treatment, haemodilution, and copper released from necrotic myocardium.
+    - The patients' sex and age.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12767896389117
+  perturbed: 140.65325269411636
+  ratio: 1.4631920193033112
+  direction: increased
+observed:
+  statement: After acute myocardial infarction in humans, elevations of cupraemia, ceruloplasminaemia
+    and sPIIIP remain evident in varying degree until the 25th-35th day and even later, in relation to
+    the extent of the infarcted area.
+  supports: null
+  passage: A significant increase above the normal values was observed, proportioned to the extension
+    of the infarctuated area, reaching a peak respectively for cupraemia, ceruloplasminaemia and sPIIIP
+    on the fourth, sixth and eighth day after the acute event and still being evident in varying proportion
+    till the 25th-35th day and even further, again in relation to the extension of the infarctuated area.
+  span: still being evident in varying proportion till the 25th-35th day and even further, again in relation
+    to the extension of the infarctuated area
+  expected: increased
+  reading: '"still being evident ... till the 25th-35th day and even further", said of the "significant
+    increase above the normal values" of cupraemia: serum copper on day 30 after the infarct is read as
+    still above that of a healthy adult. No size is given, so only the direction is tested. Ceruloplasmin
+    and procollagen III peptide, and the relation to infarct size, are not part of this comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-myocardial-infarction-as-il6-pulse
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:39:08+00:00'
+  code_version:
+    commit: 65ffaa0a198f86c1a132eea13de88d73bf8e8cf9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-92ebb7f68f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients after acute myocardial infarction, with serum copper, ceruloplasmin and procollagen III peptide followed over about five weeks (PMID:2370952). Only one sentence of the abstract was available. Patient numbers, sex, age, infarct size, treatment, C-reactive protein and interleukin-6 values, and the assays are not known.
+
+        Simulation:
+        - The infarct is mapped as a pulse of interleukin-6 at the liver. IL6_relative is multiplied by 100 through a history of 5 days, then returned to 1 (factor 1, after_history) when the history ends.
+        - The factor of 100 is my choice. By the component's rule (C-reactive protein in mg/L is interleukin-6 at twice that number) it corresponds to a C-reactive protein of about 50 mg/L, a general-knowledge figure for the peak after an infarct. The paper gives none.
+        - The 5 days is also my choice. The passage puts the peaks of serum copper and ceruloplasmin on days 4 and 6. In the model, copper on ceruloplasmin rises for as long as transcription is raised and turns down within about a day of the signal ending (message half-life 12 hours), so a peak on days 4 to 6 corresponds to a pulse of about 5 days. A square pulse replaces the real rise and fall of interleukin-6.
+        - duration_days = 25, so the reading is on day 30 after the infarct (5 + 25), the middle of the claim's 25th to 35th day.
+        - Reference: the model as written, a healthy man with IL6_relative of 1, read at the same time. The passage compares with "normal values".
+        - Observable: Cu_serum, total serum copper in microgram/dL, for "cupraemia". Cp_serum would move with it and is not tested separately.
+
+        Hand estimate, not run:
+        - Ceruloplasmin synthesis is about 1.5 times normal at the plateau (0.115 x ln 100 = 0.53).
+        - Over 5 days at 0.1136 per day, copper on ceruloplasmin reaches about 0.43 of that rise, roughly +20%.
+        - 25 days later, exp(-0.1136 x 25) = 0.058 of the excess is left, about +1% in serum copper.
+
+        What is lost:
+        - Infarct size, and so the "varying degree" in the claim.
+        - The real time course of interleukin-6, and any low-grade inflammation that continues during healing.
+        - Treatment, haemodilution, and copper released from necrotic myocardium.
+        - The patients' sex and age.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 1.0
+          after_history: true
+        duration_days: 25.0
+        interval_days: 0.625
+        history_days: 5.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"still being evident ... till the 25th-35th day and even further", said of the "significant
+          increase above the normal values" of cupraemia: serum copper on day 30 after the infarct is
+          read as still above that of a healthy adult. No size is given, so only the direction is tested.
+          Ceruloplasmin and procollagen III peptide, and the relation to infarct size, are not part of
+          this comparison.'
+      could_have_disagreed: Yes, and it probably will. Once the interleukin-6 pulse ends, the model's
+        only memory is copper on ceruloplasmin, with a 6.1-day half-life. By hand, about 6% of the peak
+        excess is left on day 30, a serum copper roughly 1% above healthy, which is likely to read as
+        unchanged where the claim expects an increase. The model would agree only with a much longer or
+        larger interleukin-6 signal than the one set here, so the result depends on the assumed 5-day,
+        100-fold pulse. A misfit would point either to that mapping (inflammation lasting weeks after
+        an infarct) or to the slow state the component description says was looked for and not built.
+        Lengthening the pulse until the test agrees would hide that question, not answer it.
+      assumptions:
+      - assume-bridge-worker-myocardial-infarction-as-il6-pulse
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-92ebb7f68f@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it probably will. Once the interleukin-6 pulse ends, the model's only memory
+  is copper on ceruloplasmin, with a 6.1-day half-life. By hand, about 6% of the peak excess is left on
+  day 30, a serum copper roughly 1% above healthy, which is likely to read as unchanged where the claim
+  expects an increase. The model would agree only with a much longer or larger interleukin-6 signal than
+  the one set here, so the result depends on the assumed 5-day, 100-fold pulse. A misfit would point either
+  to that mapping (inflammation lasting weeks after an infarct) or to the slow state the component description
+  says was looked for and not built. Lengthening the pulse until the test agrees would hide that question,
+  not answer it.
