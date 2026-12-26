@@ -834,3 +834,100 @@ Looked at and left, with the reason recorded:
   model does not give it. Left open.
 
 Standing of the 149 differences: 131 open, 16 changed, 2 explained.
+
+### Carriers: ceruloplasmin loading has reserve in ATP7B (2026-12-25), branch `sourced-model-2`
+
+- Carriers of one defective ATP7B gene have serum copper 8% below controls (359 against 215)
+  and ceruloplasmin within normal limits. The model gave them about half of both, because
+  loading was proportional to ATP7B function.
+- Loading now saturates in ATP7B function, fitted to the carrier figure; biliary excretion stays
+  proportional. Carrier serum copper is 0.92 of normal (0.917 measured).
+- It follows that ceruloplasmin is not near zero in every patient: 21% of normal at 5% function,
+  9% at 2%, none only with no function. Total serum copper at 5% is 0.44 of normal, inside the
+  measured window where the model had been below it.
+- 304 tests unchanged, 2 newly agreeing, 2 newly disagreeing: a carrier claim that now sits on
+  the 10% tolerance line, and "some patients have ceruloplasmin below 5%", which is the low end
+  of a range that one stand-in patient cannot cover.
+- Against it, and still recorded: a published fit of radiocopper in carriers puts loading at 0.37
+  of normal and biliary excretion at 0.10.
+- Looked at next and not built: the kidney. PET shows it holding 5% of a dose at 10 minutes and
+  1.5% at 20 hours, with almost nothing in urine. Nothing read so far says which pool urine
+  draws on, so a kidney pool would be a guess.
+
+### Pathways in place of single factors (2026-12-25)
+
+The model named four proteins and stood everything else in as a factor. A second reading round
+went after the pathways behind six such links; five readers finished and one, on iron and copper,
+was stopped by the model's safeguards and left alone. 469 citations and 61 differences came back.
+The library now holds 1,282 citations and 208 differences.
+
+Built from them so far:
+
+- **Enterocyte.** Copper in the cell is a cytosolic pool that ATP7A exports and a pool bound to
+  metallothionein. Metallothionein is a protein pool: zinc above the usual level raises its
+  synthesis steeply through MTF1, zinc below it lowers it hardly at all, and it is broken down
+  in about a day. The zinc that drives it is a slow signal with an 11-day half-time. Uptake
+  falls with the square of enterocyte copper, standing for CTR1 leaving the membrane.
+  - With zinc at treatment levels absorption is down 56% by day 5 and 84% at steady state (87%
+    in patients), and recovers over weeks. The old factor switched in two hours and gave a third.
+  - Absorption against intake: 66%, 40%, 15% (measured 56%, 36%, 12%; before 57%, 45%, 25%).
+  - Regression: 299 unchanged, 2 newly agreeing, 7 newly disagreeing, each within about 10% of
+    its threshold. Adopted for what it gains, which stored tests do not cover yet.
+- **Ceruloplasmin as a protein.** It is made whether or not copper is there. ATP7B, fed by
+  ATOX1, loads a share; the rest leaves without copper and is cleared in about five hours.
+  Serum ceruloplasmin is now the protein, as an immunoassay sees it, and the loaded form can be
+  read separately, as an oxidase assay sees it.
+  - The loaded form's half-life is 6.1 days, from healthy adults. Yesterday's 3.7 days came
+    from lymphoma patients and is superseded; the reader found the better source.
+  - Regression: 306 unchanged, the two half-life claims swapping places; then 308 unchanged.
+- **Proteins on fluxes.** A flux definition can name the proteins that carry it out. 14 genes
+  are named across four components (ATP7A, ATP7B, SLC31A1, CP, ATOX1, MT2A, MTF1, COMMD1, ALB,
+  A2M, ASGR1, SLC39A4, SLC30A1, STEAP2), each from the citations recorded for that flux. They
+  show as pills on the diagrams and in a table on the Model page. Naming a protein does not give
+  the model a dial for it: only the first four and the ceruloplasmin gene can be perturbed.
+
+Read and recorded, not yet built:
+
+- **Hepatocyte.** Storage is metallothionein whose amount is induced by copper, plus enzyme
+  copper and lysosomes; bile is switched by ATP7B moving from the Golgi to lysosomes over about
+  two hours, needs COMMD1 and bile flow, and rises more steeply with load than a saturating
+  curve allows (endogenous loss of 0.45, 0.81 and 2.46 mg a day at intakes of 0.7, 1.6 and 6.0).
+- **Inflammation and hormones.** IL-6 drives both C-reactive protein and the CP gene, so CRP is
+  a sister output and not a cause; oral oestrogen raises CRP without inflammation; ceruloplasmin
+  lags CRP by days and outlasts it by weeks; pregnancy has a time course.
+- **Copper enzymes and brain.** Each enzyme has its own chaperone route (CCS to SOD1; ATOX1 and
+  ATP7A to the secreted enzymes; a mitochondrial relay to cytochrome c oxidase), they fail in an
+  order, and astrocytes and neurons hold separate pools.
+- **Iron and copper.** Not read. The links stay as single factors.
+
+Also: diagram tooltips are cards with a title, labelled rows and the equation set apart.
+
+### Hepatocyte pathway (2026-12-25)
+
+- **Bile.** ATP7B's position is a state. It follows copper per hepatocyte as an S-curve with a
+  two-hour clock, and biliary excretion is proportional to the share at the bile side and to
+  COMMD1 function, which now has a dial. Fitted to endogenous copper loss at three intakes in
+  men and to biliary copper in copper-loaded rats: 2.4 mg a day at 3.7 times liver copper
+  (2.46 measured), and up to 16-fold where the old form stopped at 6.
+- **Store.** Hepatocyte metallothionein is a protein pool that copper raises; the store takes
+  copper in proportion to it.
+- **A term removed.** The return of copper from hepatocytes had been slowed to 17% without
+  ATP7B, from the PET fit, with no mechanism. Induced metallothionein gives that trapping, as
+  the PET authors read it, and cell work has efflux normal without ATP7B. The term is off.
+- **Wilson disease is now 2% of ATP7B function, was 5%.** Under the new form a liver at 5%
+  reaches only 11 times normal copper. At 2% it reaches 16 times, ceruloplasmin protein is 4.8
+  mg/dL (5.7 reported), serum copper 0.40 of normal (0.33 to 0.44) and urinary copper about 300
+  microgram a day. The 2% is fitted to those cohort means and says so; the sources give a range
+  from none to a half. 120 tests were re-mapped: 6 newly agree, 1 newly disagrees by 1%.
+- **Regression before the re-mapping:** 295 unchanged, 5 newly agreeing, 8 newly disagreeing.
+  After it the model's tests stand at 269 agreeing and 43 disagreeing.
+- **What it costs.** Three Menkes tests of serum copper and ceruloplasmin now disagree: steep
+  bile conserves copper when little is absorbed, so the model's liver keeps loading
+  ceruloplasmin. Patients' very low values probably need what the model lacks: they are
+  infants, and ATP7A loss traps copper in kidney and gut.
+- **Two tracer tests fixed on the way:** a dose is now excreted faster on a high intake.
+- Eleven numbers in the three pathway models now carry a citation marking where they were
+  taken from. Three of those were first tied to the wrong sentence of the right paper and were
+  corrected the same hour.
+- Not built: lysosomes as a pool, the fast glutathione route to bile, CTR1 leaving the
+  hepatocyte surface, enzyme copper as a destination, bile flow as its own input.

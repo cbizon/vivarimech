@@ -1,0 +1,204 @@
+id: test-19457b1806
+version: 5
+compares:
+  claim: claim-5fb8564f96@v1
+  model:
+  - copper-brain-copper@v4
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v22
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-plasma-concentrations@v3
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    duration_days: 180.0
+    interval_days: 4.5
+    perturbation:
+    - component: copper-gene-function
+      factor: 0.0
+      parameter: ATP7A_germline
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |
+    Source: a review (PMID:31150593) citing work in mice with ATP7A deleted in enterocytes. Only the quoted passage was read. Age, diet, genotype details and when tissue was sampled are not given.
+
+    Perturbation: the deletion targets enterocytes only, so it is a tissue-specific knockout and not a germline defect. Following the rule for tissue-specific knockouts, it is put on the tissue's own dial: ATP7A_activity in copper-intestinal-absorption x0.05. ATP7A_germline in copper-gene-function is left at 1, so brain ATP7A is untouched. A knockout should be a null. 5% is kept to match earlier ATP7A and ATP7B tests, and in this model any factor well below 1 gives the same direction.
+
+    Duration: 180 days, the same as the earlier Menkes mapping. The enterocyte pool turns over in less than a day (export 6/day plus shedding 1.2/day), so it reaches steady state long before 180 days. The run length does not affect the reading.
+
+    Hand estimate, not run: at health, uptake is 0.72 mg/day and losses are 7.2 x 0.1 mg. With the mucosal block, uptake is 0.72 x 0.2/(0.1 + Cu). With export x0.05, losses are (0.3 + 1.2) x Cu. Setting uptake equal to losses gives 1.5Cu^2 + 0.15Cu - 0.144 = 0, so Cu ≈ 0.264 mg. That is about 2.6 times the healthy 0.1 mg. The zinc factor stays at 1.
+
+    What is lost:
+    - Mouse vs. human-sized model with human rate constants.
+    - Early-life onset. The model is an adult at steady state.
+    - "Intestine" (whole tissue, probably measured as a concentration) is read as the enterocyte copper mass.
+    - The model has no other intestinal cell types and no intestinal metallothionein pool.
+    - The passage's points about growth, neurological decline, death and copper deficiency in other organs are separate claims and are not tested here.
+
+    Re-mapped on 2026-12-23. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+
+    ATP7A function, changed by hand on 2026-12-25:
+    - Classic Menkes disease is now mapped as no ATP7A function, where it was 5%. Patients with no functional ATP7A have the classic disease; 2 to 5% is the function of the mild occipital horn syndrome.
+    - The gut keeps a twentieth of its copper export without ATP7A, so absorption is about a quarter of normal, as measured in patients, and not zero.
+  source_details:
+  - The direct proof of the critical role of ATP7A in Cu efflux from intestinal cells was generated in
+    experiments in mice that had a targeted deletion of ATP7A in enterocytes.
+  - These studies found that mice lacking enteric ATP7A had high Cu in the intestine but showed marked
+    growth impairment, neurological deterioration, and early mortality caused by Cu deficiency in other
+    organs (101).
+prediction:
+  observable: Cu_enterocyte
+  healthy: 0.30979020965873105
+  perturbed: 0.5742992749648553
+  ratio: 1.8538328748268416
+  direction: increased
+observed:
+  statement: In mice lacking ATP7A in the intestine (enteric Atp7a knockout), copper accumulates at high
+    levels in the intestine.
+  supports: null
+  passage: These studies found that mice lacking enteric ATP7A had high Cu in the intestine but showed
+    marked growth impairment, neurological deterioration, and early mortality caused by Cu deficiency
+    in other organs (101).
+  span: mice lacking enteric ATP7A had high Cu in the intestine
+  expected: increased
+  reading: '"mice lacking enteric ATP7A had high Cu in the intestine". ''Lacking enteric ATP7A'' is read
+    as intestinal ATP7A_activity x0.05. ''High Cu in the intestine'' is read as Cu_enterocyte higher in
+    the perturbed arm than in the healthy arm. The claim gives no size, so only the direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-hand-classic-menkes-as-no-atp7a
+- assume-bridge-model-organism-hypothesis-0754f6d21b-2
+- assume-bridge-worker-bridge-enterocyte-atp7a-knockout-as-intestinal-atp7a-activity
+- assume-bridge-worker-bridge-intestinal-copper-as-cu-enterocyte
+- assume-hypothesis-0754f6d21b-1
+- assume-struct-hand-body-wide-gene-function-intestinal-absorption
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-25T19:46:32+00:00'
+  code_version:
+    commit: 6d727cdf33ee1ce8a58971592ea3ebb549b978b1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v22
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      assumptions:
+      - assume-bridge-hand-classic-menkes-as-no-atp7a
+      - assume-bridge-model-organism-hypothesis-0754f6d21b-2
+      - assume-bridge-worker-bridge-enterocyte-atp7a-knockout-as-intestinal-atp7a-activity
+      - assume-bridge-worker-bridge-intestinal-copper-as-cu-enterocyte
+      - assume-hypothesis-0754f6d21b-1
+      - assume-struct-hand-body-wide-gene-function-intestinal-absorption
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+      comparison:
+        expected: increased
+        kind: direction
+        observable: Cu_enterocyte
+        reading: '"mice lacking enteric ATP7A had high Cu in the intestine". ''Lacking enteric ATP7A''
+          is read as intestinal ATP7A_activity x0.05. ''High Cu in the intestine'' is read as Cu_enterocyte
+          higher in the perturbed arm than in the healthy arm. The claim gives no size, so only the direction
+          is tested.'
+        tolerance: 0.1
+      conditions:
+        duration_days: 180.0
+        interval_days: 4.5
+        perturbation:
+        - component: copper-gene-function
+          factor: 0.0
+          parameter: ATP7A_germline
+      could_have_disagreed: Not really. Cu_enterocyte is one pool with inflow from uptake and outflow
+        through ATP7A export and shedding. Cutting export must raise the pool. The mucosal block lowers
+        uptake as the pool grows, which damps the rise but cannot reverse it. The hand estimate gives
+        about 2.6x, with no mechanism in the model that could produce a fall. Agreement therefore shows
+        only that the model is wired with ATP7A as the basolateral exit. It does not test the guessed
+        pool size, the shedding rate or K_block. A claim that gave a size for intestinal copper in these
+        mice would bear on K_block and k_shed and could disagree.
+      mapping: |
+        Source: a review (PMID:31150593) citing work in mice with ATP7A deleted in enterocytes. Only the quoted passage was read. Age, diet, genotype details and when tissue was sampled are not given.
+
+        Perturbation: the deletion targets enterocytes only, so it is a tissue-specific knockout and not a germline defect. Following the rule for tissue-specific knockouts, it is put on the tissue's own dial: ATP7A_activity in copper-intestinal-absorption x0.05. ATP7A_germline in copper-gene-function is left at 1, so brain ATP7A is untouched. A knockout should be a null. 5% is kept to match earlier ATP7A and ATP7B tests, and in this model any factor well below 1 gives the same direction.
+
+        Duration: 180 days, the same as the earlier Menkes mapping. The enterocyte pool turns over in less than a day (export 6/day plus shedding 1.2/day), so it reaches steady state long before 180 days. The run length does not affect the reading.
+
+        Hand estimate, not run: at health, uptake is 0.72 mg/day and losses are 7.2 x 0.1 mg. With the mucosal block, uptake is 0.72 x 0.2/(0.1 + Cu). With export x0.05, losses are (0.3 + 1.2) x Cu. Setting uptake equal to losses gives 1.5Cu^2 + 0.15Cu - 0.144 = 0, so Cu ≈ 0.264 mg. That is about 2.6 times the healthy 0.1 mg. The zinc factor stays at 1.
+
+        What is lost:
+        - Mouse vs. human-sized model with human rate constants.
+        - Early-life onset. The model is an adult at steady state.
+        - "Intestine" (whole tissue, probably measured as a concentration) is read as the enterocyte copper mass.
+        - The model has no other intestinal cell types and no intestinal metallothionein pool.
+        - The passage's points about growth, neurological decline, death and copper deficiency in other organs are separate claims and are not tested here.
+
+        Re-mapped on 2026-12-23. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7A_activity in copper-intestinal-absorption x0.05. Now: ATP7A_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+
+        ATP7A function, changed by hand on 2026-12-25:
+        - Classic Menkes disease is now mapped as no ATP7A function, where it was 5%. Patients with no functional ATP7A have the classic disease; 2 to 5% is the function of the mild occipital horn syndrome.
+        - The gut keeps a twentieth of its copper export without ATP7A, so absorption is about a quarter of normal, as measured in patients, and not zero.
+      model:
+      - copper-brain-copper
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      - copper-plasma-concentrations
+      source_details:
+      - The direct proof of the critical role of ATP7A in Cu efflux from intestinal cells was generated
+        in experiments in mice that had a targeted deletion of ATP7A in enterocytes.
+      - These studies found that mice lacking enteric ATP7A had high Cu in the intestine but showed marked
+        growth impairment, neurological deterioration, and early mortality caused by Cu deficiency in
+        other organs (101).
+      claim: claim-5fb8564f96
+    claim: claim-5fb8564f96@v1
+    components:
+    - copper-brain-copper@v4
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v22
+    - copper-intestinal-absorption@v14
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-plasma-concentrations@v3
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: Not really. Cu_enterocyte is one pool with inflow from uptake and outflow through
+  ATP7A export and shedding. Cutting export must raise the pool. The mucosal block lowers uptake as the
+  pool grows, which damps the rise but cannot reverse it. The hand estimate gives about 2.6x, with no
+  mechanism in the model that could produce a fall. Agreement therefore shows only that the model is wired
+  with ATP7A as the basolateral exit. It does not test the guessed pool size, the shedding rate or K_block.
+  A claim that gave a size for intestinal copper in these mice would bear on K_block and k_shed and could
+  disagree.

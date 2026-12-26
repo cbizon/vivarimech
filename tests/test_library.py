@@ -2015,3 +2015,22 @@ def test_lines_of_a_full_text_are_found_by_pattern():
     text = "one\ntwo copper\nthree\nfour\nfive Copper"
     assert literature.matching_lines(text, "copper") == ["two copper", "five Copper"]
     assert literature.matching_lines(text, "two", around=1) == ["one", "two copper", "three"]
+
+
+def test_proteins_are_named_on_fluxes_without_changing_the_component(root):
+    from mech_vivarium import definitions
+    before = records.versions(root, "components", HEPATIC)
+    fluxes = [{"reaction": name, "readable_as": "J_biliary", "label": name, "meaning": "m", "from": "a", "to": "b", "units": "mg/day", "measured_as": "x"}
+              for name in definitions.reactions(composite.model_text(root, records.read(root, "components", HEPATIC)))]
+    definitions.record(root, HEPATIC, fluxes)
+    protein = {"gene": "ATP7B", "name": "copper-transporting ATPase 2", "role": "pumps copper into bile"}
+    written = definitions.name_proteins(root, HEPATIC, {"bile": [protein]})
+    assert next(f for f in written["fluxes"] if f["reaction"] == "bile")["carried_out_by"] == [protein]
+    assert "carried_out_by" not in next(f for f in written["fluxes"] if f["reaction"] != "bile")
+    assert records.versions(root, "components", HEPATIC) == before
+    assert definitions.name_proteins(root, HEPATIC, {"bile": [protein]}) is None
+    with pytest.raises(ValueError, match="no defined flux"):
+        definitions.name_proteins(root, HEPATIC, {"nothing": [protein]})
+    with pytest.raises(ValueError, match="gene, name, role"):
+        definitions.name_proteins(root, HEPATIC, {"bile": [{"gene": "ATP7B"}]})
+

@@ -1,0 +1,21 @@
+// Plasma volume and the concentrations it gives. Masses in mg, volume in L. Written by hand.
+model copper_plasma_concentrations_two_forms()
+  Cu_plasma_total = 2.8969965300193277;  // input: total plasma copper, mg
+  Cu_plasma_NCC = 0.15890062456281195;   // input: non-ceruloplasmin plasma copper, mg
+  Cu_plasma_Cp = 2.7380959054565155;     // input: ceruloplasmin-bound plasma copper, mg
+  Cp_apo_plasma = 0.1448;                // input from copper-hepatic-systemic: ceruloplasmin protein in plasma without copper, as the copper it could carry, mg
+  V_plasma = 3.0;                        // plasma volume, L
+  plasma_volume_factor = 1.0;             // input from copper-oestrogen-status: plasma volume relative to the model's adult; 1 unless pregnant
+  Cu_per_Cp = 3.15;                      // copper content of ceruloplasmin, microgram copper per mg protein
+  Cu_molar_mass = 63.546;                // g/mol
+
+  Cu_serum := 100 * Cu_plasma_total / (V_plasma * plasma_volume_factor);
+  Cu_serum_molar := 1000 * Cu_plasma_total / ((V_plasma * plasma_volume_factor) * Cu_molar_mass);
+  Cu_serum_NCC := 1000 * Cu_plasma_NCC / (V_plasma * plasma_volume_factor);
+  Cu_serum_NCC_molar := 1000 * Cu_plasma_NCC / ((V_plasma * plasma_volume_factor) * Cu_molar_mass);
+  Cu_serum_Cp_bound := 100 * Cu_plasma_Cp / (V_plasma * plasma_volume_factor);
+  // An immunoassay counts ceruloplasmin protein with and without copper; an oxidase assay counts only the form with copper.
+  Cp_serum := 100 * (Cu_plasma_Cp + Cp_apo_plasma) / ((V_plasma * plasma_volume_factor) * Cu_per_Cp);
+  Cp_holo_serum := 100 * Cu_plasma_Cp / ((V_plasma * plasma_volume_factor) * Cu_per_Cp);
+  Cp_apo_share := Cp_apo_plasma / (Cu_plasma_Cp + Cp_apo_plasma);
+end

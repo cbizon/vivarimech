@@ -1,0 +1,180 @@
+id: test-41b05c768c
+version: 27
+compares:
+  claim: claim-35474be6ce@v1
+  model:
+  - copper-intestinal-absorption@v13
+  - copper-hepatic-systemic@v20
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 0.1
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    Source: a review (PMID:29737252). Only the quoted sentence was read. It names no species, no cause of copper deficiency, no amount of deficiency and no duration.
+
+    How the setting was mapped:
+    - Copper deficiency is represented as a low copper diet. diet_Cu in copper-intestinal-absorption is multiplied by 0.1 (1.2 to 0.12 mg/day) and held for 365 days. The result is compared with the unperturbed healthy adult human model.
+    - The 0.1 factor and the 365 days are choices made here, not taken from the source. They were picked to give a clear deficiency and to let the hepatocyte pool (about 10 mg) and plasma ceruloplasmin copper (k_Cp_turnover 0.126/day) settle. Any factor below 1 gives the same direction.
+    - Ceruloplasmin is read as Cp_serum (mg/dL). The model computes it as Cu_plasma_Cp / V_plasma / Cu_per_Cp.
+
+    Hand estimate, not run:
+    - With the mucosal block, r^2 + r - 2D = 0 with D = 0.1 gives r = (-1 + sqrt(1.8))/2 ≈ 0.17. So J_absorbed falls to about 0.17 of healthy.
+    - Hepatocyte copper should fall, and saturable ceruloplasmin loading with it. Loading is Vmax*Cu_hep/(K_Cp_load + Cu_hep), with K_Cp_load equal to the healthy hepatocyte copper. So Cp_serum should fall well below its healthy 29 mg/dL. I have not computed the exact value.
+
+    What is lost:
+    - The passage's point is that copper does not change the rate at which ceruloplasmin is made or secreted. The fall comes from what happens to the protein once copper is short, presumably faster breakdown of copper-free apo-ceruloplasmin. The model has no apo-ceruloplasmin pool, no protein synthesis and no separate protein breakdown. Its Cp_serum is just ceruloplasmin-bound copper divided by a fixed copper content (assume-struct-hand-plasma-concentrations-3). So in the model, ceruloplasmin protein falls with copper by construction, through less loading. The study's mechanism is not represented.
+    - Deficiency from other causes (malabsorption, zinc excess, ATP7A defects) is not represented by this mapping.
+    - Species and the size of the deficiency are unknown.
+prediction:
+  observable: Cp_serum
+  healthy: 28.835210489885558
+  perturbed: 5.941696102219769
+  ratio: 0.2060569699778651
+  direction: decreased
+observed:
+  statement: Ceruloplasmin (CP) is highly sensitive to copper deficiency.
+  supports: null
+  passage: Although studies with radioactive Cu have demonstrated that Cu has no influence on the rate
+    of synthesis or secretion of CP, CP is highly sensitive to Cu deficiency.
+  span: CP is highly sensitive to Cu deficiency
+  expected: decreased
+  reading: '"CP is highly sensitive to Cu deficiency" is read as: serum ceruloplasmin is lower in copper
+    deficiency than in health. "Highly" is not tested, because the claim gives no number to bound a ratio.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-copper-deficiency-as-low-diet-cu
+- assume-hypothesis-42e93689eb-2
+- assume-struct-cp-loading-saturable
+- assume-struct-hand-plasma-concentrations-1
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-hand-plasma-concentrations-3
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-25T16:26:42+00:00'
+  code_version:
+    commit: deecc77abef64569f6d870ccc9a6f3f339fe4304
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v20
+  - copper-intestinal-absorption@v13
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-plasma-concentrations@v2
+  inputs:
+    spec:
+      claim: claim-35474be6ce
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      mapping: |-
+        Source: a review (PMID:29737252). Only the quoted sentence was read. It names no species, no cause of copper deficiency, no amount of deficiency and no duration.
+
+        How the setting was mapped:
+        - Copper deficiency is represented as a low copper diet. diet_Cu in copper-intestinal-absorption is multiplied by 0.1 (1.2 to 0.12 mg/day) and held for 365 days. The result is compared with the unperturbed healthy adult human model.
+        - The 0.1 factor and the 365 days are choices made here, not taken from the source. They were picked to give a clear deficiency and to let the hepatocyte pool (about 10 mg) and plasma ceruloplasmin copper (k_Cp_turnover 0.126/day) settle. Any factor below 1 gives the same direction.
+        - Ceruloplasmin is read as Cp_serum (mg/dL). The model computes it as Cu_plasma_Cp / V_plasma / Cu_per_Cp.
+
+        Hand estimate, not run:
+        - With the mucosal block, r^2 + r - 2D = 0 with D = 0.1 gives r = (-1 + sqrt(1.8))/2 ≈ 0.17. So J_absorbed falls to about 0.17 of healthy.
+        - Hepatocyte copper should fall, and saturable ceruloplasmin loading with it. Loading is Vmax*Cu_hep/(K_Cp_load + Cu_hep), with K_Cp_load equal to the healthy hepatocyte copper. So Cp_serum should fall well below its healthy 29 mg/dL. I have not computed the exact value.
+
+        What is lost:
+        - The passage's point is that copper does not change the rate at which ceruloplasmin is made or secreted. The fall comes from what happens to the protein once copper is short, presumably faster breakdown of copper-free apo-ceruloplasmin. The model has no apo-ceruloplasmin pool, no protein synthesis and no separate protein breakdown. Its Cp_serum is just ceruloplasmin-bound copper divided by a fixed copper content (assume-struct-hand-plasma-concentrations-3). So in the model, ceruloplasmin protein falls with copper by construction, through less loading. The study's mechanism is not represented.
+        - Deficiency from other causes (malabsorption, zinc excess, ATP7A defects) is not represented by this mapping.
+        - Species and the size of the deficiency are unknown.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 0.1
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: '"CP is highly sensitive to Cu deficiency" is read as: serum ceruloplasmin is lower in
+          copper deficiency than in health. "Highly" is not tested, because the claim gives no number
+          to bound a ratio.'
+      could_have_disagreed: 'No, not on direction. Every step from dietary copper to Cp_serum increases
+        with copper: uptake (damped by the mucosal block but still increasing), export, hepatic uptake,
+        saturable ceruloplasmin loading, and the fixed copper-to-protein factor. Any cut in diet_Cu must
+        therefore lower Cp_serum. Agreeing with the claim teaches almost nothing. The model would only
+        show this sensitivity to be "high" if a number were given. It also cannot test the passage''s
+        mechanism (synthesis and secretion unchanged, apo-protein lost), because Cp_serum is defined from
+        ceruloplasmin-bound copper.'
+      assumptions:
+      - assume-bridge-worker-bridge-copper-deficiency-as-low-diet-cu
+      - assume-hypothesis-42e93689eb-2
+      - assume-struct-cp-loading-saturable
+      - assume-struct-hand-plasma-concentrations-1
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-hand-plasma-concentrations-3
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-35474be6ce@v1
+    components:
+    - copper-intestinal-absorption@v13
+    - copper-hepatic-systemic@v20
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-chelation@v1
+could_have_disagreed: 'No, not on direction. Every step from dietary copper to Cp_serum increases with
+  copper: uptake (damped by the mucosal block but still increasing), export, hepatic uptake, saturable
+  ceruloplasmin loading, and the fixed copper-to-protein factor. Any cut in diet_Cu must therefore lower
+  Cp_serum. Agreeing with the claim teaches almost nothing. The model would only show this sensitivity
+  to be "high" if a number were given. It also cannot test the passage''s mechanism (synthesis and secretion
+  unchanged, apo-protein lost), because Cp_serum is defined from ceruloplasmin-bound copper.'

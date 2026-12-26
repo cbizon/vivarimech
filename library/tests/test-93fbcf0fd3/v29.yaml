@@ -1,0 +1,183 @@
+id: test-93fbcf0fd3
+version: 29
+compares:
+  claim: claim-967964b590@v1
+  model:
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v21
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-brain-copper@v4
+  - copper-chelation@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.05
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Arms:
+    - Perturbed arm: Wilson disease patients, run as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+    - Healthy arm: the unperturbed model stands for the NASH comparator group. This is a new assumption. NASH is not represented in the model: there is no steatosis, no inflammation and no change to hepatic copper handling. The paper was not read, so the material does not say how NASH hepatic copper compares with copper in healthy livers.
+
+    Observable: hepatic parenchymal copper concentration (µg/g dry weight from biopsy) is read as Cu_hepatocyte, a mass in mg. The model has no liver mass, so only direction carries over (assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper).
+
+    Size, for the record only (not compared):
+    - Reported ratio: 753/54.5 ≈ 13.8.
+    - Hand estimate under the saturable-bile component (v3): Cu_hepatocyte goes from about 10 to about 1000 mg at 3650 days, a ratio of about 100. Not run.
+    - So if magnitudes were compared, the model would probably overshoot by several-fold. Taken at face value, that points against the saturable-bile structure (with no hepatocyte injury and no storage limit) at this run length. It would also need the NASH-as-healthy assumption to hold.
+
+    What is lost: patient age, disease stage, treatment status, ATP7B genotype, the spread between patients (the ± SDs), and the statistical test.
+
+    Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512654919772
+  perturbed: 203.31450473087926
+  ratio: 19.74212311461816
+  direction: increased
+observed:
+  statement: Hepatic parenchymal copper concentration was significantly higher in Wilson disease patients
+    than in NASH patients (P<0.05).
+  supports: null
+  passage: In WD, hepatic parenchymal copper concentration was 753 ± 65.3 mcg/g dry weight against 54.5
+    ± 16.9 mcg/g dry weight in NASH patients (P<0.05).
+  span: In WD, hepatic parenchymal copper concentration was 753 ± 65.3 mcg/g dry weight against 54.5 ±
+    16.9 mcg/g dry weight in NASH patients (P<0.05).
+  expected: increased
+  reading: '''Hepatic parenchymal copper concentration was significantly higher in Wilson disease patients
+    than in NASH patients'' is read as Cu_hepatocyte higher in the ATP7B x0.05 arm than in the unperturbed
+    arm. The numbers (753 vs 54.5 µg/g dry weight) are not used, because the model has no liver mass and
+    the comparator is not a real NASH arm.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-cu-hep-ref
+- assume-bridge-wilson-as-residual-atp7b
+- assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+- assume-bridge-worker-nash-comparator-as-unperturbed-model
+- assume-struct-no-hepatocyte-injury
+- assume-struct-single-atp7b-activity
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-25T19:32:49+00:00'
+  code_version:
+    commit: 219b9134f7b44a28e1d52cb38aaf53c011446002
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v21
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  inputs:
+    spec:
+      claim: claim-967964b590
+      model:
+      - copper-gene-function
+      - copper-hepatic-systemic
+      - copper-intestinal-absorption
+      - copper-intestinal-zinc-absorption
+      - copper-iron-status-signal
+      mapping: |-
+        Arms:
+        - Perturbed arm: Wilson disease patients, run as the healthy adult model with ATP7B_activity in copper-hepatic-systemic held at 5% of normal for 3650 days. This is the Wilson mapping used in earlier tests from this source (assume-bridge-wilson-as-residual-atp7b).
+        - Healthy arm: the unperturbed model stands for the NASH comparator group. This is a new assumption. NASH is not represented in the model: there is no steatosis, no inflammation and no change to hepatic copper handling. The paper was not read, so the material does not say how NASH hepatic copper compares with copper in healthy livers.
+
+        Observable: hepatic parenchymal copper concentration (µg/g dry weight from biopsy) is read as Cu_hepatocyte, a mass in mg. The model has no liver mass, so only direction carries over (assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper).
+
+        Size, for the record only (not compared):
+        - Reported ratio: 753/54.5 ≈ 13.8.
+        - Hand estimate under the saturable-bile component (v3): Cu_hepatocyte goes from about 10 to about 1000 mg at 3650 days, a ratio of about 100. Not run.
+        - So if magnitudes were compared, the model would probably overshoot by several-fold. Taken at face value, that points against the saturable-bile structure (with no hepatocyte injury and no storage limit) at this run length. It would also need the NASH-as-healthy assumption to hold.
+
+        What is lost: patient age, disease stage, treatment status, ATP7B genotype, the spread between patients (the ± SDs), and the statistical test.
+
+        Re-mapped on 2026-12-22. The defect is inherited, so it is now set once, body-wide, where before it was set tissue by tissue. Was: ATP7B_activity in copper-hepatic-systemic x0.05. Now: ATP7B_germline in copper-gene-function x0.05. Every tissue that reads the gene is affected, including tissues this test did not name when it was written.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.05
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '''Hepatic parenchymal copper concentration was significantly higher in Wilson disease
+          patients than in NASH patients'' is read as Cu_hepatocyte higher in the ATP7B x0.05 arm than
+          in the unperturbed arm. The numbers (753 vs 54.5 µg/g dry weight) are not used, because the
+          model has no liver mass and the comparator is not a real NASH arm.'
+      could_have_disagreed: 'No, not on direction. Lowering ATP7B_activity lowers biliary excretion, which
+        is the liver''s main exit. In copper-hepatic-systemic, hepatocyte copper then has to rise for
+        any factor below 1 and any run length. This holds with either linear or saturable bile. So agreement
+        shows only that the Wilson perturbation was applied, not that the model is right. The claim''s
+        numbers could have tested the model (reported ratio about 13.8 against a hand-estimated model
+        ratio of about 100). That would need a ratio comparison, which rests on two things: treating the
+        NASH group as healthy, and the direction-only bridge for biopsy copper. Neither is supported by
+        the material, so the comparison was not used.'
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-cu-hep-ref
+      - assume-bridge-wilson-as-residual-atp7b
+      - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+      - assume-bridge-worker-nash-comparator-as-unperturbed-model
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-single-atp7b-activity
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-967964b590@v1
+    components:
+    - copper-gene-function@v1
+    - copper-hepatic-systemic@v21
+    - copper-intestinal-absorption@v14
+    - copper-intestinal-zinc-absorption@v6
+    - copper-iron-status-signal@v2
+    - copper-oestrogen-status@v4
+    - copper-ceruloplasmin-gene@v1
+    - copper-brain-copper@v4
+    - copper-chelation@v1
+could_have_disagreed: 'No, not on direction. Lowering ATP7B_activity lowers biliary excretion, which is
+  the liver''s main exit. In copper-hepatic-systemic, hepatocyte copper then has to rise for any factor
+  below 1 and any run length. This holds with either linear or saturable bile. So agreement shows only
+  that the Wilson perturbation was applied, not that the model is right. The claim''s numbers could have
+  tested the model (reported ratio about 13.8 against a hand-estimated model ratio of about 100). That
+  would need a ratio comparison, which rests on two things: treating the NASH group as healthy, and the
+  direction-only bridge for biopsy copper. Neither is supported by the material, so the comparison was
+  not used.'

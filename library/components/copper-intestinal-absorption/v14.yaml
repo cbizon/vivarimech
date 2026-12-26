@@ -1,0 +1,249 @@
+id: copper-intestinal-absorption
+version: 14
+name: Intestinal copper absorption, mucosal copper block, iron-scaled uptake, zinc-trapped export, body-wide
+  gene function, status-regulated uptake, oral tracer, labelled pools that empty without underflow, labelled
+  pools pushed back from below zero, export without ATP7A, enterocyte metallothionein pathway
+description: |-
+  Alternative to copper-intestinal-absorption written by hand: enterocyte metallothionein pathway. Same as copper-intestinal-absorption v13 except that the zinc block and the mucosal block are written as the pathway behind them.
+  - Enterocyte copper is two pools: cytosolic copper that ATP7A can export, and copper bound to metallothionein (MT1 and MT2).
+  - Metallothionein is a pool of protein. Zinc above the usual level raises its synthesis steeply (through MTF1), and zinc below it lowers it very little; it is broken down in about a day and gives its copper back to the cytosol; what is still bound when the cell is shed is lost to stool.
+  - The zinc that drives metallothionein is a slow signal that follows enterocyte zinc with a half-time of 11 days, standing for body zinc status.
+  - Uptake falls with the square of enterocyte copper, bound or not, where it fell hyperbolically with a single pool. This stands for CTR1 being taken off the membrane.
+  - The factor by which enterocyte zinc slowed export is gone. Export itself does not change with zinc.
+  - Shedding is 0.287 per day, from human enterocyte turnover of 3.48 days, where 0.22 came from a 4 to 5 day figure mainly from mice.
+  WHAT DOES NOT CHANGE. Absorption in health, 0.6 mg a day. Enterocyte copper is now 0.31 mg, of which 0.1 is the cytosolic copper that was the whole pool before.
+  WHY. In patients on zinc the block takes 4 to 5 days to appear and decays with a half-life of about 11 days; the model's switched in about two hours. Duodenal metallothionein rises about 15-fold on zinc treatment, and gel filtration of mucosa shows the extra copper on metallothionein with the Vmax and Km of export unchanged. Peak blood 64Cu after an oral dose falls from 6.04% to 0.79% of the dose on zinc; the model gave about a third less absorption. And measured absorption falls from 56% to 12% of intake between 0.8 and 7.5 mg a day, twice as steeply as the old block allowed.
+  THE NUMBERS. Binding is set so that with 15 times the metallothionein, 13% of copper entering the cytosol is exported before it is bound, as the fall in peak blood 64Cu suggests. Breakdown at 1 per day is the half-life of liver metallothionein in the rat; no gut value was found. The steepness of 2 is read off the measured absorption curve.
+  WHAT IT STILL DOES NOT HAVE. CTR1 as a state of its own with its own clock, and its odd role: enterocytes without it hold eight times normal copper, trapped. ATOX1 and the apical reductase as steps. ATP7B loading copper into vesicles. Copper secreted into the gut in saliva and digestive juices, about 0.8 mg a day. Zinc competing with copper at the brush border. The down-regulation of uptake by plasma copper is kept, though no source was found for it.
+  Meant to differ in health: Cu_enterocyte. It now counts copper bound to metallothionein as well as the 0.1 mg of cytosolic copper: 0.31 mg.
+  Meant to differ in health: J_Cu_uptake. Uptake is larger by the copper that is bound to metallothionein and shed, 0.69 against 0.62 mg a day; absorption is unchanged.
+  Meant to differ in health: J_Cu_shed. Shedding of cytosolic copper at the human turnover rate, 0.029 against 0.022 mg a day; bound copper shed is counted separately.
+model:
+  file: v14.ant
+  format: antimony
+  sha256: 0fad718837a6835919b8cfc94748577a4ad566874386328d8fa6fa991e872f68
+inputs:
+- name: Cu_uptake_iron_factor
+  units: relative
+  description: Read from the model.
+- name: Zn_enterocyte
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+- name: Cu_plasma_NCC
+  units: mg
+  description: Read from the model.
+outputs:
+- name: Cu_enterocyte
+  units: mg
+  description: Copper held in enterocytes
+- name: J_absorbed
+  units: mg/day
+  description: Copper exported to portal blood
+- name: J_fecal_gut
+  units: mg/day
+  description: Unabsorbed plus shed copper lost in feces
+- name: J_Cu_uptake
+  units: mg/day
+  description: Copper taken from the gut lumen into enterocytes across their apical membrane.
+- name: J_Cu_shed
+  units: mg/day
+  description: Copper lost when enterocytes are shed into the gut at the end of their life.
+- name: label_enterocyte
+  units: fraction of dose
+  description: Labelled copper held in enterocytes
+- name: label_absorbed
+  units: fraction of dose
+  description: Labelled copper exported to portal blood so far; true absorption of the dose
+- name: label_fecal
+  units: fraction of dose
+  description: Labelled copper lost to stool so far from the gut, unabsorbed or shed; label returned in
+    bile is counted by the liver component
+- name: J_label_uptake
+  units: fraction of dose per day
+  description: Labelled copper taken up by enterocytes
+- name: J_label_passed
+  units: fraction of dose per day
+  description: Labelled copper passing the gut wall without being taken up
+- name: J_label_absorbed
+  units: fraction of dose per day
+  description: Labelled copper exported to portal blood
+- name: J_label_shed
+  units: fraction of dose per day
+  description: Labelled copper lost with shed enterocytes
+- name: Cu_ent_cyto
+  units: mg
+  description: Enterocyte copper in the cytosol, ready for export
+- name: Cu_ent_MT
+  units: mg
+  description: Enterocyte copper bound to metallothionein
+- name: MT_enterocyte
+  units: relative
+  description: Metallothionein protein in enterocytes; 1 in health
+- name: Zn_status
+  units: relative
+  description: Zinc signal that sets metallothionein synthesis; 1 in health
+- name: uptake_block
+  units: relative
+  description: How far enterocyte copper has turned uptake down or up; 1 in health
+- name: label_ent_cyto
+  units: fraction of dose
+  description: Labelled copper in the enterocyte cytosol
+- name: label_ent_MT
+  units: fraction of dose
+  description: Labelled copper bound to metallothionein
+- name: J_MT_bind
+  units: mg/day
+  description: Cytosolic copper bound by metallothionein (MT1 and MT2). More protein binds more.
+- name: J_MT_release
+  units: mg/day
+  description: Copper returned to the cytosol as metallothionein is broken down.
+- name: J_Cu_shed_MT
+  units: mg/day
+  description: Metallothionein-bound copper lost to stool when enterocytes are shed. This is how zinc
+    treatment removes copper.
+- name: J_MT_synthesis
+  units: relative amount per day
+  description: Synthesis of metallothionein in enterocytes, switched on by zinc through the transcription
+    factor MTF1.
+- name: J_MT_breakdown
+  units: relative amount per day
+  description: Breakdown of metallothionein protein.
+- name: J_zinc_signal_rise
+  units: relative amount per day
+  description: The zinc signal that drives metallothionein rising toward enterocyte zinc. It stands for
+    body zinc status, which follows intake over weeks.
+- name: J_zinc_signal_fall
+  units: relative amount per day
+  description: The zinc signal decaying when zinc intake stops.
+- name: J_label_MT_bind
+  units: fraction of dose per day
+  description: Labelled copper bound by metallothionein.
+- name: J_label_MT_release
+  units: fraction of dose per day
+  description: Labelled copper returned to the cytosol as metallothionein is broken down.
+- name: J_label_shed_MT
+  units: fraction of dose per day
+  description: Labelled metallothionein-bound copper lost with shed enterocytes.
+parameters:
+- name: diet_Cu
+  units: mg/day
+  basis: Typical adult intake of about 1 mg/day, from general knowledge. No source checked.
+- name: k_ATP7A_export
+  units: 1/day
+  basis: Hand-set to give 0.6 mg/day absorbed from a 0.1 mg enterocyte pool. The pool size is a guess.
+- name: ATP7A_activity
+  units: relative
+  basis: Dial for ATP7A function. 1 is normal by definition.
+- name: Zn_ent_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the zinc component's healthy Zn_enterocyte (5/7.2
+    = 0.6944444 mg), used so the zinc factor is exactly 1 in health and k_ATP7A_export keeps its meaning
+    and value. The pool size behind it comes from guessed parameters in copper-intestinal-zinc-absorption.
+- name: CTR1_uptake_dependence
+  units: fraction
+  basis: 'Written by hand. Guess: 1, meaning all enterocyte copper uptake depends on CTR1. No source.
+    Mice lacking intestinal Ctr1 take copper into enterocytes but cannot use it, so the true picture is
+    not a simple loss of uptake.'
+- name: K_Cu_status
+  units: mg
+  basis: 'Written by the worker. Guess, no source. Set equal to the healthy Cu_plasma_NCC (0.15890062456281195
+    mg), by analogy with K_block, which equals the healthy enterocyte pool. Uptake is half-inhibited by
+    status at the healthy state, with elasticity -0.5. Not fitted to any claim. By hand arithmetic no
+    value fixes test-42e93689eb: the limit K -> 0 still gives a total plasma copper ratio of about 1.40.
+    Values near this one probably push Wilson-run urinary copper below the 0.1 mg/day floor of test-12db039d54
+    and test-1eaea64639.'
+- name: Cu_NCC_ref
+  units: mg
+  basis: Written by the worker. Not a free value. It is the model's healthy Cu_plasma_NCC (0.15890062456281195
+    mg), used so the status factor is exactly 1 in health and f_uptake keeps its meaning and value. The
+    plasma copper masses behind it are hand-set in copper-hepatic-systemic.
+- name: tracer_oral
+  units: relative
+  basis: Written by hand. Setting. 1 gives one oral dose of labelled copper at the start of the run; 0,
+    as written, gives none.
+- name: k_transit
+  units: 1/day
+  basis: 'Written by hand. Guess: 8 per day, so half the dose has reached and passed the absorbing gut
+    wall in about 2 hours. No source.'
+- name: label_floor
+  units: fraction of dose
+  basis: 'Written by hand. Not biology: 1e-9. See the reason.'
+- name: f_uptake
+  units: relative
+  basis: 'Written by hand. Not free: 0.5741, set so that 0.6 mg a day is absorbed at an intake of 1.2
+    mg a day.'
+- name: k_shed
+  units: 1/day
+  basis: Written by hand. 0.287 per day, from enterocyte turnover of 3.48 days in humans (PMID:25233858).
+- name: k_MT_bind
+  units: 1/day
+  basis: 'Written by hand. 2.7 per day at healthy metallothionein, fitted: with 15 times the protein,
+    13% of copper entering the cytosol is exported before it is bound, the ratio of peak blood 64Cu on
+    zinc to off it (0.79% against 6.04% of the dose, PMID:3799705).'
+- name: k_MT_turnover
+  units: 1/day
+  basis: Written by hand. 1 per day, a half-life of 17 hours, inside the 15 to 33 hours measured for liver
+    metallothionein in the rat (PMID:728094, PMID:4004805). No value for gut was found.
+- name: k_Zn_status
+  units: 1/day
+  basis: Written by hand. 0.063 per day, from the half-life of about 11 days with which copper absorption
+    returns after zinc is stopped in patients (PMID:1517684).
+- name: export_without_ATP7A
+  units: relative
+  basis: Written by hand. 0.14, refitted for this structure so that with no ATP7A function absorption
+    is about a quarter of normal, as measured in Menkes patients (11 to 13% of a dose against 46%, PMID:1180729).
+    It was 0.05 when enterocyte copper was one pool; here copper that backs up is partly bound and turns
+    uptake down harder, so more has to leave without ATP7A to give the same absorption.
+- name: MT_zinc_gain
+  units: relative
+  basis: 'Written by hand. 0.0625: synthesis is 1 + gain x (zinc signal squared - 1), set so that zinc
+    at 15 times dietary intake gives 15 times the metallothionein, as duodenal protein rises about 15-fold
+    on treatment (PMID:10022625). It then gives 1.7-fold at 25 mg of supplement a day, where 1.7-fold
+    mRNA is measured (PMID:15753530), and 0.94 with zinc at a tenth of normal. The squared form stands
+    for the cooperative switching of MTF1 by zinc.'
+- name: n_block
+  units: relative
+  basis: 'Written by hand. 2, read off the measured fall in fraction absorbed with intake: 56%, 36% and
+    12% at 0.8, 1.7 and 7.5 mg a day (PMID:2718922). The model then gives about 66%, 40% and 15%.'
+- name: K_block
+  units: relative
+  basis: 'Written by hand. Guess: 0.2, so that uptake cannot exceed 26 times its healthy share however
+    empty the enterocyte. No source.'
+- name: Cu_ent_total_ref
+  units: mg
+  basis: 'Written by hand. Not free: 0.3098 mg, enterocyte copper at the healthy state.'
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  cell_types:
+  - id: CL:0000584
+    label: enterocyte
+  anatomy:
+  - id: UBERON:0002108
+    label: small intestine
+  genes:
+  - id: hgnc:869
+    label: ATP7A
+  condition: Healthy adult, in vivo, ordinary diet
+  ranges: Intake near 1 mg/day. Not expected to hold at high intake, where uptake should saturate.
+  timescale: Days to years
+evidence:
+- Changed by proposal-worker-test-893cf29d3d-f63234 on 2026-12-22. Model taken from copper-intestinal-absorption-mucosal-copper-block@v1.
+- Changed by proposal-worker-test-0eabbc5fbd-59a721 on 2026-12-22. Model taken from copper-intestinal-absorption-iron-scaled-uptake@v1.
+- Changed by proposal-worker-test-b8ba4d69fe-8dc1b5 on 2026-12-22. Model taken from copper-intestinal-absorption-zinc-trapped-export@v1.
+- Changed by proposal-adopt-body-wide-gene-function on 2026-12-22. Model taken from copper-intestinal-absorption-body-wide-gene-function@v1.
+- 'Changed on 2026-12-23: fluxes made readable as J_Cu_uptake, J_Cu_shed. Nothing else changed.'
+- Changed by proposal-adopt-status-regulated-uptake on 2026-12-23. Model taken from copper-intestinal-absorption-status-regulated-uptake@v2.
+- Changed by proposal-adopt-oral-tracer on 2026-12-23. Model taken from copper-intestinal-absorption-oral-tracer@v1.
+- Changed by proposal-adopt-labelled-dose on 2026-12-24. Model taken from copper-intestinal-absorption-labelled-pools-that-empty-without-underflow@v1.
+- Changed by proposal-adopt-labelled-dose-safe on 2026-12-24. Model taken from copper-intestinal-absorption-labelled-pools-pushed-back-from-below-zero@v1.
+- Changed by proposal-adopt-export-without-atp7a on 2026-12-25. Model taken from copper-intestinal-absorption-export-without-atp7a@v1.
+- Changed by proposal-adopt-enterocyte-metallothionein on 2026-12-25. Model taken from copper-intestinal-absorption-enterocyte-metallothionein-pathway@v1.
+created: '2026-12-25'

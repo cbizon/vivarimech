@@ -1,0 +1,218 @@
+id: test-e2eb912ad3
+version: 25
+compares:
+  claim: claim-f5ea581b91@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v20
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v2
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v4
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.2
+    duration_days: 86.0
+    interval_days: 2.15
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: 25 human infants with biliary atresia, aged 37 to 135 days (PMID:6967969). Only the abstract was read. Treatment, diet, degree of obstruction and the mean age are not given.
+
+    Perturbation:
+    - Biliary atresia is an obstruction of the bile ducts, not an inherited transporter defect. It acts on one step, biliary excretion, so the perturbation goes on the tissue parameter k_bile in copper-hepatic-systemic. ATP7B_germline is not touched.
+    - The factor is 0.2. It is carried over from the earlier cholestatic-infant test (claim-05a4cb18b5) so the two tests stay consistent. The material gives no number for it. Complete atresia might justify a smaller factor.
+
+    Duration:
+    - Biliary atresia is taken to be present from birth, so the run lasts about as long as the infants have lived.
+    - The mean age is not in the abstract. I used the midpoint of the reported age range: (37 + 135)/2 = 86 days.
+
+    Observable:
+    - Cu_liver_wet is already in µg/g wet weight, so no unit conversion is needed.
+
+    Hand estimate, not run:
+    - Healthy Cu_liver_wet is 6.9 µg/g.
+    - With k_bile x0.2, bile at the healthy hepatocyte copper is about 0.0114 × 60 × 10/60 ≈ 0.11 mg/day, against about 0.6 mg/day absorbed.
+    - Net hepatic gain is therefore at most about 0.5 mg/day. Over 86 days that adds no more than about 43 mg, so the hepatocyte pool ends up no higher than about 53 mg.
+    - 53 mg / 1500 g ≈ 35 µg/g wet. The perturbed arm should land between about 7 and 35 µg/g.
+
+    What is lost:
+    - The model is an adult: 1500 g liver, adult intake of 1.2 mg/day, and it starts from an adult healthy steady state. An infant's liver mass and copper intake, and any normal infant liver copper level, are not represented. The material gives no infant reference value.
+    - The model has no cholestatic liver injury, fibrosis (which changes how much tissue a wet gram represents), surgery such as portoenterostomy, or variation between patients.
+    - The claim gives a cohort mean. The model is a single subject.
+prediction:
+  observable: Cu_liver_wet
+  healthy: 6.86567554836679
+  perturbed: 13.395118013239742
+  ratio: 1.9510269483133642
+observed:
+  statement: In 25 human infants with biliary atresia aged 37-135 days, mean hepatic copper concentration
+    was 43.3 microgram Cu/g wet weight.
+  supports: null
+  passage: In 25 paients with biliary atresia, 37-135 days old, hepatic copper ranged from 5 to 133 microgram
+    Cu/g wet weight (mean:43.3 microgram).
+  span: (mean:43.3 microgram)
+  expected:
+    low: 5
+    high: 133
+  reading: 'Claim: ''mean hepatic copper concentration was 43.3 microgram Cu/g wet weight''. The units
+    match Cu_liver_wet (µg/g wet weight), so no conversion is needed. The claim gives only a mean, with
+    no spread. The bounds therefore come from the individual range in the passage the claim was drawn
+    from, 5 to 133 µg/g wet weight. A single simulated patient should fall where every measured patient
+    fell. No tighter band around 43.3 is supported by the material, and choosing one would mean inventing
+    a tolerance. The hand estimate (about 7 to 35 µg/g) is below the mean of 43.3, but this comparison
+    does not score the gap.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 5
+  high: 133
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+- assume-bridge-worker-worker-biliary-atresia-infant-as-adult-reduced-k-bile
+- assume-struct-hand-tissue-concentrations-1
+- assume-struct-no-hepatocyte-injury
+- assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+run:
+  timestamp: '2026-12-25T19:10:54+00:00'
+  code_version:
+    commit: 519c62b3de93dac61f0ee26ef85b09d31204c9fc
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v20
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v4
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-f5ea581b91
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: 25 human infants with biliary atresia, aged 37 to 135 days (PMID:6967969). Only the abstract was read. Treatment, diet, degree of obstruction and the mean age are not given.
+
+        Perturbation:
+        - Biliary atresia is an obstruction of the bile ducts, not an inherited transporter defect. It acts on one step, biliary excretion, so the perturbation goes on the tissue parameter k_bile in copper-hepatic-systemic. ATP7B_germline is not touched.
+        - The factor is 0.2. It is carried over from the earlier cholestatic-infant test (claim-05a4cb18b5) so the two tests stay consistent. The material gives no number for it. Complete atresia might justify a smaller factor.
+
+        Duration:
+        - Biliary atresia is taken to be present from birth, so the run lasts about as long as the infants have lived.
+        - The mean age is not in the abstract. I used the midpoint of the reported age range: (37 + 135)/2 = 86 days.
+
+        Observable:
+        - Cu_liver_wet is already in µg/g wet weight, so no unit conversion is needed.
+
+        Hand estimate, not run:
+        - Healthy Cu_liver_wet is 6.9 µg/g.
+        - With k_bile x0.2, bile at the healthy hepatocyte copper is about 0.0114 × 60 × 10/60 ≈ 0.11 mg/day, against about 0.6 mg/day absorbed.
+        - Net hepatic gain is therefore at most about 0.5 mg/day. Over 86 days that adds no more than about 43 mg, so the hepatocyte pool ends up no higher than about 53 mg.
+        - 53 mg / 1500 g ≈ 35 µg/g wet. The perturbed arm should land between about 7 and 35 µg/g.
+
+        What is lost:
+        - The model is an adult: 1500 g liver, adult intake of 1.2 mg/day, and it starts from an adult healthy steady state. An infant's liver mass and copper intake, and any normal infant liver copper level, are not represented. The material gives no infant reference value.
+        - The model has no cholestatic liver injury, fibrosis (which changes how much tissue a wet gram represents), surgery such as portoenterostomy, or variation between patients.
+        - The claim gives a cohort mean. The model is a single subject.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.2
+        duration_days: 86.0
+        interval_days: 2.15
+      comparison:
+        kind: value_range
+        observable: Cu_liver_wet
+        arm: perturbed
+        low: 5
+        high: 133
+        reading: 'Claim: ''mean hepatic copper concentration was 43.3 microgram Cu/g wet weight''. The
+          units match Cu_liver_wet (µg/g wet weight), so no conversion is needed. The claim gives only
+          a mean, with no spread. The bounds therefore come from the individual range in the passage the
+          claim was drawn from, 5 to 133 µg/g wet weight. A single simulated patient should fall where
+          every measured patient fell. No tighter band around 43.3 is supported by the material, and choosing
+          one would mean inventing a tolerance. The hand estimate (about 7 to 35 µg/g) is below the mean
+          of 43.3, but this comparison does not score the gap.'
+      could_have_disagreed: |-
+        No, in practice it could not have.
+        - Low bound: lowering k_bile can only raise hepatocyte copper, so the perturbed arm stays above the healthy 6.9 µg/g, which is already above 5.
+        - High bound: going over 133 µg/g needs about 200 mg of hepatocyte copper. Even if bile were removed entirely, absorbing about 0.6 mg/day over 86 days adds only about 52 mg. Even at 135 days the total stays below about 95 mg, or about 63 µg/g.
+        - So no k_bile factor and no duration within the infants' age range could fail this test. Agreement tells us almost nothing about the model.
+        - The more useful information is the point value. The adult-sized model should come out at about 7 to 35 µg/g against a mean of 43.3. That suggests either that infant liver mass and intake matter, or that infants start from a higher baseline. The material gives no infant reference, so neither can be checked here.
+        - Tuning the k_bile factor or the duration to land on 43.3 would only hide the adult-versus-infant mismatch.
+      assumptions:
+      - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+      - assume-bridge-worker-worker-biliary-atresia-infant-as-adult-reduced-k-bile
+      - assume-struct-hand-tissue-concentrations-1
+      - assume-struct-no-hepatocyte-injury
+      - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    claim: claim-f5ea581b91@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v20
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v2
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v4
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  No, in practice it could not have.
+  - Low bound: lowering k_bile can only raise hepatocyte copper, so the perturbed arm stays above the healthy 6.9 µg/g, which is already above 5.
+  - High bound: going over 133 µg/g needs about 200 mg of hepatocyte copper. Even if bile were removed entirely, absorbing about 0.6 mg/day over 86 days adds only about 52 mg. Even at 135 days the total stays below about 95 mg, or about 63 µg/g.
+  - So no k_bile factor and no duration within the infants' age range could fail this test. Agreement tells us almost nothing about the model.
+  - The more useful information is the point value. The adult-sized model should come out at about 7 to 35 µg/g against a mean of 43.3. That suggests either that infant liver mass and intake matter, or that infants start from a higher baseline. The material gives no infant reference, so neither can be checked here.
+  - Tuning the k_bile factor or the duration to land on 43.3 would only hide the adult-versus-infant mismatch.
