@@ -1,0 +1,210 @@
+id: test-9d3318fe86
+version: 1
+compares:
+  claim: claim-1a39e3b62e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      factor: 5.0
+      after_history: true
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    history_days: 3650.0
+  source_context:
+    disease:
+      id: null
+      label: Wilson's Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: registry record of NCT04537377, VTX-801 in adults with Wilson's disease, 5E12 VG/kg arm, n=2. Total serum copper change from baseline at the primary completion visit, "an average of 1 year". The full text was not read. VTX-801 is taken to be a liver-directed ATP7B gene therapy; the passage itself does not say what the product is.
+
+    Simulation:
+    - Both arms: Wilson disease as ATP7B_germline x0.02 in copper-gene-function, the library's current Wilson mapping, held through a history of 3650 days so that liver and plasma copper have settled.
+    - Perturbed arm: when the history ends, ATP7B_activity in copper-hepatic-systemic is multiplied by 5 (after_history). The treatment acts on the liver alone, so the liver's own dial is used and not the germline one. Effective hepatic ATP7B function goes from 2% to 10% of normal. The factor 5 is a choice: the passage gives no measure of transgene expression or of ATP7B function restored at this dose.
+    - Reference arm: the same patient with no treatment, read at the same time. It stands in for the baseline sample; after 10 years of disease the untreated model changes little over one further year.
+    - duration_days = 365, from "an average of 1 year".
+    - Observable: Cu_serum_molar, micromol/L, the unit of the claim.
+
+    What is lost:
+    - Background treatment. Trial patients with Wilson's disease are usually on a chelator or zinc at entry, and whether or when it was withdrawn is not in the passage. Neither arm is given a chelator or zinc.
+    - The absolute level. The same passage gives 2.595 micromol/L at the visit, so baseline was about 2.595 - 0.700 = 1.9 micromol/L. The model's healthy serum copper is about 15 micromol/L (about 2.9 mg in 3 L, 63.546 g/mol) and its Wilson value at 2% function is about 0.40 of that, near 6 micromol/L. The patients' baseline is roughly a third of the model's untreated Wilson value, so the 0.700 micromol/L is not compared as a size; only the sign is.
+    - n=2 with SD 0.5091: the two changes are about 0.34 and 1.06 micromol/L if the SD is the sample SD (0.700 +/- 0.5091/sqrt(2)), so both are rises, but two patients are not a distribution.
+    - Vector dose, immune response to the vector, any decline of expression over the year, and the patients' ages, genotypes and liver state are not represented.
+prediction:
+  observable: Cu_serum_molar
+  healthy: 6.0511213764065666
+  perturbed: 8.77966863768414
+  ratio: 1.4509159693798621
+  direction: increased
+observed:
+  statement: In the NCT04537377 phase I/II trial of VTX-801 in adult Wilson's disease patients, total
+    serum copper in the 5E12 VG/kg arm (n=2) changed from baseline by a mean of 0.700 umol/L (SD 0.5091).
+  supports: null
+  passage: 'ClinicalTrials.gov NCT04537377, secondary outcome: Total Serum Cu, measured at through primary
+    completion visit, an average of 1 year, in umol/L. Total serum Cu will be summarized descriptively
+    for all patients by dose cohort and planned visit, for absolute values and changes from baseline.
+    In the VTX-801 5E12 VG/kg arm (n=2), Absolut value: mean 2.595 (SD 0.3889) umol/L. In the VTX-801
+    1.5E13 VG/kg arm (n=2), Absolut value: mean 5.185 (SD 5.4094) umol/L. In the VTX-801 5E12 VG/kg arm
+    (n=2), CFB: mean 0.700 (SD 0.5091) umol/L. In the VTX-801 1.5E13 VG/kg arm (n=2), CFB: mean 1.185
+    (SD 1.4354) umol/L.'
+  span: 'In the VTX-801 5E12 VG/kg arm (n=2), CFB: mean 0.700 (SD 0.5091) umol/L.'
+  expected: increased
+  reading: '"CFB: mean 0.700 (SD 0.5091) umol/L" in the 5E12 VG/kg arm is read as serum total copper being
+    higher about a year after dosing than at baseline. The size is not compared, because the restored
+    ATP7B function is unknown and the patients'' baseline (about 1.9 micromol/L) is far below the model''s
+    untreated Wilson value.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-liver-atp7b-gene-therapy-as-hepatic-atp7b-activity
+- assume-bridge-worker-bridge-trial-baseline-as-untreated-wilson
+- assume-data-ctgov-posted-results
+- assume-struct-hand-ceruloplasmin-loading-with-reserve-in-atp7b-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:03:43+00:00'
+  code_version:
+    commit: caa1991be36a40ea37ddd93a785deb5bda338707
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-1a39e3b62e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: registry record of NCT04537377, VTX-801 in adults with Wilson's disease, 5E12 VG/kg arm, n=2. Total serum copper change from baseline at the primary completion visit, "an average of 1 year". The full text was not read. VTX-801 is taken to be a liver-directed ATP7B gene therapy; the passage itself does not say what the product is.
+
+        Simulation:
+        - Both arms: Wilson disease as ATP7B_germline x0.02 in copper-gene-function, the library's current Wilson mapping, held through a history of 3650 days so that liver and plasma copper have settled.
+        - Perturbed arm: when the history ends, ATP7B_activity in copper-hepatic-systemic is multiplied by 5 (after_history). The treatment acts on the liver alone, so the liver's own dial is used and not the germline one. Effective hepatic ATP7B function goes from 2% to 10% of normal. The factor 5 is a choice: the passage gives no measure of transgene expression or of ATP7B function restored at this dose.
+        - Reference arm: the same patient with no treatment, read at the same time. It stands in for the baseline sample; after 10 years of disease the untreated model changes little over one further year.
+        - duration_days = 365, from "an average of 1 year".
+        - Observable: Cu_serum_molar, micromol/L, the unit of the claim.
+
+        What is lost:
+        - Background treatment. Trial patients with Wilson's disease are usually on a chelator or zinc at entry, and whether or when it was withdrawn is not in the passage. Neither arm is given a chelator or zinc.
+        - The absolute level. The same passage gives 2.595 micromol/L at the visit, so baseline was about 2.595 - 0.700 = 1.9 micromol/L. The model's healthy serum copper is about 15 micromol/L (about 2.9 mg in 3 L, 63.546 g/mol) and its Wilson value at 2% function is about 0.40 of that, near 6 micromol/L. The patients' baseline is roughly a third of the model's untreated Wilson value, so the 0.700 micromol/L is not compared as a size; only the sign is.
+        - n=2 with SD 0.5091: the two changes are about 0.34 and 1.06 micromol/L if the SD is the sample SD (0.700 +/- 0.5091/sqrt(2)), so both are rises, but two patients are not a distribution.
+        - Vector dose, immune response to the vector, any decline of expression over the year, and the patients' ages, genotypes and liver state are not represented.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        - component: copper-hepatic-systemic
+          parameter: ATP7B_activity
+          factor: 5.0
+          after_history: true
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        history_days: 3650.0
+      comparison:
+        kind: direction
+        observable: Cu_serum_molar
+        expected: increased
+        tolerance: 0.1
+        reading: '"CFB: mean 0.700 (SD 0.5091) umol/L" in the 5E12 VG/kg arm is read as serum total copper
+          being higher about a year after dosing than at baseline. The size is not compared, because the
+          restored ATP7B function is unknown and the patients'' baseline (about 1.9 micromol/L) is far
+          below the model''s untreated Wilson value.'
+      could_have_disagreed: 'Only weakly. Raising hepatic ATP7B function raises ceruloplasmin loading
+        directly, and in the Wilson liver the loading is not limited by copper, so ceruloplasmin-bound
+        copper rises almost by construction. The opposing term is real but probably smaller: more biliary
+        excretion lowers liver copper and with it non-ceruloplasmin plasma copper, which lowers total
+        serum copper. The model would disagree only if that fall outweighed the gain on ceruloplasmin
+        over one year; this has not been run. Agreement would show little more than that the model''s
+        ATP7B dial has the sign the trial reports in two patients. The factor 5 is a choice, so no size
+        from this test should be read as evidence.'
+      assumptions:
+      - assume-bridge-worker-bridge-liver-atp7b-gene-therapy-as-hepatic-atp7b-activity
+      - assume-bridge-worker-bridge-trial-baseline-as-untreated-wilson
+      - assume-data-ctgov-posted-results
+      - assume-struct-hand-ceruloplasmin-loading-with-reserve-in-atp7b-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-1a39e3b62e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only weakly. Raising hepatic ATP7B function raises ceruloplasmin loading directly,
+  and in the Wilson liver the loading is not limited by copper, so ceruloplasmin-bound copper rises almost
+  by construction. The opposing term is real but probably smaller: more biliary excretion lowers liver
+  copper and with it non-ceruloplasmin plasma copper, which lowers total serum copper. The model would
+  disagree only if that fall outweighed the gain on ceruloplasmin over one year; this has not been run.
+  Agreement would show little more than that the model''s ATP7B dial has the sign the trial reports in
+  two patients. The factor 5 is a choice, so no size from this test should be read as evidence.'
