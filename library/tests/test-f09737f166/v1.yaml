@@ -1,0 +1,181 @@
+id: test-f09737f166
+version: 1
+compares:
+  claim: claim-af40f06bd5@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy adult subjects in a regression study of what predicts serum copper (PMID:16168192). Only one sentence of the abstract was read: gender is a predictor with P=0.01, alongside CRP, HDL-C, physical activity and dietary copper. The full text was not read, so the cohort size, the age range, the share of women, oestrogen use and the effect size are all unknown.
+
+    Simulation:
+    - Perturbed arm: female = 1 in copper-oestrogen-status, standing for a healthy non-pregnant woman.
+    - Reference arm: the model as written, a healthy adult man (reference left empty).
+    - Duration: 365 days. Sex is a lifelong setting, and the slowest relevant pools settle in weeks (copper on ceruloplasmin has a half-life of 6.1 days; the deep tissue return rate is 0.0863 per day), so one year reads near steady state.
+    - Observable: Cu_serum (microgram/dL).
+
+    In the model, a woman differs from a man only through ceruloplasmin synthesis, multiplied by Cp_synthesis_female (1.19). This raises the capacity to load ceruloplasmin with copper (assume-struct-hand-oestrogen-status-2). Plasma volume is a fixed 3 L for both sexes (assume-hypothesis-92149d252c-1).
+
+    IL6_relative is held at 1 in both arms, so the model's sex difference does not depend on inflammation. That roughly matches the regression's adjustment for CRP. The model has no HDL-C and no physical activity, so the regression's other adjustments cannot be matched. Neither can oestrogen use, menopausal status or menstrual phase among the women.
+
+    The claim gives no direction. The direction tested here (women higher) is not stated in the passage.
+
+    Note: the stated value of Cp_synthesis_female is 1.19, but its basis text says 1.4. This inconsistency should be resolved separately.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12766553228228
+  perturbed: 113.38516859340315
+  ratio: 1.1795269131478632
+  direction: increased
+observed:
+  statement: In healthy human adults, gender is a significant predictor of serum copper (P=0.01).
+  supports: null
+  passage: The corresponding predictors for serum copper were C-reactive protein (CRP) (P<0.001), serum
+    HDL-C (P<0.001), gender (P=0.01), physical activity levels (P<0.05) and dietary copper (P<0.05).
+  span: gender (P=0.01)
+  expected: increased
+  reading: '"gender is a significant predictor of serum copper (P=0.01)" is read as serum copper differing
+    between healthy women and men. The passage gives no sign. ''Increased'' (women higher than men) is
+    taken from general knowledge and the NHANES figures behind Cp_synthesis_female, not from this source.
+    The P value says the difference is nonzero and gives no size, so no ratio bound is used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-sex-predictor-as-women-higher
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T17:33:31+00:00'
+  code_version:
+    commit: d709d1988a9883c5f6b7ec13aa2de54b63793d0f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-af40f06bd5
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy adult subjects in a regression study of what predicts serum copper (PMID:16168192). Only one sentence of the abstract was read: gender is a predictor with P=0.01, alongside CRP, HDL-C, physical activity and dietary copper. The full text was not read, so the cohort size, the age range, the share of women, oestrogen use and the effect size are all unknown.
+
+        Simulation:
+        - Perturbed arm: female = 1 in copper-oestrogen-status, standing for a healthy non-pregnant woman.
+        - Reference arm: the model as written, a healthy adult man (reference left empty).
+        - Duration: 365 days. Sex is a lifelong setting, and the slowest relevant pools settle in weeks (copper on ceruloplasmin has a half-life of 6.1 days; the deep tissue return rate is 0.0863 per day), so one year reads near steady state.
+        - Observable: Cu_serum (microgram/dL).
+
+        In the model, a woman differs from a man only through ceruloplasmin synthesis, multiplied by Cp_synthesis_female (1.19). This raises the capacity to load ceruloplasmin with copper (assume-struct-hand-oestrogen-status-2). Plasma volume is a fixed 3 L for both sexes (assume-hypothesis-92149d252c-1).
+
+        IL6_relative is held at 1 in both arms, so the model's sex difference does not depend on inflammation. That roughly matches the regression's adjustment for CRP. The model has no HDL-C and no physical activity, so the regression's other adjustments cannot be matched. Neither can oestrogen use, menopausal status or menstrual phase among the women.
+
+        The claim gives no direction. The direction tested here (women higher) is not stated in the passage.
+
+        Note: the stated value of Cp_synthesis_female is 1.19, but its basis text says 1.4. This inconsistency should be resolved separately.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"gender is a significant predictor of serum copper (P=0.01)" is read as serum copper
+          differing between healthy women and men. The passage gives no sign. ''Increased'' (women higher
+          than men) is taken from general knowledge and the NHANES figures behind Cp_synthesis_female,
+          not from this source. The P value says the difference is nonzero and gives no size, so no ratio
+          bound is used.'
+      could_have_disagreed: Practically no. The model's only difference between the sexes is Cp_synthesis_female,
+        which was fitted so that a woman's serum copper sits above a man's (NHANES 131 against 107 microgram/dL).
+        Because ceruloplasmin loading rises with synthesis, any value above 1 makes Cu_serum higher in
+        the woman. So the model can only return 'increased', and that direction comes from the same kind
+        of population data, not from this study. Agreement shows that the setting is wired through to
+        serum copper and nothing more. The test would be wrong as written only if this paper found men
+        higher, which the abstract sentence does not reveal.
+      assumptions:
+      - assume-bridge-worker-sex-predictor-as-women-higher
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-af40f06bd5@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Practically no. The model's only difference between the sexes is Cp_synthesis_female,
+  which was fitted so that a woman's serum copper sits above a man's (NHANES 131 against 107 microgram/dL).
+  Because ceruloplasmin loading rises with synthesis, any value above 1 makes Cu_serum higher in the woman.
+  So the model can only return 'increased', and that direction comes from the same kind of population
+  data, not from this study. Agreement shows that the setting is wired through to serum copper and nothing
+  more. The test would be wrong as written only if this paper found men higher, which the abstract sentence
+  does not reveal.
