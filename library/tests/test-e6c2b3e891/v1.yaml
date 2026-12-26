@@ -1,0 +1,208 @@
+id: test-e6c2b3e891
+version: 1
+compares:
+  claim: claim-3aba34d8ef@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 20.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: adults with rheumatoid arthritis compared with controls, by immunochemical and enzymatic assay of ceruloplasmin (PMID:11130855). Only the abstract sentence was available. The paper gives no CRP, IL-6, disease duration, sex mix or treatment.
+
+    How it was mapped:
+    - RA is mapped as chronic systemic inflammation: IL6_relative in copper-oestrogen-status x20, held for the whole run. This number is my choice and does not come from the source.
+    - Per the component's own rule (IL-6 = CRP in mg/L ÷ 0.5), x20 stands for a steady CRP of 10 mg/L. That is a moderately raised value.
+    - At steady state this gives ceruloplasmin synthesis of 1 + 0.115 × ln(10/0.5) ≈ 1.34 times normal.
+    - The direction should not depend on the exact factor, as long as it is above 1.
+    - Duration is 365 days. That is long against the 6.1-day half-life of ceruloplasmin copper, the 12-hour half-life of the CP message, and the roughly 8-day half-time of deep tissue exchange, so the reading is near steady state.
+    - The reference arm is the model as written, a man with little inflammation.
+
+    What is lost:
+    - Sex. RA is mostly a disease of women and the model is a man. The female setting is left off in both arms, because the cohort's sex mix is not given.
+    - Disease activity and its variation between patients.
+    - Treatment: NSAIDs, DMARDs and glucocorticoids.
+    - Interleukin-1 and TNF, which the component does not have.
+    - Any effect of inflammation on copper other than through ceruloplasmin transcription.
+
+    Observable: Cu_serum_Cp_bound, in microgram/dL, read by direction only. The abstract sentence gives no numbers.
+prediction:
+  observable: Cu_serum_Cp_bound
+  healthy: 90.83097803840856
+  perturbed: 122.12248836440146
+  ratio: 1.3445026245645075
+  direction: increased
+observed:
+  statement: In rheumatoid arthritis (humans), the increase in serum copper is accounted for by the fraction
+    of copper linked to ceruloplasmin.
+  supports: null
+  passage: These results suggest that in RA increases of serum copper are produced at the expense of the
+    fraction linked to the ceruloplasmin, diminishing the proportion of apoceruloplasmin and other forms
+    poor in copper.
+  span: in RA increases of serum copper are produced at the expense of the fraction linked to the ceruloplasmin
+  expected: increased
+  reading: '"in RA increases of serum copper are produced at the expense of the fraction linked to the
+    ceruloplasmin" is read as: in RA, the ceruloplasmin-bound copper in serum is higher than in a person
+    without inflammation. The words that the rest of the rise is not in the non-ceruloplasmin fraction
+    are not tested, because there is no number to judge ''unchanged'' against. "diminishing the proportion
+    of apoceruloplasmin" is a separate claim.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-bridge-rheumatoid-arthritis-as-chronic-raised-il6
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:09:49+00:00'
+  code_version:
+    commit: a518e0c135e0113114a1d66a9b00eb0e2800abd6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-3aba34d8ef
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: adults with rheumatoid arthritis compared with controls, by immunochemical and enzymatic assay of ceruloplasmin (PMID:11130855). Only the abstract sentence was available. The paper gives no CRP, IL-6, disease duration, sex mix or treatment.
+
+        How it was mapped:
+        - RA is mapped as chronic systemic inflammation: IL6_relative in copper-oestrogen-status x20, held for the whole run. This number is my choice and does not come from the source.
+        - Per the component's own rule (IL-6 = CRP in mg/L ÷ 0.5), x20 stands for a steady CRP of 10 mg/L. That is a moderately raised value.
+        - At steady state this gives ceruloplasmin synthesis of 1 + 0.115 × ln(10/0.5) ≈ 1.34 times normal.
+        - The direction should not depend on the exact factor, as long as it is above 1.
+        - Duration is 365 days. That is long against the 6.1-day half-life of ceruloplasmin copper, the 12-hour half-life of the CP message, and the roughly 8-day half-time of deep tissue exchange, so the reading is near steady state.
+        - The reference arm is the model as written, a man with little inflammation.
+
+        What is lost:
+        - Sex. RA is mostly a disease of women and the model is a man. The female setting is left off in both arms, because the cohort's sex mix is not given.
+        - Disease activity and its variation between patients.
+        - Treatment: NSAIDs, DMARDs and glucocorticoids.
+        - Interleukin-1 and TNF, which the component does not have.
+        - Any effect of inflammation on copper other than through ceruloplasmin transcription.
+
+        Observable: Cu_serum_Cp_bound, in microgram/dL, read by direction only. The abstract sentence gives no numbers.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 20.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_serum_Cp_bound
+        expected: increased
+        tolerance: 0.1
+        reading: '"in RA increases of serum copper are produced at the expense of the fraction linked
+          to the ceruloplasmin" is read as: in RA, the ceruloplasmin-bound copper in serum is higher than
+          in a person without inflammation. The words that the rest of the rise is not in the non-ceruloplasmin
+          fraction are not tested, because there is no number to judge ''unchanged'' against. "diminishing
+          the proportion of apoceruloplasmin" is a separate claim.'
+      could_have_disagreed: Barely. In this model interleukin-6 raises ceruloplasmin synthesis, and assume-struct-hand-oestrogen-status-2
+        makes extra synthesis multiply Vmax_Cp_load. So more ceruloplasmin is made and more copper-loading
+        capacity comes with it, by construction. Loading is near saturation in hepatocyte copper in health
+        (K_Cp_load 4 mg against about 10 mg). The test could fail only if the extra loading drew hepatocyte
+        copper down far enough to cancel the larger Vmax, and with a 1.34-fold rise in synthesis that
+        is not expected. Agreement therefore restates the structural choice that inflammation raises loaded
+        ceruloplasmin. It is not independent evidence that loading keeps pace with synthesis. The more
+        searching question is whether the apo share falls, and that is the passage's separate claim. The
+        model could disagree there, because apo protein is also made in proportion to synthesis.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-bridge-rheumatoid-arthritis-as-chronic-raised-il6
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-3aba34d8ef@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Barely. In this model interleukin-6 raises ceruloplasmin synthesis, and assume-struct-hand-oestrogen-status-2
+  makes extra synthesis multiply Vmax_Cp_load. So more ceruloplasmin is made and more copper-loading capacity
+  comes with it, by construction. Loading is near saturation in hepatocyte copper in health (K_Cp_load
+  4 mg against about 10 mg). The test could fail only if the extra loading drew hepatocyte copper down
+  far enough to cancel the larger Vmax, and with a 1.34-fold rise in synthesis that is not expected. Agreement
+  therefore restates the structural choice that inflammation raises loaded ceruloplasmin. It is not independent
+  evidence that loading keeps pace with synthesis. The more searching question is whether the apo share
+  falls, and that is the passage's separate claim. The model could disagree there, because apo protein
+  is also made in proportion to synthesis.
