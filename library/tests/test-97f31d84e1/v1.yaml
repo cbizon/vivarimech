@@ -1,0 +1,167 @@
+id: test-97f31d84e1
+version: 1
+compares:
+  claim: claim-99178665da@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 1.0
+    interval_days: 0.025
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: marmosets given recombinant IL-6 at 25 microgram/kg (PMID:7512839). Only the abstract sentence was read. Route, dosing interval, sex, number of animals, which protein was raised at 24 hours and by how much are not known.
+
+    Simulation:
+    - Perturbed arm: IL6_relative x100 in copper-oestrogen-status, held from the start of the run. Reference arm: the model as written, a healthy adult man at little inflammation. The animals were healthy before dosing, so no history is used; the run starts from the healthy state.
+    - duration_days = 1, the claim's "within 24 hours after the first IL-6 administration". Both arms are read at day 1. In the source this is the same animal before and after dosing; the untreated model does not change over a day, so it stands for the pre-dose sample.
+    - Observable: CRP_serum (mg/L). The passage names C-reactive protein, haptoglobin and ceruloplasmin as the proteins that rose. C-reactive protein is the one the model carries with fast kinetics, so it is used as the marker of "an acute-phase protein response". The claim does not say which protein was already raised at 24 hours.
+
+    The factor of 100 is a choice, not a conversion. A dose of 25 microgram/kg cannot be turned into the model's relative interleukin-6 at the liver: the model has no IL-6 dose, absorption or clearance, and the abstract gives no serum IL-6. 100 is inside the range the component cites for a strong stimulus (interleukin-6 and C-reactive protein a few hundred times resting after major surgery) and corresponds to a settled C-reactive protein of about 50 mg/L by the component's rule.
+
+    By hand, not run: with message turning over at 4 per day and serum clearance at 0.8755 per day, CRP_serum at day 1 is about 47% of the way to its new level, roughly 24 mg/L against 0.5 mg/L.
+
+    What is lost:
+    - Species. The model is an adult human; marmoset C-reactive protein kinetics and its response to human IL-6 are not represented.
+    - The dose is a bolus, probably repeated daily, with IL-6 rising and falling between doses. The model holds IL-6 constant at the raised level.
+    - Haptoglobin, albumin and transferrin are not in the model. Ceruloplasmin is, but with a half-life of about 6 days its protein level would move little in one day, and the claim does not say it was the protein seen at 24 hours.
+    - The later maximum at 1 week is a separate claim.
+prediction:
+  observable: CRP_serum
+  healthy: 0.5
+  perturbed: 23.292252204577157
+  ratio: 46.58450440915431
+  direction: increased
+observed:
+  statement: In marmosets given IL-6 at 25 micrograms/kg, an acute-phase protein response appeared within
+    24 hours of the first IL-6 administration.
+  supports: null
+  passage: An acute-phase protein response was observed within 24 hours after the first IL-6 administration
+    and reached a maximum after 1 week of IL-6 administration at 25 micrograms/kg. Serum C-reactive protein,
+    haptoglobin, and ceruloplasmin were increased, whereas albumin and transferrin levels declined.
+  span: An acute-phase protein response was observed within 24 hours after the first IL-6 administration
+  expected: increased
+  reading: '"An acute-phase protein response was observed within 24 hours after the first IL-6 administration"
+    is read as: serum C-reactive protein, one of the acute-phase proteins the passage names as increased,
+    is higher one day after IL-6 is raised than without IL-6. No size is given, so direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-exogenous-il6-dose-as-il6-relative
+- assume-bridge-worker-bridge-marmoset-acute-phase-as-human
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:39:20+00:00'
+  code_version:
+    commit: 9531435bab62718a9e66f0b57d4b4c4e081eaf30
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-99178665da
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: marmosets given recombinant IL-6 at 25 microgram/kg (PMID:7512839). Only the abstract sentence was read. Route, dosing interval, sex, number of animals, which protein was raised at 24 hours and by how much are not known.
+
+        Simulation:
+        - Perturbed arm: IL6_relative x100 in copper-oestrogen-status, held from the start of the run. Reference arm: the model as written, a healthy adult man at little inflammation. The animals were healthy before dosing, so no history is used; the run starts from the healthy state.
+        - duration_days = 1, the claim's "within 24 hours after the first IL-6 administration". Both arms are read at day 1. In the source this is the same animal before and after dosing; the untreated model does not change over a day, so it stands for the pre-dose sample.
+        - Observable: CRP_serum (mg/L). The passage names C-reactive protein, haptoglobin and ceruloplasmin as the proteins that rose. C-reactive protein is the one the model carries with fast kinetics, so it is used as the marker of "an acute-phase protein response". The claim does not say which protein was already raised at 24 hours.
+
+        The factor of 100 is a choice, not a conversion. A dose of 25 microgram/kg cannot be turned into the model's relative interleukin-6 at the liver: the model has no IL-6 dose, absorption or clearance, and the abstract gives no serum IL-6. 100 is inside the range the component cites for a strong stimulus (interleukin-6 and C-reactive protein a few hundred times resting after major surgery) and corresponds to a settled C-reactive protein of about 50 mg/L by the component's rule.
+
+        By hand, not run: with message turning over at 4 per day and serum clearance at 0.8755 per day, CRP_serum at day 1 is about 47% of the way to its new level, roughly 24 mg/L against 0.5 mg/L.
+
+        What is lost:
+        - Species. The model is an adult human; marmoset C-reactive protein kinetics and its response to human IL-6 are not represented.
+        - The dose is a bolus, probably repeated daily, with IL-6 rising and falling between doses. The model holds IL-6 constant at the raised level.
+        - Haptoglobin, albumin and transferrin are not in the model. Ceruloplasmin is, but with a half-life of about 6 days its protein level would move little in one day, and the claim does not say it was the protein seen at 24 hours.
+        - The later maximum at 1 week is a separate claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 1.0
+        interval_days: 0.025
+      comparison:
+        kind: direction
+        observable: CRP_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"An acute-phase protein response was observed within 24 hours after the first IL-6 administration"
+          is read as: serum C-reactive protein, one of the acute-phase proteins the passage names as increased,
+          is higher one day after IL-6 is raised than without IL-6. No size is given, so direction only.'
+      could_have_disagreed: 'Hardly. C-reactive protein transcription is written as rising with IL6_relative,
+        so the direction is true by construction. The only way to fail was timing: if the model''s clocks
+        for C-reactive protein message (half-life about 4 hours) and serum clearance (19 hours) were much
+        slower than a day, the rise at day 1 would be too small to count. With the values as written,
+        a clear rise at one day is certain, so agreement shows only that those clocks are not grossly
+        too slow for a primate. It says nothing about the size of the response, or about ceruloplasmin
+        and copper.'
+      assumptions:
+      - assume-bridge-worker-bridge-exogenous-il6-dose-as-il6-relative
+      - assume-bridge-worker-bridge-marmoset-acute-phase-as-human
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-99178665da@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Hardly. C-reactive protein transcription is written as rising with IL6_relative,
+  so the direction is true by construction. The only way to fail was timing: if the model''s clocks for
+  C-reactive protein message (half-life about 4 hours) and serum clearance (19 hours) were much slower
+  than a day, the rise at day 1 would be too small to count. With the values as written, a clear rise
+  at one day is certain, so agreement shows only that those clocks are not grossly too slow for a primate.
+  It says nothing about the size of the response, or about ceruloplasmin and copper.'
