@@ -1,0 +1,224 @@
+id: test-46c8cb04c1
+version: 1
+compares:
+  claim: claim-b8cfbd28f0@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 70.0
+    interval_days: 1.75
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a meta-analysis of 10 longitudinal studies (347 healthy women, singleton pregnancies, not in hospital). Plasma volume was measured by indicator dilution, Evans blue in nine studies and CO-rebreathing in one. The first-trimester interval is 7–13 weeks of gestation. The nonpregnant reference is plasma volume at 6 or more weeks postpartum, not before pregnancy, because only one study had a prepregnancy value.
+
+    Simulation:
+    - Perturbed arm: female = 1 and pregnant = 1 in copper-oestrogen-status.
+    - Reference arm: female = 1 and pregnant = 0 (the model as written), so a nonpregnant woman is compared with a pregnant woman.
+    - Duration is 70 days, about 10 weeks, the middle of the 7–13 week interval. Per the component description, plasma_volume_factor follows the pregnant setting directly, so the reading should not depend on the duration.
+    - Observable: plasma_volume_factor. In the reference arm it is 1, so the perturbed/healthy ratio is the relative plasma volume.
+
+    What is lost:
+    - The model's pregnancy is one fixed state with no gestational age. V_plasma_pregnancy = 1.45 is a general-knowledge figure for pregnancy as a whole ("40 to 50%"), with no source checked. Nothing in the model lets a first-trimester woman differ from a third-trimester one.
+    - The source's nonpregnant arm is postpartum women. The model's reference is a woman who has never been pregnant. They are taken to be the same.
+    - How plasma volume is measured (tracer dilution) is not represented. The model's factor is read as the true volume ratio.
+    - Body size, parity and population (UK, US, Bolivia, Nigeria, Netherlands) are not represented.
+  source_details:
+  - 'Ten longitudinal studies including a total of 347 subjects (median sample size 31) were analyzed
+    in the meta-analysis: six from the United Kingdom [10, 13–15, 41, 42], and one study each from the
+    United States of America [43], Bolivia [44], Nigeria [45], and the Netherlands [46] (Table 1).'
+  - We included longitudinal cohort studies that measured plasma volume at least two times across gestation
+    and one time point before or after pregnancy, in community-living (non-hospitalized) healthy pregnant
+    women with singleton gestation.
+  - Postpartum (≥6 weeks) plasma volume was used as the nonpregnant reference because all studies included
+    this timepoint but only one study included a prepregnancy value [15].
+  - Nine studies used Evans blue dye and one study used CO-rebreathing [44] to measure plasma volume.
+  - Most methods are indicator dilution techniques, requiring a blood draw, injection of a tracer (usually
+    Evans blue dye or indocyanine green), and serial blood collection post-injection.
+  - The concentration of the tracer is measured and used to back-extrapolate the concentration of dye
+    at the time of complete mixing, allowing calculation of plasma volume [21].
+  - All plasma volume values were converted to mL.
+  - The outcome variable – mean difference in plasma volume – was calculated by subtracting the nonpregnant
+    value from the corresponding pregnant value.
+  - 'Weighted mean plasma volume and change in volume were calculated using the random effects model by
+    DerSimonian and Laird, [31] and grouped in five gestational intervals: 7–13, 14–20, 21–27, 28–34,
+    and 35–38 weeks – similar to other studies [32, 33] but modified to have intervals corresponding with
+    conventional trimesters.'
+  - We estimated mean difference from the nonpregnant value for each gestational age interval, and expressed
+    as absolute change and percentage change.
+prediction:
+  observable: plasma_volume_factor
+  healthy: 1.0
+  perturbed: 1.45
+  ratio: 1.45
+observed:
+  statement: In healthy human pregnancy, plasma volume in the first trimester is about 6% higher (95%
+    CI 3-9%) than in the nonpregnant state.
+  supports: null
+  passage: Plasma volume increased by 6% (95% CI 3-9) in the first trimester compared to the nonpregnant
+    state.
+  span: Plasma volume increased by 6% (95% CI 3-9) in the first trimester compared to the nonpregnant
+    state.
+  expected:
+    low: 1.03
+    high: 1.09
+  reading: '"Plasma volume increased by 6% (95% CI 3-9) in the first trimester compared to the nonpregnant
+    state" is read as a pregnant/nonpregnant plasma volume ratio between 1.03 and 1.09, the bounds of
+    the 95% confidence interval.'
+method:
+  kind: ratio_range
+  low: 1.03
+  high: 1.09
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-postpartum-plasma-volume-as-nonpregnant
+run:
+  timestamp: '2026-12-26T17:37:37+00:00'
+  code_version:
+    commit: 7a577f9e0536c7955dd65c04ed78c8a33aaad7f1
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v5
+  inputs:
+    spec:
+      claim: claim-b8cfbd28f0
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a meta-analysis of 10 longitudinal studies (347 healthy women, singleton pregnancies, not in hospital). Plasma volume was measured by indicator dilution, Evans blue in nine studies and CO-rebreathing in one. The first-trimester interval is 7–13 weeks of gestation. The nonpregnant reference is plasma volume at 6 or more weeks postpartum, not before pregnancy, because only one study had a prepregnancy value.
+
+        Simulation:
+        - Perturbed arm: female = 1 and pregnant = 1 in copper-oestrogen-status.
+        - Reference arm: female = 1 and pregnant = 0 (the model as written), so a nonpregnant woman is compared with a pregnant woman.
+        - Duration is 70 days, about 10 weeks, the middle of the 7–13 week interval. Per the component description, plasma_volume_factor follows the pregnant setting directly, so the reading should not depend on the duration.
+        - Observable: plasma_volume_factor. In the reference arm it is 1, so the perturbed/healthy ratio is the relative plasma volume.
+
+        What is lost:
+        - The model's pregnancy is one fixed state with no gestational age. V_plasma_pregnancy = 1.45 is a general-knowledge figure for pregnancy as a whole ("40 to 50%"), with no source checked. Nothing in the model lets a first-trimester woman differ from a third-trimester one.
+        - The source's nonpregnant arm is postpartum women. The model's reference is a woman who has never been pregnant. They are taken to be the same.
+        - How plasma volume is measured (tracer dilution) is not represented. The model's factor is read as the true volume ratio.
+        - Body size, parity and population (UK, US, Bolivia, Nigeria, Netherlands) are not represented.
+      source_details:
+      - 'Ten longitudinal studies including a total of 347 subjects (median sample size 31) were analyzed
+        in the meta-analysis: six from the United Kingdom [10, 13–15, 41, 42], and one study each from
+        the United States of America [43], Bolivia [44], Nigeria [45], and the Netherlands [46] (Table
+        1).'
+      - We included longitudinal cohort studies that measured plasma volume at least two times across
+        gestation and one time point before or after pregnancy, in community-living (non-hospitalized)
+        healthy pregnant women with singleton gestation.
+      - Postpartum (≥6 weeks) plasma volume was used as the nonpregnant reference because all studies
+        included this timepoint but only one study included a prepregnancy value [15].
+      - Nine studies used Evans blue dye and one study used CO-rebreathing [44] to measure plasma volume.
+      - Most methods are indicator dilution techniques, requiring a blood draw, injection of a tracer
+        (usually Evans blue dye or indocyanine green), and serial blood collection post-injection.
+      - The concentration of the tracer is measured and used to back-extrapolate the concentration of
+        dye at the time of complete mixing, allowing calculation of plasma volume [21].
+      - All plasma volume values were converted to mL.
+      - The outcome variable – mean difference in plasma volume – was calculated by subtracting the nonpregnant
+        value from the corresponding pregnant value.
+      - 'Weighted mean plasma volume and change in volume were calculated using the random effects model
+        by DerSimonian and Laird, [31] and grouped in five gestational intervals: 7–13, 14–20, 21–27,
+        28–34, and 35–38 weeks – similar to other studies [32, 33] but modified to have intervals corresponding
+        with conventional trimesters.'
+      - We estimated mean difference from the nonpregnant value for each gestational age interval, and
+        expressed as absolute change and percentage change.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 70.0
+        interval_days: 1.75
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: plasma_volume_factor
+        low: 1.03
+        high: 1.09
+        reading: '"Plasma volume increased by 6% (95% CI 3-9) in the first trimester compared to the nonpregnant
+          state" is read as a pregnant/nonpregnant plasma volume ratio between 1.03 and 1.09, the bounds
+          of the 95% confidence interval.'
+      could_have_disagreed: 'Yes, and it is expected to disagree. Pregnancy sets plasma_volume_factor
+        to V_plasma_pregnancy = 1.45 whatever the gestational age. That gives a ratio of about 1.45, far
+        above 1.03–1.09. This has not been run; it follows from the component description. The failure
+        is structural: the model has no time course of pregnancy. Setting V_plasma_pregnancy to 1.06 to
+        pass this test would hide that gap and break the later-pregnancy volumes that the 1.45 figure
+        is meant to stand for. The test should be recorded as an open conflict, not fixed by tuning that
+        parameter. A gestational-age course of plasma volume, which this same meta-analysis reports by
+        interval, is the change that would fix it.'
+      assumptions:
+      - assume-bridge-worker-bridge-postpartum-plasma-volume-as-nonpregnant
+    claim: claim-b8cfbd28f0@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it is expected to disagree. Pregnancy sets plasma_volume_factor to V_plasma_pregnancy
+  = 1.45 whatever the gestational age. That gives a ratio of about 1.45, far above 1.03–1.09. This has
+  not been run; it follows from the component description. The failure is structural: the model has no
+  time course of pregnancy. Setting V_plasma_pregnancy to 1.06 to pass this test would hide that gap and
+  break the later-pregnancy volumes that the 1.45 figure is meant to stand for. The test should be recorded
+  as an open conflict, not fixed by tuning that parameter. A gestational-age course of plasma volume,
+  which this same meta-analysis reports by interval, is the change that would fix it.'
