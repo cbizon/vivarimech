@@ -535,11 +535,38 @@ def test_accepting_a_parameter_change_writes_versions_and_reconciles(tested):
     outcomes = {entry["before"]: (entry["outcome_before"], entry["outcome_after"]) for entry in change["reconciled"]}
     assert ("disagrees_unresolved", "agrees") in outcomes.values()
     for test in records.latest(tested, "tests"):
+        # The test record is not rewritten: what the test is has not changed. Read now, it carries the result under
+        # the new version; read as stored, it is what it was.
+        assert test["version"] == 1 and records.read(tested, "tests", test["id"], as_stored=True) == old[test["id"]]
         if HEPATIC in str(test["run"]["depends_on"]):
-            assert test["version"] == 2 and f"{HEPATIC}@v2" in test["run"]["depends_on"]
+            assert f"{HEPATIC}@v2" in test["run"]["depends_on"] and f"{HEPATIC}@v2" in test["compares"]["model"]
         else:
             assert test == old[test["id"]]
+    assert not list((tested / "tests").glob("*/v2.yaml"))
     assert stale_tests(tested) == [] and conflicts(tested) == []
+
+
+def test_a_result_is_derived_and_never_read_stale(tested):
+    """After a change a test's result is kept beside the records; without it the test cannot be read as current."""
+    from mech_vivarium.changes import reconcile
+    accept(tested, proposal(0.05))
+    moved = [test for test in records.latest(tested, "tests") if f"{HEPATIC}@v2" in test["run"]["depends_on"]]
+    assert len(moved) == 3
+    kept = {test["id"]: records.result_path(tested, test["id"]) for test in moved}
+    assert all(path.exists() for path in kept.values())
+    assert not (tested / "tests" / records.RESULTS).exists()  # results are not records
+
+    shutil.rmtree(tested / records.RESULTS)  # as in a fresh clone: results are not in version control
+    assert len(stale_tests(tested)) == 3
+    with pytest.raises(records.StaleResult, match="mech reconcile"):
+        records.read(tested, "tests", moved[0]["id"])
+    assert records.read(tested, "tests", moved[0]["id"], as_stored=True)["run"]["depends_on"] != moved[0]["run"]["depends_on"]
+    again = reconcile(tested)
+    assert len(again) == 3 and all(entry["before"] == entry["after"] for entry in again)
+    for test in moved:
+        rederived = records.read(tested, "tests", test["id"])
+        assert rederived["prediction"] == pytest.approx(test["prediction"]) and rederived["outcome"] == test["outcome"]
+    assert stale_tests(tested) == []
 
 
 def test_old_test_versions_still_replay_after_a_change(tested):

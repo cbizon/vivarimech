@@ -1289,7 +1289,9 @@ def apply_resolution(root, test: dict, evaluated: list[dict], choice: int, reaso
     if choice >= len(evaluated) or (choice >= 0 and "invalid" in evaluated[choice]):
         raise ValueError(f"choice {choice} is not a usable candidate")
     actions = []
-    for entry in evaluated:
+    # The chosen one last: accepting a change moves the test's result, and the other candidates are explanations of
+    # the disagreement as it stands, which the check on a resolution reads from the test.
+    for entry in sorted(evaluated, key=lambda entry: entry.get("index") == choice):
         if "invalid" in entry:
             actions.append({"rejected": "candidate", "index": entry["index"], "why": entry["invalid"]})
             continue
@@ -1623,24 +1625,26 @@ def next_item(root, kinds=None, model_id: str | None = None) -> dict | None:
 def pending(root) -> list[dict]:
     """The queue, in order, without the items already worked in their current state."""
     # An item that failed because a source could not be reached was not done and may be taken again.
-    targets = {(work["item"]["kind"], work["item"]["target"]) for work in records.latest(root, "work")
-               if not work.get("error", "").startswith("Unavailable:")}
+    worked = [work["item"] for work in records.latest(root, "work") if not work.get("error", "").startswith("Unavailable:")]
+    targets = {(item["kind"], item["target"]) for item in worked if item["kind"] != "conflict"}
 
     def same_conflict_as_before(item) -> bool:
-        # Accepting any change re-runs the tests that depend on it, which gives a conflict's test a
-        # new version even when the model gives the same number. That is not a new conflict.
-        test_id = item["target"].rpartition("@v")[0]
-        now = records.read_ref(root, "tests", item["target"])["prediction"]
-        for kind, target in targets:
-            if kind == "conflict" and target.rpartition("@v")[0] == test_id:
-                then = records.read_ref(root, "tests", target)["prediction"]
-                if then and now and all(abs(then[k] - now[k]) <= 1e-6 * max(abs(now[k]), 1e-12) for k in ("healthy", "perturbed")):
+        # A conflict was worked for what the model then gave. A test keeps its version when the model changes, and
+        # before that it was given a new version even when the number was the same; either way the conflict is the
+        # same one only if the prediction is. Older work records did not note the prediction: for those it is the
+        # result stored in the test version they name.
+        test_id, now = item["target"].rpartition("@v")[0], item["prediction"]
+        for earlier in worked:
+            if earlier["kind"] == "conflict" and earlier["target"].rpartition("@v")[0] == test_id:
+                then = earlier.get("prediction") or records.read_ref(root, "tests", earlier["target"], as_stored=True)["prediction"]
+                if then and all(abs(then[k] - now[k]) <= 1e-6 * max(abs(now[k]), 1e-12) for k in ("healthy", "perturbed")):
                     return True
         return False
 
     # An alternative is listed only while its comparison is out of date, so it is always work.
-    return [item for item in queue(root) if ((item["kind"], item["target"]) not in targets or item["kind"] == "alternative")
-            and not (item["kind"] == "conflict" and same_conflict_as_before(item))]
+    return [item for item in queue(root)
+            if (not same_conflict_as_before(item) if item["kind"] == "conflict"
+                else (item["kind"], item["target"]) not in targets or item["kind"] == "alternative")]
 
 
 ASKED_AHEAD = ("claim", "passage")  # kinds whose questions only read the library, so several can be asked at once

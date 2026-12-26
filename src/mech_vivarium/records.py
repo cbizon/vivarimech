@@ -160,15 +160,113 @@ def append(root, kind: str, record: dict) -> dict:
     return record
 
 
-def read(root, kind: str, record_id: str, version: int | None = None) -> dict:
+def read(root, kind: str, record_id: str, version: int | None = None, as_stored: bool = False) -> dict:
+    """One record. The latest version of a test comes with its result under the components as they now are
+    (see ``current``), unless ``as_stored``."""
+    known = versions(root, kind, record_id) if version is None or kind == "tests" else None
     if version is None:
-        known = versions(root, kind, record_id)
         if not known:
             raise KeyError(f"no {kind} record {record_id!r} in {root}")
         version = known[-1]
     path = record_path(root, kind, record_id, version)
     stat = path.stat()
-    return copy.deepcopy(_load(str(path), stat.st_mtime_ns, stat.st_size))
+    record = copy.deepcopy(_load(str(path), stat.st_mtime_ns, stat.st_size))
+    if kind == "tests" and not as_stored and version == known[-1]:
+        return current(root, record)
+    return record
+
+
+# --- the result of a test under the model as it now is --------------------------
+#
+# A test record holds what the test is (its claim, what is simulated, how it is compared) and the result it gave when
+# it was written, against the component versions of that day. When a component changes, the test does not: only its
+# result does. That result is derived. It is kept in one file per test under ``.results``, which is rewritten each
+# time and is not part of the record store or of version control: anyone can recompute it from the records, and two
+# branches that change the model never have to merge it.
+
+RESULTS = ".results"
+
+
+class StaleResult(RuntimeError):
+    """A test's result has not been derived for the components as they now are."""
+
+
+def result_path(root, test_id: str) -> Path:
+    return Path(root) / RESULTS / "tests" / f"{test_id}.yaml"
+
+
+def _component_state(root) -> tuple[dict, frozenset]:
+    """The latest reference of every component, and the alternatives that are finished with."""
+    directory = Path(root) / "components"
+    stamp = tuple(sorted((entry.name, entry.stat().st_mtime_ns) for entry in directory.iterdir() if entry.is_dir()))
+    return _component_state_at(str(root), stamp)
+
+
+@functools.lru_cache(maxsize=8)
+def _component_state_at(root: str, stamp: tuple) -> tuple[dict, frozenset]:
+    # A directory with no version yet is a component being written: its model file goes in before its record.
+    components = [read(root, "components", name) for name, _ in stamp if versions(root, "components", name)]
+    # An alternative that was adopted or rejected is finished with. Marking it so writes a new version of it, which
+    # must not make the runs against it look out of date.
+    return ({component["id"]: ref(component) for component in components},
+            frozenset(component["id"] for component in components if component.get("adopted_as")))
+
+
+def up_to_date(root, references: list[str]) -> bool:
+    """Whether every component a result depends on is still at the version it was computed with."""
+    newest, finished = _component_state(root)
+    return all(newest[reference.rpartition("@v")[0]] == reference or reference.rpartition("@v")[0] in finished
+               for reference in references)
+
+
+def is_history(root, test: dict) -> bool:
+    """A test folded into another, replaced or retired, or of a claim that was superseded. Its stored result is kept
+    as it was: it is not part of what the model is judged on now."""
+    if any(key in test for key in ("duplicate_of", "replaced_by", "retired")):
+        return True
+    claim_id = test["compares"]["claim"].rpartition("@v")[0]
+    path = record_path(root, "claims", claim_id, versions(root, "claims", claim_id)[-1])
+    stat = path.stat()
+    return "superseded_by" in _load(str(path), stat.st_mtime_ns, stat.st_size)
+
+
+def derived_result(root, test: dict) -> dict | None:
+    """The stored derived result of a test, if it is for this version of the test and for the components as they are."""
+    path = result_path(root, test["id"])
+    if not path.exists():
+        return None
+    stat = path.stat()
+    result = _load(str(path), stat.st_mtime_ns, stat.st_size)
+    if result["test"] != ref(test) or not up_to_date(root, result["run"]["depends_on"]):
+        return None
+    return copy.deepcopy(result)
+
+
+def current(root, test: dict) -> dict:
+    """A test with its result under the components as they now are.
+
+    The stored result stands while nothing it depends on has changed. After that the derived result is used, and if
+    there is none this fails: a result from an older model must never be read as the present one. ``mech reconcile``
+    derives whatever is missing.
+    """
+    if up_to_date(root, test["run"]["depends_on"]) or is_history(root, test):
+        return test
+    result = derived_result(root, test)
+    if result is None:
+        raise StaleResult(f"{ref(test)} has no result for the components as they now are; run: mech reconcile")
+    return {**test, "prediction": result["prediction"], "outcome": result["outcome"], "run": result["run"],
+            "compares": {**test["compares"], "model": result["run"]["inputs"]["components"]}}
+
+
+def write_result(root, test: dict, prediction, outcome: str, run: dict) -> None:
+    """Keep the result of a test under the present components, in place of the one kept before."""
+    path = result_path(root, test["id"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    scratch = path.with_suffix(".writing")
+    with scratch.open("w") as handle:
+        yaml.dump({"test": ref(test), "prediction": prediction, "outcome": outcome, "run": run}, handle,
+                  Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=100)
+    scratch.replace(path)
 
 
 @functools.lru_cache(maxsize=None)
@@ -179,7 +277,7 @@ def _load(path: str, modified: int, size: int) -> dict:
     return yaml.load(Path(path).read_text(), Loader=yaml.CSafeLoader)
 
 
-def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
+def latest(root, kind: str, include_superseded: bool = False, as_stored: bool = False) -> list[dict]:
     """The latest version of every record of a kind.
 
     A claim that was superseded (replaced by claims drawn from its passage), the tests of
@@ -190,7 +288,7 @@ def latest(root, kind: str, include_superseded: bool = False) -> list[dict]:
     directory = Path(root) / kind
     if not directory.is_dir():
         return []
-    found = [read(root, kind, path.name) for path in sorted(directory.iterdir()) if path.is_dir()]
+    found = [read(root, kind, path.name, as_stored=as_stored) for path in sorted(directory.iterdir()) if path.is_dir()]
     if include_superseded or kind not in ("claims", "tests"):
         return found
     if kind == "claims":
@@ -205,9 +303,9 @@ def ref(record: dict) -> str:
     return f"{record['id']}@v{record['version']}"
 
 
-def read_ref(root, kind: str, reference: str) -> dict:
+def read_ref(root, kind: str, reference: str, as_stored: bool = False) -> dict:
     record_id, _, version = reference.rpartition("@v")
-    return read(root, kind, record_id, int(version))
+    return read(root, kind, record_id, int(version), as_stored=as_stored)
 
 
 def assumption_views(root) -> dict[str, dict]:

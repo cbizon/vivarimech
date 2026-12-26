@@ -73,7 +73,10 @@ def resolve(root, resolution: dict) -> dict:
         if not new_versions and not regression:
             raise ValueError("changes_model needs the new component versions, or the regression report of a "
                              "change that was proposed and not applied")
-        tested = {reference for test in tests for reference in test["compares"]["model"]}
+        # A test keeps its version when the model changes, and read now it shows the model as it is. What the change
+        # must differ from is what the test was written against.
+        written = [records.read_ref(root, "tests", reference, as_stored=True) for reference in resolution["tests"]]
+        tested = {reference for test in written for reference in test["compares"]["model"]}
         if set(new_versions) & tested:
             raise ValueError(f"new_versions {sorted(set(new_versions) & tested)} are the versions the tests ran against")
 
