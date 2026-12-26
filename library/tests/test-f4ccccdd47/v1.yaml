@@ -1,0 +1,176 @@
+id: test-f4ccccdd47
+version: 1
+compares:
+  claim: claim-cb39bbb343@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy human men and women in a study of age and sex effects on copper status (PMID:1329483). Only one sentence of the abstract was read. The ages of the subjects, menopausal status, oral contraceptive or hormone use, inflammation, diet and the oxidase assay are not known.
+
+    Simulation:
+    - Perturbed arm: female = 1 in copper-oestrogen-status. This multiplies ceruloplasmin synthesis by Cp_synthesis_female (1.19). Under assume-struct-hand-oestrogen-status-2 it also multiplies the maximal rate of loading copper onto ceruloplasmin.
+    - Reference arm: the model as written, a healthy adult man. The reference list is left empty.
+    - Duration: 365 days. The longest clocks are copper on ceruloplasmin (half-life 6.1 days) and the deep tissue and liver stores (weeks). So both arms are read near steady state, standing for adults who have been their sex all their lives.
+    - Observable: Cp_holo_serum, in mg/dL of protein. "Enzymatic ceruloplasmin" is read as oxidase activity, which counts only ceruloplasmin that carries copper.
+
+    What is lost:
+    - All women are one fixed setting. Age, menopause, the menstrual cycle, pill use (no oral_oestrogen_dose is set) and body size are not represented.
+    - Plasma volume is 3 L in both arms (assume-hypothesis-92149d252c-1). The sex difference in concentration therefore comes from synthesis alone, not from any difference in volume.
+    - The parameter's written basis says "1.4", but its value is 1.19. The record does not explain the mismatch, and the test uses the value as given (1.19).
+    - P < 0.005 gives no effect size, so only the direction is compared.
+prediction:
+  observable: Cp_holo_serum
+  healthy: 28.835231123304307
+  perturbed: 34.313831116930686
+  ratio: 1.1899967428802274
+  direction: increased
+observed:
+  statement: In humans, enzymatic ceruloplasmin activity in plasma is significantly higher in women than
+    in men.
+  supports: null
+  passage: Plasma copper, enzymatic ceruloplasmin (Cp), and immunoreactive (RID) Cp were significantly
+    higher in women than in men (P < 0.005), but superoxide dismutase (SOD) and in vitro 67Cu uptake by
+    red blood cells did not differ.
+  span: enzymatic ceruloplasmin (Cp)
+  expected: increased
+  reading: '"Enzymatic ceruloplasmin (Cp) ... significantly higher in women than in men" is read as Cp_holo_serum
+    (oxidase-measured, copper-carrying ceruloplasmin) higher with female = 1 than in the model''s man.
+    "Significantly" (P < 0.005) gives no size, so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T19:14:12+00:00'
+  code_version:
+    commit: f2f1447732f6624f1017a6af35b7293763062081
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-cb39bbb343
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy human men and women in a study of age and sex effects on copper status (PMID:1329483). Only one sentence of the abstract was read. The ages of the subjects, menopausal status, oral contraceptive or hormone use, inflammation, diet and the oxidase assay are not known.
+
+        Simulation:
+        - Perturbed arm: female = 1 in copper-oestrogen-status. This multiplies ceruloplasmin synthesis by Cp_synthesis_female (1.19). Under assume-struct-hand-oestrogen-status-2 it also multiplies the maximal rate of loading copper onto ceruloplasmin.
+        - Reference arm: the model as written, a healthy adult man. The reference list is left empty.
+        - Duration: 365 days. The longest clocks are copper on ceruloplasmin (half-life 6.1 days) and the deep tissue and liver stores (weeks). So both arms are read near steady state, standing for adults who have been their sex all their lives.
+        - Observable: Cp_holo_serum, in mg/dL of protein. "Enzymatic ceruloplasmin" is read as oxidase activity, which counts only ceruloplasmin that carries copper.
+
+        What is lost:
+        - All women are one fixed setting. Age, menopause, the menstrual cycle, pill use (no oral_oestrogen_dose is set) and body size are not represented.
+        - Plasma volume is 3 L in both arms (assume-hypothesis-92149d252c-1). The sex difference in concentration therefore comes from synthesis alone, not from any difference in volume.
+        - The parameter's written basis says "1.4", but its value is 1.19. The record does not explain the mismatch, and the test uses the value as given (1.19).
+        - P < 0.005 gives no effect size, so only the direction is compared.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cp_holo_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"Enzymatic ceruloplasmin (Cp) ... significantly higher in women than in men" is read
+          as Cp_holo_serum (oxidase-measured, copper-carrying ceruloplasmin) higher with female = 1 than
+          in the model''s man. "Significantly" (P < 0.005) gives no size, so only the direction is compared.'
+      could_have_disagreed: Hardly. Cp_synthesis_female was fitted so that women's serum copper is above
+        men's (NHANES 131 against 107 microgram/dL), and nearly all serum copper is on ceruloplasmin.
+        The setting raises both ceruloplasmin protein synthesis and the maximal loading rate. Copper loading
+        is near saturation in hepatocyte copper at the healthy state. So loaded ceruloplasmin goes up
+        by construction. The test could fail only if the extra loading drew hepatocyte copper down far
+        enough to cancel the rise, and nothing in the healthy state suggests that. Agreement shows the
+        female setting is wired as intended. It is not independent evidence for the mechanism. The claim
+        also adds nothing on how large the difference is.
+      assumptions:
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-cb39bbb343@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. Cp_synthesis_female was fitted so that women's serum copper is above men's
+  (NHANES 131 against 107 microgram/dL), and nearly all serum copper is on ceruloplasmin. The setting
+  raises both ceruloplasmin protein synthesis and the maximal loading rate. Copper loading is near saturation
+  in hepatocyte copper at the healthy state. So loaded ceruloplasmin goes up by construction. The test
+  could fail only if the extra loading drew hepatocyte copper down far enough to cancel the rise, and
+  nothing in the healthy state suggests that. Agreement shows the female setting is wired as intended.
+  It is not independent evidence for the mechanism. The claim also adds nothing on how large the difference
+  is.
