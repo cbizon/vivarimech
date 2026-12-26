@@ -1,0 +1,178 @@
+id: test-d5fc34a58a
+version: 1
+compares:
+  claim: claim-b2eea0ebe0@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.1
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients with primary biliary cirrhosis (PMID:7938909). Only one sentence of the abstract was available. Patient numbers, sex, disease stage, treatment, liver copper values and the ceruloplasmin assay are not known.
+
+    Simulation:
+    - Primary biliary cirrhosis is mapped as obstructed bile flow: k_bile in copper-hepatic-systemic x0.1, compared with the model as written. The component says k_bile is kept as the scale of biliary excretion so that tests can lower it to stand for obstructed bile flow.
+    - The factor 0.1 is my choice; the paper gives no figure. By hand, not run: at steady state biliary excretion must still nearly balance absorption, so the share of ATP7B at the bile side has to rise about 10-fold, from 0.06 to about 0.6. With K_bile = 40 mg and steepness 2 that needs about 49 mg of copper per hepatocyte mass, roughly 5 times healthy (about 115 microgram/g dry weight). That is within the several-fold rise usually described for this disease. Copper-driven hepatocyte loss, metallothionein induction and status-regulated absorption will shift this figure.
+    - Duration 3650 days, the library's convention for a long-standing condition, so that liver copper and ceruloplasmin (half-life 6.1 days) are read once settled.
+    - Observable: Cp_holo_serum. "Ceruloplasmin activity" is read as oxidase activity, as in the earlier test of this source's activity claim.
+
+    What is lost:
+    - The disease is an autoimmune destruction of small bile ducts with inflammation and, late, cirrhosis. Only the reduced biliary copper excretion is represented. Interleukin-6 is left at 1 on purpose: the claim attributes the rise to accumulated hepatic copper, and adding an acute-phase signal would raise ceruloplasmin by a route the claim does not name and would make agreement uninformative about that attribution.
+    - Most patients are women; both arms are the model's adult man. This should matter little for a ratio.
+    - Loss of synthetic function in advanced cirrhosis, and any treatment (e.g. ursodeoxycholic acid), are not represented.
+    - The claim gives no size for the rise, so only direction is compared.
+prediction:
+  observable: Cp_holo_serum
+  healthy: 28.835231122735813
+  perturbed: 29.23238955419554
+  ratio: 1.0137733743062172
+  direction: unchanged
+observed:
+  statement: In patients with primary biliary cirrhosis, serum ceruloplasmin activity is likely increased
+    in order to metabolize the accumulated hepatic copper.
+  supports: null
+  passage: Thus, it is likely that serum ceruloplasmin activity increases to metabolize the accumulated
+    hepatic Cu and that Cu content increases in the serum as a ceruloplasmin-bound form.
+  span: it is likely that serum ceruloplasmin activity increases to metabolize the accumulated hepatic
+    Cu
+  expected: increased
+  reading: '"serum ceruloplasmin activity increases" in patients with "accumulated hepatic Cu" is read
+    as copper-carrying (oxidase-active) ceruloplasmin being higher in the cholestatic arm than in the
+    healthy arm. "To metabolize" the copper is a stated purpose and is not compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-pbc-as-reduced-bile-flow
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+run:
+  timestamp: '2026-12-26T21:04:26+00:00'
+  code_version:
+    commit: 3d3500e66cab84de109e7c008e3c945090c335a0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-b2eea0ebe0
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients with primary biliary cirrhosis (PMID:7938909). Only one sentence of the abstract was available. Patient numbers, sex, disease stage, treatment, liver copper values and the ceruloplasmin assay are not known.
+
+        Simulation:
+        - Primary biliary cirrhosis is mapped as obstructed bile flow: k_bile in copper-hepatic-systemic x0.1, compared with the model as written. The component says k_bile is kept as the scale of biliary excretion so that tests can lower it to stand for obstructed bile flow.
+        - The factor 0.1 is my choice; the paper gives no figure. By hand, not run: at steady state biliary excretion must still nearly balance absorption, so the share of ATP7B at the bile side has to rise about 10-fold, from 0.06 to about 0.6. With K_bile = 40 mg and steepness 2 that needs about 49 mg of copper per hepatocyte mass, roughly 5 times healthy (about 115 microgram/g dry weight). That is within the several-fold rise usually described for this disease. Copper-driven hepatocyte loss, metallothionein induction and status-regulated absorption will shift this figure.
+        - Duration 3650 days, the library's convention for a long-standing condition, so that liver copper and ceruloplasmin (half-life 6.1 days) are read once settled.
+        - Observable: Cp_holo_serum. "Ceruloplasmin activity" is read as oxidase activity, as in the earlier test of this source's activity claim.
+
+        What is lost:
+        - The disease is an autoimmune destruction of small bile ducts with inflammation and, late, cirrhosis. Only the reduced biliary copper excretion is represented. Interleukin-6 is left at 1 on purpose: the claim attributes the rise to accumulated hepatic copper, and adding an acute-phase signal would raise ceruloplasmin by a route the claim does not name and would make agreement uninformative about that attribution.
+        - Most patients are women; both arms are the model's adult man. This should matter little for a ratio.
+        - Loss of synthetic function in advanced cirrhosis, and any treatment (e.g. ursodeoxycholic acid), are not represented.
+        - The claim gives no size for the rise, so only direction is compared.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.1
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cp_holo_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"serum ceruloplasmin activity increases" in patients with "accumulated hepatic Cu" is
+          read as copper-carrying (oxidase-active) ceruloplasmin being higher in the cholestatic arm than
+          in the healthy arm. "To metabolize" the copper is a stated purpose and is not compared.'
+      could_have_disagreed: |-
+        Yes, and it may well fail.
+        - Ceruloplasmin protein synthesis does not respond to liver copper in the model. Only the loaded share does, and loading is cooperative (K_Cp_load 4 mg, steepness 3), so it is already about 94% saturated at the healthy 10.3 mg. By hand, not run, extra liver copper can raise Cp_holo_serum by at most about 6%.
+        - If copper-driven hepatocyte injury sets in, the result could be flat or lower.
+        - A rise of a few percent may not count as "increased", depending on the threshold used.
+        - A clear rise would need ceruloplasmin synthesis to respond to hepatic copper or to inflammation; the first is not in the model and the second is deliberately not set here.
+        - The standing of the cooperative-loading assumption already notes that raised ceruloplasmin in cholestasis is against it unless that rise is inflammation.
+        - The direction cannot come out strongly decreased short of injury, so the informative outcomes are "barely changed" against "clearly increased".
+      assumptions:
+      - assume-bridge-worker-bridge-pbc-as-reduced-bile-flow
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+    claim: claim-b2eea0ebe0@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, and it may well fail.
+  - Ceruloplasmin protein synthesis does not respond to liver copper in the model. Only the loaded share does, and loading is cooperative (K_Cp_load 4 mg, steepness 3), so it is already about 94% saturated at the healthy 10.3 mg. By hand, not run, extra liver copper can raise Cp_holo_serum by at most about 6%.
+  - If copper-driven hepatocyte injury sets in, the result could be flat or lower.
+  - A rise of a few percent may not count as "increased", depending on the threshold used.
+  - A clear rise would need ceruloplasmin synthesis to respond to hepatic copper or to inflammation; the first is not in the model and the second is deliberately not set here.
+  - The standing of the cooperative-loading assumption already notes that raised ceruloplasmin in cholestasis is against it unless that rise is inflammation.
+  - The direction cannot come out strongly decreased short of injury, so the informative outcomes are "barely changed" against "clearly increased".
