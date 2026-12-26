@@ -1,0 +1,201 @@
+id: test-db5831ef5b
+version: 1
+compares:
+  claim: claim-e383d63d59@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    history_days: 3650.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    Source: a review sentence on the aim of current Wilson disease treatment (PMID:37741465). The full text was not read, so there are no study conditions: no drug, dose, patient group or treatment duration.
+
+    Simulation:
+    - Both arms are a Wilson disease patient: ATP7B_germline x0.02 in copper-gene-function, set once body-wide. This is the library's current Wilson mapping from earlier tests of this source.
+    - history_days = 3650: ten years of untreated disease in both arms, so liver and plasma copper are loaded before treatment.
+    - Perturbed arm: chelator_clearance x30 in copper-chelation, applied when the history ends. The factor 30 is the one used in the earlier chelation test of this source (claim-0944ee467d); it is not derived from a dose. The reference arm stays untreated.
+    - duration_days = 365: one year on treatment. This is my choice; the passage gives no time.
+    - Observable: Cu_plasma_NCC, non-ceruloplasmin plasma copper in mg, read as "free copper".
+
+    What is lost:
+    - Zinc therapy, the other strategy in the sentence, is not in this test. It would be a separate run through zinc intake and enterocyte metallothionein.
+    - "Redox stress" and "cellular toxicity" are not read here. The model has oxidative_stress and hepatocyte_loss_rate for the liver, and they would be separate comparisons.
+    - "Free copper" in the passage may mean labile copper inside cells as much as plasma non-ceruloplasmin copper. Only the plasma pool is read.
+    - The chelator is one constant multiplier on urinary clearance. Dose, drug kinetics, any direct mobilisation of tissue copper, and the difference between trientine and penicillamine are not represented.
+    - A goal is not an outcome. The test checks whether the model's chelation moves free copper in the intended direction, not whether treatment succeeds in patients.
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.8796316346270509
+  perturbed: 0.18310371534153264
+  ratio: 0.20815953875870502
+  direction: decreased
+observed:
+  statement: In Wilson disease, the goal of copper chelation and zinc therapy is to reduce free copper,
+    redox stress, and cellular toxicity.
+  supports: null
+  passage: Current treatment protocols are limited to either sequestration of copper via chelation or
+    reduction of copper absorption in the gut (zinc therapy). The goal of these strategies is to reduce
+    free copper, redox stress, and cellular toxicity.
+  span: The goal of these strategies is to reduce free copper, redox stress, and cellular toxicity.
+  expected: decreased
+  reading: '"The goal of these strategies is to reduce free copper": chelation, one of the two strategies,
+    is read as lowering non-ceruloplasmin plasma copper in a treated Wilson patient against the same patient
+    untreated. "Redox stress" and "cellular toxicity" are not read in this comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-chelation-as-thirtyfold-urinary-clearance-free-copper-as-ncc
+- assume-bridge-worker-wilson-as-two-percent-atp7b-ten-years
+- assume-struct-hand-chelation-1
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+run:
+  timestamp: '2026-12-26T21:08:53+00:00'
+  code_version:
+    commit: ec650aa61695746cdbcde82871a3166875808200
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-e383d63d59
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a review sentence on the aim of current Wilson disease treatment (PMID:37741465). The full text was not read, so there are no study conditions: no drug, dose, patient group or treatment duration.
+
+        Simulation:
+        - Both arms are a Wilson disease patient: ATP7B_germline x0.02 in copper-gene-function, set once body-wide. This is the library's current Wilson mapping from earlier tests of this source.
+        - history_days = 3650: ten years of untreated disease in both arms, so liver and plasma copper are loaded before treatment.
+        - Perturbed arm: chelator_clearance x30 in copper-chelation, applied when the history ends. The factor 30 is the one used in the earlier chelation test of this source (claim-0944ee467d); it is not derived from a dose. The reference arm stays untreated.
+        - duration_days = 365: one year on treatment. This is my choice; the passage gives no time.
+        - Observable: Cu_plasma_NCC, non-ceruloplasmin plasma copper in mg, read as "free copper".
+
+        What is lost:
+        - Zinc therapy, the other strategy in the sentence, is not in this test. It would be a separate run through zinc intake and enterocyte metallothionein.
+        - "Redox stress" and "cellular toxicity" are not read here. The model has oxidative_stress and hepatocyte_loss_rate for the liver, and they would be separate comparisons.
+        - "Free copper" in the passage may mean labile copper inside cells as much as plasma non-ceruloplasmin copper. Only the plasma pool is read.
+        - The chelator is one constant multiplier on urinary clearance. Dose, drug kinetics, any direct mobilisation of tissue copper, and the difference between trientine and penicillamine are not represented.
+        - A goal is not an outcome. The test checks whether the model's chelation moves free copper in the intended direction, not whether treatment succeeds in patients.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        - component: copper-chelation
+          parameter: chelator_clearance
+          factor: 30.0
+          after_history: true
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        history_days: 3650.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_NCC
+        expected: decreased
+        tolerance: 0.1
+        reading: '"The goal of these strategies is to reduce free copper": chelation, one of the two strategies,
+          is read as lowering non-ceruloplasmin plasma copper in a treated Wilson patient against the
+          same patient untreated. "Redox stress" and "cellular toxicity" are not read in this comparison.'
+      could_have_disagreed: 'Hardly. The chelator enters the model only as a multiplier on urinary clearance
+        of Cu_plasma_NCC, so more clearance out of that pool, with nothing else changed, lowers it by
+        construction. The model has no route by which chelation could raise plasma non-ceruloplasmin copper,
+        such as mobilising tissue copper into plasma. The one way to fail is by size: urinary clearance
+        (0.1 per day, 3 per day on treatment) is small beside hepatic uptake (305 per day), so the fall
+        could be too small to count as a decrease if the loaded liver keeps refilling plasma over the
+        year. Agreement mostly restates how the chelation component was written and is not evidence for
+        it.'
+      assumptions:
+      - assume-bridge-worker-chelation-as-thirtyfold-urinary-clearance-free-copper-as-ncc
+      - assume-bridge-worker-wilson-as-two-percent-atp7b-ten-years
+      - assume-struct-hand-chelation-1
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+    claim: claim-e383d63d59@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Hardly. The chelator enters the model only as a multiplier on urinary clearance
+  of Cu_plasma_NCC, so more clearance out of that pool, with nothing else changed, lowers it by construction.
+  The model has no route by which chelation could raise plasma non-ceruloplasmin copper, such as mobilising
+  tissue copper into plasma. The one way to fail is by size: urinary clearance (0.1 per day, 3 per day
+  on treatment) is small beside hepatic uptake (305 per day), so the fall could be too small to count
+  as a decrease if the loaded liver keeps refilling plasma over the year. Agreement mostly restates how
+  the chelation component was written and is not evidence for it.'
