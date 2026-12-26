@@ -1,0 +1,275 @@
+id: test-b361745f42
+version: 1
+compares:
+  claim: claim-68e1bef0d1@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.0
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 1.0
+    interval_days: 0.025
+    reference:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.0
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    history_days: 52.0
+    reference_duration_days: 0.0417
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: Atp7b-/- mice, 7 to 8 weeks old (N=4), given 64CuCl2 by tail vein and imaged by PET for 0 to 1 h, then at 2 h and 24 h (PMID:21327972).
+
+    Simulation:
+    - Both arms are the same individual: ATP7B_germline in copper-gene-function x0 (a knockout is no function; set once, body-wide, because it is germline).
+    - history_days = 52. The mice were 7 to 8 weeks old: 7.5 weeks x 7 = 52.5 days without ATP7B before the dose. The days are carried over unscaled to a human-scale model, so the copper load reached is the model's, not the mouse's.
+    - tracer_iv = 1 is applied when the history ends (after_history), standing for the tail-vein injection. The dose is a tracer; its copper mass is not represented.
+    - Perturbed arm is read at 24 h (duration_days = 1), the last PET time point. Reference arm is read at 1 h (1/24 = 0.0417 days), the end of the dynamic scan. Liver label higher at 24 h than at 1 h is read as continued accumulation.
+    - Observable: label_hepatocyte, fraction of dose in hepatocytes.
+
+    What is lost:
+    - Species. All rates are human (hepatic uptake from human PET, human kinetic model). Mouse copper kinetics are faster, and 52 days of human-rate accumulation is not the liver load of a 7-week Atp7b-/- mouse.
+    - The PET liver region includes blood spaces. The model holds those as label_liver_fast, which label_hepatocyte does not include. Leaving it out lowers the 1 h reading a little more than the 24 h reading, which favours "increased".
+    - The paper's time-activity curves were not decay-corrected (64Cu half-life about 12.7 h); the model's label is a fraction of dose with no decay. The passage does not say over which interval accumulation continued, so 1 h to 24 h is my choice; the claim's contrast with gradual clearance in controls suggests the whole 24 h curve.
+    - %ID/g cannot be compared: the model has label per whole liver, not per gram, and mouse and human liver shares of body mass differ.
+    - The control arm (clearance to the intestine in C57BL mice) is a separate claim and is not tested here.
+    - Sex (two male, two female) is not represented; the model is a man.
+  source_details:
+  - The Atp7b−/− mice (5–6 weeks old, N=4, two male and two female) and the control wild-type C57BL mice
+    (12–13 weeks old, N=4, two male and two female) were transferred from Johns Hopkins University (Baltimore,
+    MD, USA) to UT Southwestern Medical Center (Dallas, TX, USA) and used for this study at the age of
+    7–8 weeks (Atp7b−/−) or 15–16 weeks old (C57BL mice).
+  - Following conclusion of the CT scan, mice were injected with the tracer 64CuCl2 (74 kBq or 2 μCi/g
+    body weight), diluted with normal saline containing 0.9% sodium chloride into a total volume of 100
+    μL intravenously via the tail vein.
+  - Immediately after administration of the tracer, dynamic whole body data acquisition was started for
+    1 h with the liver in the center of the field of view.
+  - In addition, static whole body imaging was performed at 2 and 24 h post injection of the tracer, which
+    consisted of two overlapping frames of 15 min duration for each frame.
+  - PET of mice was performed with a Siemens Inveon PET/computerized tomography (CT) Multimodality System,
+    using a protocol modified from those described previously [25, 26].
+  - 'ROIs for various organs were defined on serial axial images and non-decay corrected time–activity
+    curves were obtained for the following organs: brain, heart, lung, liver, kidneys, bladder, small
+    intestine, upper large intestine, lower large intestine, testis, muscle, and blood (blood pool of
+    large blood vessels in the superior mediastinum).'
+  - Time–activity curves were extended to 24 h by combining the initial dynamic scan with scans obtained
+    at 2 and 24 h post injection.
+  - The percentage of injected dose per gram %ID/g of hepatic 64Cu uptake was significantly higher in
+    Atp7b−/− mice as compared to C57BL mice (52.3±6.6 vs. 10.9±1.7, p<0.001; Fig. 3).
+  - Whole body images from dynamic imaging at 0–1 h post-injection showed intense 64Cu radioactivity in
+    the liver and much lower intensity in other organs or tissues, for both the control C57BL and the
+    Atp7b−/− mice (Fig. 1).
+prediction:
+  observable: label_hepatocyte
+  healthy: 0.41787569224981436
+  perturbed: 0.6176274780027914
+  ratio: 1.4780172416287891
+  direction: increased
+observed:
+  statement: In the Atp7b-/- mouse model of Wilson's disease, intravenously administered 64Cu continues
+    to accumulate in the liver over time.
+  supports: null
+  passage: There was a continued accumulation of 64Cu in the liver of Atp7b−/− mice, whereas initial rapid
+    uptake of 64Cu in the liver of the control C57BL mice was followed by a gradual clearance of the tracer
+    from the liver to the intestines via hepatobilliary clearance pathway.
+  span: There was a continued accumulation of 64Cu in the liver of Atp7b−/− mice
+  expected: increased
+  reading: '"There was a continued accumulation of 64Cu in the liver of Atp7b-/- mice" is read as liver
+    label at 24 h after the intravenous dose being higher than at 1 h, in the same ATP7B-null individual.
+    The reference arm is the 1 h reading and the perturbed arm the 24 h reading.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-param-copper-hepatic-systemic-k-hepatic-uptake
+- assume-bridge-worker-bridge-atp7b-knockout-mouse-as-zero-atp7b-with-age-history
+- assume-bridge-worker-bridge-pet-liver-64cu-as-label-hepatocyte
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+run:
+  timestamp: '2026-12-26T20:13:11+00:00'
+  code_version:
+    commit: 346ed74f26ce862416540c40a4bc9b7c88ca0958
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-68e1bef0d1
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Atp7b-/- mice, 7 to 8 weeks old (N=4), given 64CuCl2 by tail vein and imaged by PET for 0 to 1 h, then at 2 h and 24 h (PMID:21327972).
+
+        Simulation:
+        - Both arms are the same individual: ATP7B_germline in copper-gene-function x0 (a knockout is no function; set once, body-wide, because it is germline).
+        - history_days = 52. The mice were 7 to 8 weeks old: 7.5 weeks x 7 = 52.5 days without ATP7B before the dose. The days are carried over unscaled to a human-scale model, so the copper load reached is the model's, not the mouse's.
+        - tracer_iv = 1 is applied when the history ends (after_history), standing for the tail-vein injection. The dose is a tracer; its copper mass is not represented.
+        - Perturbed arm is read at 24 h (duration_days = 1), the last PET time point. Reference arm is read at 1 h (1/24 = 0.0417 days), the end of the dynamic scan. Liver label higher at 24 h than at 1 h is read as continued accumulation.
+        - Observable: label_hepatocyte, fraction of dose in hepatocytes.
+
+        What is lost:
+        - Species. All rates are human (hepatic uptake from human PET, human kinetic model). Mouse copper kinetics are faster, and 52 days of human-rate accumulation is not the liver load of a 7-week Atp7b-/- mouse.
+        - The PET liver region includes blood spaces. The model holds those as label_liver_fast, which label_hepatocyte does not include. Leaving it out lowers the 1 h reading a little more than the 24 h reading, which favours "increased".
+        - The paper's time-activity curves were not decay-corrected (64Cu half-life about 12.7 h); the model's label is a fraction of dose with no decay. The passage does not say over which interval accumulation continued, so 1 h to 24 h is my choice; the claim's contrast with gradual clearance in controls suggests the whole 24 h curve.
+        - %ID/g cannot be compared: the model has label per whole liver, not per gram, and mouse and human liver shares of body mass differ.
+        - The control arm (clearance to the intestine in C57BL mice) is a separate claim and is not tested here.
+        - Sex (two male, two female) is not represented; the model is a man.
+      source_details:
+      - The Atp7b−/− mice (5–6 weeks old, N=4, two male and two female) and the control wild-type C57BL
+        mice (12–13 weeks old, N=4, two male and two female) were transferred from Johns Hopkins University
+        (Baltimore, MD, USA) to UT Southwestern Medical Center (Dallas, TX, USA) and used for this study
+        at the age of 7–8 weeks (Atp7b−/−) or 15–16 weeks old (C57BL mice).
+      - Following conclusion of the CT scan, mice were injected with the tracer 64CuCl2 (74 kBq or 2 μCi/g
+        body weight), diluted with normal saline containing 0.9% sodium chloride into a total volume of
+        100 μL intravenously via the tail vein.
+      - Immediately after administration of the tracer, dynamic whole body data acquisition was started
+        for 1 h with the liver in the center of the field of view.
+      - In addition, static whole body imaging was performed at 2 and 24 h post injection of the tracer,
+        which consisted of two overlapping frames of 15 min duration for each frame.
+      - PET of mice was performed with a Siemens Inveon PET/computerized tomography (CT) Multimodality
+        System, using a protocol modified from those described previously [25, 26].
+      - 'ROIs for various organs were defined on serial axial images and non-decay corrected time–activity
+        curves were obtained for the following organs: brain, heart, lung, liver, kidneys, bladder, small
+        intestine, upper large intestine, lower large intestine, testis, muscle, and blood (blood pool
+        of large blood vessels in the superior mediastinum).'
+      - Time–activity curves were extended to 24 h by combining the initial dynamic scan with scans obtained
+        at 2 and 24 h post injection.
+      - The percentage of injected dose per gram %ID/g of hepatic 64Cu uptake was significantly higher
+        in Atp7b−/− mice as compared to C57BL mice (52.3±6.6 vs. 10.9±1.7, p<0.001; Fig. 3).
+      - Whole body images from dynamic imaging at 0–1 h post-injection showed intense 64Cu radioactivity
+        in the liver and much lower intensity in other organs or tissues, for both the control C57BL and
+        the Atp7b−/− mice (Fig. 1).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.0
+        - component: copper-hepatic-systemic
+          parameter: tracer_iv
+          value: 1.0
+          after_history: true
+        duration_days: 1.0
+        interval_days: 0.025
+        reference:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.0
+        - component: copper-hepatic-systemic
+          parameter: tracer_iv
+          value: 1.0
+          after_history: true
+        history_days: 52.0
+        reference_duration_days: 0.0417
+      comparison:
+        kind: direction
+        observable: label_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"There was a continued accumulation of 64Cu in the liver of Atp7b-/- mice" is read as
+          liver label at 24 h after the intravenous dose being higher than at 1 h, in the same ATP7B-null
+          individual. The reference arm is the 1 h reading and the perturbed arm the 24 h reading.'
+      could_have_disagreed: 'Yes. Without ATP7B the model sends no label to bile or ceruloplasmin, but
+        liver label is not bound to rise. Exchangeable hepatocyte label returns to the fast pool at 14.4
+        per day (hep_out_without_ATP7B is now 1, so this return is not slowed), most of that goes back
+        to plasma, and deep peripheral tissue takes label from plasma at 12 per day and returns it at
+        only 0.0863 per day. If that sink outweighs the hepatocyte store, liver label peaks within hours
+        and falls by 24 h, and the test fails. Which wins depends on k_store, the induced metallothionein
+        after 52 days of loading, and the tissue rates; it is not fixed by construction. Not run. Two
+        things weaken the test: the observable leaves out the fast liver pool, which favours a rise, and
+        a rise from 1 h to 24 h in the model would not by itself show that the healthy arm clears, which
+        is the contrast the paper draws.'
+      assumptions:
+      - assume-bridge-model-organism-param-copper-hepatic-systemic-k-hepatic-uptake
+      - assume-bridge-worker-bridge-atp7b-knockout-mouse-as-zero-atp7b-with-age-history
+      - assume-bridge-worker-bridge-pet-liver-64cu-as-label-hepatocyte
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+    claim: claim-68e1bef0d1@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes. Without ATP7B the model sends no label to bile or ceruloplasmin, but liver
+  label is not bound to rise. Exchangeable hepatocyte label returns to the fast pool at 14.4 per day (hep_out_without_ATP7B
+  is now 1, so this return is not slowed), most of that goes back to plasma, and deep peripheral tissue
+  takes label from plasma at 12 per day and returns it at only 0.0863 per day. If that sink outweighs
+  the hepatocyte store, liver label peaks within hours and falls by 24 h, and the test fails. Which wins
+  depends on k_store, the induced metallothionein after 52 days of loading, and the tissue rates; it is
+  not fixed by construction. Not run. Two things weaken the test: the observable leaves out the fast liver
+  pool, which favours a rise, and a rise from 1 h to 24 h in the model would not by itself show that the
+  healthy arm clears, which is the contrast the paper draws.'
