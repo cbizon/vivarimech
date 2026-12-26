@@ -1,0 +1,184 @@
+id: test-922adabd24
+version: 1
+compares:
+  claim: claim-1380b40f3e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 1.0
+    interval_days: 0.025
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: Syrian hamsters given turpentine to induce inflammation, with serum ceruloplasmin followed over days (PMID:3360784). Only the abstract sentence was read. The dose, the sampling times for serum, the assay (immunoassay or oxidase) and the size of the eventual rise are not known.
+
+    Simulation:
+    - Perturbed arm: IL6_relative in copper-oestrogen-status x100, applied from the start of the run to the model as written (a healthy adult man at steady state). Reference arm: the model as written. In the source the comparison is with control or pre-induction animals.
+    - The factor of 100 is my choice. The paper gives no interleukin-6 or C-reactive protein value. By the component's own conversion (C-reactive protein in mg/L is interleukin-6 at twice that number, against a resting 0.5 mg/L) it stands for a C-reactive protein of about 50 mg/L, a strong acute-phase response but below the few-hundred-fold peak the component cites for major surgery.
+    - duration_days = 1. "Did not increase until 36 h" is read as: at the sampling times before 36 h, serum ceruloplasmin was not above control. The passage names 12 h and 24 h for the mRNA; 24 h is taken as the last time before 36 h. Time is not rescaled from hamster to human.
+    - Observable: Cp_serum, ceruloplasmin protein with and without copper, in mg/dL.
+
+    Hand estimate, not run: if interleukin-6 at 100 times raises transcription by about 1 + 0.115 x ln(100) = 1.53, message reaches about 1.40 at 24 h and the loaded protein pool, turning over at 0.1136 per day, is up about 3% at 24 h and about 5% at 36 h. The copper-free form (about 5% of the total, cleared at 3.3 per day) follows the message more closely and adds a little. The exact form of the transcription term was not given, so this is rough.
+
+    What is lost:
+    - Species. The model is a human adult. Ceruloplasmin's plasma half-life in the hamster is probably shorter than the human 6.1 days (the hamster reaches its maximum by 120 h), so the model's protein responds more slowly than the animal's would.
+    - Interleukin-6 is held as a constant step. After turpentine the signal rises over hours and then falls; over the first 24 h a step overstates the early drive.
+    - The model has no delay for translation, copper loading and secretion beyond the message's own clock, and no detection threshold. It rises smoothly from time zero, so "no increase" can only mean a rise too small to count.
+    - Local abscess, fever, reduced food intake and any change in plasma volume are not represented.
+    - k_CP_mRNA (1.4 per day) was set from the message time course in this same paper, so the message clock is not independent of the source. The protein half-life and the size of the interleukin-6 effect come from human data.
+prediction:
+  observable: Cp_serum
+  healthy: 30.359852412727065
+  perturbed: 31.50974899766788
+  ratio: 1.037875565707914
+  direction: unchanged
+observed:
+  statement: In turpentine-induced inflammation in Syrian hamsters, serum ceruloplasmin concentration
+    did not increase until 36 h after induction.
+  supports: null
+  passage: Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction, reached
+    maximum values by 24 h, and returned to control within 72 h. In contrast, serum ceruloplasmin concentration
+    did not increase until 36 h, reached maximal levels by 120 h, and remained elevated for the course
+    of the study.
+  span: serum ceruloplasmin concentration did not increase until 36 h
+  expected: unchanged
+  reading: '"serum ceruloplasmin concentration did not increase until 36 h" is read as serum ceruloplasmin
+    not being above control at times before 36 h; the model is read at 24 h after the inflammatory stimulus
+    and Cp_serum is expected unchanged against the unstimulated model.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-hamster-acute-phase-timing-on-human-clock
+- assume-bridge-worker-turpentine-inflammation-as-il6-step
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:34:57+00:00'
+  code_version:
+    commit: 7ccf18d5272592b0feda0f435349c80680e96775
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-1380b40f3e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Syrian hamsters given turpentine to induce inflammation, with serum ceruloplasmin followed over days (PMID:3360784). Only the abstract sentence was read. The dose, the sampling times for serum, the assay (immunoassay or oxidase) and the size of the eventual rise are not known.
+
+        Simulation:
+        - Perturbed arm: IL6_relative in copper-oestrogen-status x100, applied from the start of the run to the model as written (a healthy adult man at steady state). Reference arm: the model as written. In the source the comparison is with control or pre-induction animals.
+        - The factor of 100 is my choice. The paper gives no interleukin-6 or C-reactive protein value. By the component's own conversion (C-reactive protein in mg/L is interleukin-6 at twice that number, against a resting 0.5 mg/L) it stands for a C-reactive protein of about 50 mg/L, a strong acute-phase response but below the few-hundred-fold peak the component cites for major surgery.
+        - duration_days = 1. "Did not increase until 36 h" is read as: at the sampling times before 36 h, serum ceruloplasmin was not above control. The passage names 12 h and 24 h for the mRNA; 24 h is taken as the last time before 36 h. Time is not rescaled from hamster to human.
+        - Observable: Cp_serum, ceruloplasmin protein with and without copper, in mg/dL.
+
+        Hand estimate, not run: if interleukin-6 at 100 times raises transcription by about 1 + 0.115 x ln(100) = 1.53, message reaches about 1.40 at 24 h and the loaded protein pool, turning over at 0.1136 per day, is up about 3% at 24 h and about 5% at 36 h. The copper-free form (about 5% of the total, cleared at 3.3 per day) follows the message more closely and adds a little. The exact form of the transcription term was not given, so this is rough.
+
+        What is lost:
+        - Species. The model is a human adult. Ceruloplasmin's plasma half-life in the hamster is probably shorter than the human 6.1 days (the hamster reaches its maximum by 120 h), so the model's protein responds more slowly than the animal's would.
+        - Interleukin-6 is held as a constant step. After turpentine the signal rises over hours and then falls; over the first 24 h a step overstates the early drive.
+        - The model has no delay for translation, copper loading and secretion beyond the message's own clock, and no detection threshold. It rises smoothly from time zero, so "no increase" can only mean a rise too small to count.
+        - Local abscess, fever, reduced food intake and any change in plasma volume are not represented.
+        - k_CP_mRNA (1.4 per day) was set from the message time course in this same paper, so the message clock is not independent of the source. The protein half-life and the size of the interleukin-6 effect come from human data.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 1.0
+        interval_days: 0.025
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"serum ceruloplasmin concentration did not increase until 36 h" is read as serum ceruloplasmin
+          not being above control at times before 36 h; the model is read at 24 h after the inflammatory
+          stimulus and Cp_serum is expected unchanged against the unstimulated model.'
+      could_have_disagreed: 'Yes, but weakly. The model would fail if ceruloplasmin protein followed the
+        message within hours, for example with a short plasma half-life or a large copper-free pool. It
+        is expected to pass mainly because the human 6.1-day half-life makes the protein slow: by hand
+        the rise at 24 h is about 3%, and whether that counts as unchanged depends on the tolerance the
+        comparison uses. The model has no real lag, so it also rises only about 5% by 36 h; passing here
+        does not show that it reproduces an onset at 36 h. The message clock was fitted to this same paper,
+        which removes some independence. A larger interleukin-6 factor would not change this much, because
+        the response is logarithmic.'
+      assumptions:
+      - assume-bridge-worker-hamster-acute-phase-timing-on-human-clock
+      - assume-bridge-worker-turpentine-inflammation-as-il6-step
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-1380b40f3e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, but weakly. The model would fail if ceruloplasmin protein followed the message
+  within hours, for example with a short plasma half-life or a large copper-free pool. It is expected
+  to pass mainly because the human 6.1-day half-life makes the protein slow: by hand the rise at 24 h
+  is about 3%, and whether that counts as unchanged depends on the tolerance the comparison uses. The
+  model has no real lag, so it also rises only about 5% by 36 h; passing here does not show that it reproduces
+  an onset at 36 h. The message clock was fitted to this same paper, which removes some independence.
+  A larger interleukin-6 factor would not change this much, because the response is logarithmic.'
