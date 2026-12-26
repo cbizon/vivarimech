@@ -1,0 +1,190 @@
+id: test-bae800b360
+version: 1
+compares:
+  claim: claim-2ed55f549e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: "- **Source setting.** Healthy adult women and men in PMID:1329483. Only the abstract was read,\
+    \ so the following are unknown:\n  - the number and ages of subjects;\n  - whether any women took\
+    \ oral contraceptives or hormone therapy;\n  - menstrual phase;\n  - inflammation status;\n  - the\
+    \ assay's units.\n- **Model setting.** The women are the model with female = 1 in copper-oestrogen-status.\
+    \ Oral oestrogen dose and interleukin-6 stay at their defaults. The men are the model as written,\
+    \ so the reference arm is empty. With female = 1, ceruloplasmin protein synthesis is multiplied by\
+    \ Cp_synthesis_female (1.19).\n- **Duration.** The run starts from the man's steady state, so the\
+    \ female arm needs time to settle:\n  - copper on ceruloplasmin turns over with a 6.1-day half-life;\n\
+    \  - the copper-free form clears in about 5 hours;\n  - hepatocyte copper moves more slowly.\n  \n\
+    \  The comparison is read at 365 days, which is effectively steady state.\n- **Observable.** Cp_serum,\
+    \ in mg/dL. The claim gives only significance (P < 0.005) and no means, so only the direction carries\
+    \ over.\n- **What is lost:**\n  - Age effects, which are part of the paper's subject.\n  - Any oestrogen\
+    \ use among the women.\n  - Spread between people.\n  - Sex differences in plasma volume. V_plasma\
+    \ is a fixed 3 L for everyone (assume-hypothesis-92149d252c-1), although women usually have a smaller\
+    \ plasma volume. If ceruloplasmin mass were the same, that would by itself raise a woman's concentration.\n\
+    - **Inconsistency in the record.** The basis text of Cp_synthesis_female says 1.4, but its value is\
+    \ 1.19. The run uses the value."
+prediction:
+  observable: Cp_serum
+  healthy: 30.367852662013597
+  perturbed: 36.13765379373141
+  ratio: 1.1899970075571105
+  direction: increased
+observed:
+  statement: In humans, immunoreactive (RID) ceruloplasmin is significantly higher in women than in men.
+  supports: null
+  passage: Plasma copper, enzymatic ceruloplasmin (Cp), and immunoreactive (RID) Cp were significantly
+    higher in women than in men (P < 0.005), but superoxide dismutase (SOD) and in vitro 67Cu uptake by
+    red blood cells did not differ.
+  span: immunoreactive (RID) Cp were significantly higher in women than in men (P < 0.005)
+  expected: increased
+  reading: '''immunoreactive (RID) Cp were significantly higher in women than in men'' is read as Cp_serum
+    (ceruloplasmin protein with and without copper, as an immunoassay measures it) being higher in the
+    female = 1 arm than in the model man. Radial immunodiffusion (RID) is an immunoassay, so the protein
+    observable is the right one, not Cp_holo_serum. The P value gives no size, so no ratio is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T16:33:49+00:00'
+  code_version:
+    commit: 361519dd196595bbe827b32675986c462f172eb6
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-2ed55f549e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: "- **Source setting.** Healthy adult women and men in PMID:1329483. Only the abstract was\
+        \ read, so the following are unknown:\n  - the number and ages of subjects;\n  - whether any women\
+        \ took oral contraceptives or hormone therapy;\n  - menstrual phase;\n  - inflammation status;\n\
+        \  - the assay's units.\n- **Model setting.** The women are the model with female = 1 in copper-oestrogen-status.\
+        \ Oral oestrogen dose and interleukin-6 stay at their defaults. The men are the model as written,\
+        \ so the reference arm is empty. With female = 1, ceruloplasmin protein synthesis is multiplied\
+        \ by Cp_synthesis_female (1.19).\n- **Duration.** The run starts from the man's steady state,\
+        \ so the female arm needs time to settle:\n  - copper on ceruloplasmin turns over with a 6.1-day\
+        \ half-life;\n  - the copper-free form clears in about 5 hours;\n  - hepatocyte copper moves more\
+        \ slowly.\n  \n  The comparison is read at 365 days, which is effectively steady state.\n- **Observable.**\
+        \ Cp_serum, in mg/dL. The claim gives only significance (P < 0.005) and no means, so only the\
+        \ direction carries over.\n- **What is lost:**\n  - Age effects, which are part of the paper's\
+        \ subject.\n  - Any oestrogen use among the women.\n  - Spread between people.\n  - Sex differences\
+        \ in plasma volume. V_plasma is a fixed 3 L for everyone (assume-hypothesis-92149d252c-1), although\
+        \ women usually have a smaller plasma volume. If ceruloplasmin mass were the same, that would\
+        \ by itself raise a woman's concentration.\n- **Inconsistency in the record.** The basis text\
+        \ of Cp_synthesis_female says 1.4, but its value is 1.19. The run uses the value."
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '''immunoreactive (RID) Cp were significantly higher in women than in men'' is read as
+          Cp_serum (ceruloplasmin protein with and without copper, as an immunoassay measures it) being
+          higher in the female = 1 arm than in the model man. Radial immunodiffusion (RID) is an immunoassay,
+          so the protein observable is the right one, not Cp_holo_serum. The P value gives no size, so
+          no ratio is tested.'
+      could_have_disagreed: |-
+        In practice, no.
+        - The female setting works only by multiplying ceruloplasmin protein synthesis by 1.19.
+        - Under assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic, protein is made whatever the copper supply. Both the loaded and the copper-free forms therefore rise with synthesis, and Cp_serum must go up. Nothing in the model can push it the other way.
+        - The factor was fitted to the NHANES sex difference in serum copper, not to ceruloplasmin. Even so, its sign was chosen to make women higher, so this direction test restates that choice.
+
+        Agreement shows the model is consistent with the claim. It is not independent evidence for how the sex difference arises. Two alternatives the model cannot tell apart from more synthesis:
+        - a smaller plasma volume in women;
+        - slower clearance of ceruloplasmin.
+
+        A claim giving the size of the difference in immunoreactive ceruloplasmin, set against the size of the serum copper difference, would be a sharper test.
+      assumptions:
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-2ed55f549e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  In practice, no.
+  - The female setting works only by multiplying ceruloplasmin protein synthesis by 1.19.
+  - Under assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic, protein is made whatever the copper supply. Both the loaded and the copper-free forms therefore rise with synthesis, and Cp_serum must go up. Nothing in the model can push it the other way.
+  - The factor was fitted to the NHANES sex difference in serum copper, not to ceruloplasmin. Even so, its sign was chosen to make women higher, so this direction test restates that choice.
+
+  Agreement shows the model is consistent with the claim. It is not independent evidence for how the sex difference arises. Two alternatives the model cannot tell apart from more synthesis:
+  - a smaller plasma volume in women;
+  - slower clearance of ceruloplasmin.
+
+  A claim giving the size of the difference in immunoreactive ceruloplasmin, set against the size of the serum copper difference, would be a sharper test.
