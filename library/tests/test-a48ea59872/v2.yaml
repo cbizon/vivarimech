@@ -1,0 +1,174 @@
+id: test-a48ea59872
+version: 2
+compares:
+  claim: claim-2b82821a8a@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.2
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients with primary biliary cirrhosis (PMID:7938909). Only one sentence of the abstract was available, and it is the authors' inference ("it is likely that"), not a reported measurement. Patient numbers, disease stage, treatment, the control group and the assays are not known.
+
+    Simulation:
+    - Primary biliary cirrhosis is mapped as chronic cholestasis only: k_bile in copper-hepatic-systemic x0.2, compared with the model as written (a healthy adult man). The factor 0.2 is my choice; the material gives no measure of bile flow or biliary copper output in these patients. By hand, not run: with biliary scale at 0.2 the share of ATP7B at the bile side must rise about fivefold (0.06 to about 0.31) for excretion to match absorption again, which the S-curve (K_bile 40 mg, n_bile 2) reaches at roughly 2.6 times healthy copper per hepatocyte, less if absorption is turned down by raised plasma copper.
+    - Duration 3650 days, the library's convention for long-standing disease, so the liver and plasma pools are read near where they settle.
+    - Observable: Cu_serum_Cp_bound, serum ceruloplasmin-bound copper in microgram/dL, by direction only. The claim gives no numbers.
+    - Inflammation is deliberately not set (IL6_relative left at 1). The claim attributes the rise to accumulated hepatic copper. Raising interleukin-6 would raise ceruloplasmin transcription directly and make the test agree by construction.
+
+    What is lost:
+    - Primary biliary cirrhosis is an autoimmune disease of small bile ducts, mostly in middle-aged women, with inflammation, fibrosis and, late, loss of synthetic function. None of that is represented except through the model's copper-driven hepatocyte loss. Sex is left as the model's man in both arms.
+    - If the measured rise in patients is in fact an acute-phase or oestrogen effect, this mapping does not contain it, and a null result here would point that way.
+    - "Likely" in the source: the proposition is an inference, so agreement or disagreement bears on a weakly supported claim.
+prediction:
+  observable: Cu_serum_Cp_bound
+  healthy: 90.8309780366178
+  perturbed: 93.92335404090328
+  ratio: 1.0340453892617871
+  direction: unchanged
+observed:
+  statement: In patients with primary biliary cirrhosis, copper content in the serum is likely increased,
+    as ceruloplasmin-bound copper.
+  supports: null
+  passage: Thus, it is likely that serum ceruloplasmin activity increases to metabolize the accumulated
+    hepatic Cu and that Cu content increases in the serum as a ceruloplasmin-bound form.
+  span: that Cu content increases in the serum as a ceruloplasmin-bound form
+  expected: increased
+  reading: '"Cu content increases in the serum as a ceruloplasmin-bound form" is read as serum ceruloplasmin-bound
+    copper being higher in patients with primary biliary cirrhosis than in healthy people. No size is
+    given, so direction only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-pbc-as-reduced-biliary-scale
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T22:31:32+00:00'
+  code_version:
+    commit: 7ba8e25d96413268b5a7a7f54dcbac81bf85f566
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v25
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-2b82821a8a
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients with primary biliary cirrhosis (PMID:7938909). Only one sentence of the abstract was available, and it is the authors' inference ("it is likely that"), not a reported measurement. Patient numbers, disease stage, treatment, the control group and the assays are not known.
+
+        Simulation:
+        - Primary biliary cirrhosis is mapped as chronic cholestasis only: k_bile in copper-hepatic-systemic x0.2, compared with the model as written (a healthy adult man). The factor 0.2 is my choice; the material gives no measure of bile flow or biliary copper output in these patients. By hand, not run: with biliary scale at 0.2 the share of ATP7B at the bile side must rise about fivefold (0.06 to about 0.31) for excretion to match absorption again, which the S-curve (K_bile 40 mg, n_bile 2) reaches at roughly 2.6 times healthy copper per hepatocyte, less if absorption is turned down by raised plasma copper.
+        - Duration 3650 days, the library's convention for long-standing disease, so the liver and plasma pools are read near where they settle.
+        - Observable: Cu_serum_Cp_bound, serum ceruloplasmin-bound copper in microgram/dL, by direction only. The claim gives no numbers.
+        - Inflammation is deliberately not set (IL6_relative left at 1). The claim attributes the rise to accumulated hepatic copper. Raising interleukin-6 would raise ceruloplasmin transcription directly and make the test agree by construction.
+
+        What is lost:
+        - Primary biliary cirrhosis is an autoimmune disease of small bile ducts, mostly in middle-aged women, with inflammation, fibrosis and, late, loss of synthetic function. None of that is represented except through the model's copper-driven hepatocyte loss. Sex is left as the model's man in both arms.
+        - If the measured rise in patients is in fact an acute-phase or oestrogen effect, this mapping does not contain it, and a null result here would point that way.
+        - "Likely" in the source: the proposition is an inference, so agreement or disagreement bears on a weakly supported claim.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.2
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_serum_Cp_bound
+        expected: increased
+        tolerance: 0.1
+        reading: '"Cu content increases in the serum as a ceruloplasmin-bound form" is read as serum ceruloplasmin-bound
+          copper being higher in patients with primary biliary cirrhosis than in healthy people. No size
+          is given, so direction only.'
+      could_have_disagreed: Yes. Ceruloplasmin loading is cooperative in hepatocyte copper with K_Cp_load
+        4 mg and steepness 3, so by hand it is already about 94% saturated at the healthy 10.3 mg. Extra
+        liver copper can then raise ceruloplasmin-bound copper by at most about 6%, and copper-driven
+        hepatocyte loss could offset some of that. The model may therefore return a change too small to
+        count as increased, or none. The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+        already notes that raised ceruloplasmin in cholestasis is against it unless the rise is inflammation.
+        Not run.
+      assumptions:
+      - assume-bridge-worker-bridge-pbc-as-reduced-biliary-scale
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-2b82821a8a@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes. Ceruloplasmin loading is cooperative in hepatocyte copper with K_Cp_load 4
+  mg and steepness 3, so by hand it is already about 94% saturated at the healthy 10.3 mg. Extra liver
+  copper can then raise ceruloplasmin-bound copper by at most about 6%, and copper-driven hepatocyte loss
+  could offset some of that. The model may therefore return a change too small to count as increased,
+  or none. The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic already
+  notes that raised ceruloplasmin in cholestasis is against it unless the rise is inflammation. Not run.
+replaced_by:
+- test-74b2dc92e0@v1

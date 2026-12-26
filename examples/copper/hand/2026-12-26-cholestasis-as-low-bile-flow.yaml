@@ -1,0 +1,1589 @@
+# Tests of cholestasis re-mapped from a low rate of copper excretion to low bile flow.
+# Decided by hand on 2026-12-26. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-cholestasis-as-low-bile-flow
+  claim: 'A patient with cholestasis is the model with bile flow lowered to a fraction of normal, the fraction chosen for the group: a half to a tenth for
+    cholestatic liver disease, a twentieth for biliary atresia without drainage.'
+  alternative: 'Bile flow is not known for any of these groups, and kinds of cholestasis differ: in primary biliary cholangitis small ducts are lost while
+    flow in the rest goes on, and in obstruction flow stops everywhere at once. One fraction cannot stand for both, and liver copper depends on how long
+    it has lasted.'
+  standing: The fractions were chosen when cholestasis was a rate of copper excretion and have not been revisited. Serum bile acids of the groups, where
+    reported, would fix them.
+claims:
+- claim: claim-05a4cb18b5
+  replaces: test-083bb3c949
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+    - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+    - assume-bridge-worker-cholestasis-as-reduced-k-bile
+    - assume-struct-cp-loading-saturable
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_plasma_Cp
+      reading: '"Cholestatic infants had significantly higher levels of ... S. ceruloplasmin than control subjects" is read as Cu_plasma_Cp increased in
+        the reduced-k_bile arm compared with the unperturbed arm. Statistical significance and group spread are not represented.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 365.0
+      interval_days: 9.125
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: Practically no. Any factor below 1 on k_bile lowers biliary excretion, so Cu_hepatocyte rises. Ceruloplasmin loading increases
+      with Cu_hepatocyte (it saturates but never falls), and Cu_plasma_Cp at steady state is loading divided by k_Cp_turnover. So Cu_plasma_Cp must rise
+      for any factor and any duration long enough to move the hepatocyte pool. Agreement only restates the model's structure. It does not support the bridge
+      from ceruloplasmin-bound copper to ceruloplasmin protein, or the idea that copper retention is why ceruloplasmin rises in cholestasis. Clinically,
+      the rise may come from greater ceruloplasmin synthesis or from inflammation, which the model cannot represent or tell apart. Only the size of the
+      rise (at most about 2x, set by the guessed Vmax_Cp_load and K_Cp_load) depends on parameters, and the claim gives no size.
+    mapping: 'The Egyptian cholestatic infants are represented by the healthy adult model. k_bile in copper-hepatic-systemic (v3, saturable biliary excretion)
+      is multiplied by 0.2 and held for 365 days. The run is compared with the same model unperturbed, which stands for the control subjects. Serum ceruloplasmin
+      is read as Cu_plasma_Cp, using the existing bridge between ceruloplasmin-bound copper and clinical ceruloplasmin concentration. The comparison is
+      by direction only.
+
+
+      The 0.2 factor and the 365-day duration are worker choices. The abstract sentence gives no cause of cholestasis, degree of bile-flow impairment, age,
+      duration or numbers, and the full text was not read.
+
+
+      Rough hand estimate, not run: with k_bile x0.2 the biliary maximum is 0.0114*(50 + 10) = 0.684 mg/day. Hepatocyte copper therefore has to rise well
+      above 10 mg before bile can carry the absorbed copper. Ceruloplasmin loading, 0.68*H/(10 + H), rises with it but can at most double. So Cu_plasma_Cp
+      should rise by up to about 2x. The exact value depends on how far the hepatocyte pool climbs within 365 days.
+
+
+      What is lost:
+
+      - The patients are infants and the model is adult-sized.
+
+      - The model has no bile-acid retention, no hepatocyte injury, no inflammation response and no regulation of ceruloplasmin protein synthesis. It also
+      has no apo-ceruloplasmin pool. Clinical ceruloplasmin is a protein concentration; Cu_plasma_Cp is a copper mass in mg with no plasma volume.
+
+      - Different causes of cholestasis (biliary atresia and others) are not distinguished.
+
+      - The serum copper and hepatic copper parts of the passage are separate claims and are not tested here.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-977a3522f5
+  replaces: test-0dc3d713f9
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-bridge-cholestasis-as-reduced-bile-flow
+    - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    - assume-struct-hand-tissue-concentrations-1
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_liver_dry
+      reading: '"hepatic Cu concentrations were markedly elevated in patients with cholestasis" is read as liver copper concentration higher in the cholestasis
+        arm than in the comparison arm. "Markedly" gives no number, so only the direction is tested.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 180.0
+      interval_days: 4.5
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: Hardly. Bile is the model's main route out for copper. Lowering k_bile with intake unchanged forces hepatocyte copper up until
+      ATP7B trafficking to the bile side restores excretion; the fall in absorption through plasma copper status and the rise in urinary loss are too small
+      to offset it. Agreement is close to mass balance and restates the mapping of cholestasis as reduced bile flow. It would be informative only if the
+      result came out unchanged, which would point to a wiring fault. The size of the rise (about 2.6-fold by hand at k_bile x0.2) is a prediction the claim
+      cannot check, since it gives no number.
+    mapping: 'Source: Egyptian infants with cholestasis at a single centre (PMID:29523470). Only the abstract sentence was available. The causes of cholestasis,
+      ages, how long the infants had been cholestatic, the comparison group and the liver copper figures are not known.
+
+
+      Simulation:
+
+      - Cholestasis is mapped as reduced bile flow: k_bile in copper-hepatic-systemic x0.2, compared with the model as written. The 0.2 is my choice, standing
+      for severe but incomplete obstruction. The paper gives no measure of bile flow.
+
+      - Duration is 180 days, also my choice, standing for cholestasis of some months in an infant. By hand, biliary excretion can balance absorption again
+      once the ATP7B share at the bile side rises about 5-fold, from 0.062 to about 0.31. With n_bile = 2 and K_bile = 40 mg that needs hepatocyte copper
+      of about 27 mg, about 2.6 times healthy. At a net retention of at most about 0.5 mg a day that takes a few months, so 180 days should read near the
+      settled value. Not run.
+
+      - Observable: Cu_liver_dry, the liver copper concentration per gram dry weight. Direction only: "markedly" carries no number.
+
+
+      What is lost:
+
+      - Age. The model is an adult man with a 1500 g liver and an intake of 1.2 mg a day. Infants have a small liver, a milk diet, and a liver copper that
+      is physiologically high at birth and falls over the first months. None of this is represented, so the newborn baseline against which the paper''s
+      infants were compared is not the model''s healthy arm.
+
+      - The cause of cholestasis (biliary atresia, neonatal hepatitis, genetic cholestasis) and the liver injury, inflammation and fibrosis that go with
+      it. Only the block to bile flow is set. No interleukin-6 is set, so the serum copper and ceruloplasmin part of the passage is not addressed here;
+      those are separate claims.
+
+      - Cu_liver_dry divides by a fixed liver mass and dry fraction, which cholestatic liver disease changes.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-b3250a5b35
+  replaces: test-2bbc0b1a60
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-bridge-cholestasis-as-reduced-bile-flow
+    - assume-bridge-worker-bridge-correlation-across-cholestatic-patients-as-severity-gradient
+    - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+    - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+    - assume-struct-hand-tissue-concentrations-1
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cp_serum
+      reading: '"Serum and hepatic Cu concentrations ... positively correlated with each other and with S. ceruloplasmin" is read as: among cholestatic
+        patients, the one with more hepatic (and serum) copper has more serum ceruloplasmin. The more severely cholestatic arm, which has the higher liver
+        copper, should therefore have higher Cp_serum than the milder arm. No numbers are given, so only the direction is used.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 365.0
+      interval_days: 9.125
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.1
+        parameter: bile_flow
+      reference:
+      - component: copper-hepatic-systemic
+        factor: 0.5
+        parameter: bile_flow
+    could_have_disagreed: Yes. In the model, ceruloplasmin protein synthesis does not depend on copper, and copper loading onto ceruloplasmin is already
+      about 94% of its maximum at healthy liver copper (K_Cp_load 4 mg, steepness 3). Extra liver copper can therefore raise the loaded share, and with
+      it Cp_serum, by only a few percent, which may read as unchanged. If the severe arm's copper is enough to kill hepatocytes, ceruloplasmin could even
+      fall. The standing note on the cooperative-loading assumption already says raised ceruloplasmin in cholestasis is against it unless the rise is inflammation.
+      A pass would be weak evidence, since any small rise satisfies a direction test and the real correlation may come from inflammation. A fail would point
+      at either the near-saturated loading or the absence of an inflammatory input in cholestasis.
+    mapping: 'Source: Egyptian infants with cholestasis, single centre (PMID:29523470). Only one sentence of the abstract was available. Ages, causes of
+      cholestasis, its duration, the number of patients, the correlation coefficients and the ceruloplasmin assay are not known.
+
+
+      Simulation:
+
+      - Cholestasis is mapped as reduced bile flow: k_bile in copper-hepatic-systemic multiplied by a factor below 1. This acts on the liver alone, so the
+      tissue parameter is used and no gene is touched.
+
+      - The correlation across patients is mapped as two patients who differ in severity. Reference arm: mild cholestasis, k_bile x0.5. Perturbed arm: severe
+      cholestasis, k_bile x0.1. Both factors are my choice; the paper gives none. By hand, from the bile-side share of ATP7B (copper squared over 1600 plus
+      copper squared, 0.059 at 10 mg), x0.5 needs the share to double, at about 15 mg of liver copper, and x0.1 needs ten times the share, at about 49 mg,
+      nearly five times healthy. So the two arms are clearly apart in liver copper. Not run.
+
+      - Duration 365 days in both arms, chosen so that liver copper and ceruloplasmin (half-life 6.1 days) have settled. The infants'' true duration of
+      cholestasis is not known and is probably weeks to months.
+
+      - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it. Whether the paper used immunoassay or oxidase activity is not known.
+
+
+      What is lost:
+
+      - The patients are infants; the model is an adult man. Infant ceruloplasmin is low at birth and rises over the first months, and infant liver copper
+      is high at birth. Neither is represented.
+
+      - A correlation is a statement about many patients; two deterministic arms give only its sign, and only along the one axis varied here. If the patients
+      differed mainly in inflammation (interleukin-6 raising ceruloplasmin) or in liver synthetic function, the correlation would have another cause. IL6_relative
+      is left at 1 in both arms because the passage gives no inflammatory data.
+
+      - The serum copper half of the claim is not tested separately. In the model serum copper is mostly copper on ceruloplasmin, so those two move together
+      almost by construction.
+
+      - Bile acids, bilirubin and other effects of cholestasis on the hepatocyte are not represented; only the copper exit is narrowed.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-6edf6a6000
+  replaces: test-314f7262f7
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-cholestasis-as-reduced-k-bile
+    - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_hepatocyte
+      reading: '"their hepatic Cu concentration was significantly higher than literature control" is read as Cu_hepatocyte higher in the reduced-k_bile
+        arm than in the unperturbed arm. The comparison is by direction only. The significance and the use of literature controls are not represented.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 365.0
+      interval_days: 9.125
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: Practically no. The perturbation lowers the only copper exit from the hepatocyte other than linear release and ceruloplasmin loading.
+      With intake fixed and absorption not reading hepatic copper, Cu_hepatocyte must rise for any k_bile factor below 1, at any duration. Agreement therefore
+      restates the mapping. It is not evidence that cholestatic copper retention works through reduced biliary excretion, and it does not test the 0.2 factor
+      or the 365-day duration.
+    mapping: 'The healthy adult model, with k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 365 days, stands for the cholestatic infants.
+      The unperturbed model stands for the literature control values. This reuses assume-bridge-worker-cholestasis-as-reduced-k-bile unchanged. The source
+      gives no degree, cause or duration of cholestasis, and its full text was not read. The 0.2 factor and the 365-day duration are worker choices carried
+      over from that assumption.
+
+
+      Biopsy hepatic copper concentration (per gram of liver) is read as the direction of Cu_hepatocyte, a mass in mg (assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper).
+
+
+      What is lost:
+
+      - Infant body size and liver mass. The model is adult-sized.
+
+      - The fact that the controls are literature values, not a concurrent group. The model compares two arms that are identical except for k_bile.
+
+      - Any change in absorption or ceruloplasmin caused by cholestasis.
+
+      - Bile-flow obstruction is represented only as a lower per-mg biliary rate constant.
+
+
+      Hand estimate, not run. Under saturable bile (v3), the biliary maximum becomes 0.057 × 0.2 × (50 + 10) = 0.684 mg/day. That is still above the roughly
+      0.57 mg/day that bile must carry, so a steady state exists, at Cu_hepatocyte of very roughly 170 mg. By 365 days the pool will be well above 10 mg
+      but probably not yet at that steady state.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-d2ff84da92
+  replaces: test-38eb7670d8
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-struct-cp-loading-saturable
+    - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+    - assume-bridge-worker-bridge-biliary-cirrhosis-as-reduced-k-bile
+    - assume-struct-cp-loading-saturable
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_plasma_Cp
+      reading: '''The serum caeruloplasmin levels are raised in primary and secondary biliary cirrhosis'' is read as Cu_plasma_Cp higher in the perturbed
+        arm (k_bile x0.2) than in the healthy arm. It is read through the existing bridge from ceruloplasmin-bound copper to ceruloplasmin concentration,
+        by direction only. The passage''s second clause, that the rise is not related to the degree of increase in hepatic copper, is a separate claim and
+        is not tested here.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 3650.0
+      interval_days: 30.0
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: 'In practice, no.
+
+      - In copper-hepatic-systemic, lowering k_bile can only raise Cu_hepatocyte.
+
+      - Ceruloplasmin loading, Vmax_Cp_load·ATP7B_activity·H/(K_Cp_load + H), rises steadily with H.
+
+      - Ceruloplasmin turnover is linear.
+
+      - So Cu_plasma_Cp must rise for any k_bile factor below 1 and any run length. Agreement follows from how the model is built, and it says almost nothing
+      about the model.
+
+
+      Worse, the model gets the rise through the one route the same passage argues against. Here ceruloplasmin goes up only because hepatocyte copper goes
+      up, and the size of the rise follows the hepatic copper load. The source says the rise does not appear to be related to the degree of increase in
+      hepatic copper. That points to a cause the model does not have, such as induced or acute-phase synthesis of ceruloplasmin.
+
+
+      The magnitude would be more informative. The model''s saturating loading caps the rise at twice the healthy value. Even so, it should not be compared
+      with clinical numbers through this bridge.
+
+
+      An agreeing result should be recorded as consistent in direction only. It should not be read as support for assume-struct-cp-loading-saturable or
+      for the model''s mechanism.'
+    mapping: 'Patients with primary or secondary biliary cirrhosis are represented as the healthy adult model with k_bile in copper-hepatic-systemic multiplied
+      by 0.2 and held for 3650 days. The result is compared with the same model unperturbed.
+
+
+      Why these choices:
+
+      - Both diseases are mainly failures of bile flow. One comes from damage to the small bile ducts, the other from blockage of the bile ducts. Neither
+      is a defect in ATP7B. So the perturbation acts on k_bile and leaves ATP7B_activity alone, and ceruloplasmin loading is not pushed down directly.
+
+      - The 0.2 factor and the 10-year run are my choices. The full text was not read, and the abstract sentence gives no degree of cholestasis, disease
+      stage or duration.
+
+      - With saturable bile at k_bile × 0.2, the most bile can carry is 0.057 × 0.2 × (50 + 10) = 0.684 mg/day. That is still above the roughly 0.53 mg/day
+      that has to leave by bile, so the liver can reach a new steady state. Copper builds up rather than climbing without limit.
+
+
+      Hand estimate, not run, using the values in the component description:
+
+      - At steady state, 0.684·H/(50 + H) ≈ 0.53, so hepatocyte copper H ≈ 172 mg.
+
+      - Ceruloplasmin loading = 0.68 × 172/(10 + 172) ≈ 0.64 mg/day, against 0.34 in health.
+
+      - Cu_plasma_Cp ≈ 0.64/0.126 ≈ 5.1 mg, against 2.7, a ratio of about 1.9. That is close to the ceiling of 2 set by Vmax_Cp_load. The pool may not reach
+      steady state within 3650 days.
+
+      - Caveat: the parameter list now gives k_hepatic_uptake = 4.0, but the healthy calibration in the description uses 2.067. The healthy starting state
+      may therefore not be exactly at steady state.
+
+
+      What is lost:
+
+      - Clinical serum ceruloplasmin is a protein concentration. The model has only ceruloplasmin-bound copper, as a mass, with no plasma volume.
+
+      - Ceruloplasmin as an acute-phase protein, and any induction of its synthesis by cholestasis or inflammation, are not represented.
+
+      - Liver injury, fibrosis and cirrhosis itself are not represented (assume-struct-no-hepatocyte-injury).
+
+      - Primary and secondary forms are not told apart.
+
+      - Clinical time course, treatment and stage are not represented.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-4cf651d4b5
+  replaces: test-57f85ee63b
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-bridge-cholestasis-as-reduced-k-bile
+    - assume-bridge-worker-bridge-infant-cholestasis-on-adult-model
+    - assume-bridge-worker-bridge-patient-correlation-as-severity-gradient
+    - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+    - assume-struct-hand-plasma-concentrations-2
+    - assume-struct-hand-tissue-concentrations-1
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_serum
+      reading: '"Serum and hepatic Cu concentrations ... positively correlated with each other" in patients with cholestasis is read as: the cholestatic
+        arm with more liver copper (more severe reduction of biliary excretion) has higher serum total copper than the cholestatic arm with less liver copper.
+        No coefficient or slope is given, so only the direction is used.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 90.0
+      interval_days: 2.25
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.1
+        parameter: bile_flow
+      reference:
+      - component: copper-hepatic-systemic
+        factor: 0.5
+        parameter: bile_flow
+    could_have_disagreed: Yes. Not run; the following is hand reasoning. That liver copper is higher in the more severe arm is built into the mapping and
+      is not what is tested. Whether serum copper follows is not guaranteed. About 95% of the model's plasma copper is on ceruloplasmin, and ceruloplasmin
+      loading is cooperative and already about 94% saturated at healthy liver copper, so extra liver copper can add only about 6% there. The rest must come
+      from non-ceruloplasmin copper, which follows the exchangeable hepatocyte pool; induced metallothionein diverts extra copper to the store, so that
+      pool rises less than total liver copper. The rise in Cu_serum may therefore be small enough to read as unchanged, which would be a disagreement. If
+      copper-driven hepatocyte loss sets in in the severe arm, ceruloplasmin loading could fall and serum copper could even be lower. Agreement would say
+      only that the model's serum copper rises with retained liver copper; it would not show that the patients' correlation arises this way and not through
+      inflammation.
+    mapping: 'Source: Egyptian infants with cholestasis, single centre (PMID:29523470). Only the abstract sentence was available; ages, causes of cholestasis,
+      duration of disease, number of patients, the correlation coefficient and the assays are not known.
+
+
+      Simulation:
+
+      - Cholestasis is mapped as reduced k_bile in copper-hepatic-systemic, the scale of biliary copper excretion that the component keeps for obstructed
+      bile flow.
+
+      - The claim is a correlation across patients. It is read as: among cholestatic patients, those with more liver copper have more serum copper. Both
+      arms are therefore cholestatic. Reference arm: k_bile x0.5 (milder). Perturbed arm: k_bile x0.1 (more severe). The two factors are my choice; the
+      paper gives no measure of severity. The more severe arm must hold more liver copper (Cu_hepatocyte, Cu_liver_dry), which is the premise of the comparison
+      and follows from the model''s structure. The test is whether Cu_serum is higher in that arm as well.
+
+      - Duration 90 days in both arms, my choice, standing for infants who have been cholestatic for weeks to months. At most about 0.5 mg of copper a day
+      can be retained, so liver copper is still rising at 90 days and the arms are not at steady state.
+
+      - Observable: Cu_serum, serum total copper in microgram/dL, perturbed (severe) against reference (mild).
+
+
+      What is lost:
+
+      - The patients are infants; the model is an adult man with 1.2 mg/day intake, a 1.5 kg liver and 3 L of plasma. Infant copper intake, the high neonatal
+      liver copper and the low neonatal ceruloplasmin are not represented.
+
+      - Two points stand in for a correlation. Variation between patients from anything other than bile-flow severity (duration, age, intake, inflammation,
+      liver synthetic failure) is not represented. If the measured correlation is driven by inflammation raising ceruloplasmin (IL6_relative left at 1 here)
+      and not by retained copper, this mapping tests the wrong route.
+
+      - Cholestasis is represented only as less biliary copper excretion. Bile-acid injury to hepatocytes, loss of hepatocyte mass from causes other than
+      copper, and any change in ceruloplasmin synthesis are not set.
+
+      - The other statements in the passage (both concentrations markedly elevated against controls; correlation with ceruloplasmin) are separate claims
+      and are not tested here.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-204e02f2ff
+  replaces: test-7144e0b0f1
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+    - assume-bridge-worker-adult-cholestatic-liver-lesions-as-reduced-k-bile
+    - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+    - assume-struct-cp-loading-saturable
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-single-atp7b-activity
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_plasma_Cp
+      reading: '"In patients with cholestatic liver lesions, ceruloplasmin (CP) secretion is enhanced" is read as Cu_plasma_Cp higher in the k_bile x0.2
+        arm than in the healthy arm. "Enhanced" gives a direction only; no number is stated.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 365.0
+      interval_days: 9.125
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: Practically, no. If k_bile is reduced, hepatocyte copper must rise. Cp loading increases steadily with hepatocyte copper, and
+      ATP7B_activity is not changed. So Cu_plasma_Cp rises for any factor below 1 and any run long enough to move the pool. The existing cholestasis bridge
+      already says this. Agreement only restates the model's structure. It is not evidence that copper retention is why ceruloplasmin rises in cholestatic
+      patients, and the model has no acute-phase route that could compete with it. The test could disagree only if the claim were changed to a magnitude
+      above the 2x loading cap. The abstract gives no number, so that cannot be checked.
+    mapping: 'Setting: adult patients with cholestatic liver lesions, from a Russian clinical abstract. The full text was not read, so there is no cause,
+      severity, duration or numeric value to use.
+
+
+      How the run is set up:
+
+      - Cholestasis is impaired bile flow, so it is represented as k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 365 days. The unperturbed
+      model stands for people without cholestasis.
+
+      - This follows the earlier cholestasis bridge (k_bile x0.2, 365 days), which was written for infants. Here the population is adults. That suits the
+      adult-sized model better, but it is a new bridge, so it is listed as a new assumption.
+
+      - "CP secretion" is read as Cu_plasma_Cp, ceruloplasmin-bound plasma copper in mg. The model has no output for the loading flux itself. At steady
+      state, Cp loading = k_Cp_turnover × Cu_plasma_Cp, so the two move in the same direction.
+
+      - Cu_plasma_Cp is related to clinical ceruloplasmin through the existing direction-only bridge.
+
+
+      Hand estimate, not run:
+
+      - In copper-hepatic-systemic v3 at k_bile x0.2, the biliary maximum is 0.057×0.2×(50+10) = 0.684 mg/day. That is above the intake to be cleared (about
+      0.57 mg/day), so a steady state exists, but only at a much larger hepatocyte pool.
+
+      - Solving 0.684·H/(50+H) ≈ 0.52 gives H ≈ 160 mg, against 10 mg in health. Release and urine carry part of the load, so the true value is somewhat
+      lower. At 365 days the pool may not have reached it.
+
+      - Cp loading = 0.68·H/(10+H) rises from 0.34 toward its 0.68 cap. The Cu_plasma_Cp ratio should therefore fall between 1 and 2, probably about 1.5–1.9.
+
+
+      What is lost:
+
+      - Acute-phase or inflammatory induction of ceruloplasmin synthesis, which in the clinic is likely a large part of why ceruloplasmin rises in cholestasis.
+
+      - Apo-ceruloplasmin and protein secretion as such.
+
+      - Plasma volume, hepatocyte injury, and cause and degree of cholestasis.
+
+      - The superoxide-scavenging enzyme activity and lipoprotein findings in the same passage. Those are other claims, and the model has nothing for them.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-dcda37fc4b
+  replaces: test-8f6b7aa163
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-cp-load
+    - assume-bridge-worker-bridge-infantile-cholestasis-as-reduced-k-bile
+    - assume-bridge-worker-total-plasma-copper-as-clinical-blood-copper
+    - assume-struct-cp-loading-saturable
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_plasma_total
+      reading: '"Cholestatic infants had significantly higher levels of S. Cu ... than control subjects" is read as total plasma copper being higher in
+        the perturbed arm (reduced k_bile) than in the healthy arm. Direction only. "Significantly" is not given a magnitude.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 180.0
+      interval_days: 4.5
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.1
+        parameter: bile_flow
+    could_have_disagreed: 'Essentially no. In copper-hepatic-systemic, lowering k_bile lowers biliary exit. Hepatocyte copper must then rise, because intake
+      is fixed and absorption does not depend on liver copper. Both routes from the hepatocyte to plasma increase with hepatocyte copper:
+
+      - linear release (k_release > 0) into non-ceruloplasmin copper;
+
+      - saturable ceruloplasmin loading, which is monotonic.
+
+
+      So Cu_plasma_total rises for any factor below 1 and any duration greater than zero. Only the size of the rise depends on the guessed k_release, K_bile,
+      Vmax_Cp_load and duration. Agreement therefore shows only that the model''s wiring is consistent with the claim. It is not evidence for how cholestasis
+      raises serum copper in infants. In those infants, acute-phase ceruloplasmin synthesis or reflux of bile copper may matter, and the model represents
+      neither.'
+    mapping: 'Infants with cholestasis in a single-center Egyptian cohort (PMID:29523470; only the abstract sentence was read) are mapped to the healthy
+      adult human model. In the perturbed arm, k_bile in copper-hepatic-systemic is multiplied by 0.1 and held for 180 days. That arm is compared with the
+      unperturbed model at the same time point.
+
+
+      Why these choices:
+
+      - Cholestasis is read as reduced biliary copper excretion. That is the only effect of impaired bile flow the model can express.
+
+      - ATP7B_activity is left unchanged. The claim says nothing about ATP7B. The ATP7B tag on the claim comes from the literature search, not from the
+      paper.
+
+      - The factor 0.1 is a worker choice. The source gives no measure of how severe the cholestasis was. The factor is below the threshold where the saturable
+      biliary maximum, 0.0057*(50+10) = 0.34 mg/day, falls below the healthy flux of about 0.57 mg/day. So hepatic copper must build up.
+
+      - 180 days follows the infant convention used for Menkes (assume-bridge-menkes-as-residual-atp7a). The cohort''s ages and disease durations were not
+      read.
+
+
+      What is lost:
+
+      - The model is adult-sized, while the patients are infants. It has no growth and no neonatal copper stores.
+
+      - The causes of cholestasis (biliary atresia, neonatal hepatitis and others) are not distinguished.
+
+      - There is no plasma volume, so the model gives a mass in mg rather than a concentration.
+
+      - There is no acute-phase rise in ceruloplasmin, no hepatocyte injury, and no cholestatic reflux of bile copper into blood.
+
+      - The model raises plasma copper only through more hepatic release (k_release) and saturable ceruloplasmin loading from a larger hepatocyte pool.
+      The real cause in these infants may be different.
+
+      - Ceruloplasmin and hepatic copper, also in the passage, are separate claims and are not tested here.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-b0bc0092a5
+  replaces: test-951bda0d30
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-bridge-cholestasis-as-reduced-k-bile
+    - assume-bridge-worker-bridge-infant-as-adult-model
+    - assume-hypothesis-92149d252c-1
+    - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+    - assume-struct-hand-plasma-concentrations-2
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_serum
+      reading: '"Serum ... Cu concentrations were markedly elevated in patients with cholestasis" is read as serum total copper higher in the cholestasis
+        arm than in the arm without it. "Markedly" carries no number, so only the direction is tested.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 90.0
+      interval_days: 2.25
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.1
+        parameter: bile_flow
+    could_have_disagreed: 'Yes, the model could fail this, though the sign of any change is probably fixed.
+
+      - About 95% of the model''s plasma copper is on ceruloplasmin (2.74 of 2.90 mg). Ceruloplasmin loading is cooperative and about 94% saturated at healthy
+      liver copper (K_Cp_load 4 mg, steepness 3), so however much copper the liver retains, ceruloplasmin copper can rise only about 6%.
+
+      - The rest of any rise has to come from non-ceruloplasmin copper, 0.16 mg in health. It would have to rise several-fold to move total serum copper
+      much, and the store''s induced metallothionein and the down-regulation of gut uptake by plasma copper both work against that.
+
+      - If retained copper kills hepatocytes in the model, ceruloplasmin loading could fall and serum copper with it.
+
+      - So the model may return "unchanged" within the test''s tolerance, or a rise far short of "markedly". The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      already names raised ceruloplasmin in cholestasis as evidence against it unless the rise is inflammation.
+
+      - A pass would show only that retention raises serum copper somewhat. It would not show the size is right. These are hand estimates; nothing was run.'
+    mapping: 'Source: Egyptian infants with cholestasis at a single centre (PMID:29523470). Only one sentence of the abstract was available. The causes
+      of cholestasis, the infants'' ages, how long they had been cholestatic, the comparison group and the serum copper values are not known.
+
+
+      Simulation:
+
+      - Cholestasis is mapped as k_bile x0.1 in copper-hepatic-systemic, held for the whole run and compared with the model as written. The component keeps
+      k_bile as the scale of biliary excretion for this use. The factor 0.1 is my choice, standing for severely reduced bile flow; the source gives no measure
+      of severity.
+
+      - Duration is 90 days, also my choice: infants with cholestasis are typically sampled at weeks to a few months of age. By hand, not run: with bile
+      scaled to a tenth, liver copper climbs at up to about 0.5 mg a day until ATP7B trafficking to the bile side restores excretion, which needs roughly
+      50 mg of liver copper. At 90 days the model is most of the way there, not at steady state.
+
+      - Observable: Cu_serum, serum total copper in microgram/dL, by direction only.
+
+
+      What is lost:
+
+      - Age. The model is an adult man: adult intake of 1.2 mg/day, a 1.5 kg liver, 3 L of plasma. Infants have low serum copper and ceruloplasmin in the
+      first months and high liver copper at birth. None of this is represented, and both arms are adults.
+
+      - The comparison group. The claim does not say whether "elevated" is against healthy infants or a reference range. It is read as against an otherwise
+      identical person without cholestasis.
+
+      - Inflammation. Cholestatic liver disease may raise ceruloplasmin through interleukin-6. IL6_relative is left at 1, so the test asks whether copper
+      retention alone raises serum copper in the model. The passage also reports that serum copper correlated with serum ceruloplasmin, so in patients the
+      rise is probably carried on ceruloplasmin.
+
+      - Cholestasis is one number on copper excretion. Bile acid retention, loss of synthetic function and the different causes (biliary atresia, neonatal
+      hepatitis, inherited cholestasis) are not represented. The model''s hepatocyte injury is driven by copper only.
+
+      - Hepatic copper in the same sentence is a separate claim.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-2b82821a8a
+  replaces: test-a48ea59872
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-bridge-pbc-as-reduced-biliary-scale
+    - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+    - assume-struct-hand-plasma-concentrations-2
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_serum_Cp_bound
+      reading: '"Cu content increases in the serum as a ceruloplasmin-bound form" is read as serum ceruloplasmin-bound copper being higher in patients with
+        primary biliary cirrhosis than in healthy people. No size is given, so direction only.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 3650.0
+      interval_days: 30.0
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: Yes. Ceruloplasmin loading is cooperative in hepatocyte copper with K_Cp_load 4 mg and steepness 3, so by hand it is already about
+      94% saturated at the healthy 10.3 mg. Extra liver copper can then raise ceruloplasmin-bound copper by at most about 6%, and copper-driven hepatocyte
+      loss could offset some of that. The model may therefore return a change too small to count as increased, or none. The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      already notes that raised ceruloplasmin in cholestasis is against it unless the rise is inflammation. Not run.
+    mapping: 'Source: patients with primary biliary cirrhosis (PMID:7938909). Only one sentence of the abstract was available, and it is the authors'' inference
+      ("it is likely that"), not a reported measurement. Patient numbers, disease stage, treatment, the control group and the assays are not known.
+
+
+      Simulation:
+
+      - Primary biliary cirrhosis is mapped as chronic cholestasis only: k_bile in copper-hepatic-systemic x0.2, compared with the model as written (a healthy
+      adult man). The factor 0.2 is my choice; the material gives no measure of bile flow or biliary copper output in these patients. By hand, not run:
+      with biliary scale at 0.2 the share of ATP7B at the bile side must rise about fivefold (0.06 to about 0.31) for excretion to match absorption again,
+      which the S-curve (K_bile 40 mg, n_bile 2) reaches at roughly 2.6 times healthy copper per hepatocyte, less if absorption is turned down by raised
+      plasma copper.
+
+      - Duration 3650 days, the library''s convention for long-standing disease, so the liver and plasma pools are read near where they settle.
+
+      - Observable: Cu_serum_Cp_bound, serum ceruloplasmin-bound copper in microgram/dL, by direction only. The claim gives no numbers.
+
+      - Inflammation is deliberately not set (IL6_relative left at 1). The claim attributes the rise to accumulated hepatic copper. Raising interleukin-6
+      would raise ceruloplasmin transcription directly and make the test agree by construction.
+
+
+      What is lost:
+
+      - Primary biliary cirrhosis is an autoimmune disease of small bile ducts, mostly in middle-aged women, with inflammation, fibrosis and, late, loss
+      of synthetic function. None of that is represented except through the model''s copper-driven hepatocyte loss. Sex is left as the model''s man in both
+      arms.
+
+      - If the measured rise in patients is in fact an acute-phase or oestrogen effect, this mapping does not contain it, and a null result here would point
+      that way.
+
+      - "Likely" in the source: the proposition is an inference, so agreement or disagreement bears on a weakly supported claim.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-c4dfc9cc91
+  replaces: test-a4ba0d7953
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+    - assume-bridge-worker-pbc-as-reduced-k-bile
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_hepatocyte
+      reading: '"8 of 13 patients with primary biliary cirrhosis had liver copper content greater than 250 µg/g dry weight" is read as: liver copper in
+        PBC is raised above normal, compared as the direction of Cu_hepatocyte in the perturbed arm against the healthy arm. "As high as seen in patients
+        with hepatolenticular degeneration" and the numeric threshold are not tested.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 3650.0
+      interval_days: 30.0
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: 'No, in practice. In every version of copper-hepatic-systemic, biliary excretion is the main exit for hepatocyte copper, and intake
+      does not depend on liver copper. So lowering k_bile by any factor below 1 must raise Cu_hepatocyte. The agreement follows from choosing a bile-excretion
+      perturbation, and that choice already contains the conclusion. It is not evidence that the model handles cholestasis correctly. The size of the rise
+      could have been informative against the 250 µg/g threshold, but the model has no liver mass, so that comparison is not made. A test that could disagree
+      would need one of two things: a liver-mass conversion with a value_range, or a three-arm comparison with the Wilson run (ATP7B_activity x0.05). Under
+      the hand estimate, the PBC arm would hold less hepatic copper than the Wilson arm. That is a possible tension with "as high as Wilson" that this test
+      does not check. The claim is tagged with assume-bridge-human-clinical-struct-cp-loading-saturable, but the test does not bear on saturable ceruloplasmin
+      loading, so that bridge is not invoked here.'
+    mapping: 'The PBC patients (human, chronic cholestatic liver disease; the source''s ages, disease stage, duration and treatment were not read) are mapped
+      to the healthy adult model. In the perturbed arm, k_bile in copper-hepatic-systemic is multiplied by 0.2 and held for 3650 days (ten years, the same
+      run length as earlier chronic-liver tests). The healthy arm is the same model with nothing changed.
+
+
+      Why k_bile and not ATP7B_activity:
+
+      - In PBC the hepatocyte''s copper transporter is intact. What fails is bile flow, through injury to the small bile ducts. That pathology comes from
+      general knowledge, not from the material.
+
+      - So the perturbation should lower biliary copper output without touching ceruloplasmin loading. In the model, k_bile does this and ATP7B_activity
+      does not.
+
+
+      Why 0.2:
+
+      - It is a guess. The source gives no measure of how much bile flow is lost.
+
+
+      Hand estimate, not run:
+
+      - With saturable bile, the biliary maximum becomes 0.057*0.2*(50 + 10) = 0.684 mg/day. That is only just above the roughly 0.57 mg/day that bile has
+      to carry.
+
+      - So Cu_hepatocyte must climb a long way before bile catches up: roughly 0.684H/(50 + H) ≈ 0.55, which gives H on the order of 200 mg at steady state.
+
+      - It is probably not reached by 3650 days. It is still well above the healthy 10 mg.
+
+
+      What is lost:
+
+      - Liver mass and concentration units, so the >250 µg/g threshold is not used.
+
+      - The Wilson comparison.
+
+      - Variation between patients: 5 of the 13 did not exceed the threshold, and the single deterministic model stands for the 8 who did.
+
+      - Hepatocyte injury, cirrhosis and cholestatic retention of copper in bile ducts. Biopsy copper in PBC may partly sit outside hepatocytes, and the
+      model has only a hepatocyte pool.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-e14285015d
+  replaces: test-b97ca4dde2
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+    - assume-bridge-worker-worker-adult-liver-for-infant-concentration
+    - assume-bridge-worker-worker-biliary-atresia-as-reduced-k-bile
+    - assume-struct-hand-tissue-concentrations-1
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      arm: perturbed
+      high: 133
+      kind: value_range
+      low: 5
+      observable: Cu_liver_wet
+      reading: '"hepatic copper ranged from 5 to 133 microgram Cu/g wet weight" is read as: the perturbed arm''s Cu_liver_wet lies between 5 and 133 microgram/g
+        wet weight. The units are the same as the observable''s, so no conversion is needed.'
+    conditions:
+      duration_days: 135.0
+      interval_days: 3.375
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: 'Practically no.
+
+      - The range spans about 27-fold and includes the healthy model value (about 6.9 microgram/g wet weight). The lower bound cannot fail, because reducing
+      k_bile can only raise hepatocyte copper.
+
+      - The upper bound of 133 microgram/g corresponds to about 200 mg in the model''s 1.5 kg liver. Even with bile excretion stopped completely, hepatocyte
+      copper can gain at most about the absorbed 0.6 mg/day, roughly 80 mg over 135 days. That ends near 60 microgram/g.
+
+      - So at this duration no value of the k_bile factor can make the model disagree. Agreement would teach almost nothing about biliary excretion.
+
+      - A model scaled to infants (a much smaller liver for a similar intake per kg) might reach the upper bound, and would be a sharper test.'
+    mapping: "Source: 25 human infants with biliary atresia, aged 37-135 days (PMID:6967969). Only the abstract sentence was read. Represented by the healthy\
+      \ adult model with k_bile in copper-hepatic-systemic multiplied by 0.2, compared with the unperturbed model.\n- Why k_bile: biliary atresia is an\
+      \ acquired obstruction of bile flow, not a germline defect. It acts on biliary excretion alone, so the tissue parameter k_bile is perturbed. ATP7B_germline\
+      \ is not touched. The context's ATP7B gene tag comes from the assumption search, not from the paper.\n- Factor 0.2: carried over from the earlier\
+      \ test of this source (claim-05a4cb18b5) for consistency. The abstract gives no measure of how much bile flow is lost. Real atresia before surgery\
+      \ is close to complete obstruction.\n- Duration 135 days: the oldest age in the cohort. Copper accumulation is taken to start at birth. The oldest\
+      \ age gives the most accumulation, which is the model's best chance of going past the upper bound. The run starts from the adult healthy steady state,\
+      \ not from a newborn liver.\n- Observable: Cu_liver_wet = Cu_hepatocyte / 1500 g. The units match the claim (microgram/g wet weight), so no conversion\
+      \ is needed.\n- Hand estimate, not run. Absorbed copper is about 0.6 mg/day. With k_bile x0.2 at H = 10 mg, bile is 0.0114*60*10/60, about 0.11 mg/day.\
+      \ About 0.4-0.5 mg/day therefore builds up, less whatever extra goes to ceruloplasmin loading and release. Over 135 days the pool rises from about\
+      \ 10 mg to roughly 50-70 mg, giving about 35-45 microgram/g wet weight.\n- What is lost:\n  - The model is adult-sized: 1.5 kg liver, adult intake\
+      \ and absorption. An infant liver weighs roughly a tenth of that. The ratio of copper intake to liver mass therefore differs, and concentrations do\
+      \ not scale cleanly.\n  - Newborns normally have high liver copper; the model has no such starting state.\n  - No hepatocyte injury, fibrosis or change\
+      \ in the liver's dry fraction.\n  - The range is across a cohort, and the model is one subject. The mean (43.3 microgram/g) is a separate figure and\
+      \ is not tested here.\n\nCholestasis as low bile flow, changed by hand on 2026-12-26:\n- The patients' cholestasis was written as a lower rate of\
+      \ copper excretion by the hepatocyte. It is now written as the same fraction of normal bile flow. Copper excretion then falls as flow does once flow\
+      \ is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise with them.\n- What fraction of normal flow a group\
+      \ of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).\n"
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+- claim: claim-b2eea0ebe0
+  replaces: test-d5fc34a58a
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-bridge-pbc-as-reduced-bile-flow
+    - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+    - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cp_holo_serum
+      reading: '"serum ceruloplasmin activity increases" in patients with "accumulated hepatic Cu" is read as copper-carrying (oxidase-active) ceruloplasmin
+        being higher in the cholestatic arm than in the healthy arm. "To metabolize" the copper is a stated purpose and is not compared.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 3650.0
+      interval_days: 30.0
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.1
+        parameter: bile_flow
+    could_have_disagreed: 'Yes, and it may well fail.
+
+      - Ceruloplasmin protein synthesis does not respond to liver copper in the model. Only the loaded share does, and loading is cooperative (K_Cp_load
+      4 mg, steepness 3), so it is already about 94% saturated at the healthy 10.3 mg. By hand, not run, extra liver copper can raise Cp_holo_serum by at
+      most about 6%.
+
+      - If copper-driven hepatocyte injury sets in, the result could be flat or lower.
+
+      - A rise of a few percent may not count as "increased", depending on the threshold used.
+
+      - A clear rise would need ceruloplasmin synthesis to respond to hepatic copper or to inflammation; the first is not in the model and the second is
+      deliberately not set here.
+
+      - The standing of the cooperative-loading assumption already notes that raised ceruloplasmin in cholestasis is against it unless that rise is inflammation.
+
+      - The direction cannot come out strongly decreased short of injury, so the informative outcomes are "barely changed" against "clearly increased".'
+    mapping: 'Source: patients with primary biliary cirrhosis (PMID:7938909). Only one sentence of the abstract was available. Patient numbers, sex, disease
+      stage, treatment, liver copper values and the ceruloplasmin assay are not known.
+
+
+      Simulation:
+
+      - Primary biliary cirrhosis is mapped as obstructed bile flow: k_bile in copper-hepatic-systemic x0.1, compared with the model as written. The component
+      says k_bile is kept as the scale of biliary excretion so that tests can lower it to stand for obstructed bile flow.
+
+      - The factor 0.1 is my choice; the paper gives no figure. By hand, not run: at steady state biliary excretion must still nearly balance absorption,
+      so the share of ATP7B at the bile side has to rise about 10-fold, from 0.06 to about 0.6. With K_bile = 40 mg and steepness 2 that needs about 49
+      mg of copper per hepatocyte mass, roughly 5 times healthy (about 115 microgram/g dry weight). That is within the several-fold rise usually described
+      for this disease. Copper-driven hepatocyte loss, metallothionein induction and status-regulated absorption will shift this figure.
+
+      - Duration 3650 days, the library''s convention for a long-standing condition, so that liver copper and ceruloplasmin (half-life 6.1 days) are read
+      once settled.
+
+      - Observable: Cp_holo_serum. "Ceruloplasmin activity" is read as oxidase activity, as in the earlier test of this source''s activity claim.
+
+
+      What is lost:
+
+      - The disease is an autoimmune destruction of small bile ducts with inflammation and, late, cirrhosis. Only the reduced biliary copper excretion is
+      represented. Interleukin-6 is left at 1 on purpose: the claim attributes the rise to accumulated hepatic copper, and adding an acute-phase signal
+      would raise ceruloplasmin by a route the claim does not name and would make agreement uninformative about that attribution.
+
+      - Most patients are women; both arms are the model''s adult man. This should matter little for a ratio.
+
+      - Loss of synthetic function in advanced cirrhosis, and any treatment (e.g. ursodeoxycholic acid), are not represented.
+
+      - The claim gives no size for the rise, so only direction is compared.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-f5ea581b91
+  replaces: test-e2eb912ad3
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+    - assume-bridge-worker-worker-biliary-atresia-infant-as-adult-reduced-k-bile
+    - assume-struct-hand-tissue-concentrations-1
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      arm: perturbed
+      high: 133
+      kind: value_range
+      low: 5
+      observable: Cu_liver_wet
+      reading: 'Claim: ''mean hepatic copper concentration was 43.3 microgram Cu/g wet weight''. The units match Cu_liver_wet (µg/g wet weight), so no conversion
+        is needed. The claim gives only a mean, with no spread. The bounds therefore come from the individual range in the passage the claim was drawn from,
+        5 to 133 µg/g wet weight. A single simulated patient should fall where every measured patient fell. No tighter band around 43.3 is supported by
+        the material, and choosing one would mean inventing a tolerance. The hand estimate (about 7 to 35 µg/g) is below the mean of 43.3, but this comparison
+        does not score the gap.'
+    conditions:
+      duration_days: 86.0
+      interval_days: 2.15
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: 'No, in practice it could not have.
+
+      - Low bound: lowering k_bile can only raise hepatocyte copper, so the perturbed arm stays above the healthy 6.9 µg/g, which is already above 5.
+
+      - High bound: going over 133 µg/g needs about 200 mg of hepatocyte copper. Even if bile were removed entirely, absorbing about 0.6 mg/day over 86
+      days adds only about 52 mg. Even at 135 days the total stays below about 95 mg, or about 63 µg/g.
+
+      - So no k_bile factor and no duration within the infants'' age range could fail this test. Agreement tells us almost nothing about the model.
+
+      - The more useful information is the point value. The adult-sized model should come out at about 7 to 35 µg/g against a mean of 43.3. That suggests
+      either that infant liver mass and intake matter, or that infants start from a higher baseline. The material gives no infant reference, so neither
+      can be checked here.
+
+      - Tuning the k_bile factor or the duration to land on 43.3 would only hide the adult-versus-infant mismatch.'
+    mapping: 'Source: 25 human infants with biliary atresia, aged 37 to 135 days (PMID:6967969). Only the abstract was read. Treatment, diet, degree of
+      obstruction and the mean age are not given.
+
+
+      Perturbation:
+
+      - Biliary atresia is an obstruction of the bile ducts, not an inherited transporter defect. It acts on one step, biliary excretion, so the perturbation
+      goes on the tissue parameter k_bile in copper-hepatic-systemic. ATP7B_germline is not touched.
+
+      - The factor is 0.2. It is carried over from the earlier cholestatic-infant test (claim-05a4cb18b5) so the two tests stay consistent. The material
+      gives no number for it. Complete atresia might justify a smaller factor.
+
+
+      Duration:
+
+      - Biliary atresia is taken to be present from birth, so the run lasts about as long as the infants have lived.
+
+      - The mean age is not in the abstract. I used the midpoint of the reported age range: (37 + 135)/2 = 86 days.
+
+
+      Observable:
+
+      - Cu_liver_wet is already in µg/g wet weight, so no unit conversion is needed.
+
+
+      Hand estimate, not run:
+
+      - Healthy Cu_liver_wet is 6.9 µg/g.
+
+      - With k_bile x0.2, bile at the healthy hepatocyte copper is about 0.0114 × 60 × 10/60 ≈ 0.11 mg/day, against about 0.6 mg/day absorbed.
+
+      - Net hepatic gain is therefore at most about 0.5 mg/day. Over 86 days that adds no more than about 43 mg, so the hepatocyte pool ends up no higher
+      than about 53 mg.
+
+      - 53 mg / 1500 g ≈ 35 µg/g wet. The perturbed arm should land between about 7 and 35 µg/g.
+
+
+      What is lost:
+
+      - The model is an adult: 1500 g liver, adult intake of 1.2 mg/day, and it starts from an adult healthy steady state. An infant''s liver mass and copper
+      intake, and any normal infant liver copper level, are not represented. The material gives no infant reference value.
+
+      - The model has no cholestatic liver injury, fibrosis (which changes how much tissue a wet gram represents), surgery such as portoenterostomy, or
+      variation between patients.
+
+      - The claim gives a cohort mean. The model is a single subject.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-a059a77bc0
+  replaces: test-e7ce0dea25
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-struct-cp-loading-saturable
+    - assume-bridge-worker-assume-bridge-cp-copper-as-ceruloplasmin-concentration
+    - assume-bridge-worker-bridge-cholestatic-biliary-disease-as-reduced-k-bile
+    - assume-struct-cp-loading-saturable
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-single-atp7b-activity
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_plasma_Cp
+      reading: '''raised serum ceruloplasmin ... in primary biliary cirrhosis and disorders of the biliary tract'' is read as Cu_plasma_Cp higher in the
+        reduced-k_bile arm than in the healthy arm. ''Increased liver copper concentration'' is the other half of the conjunction and is not read by this
+        comparison.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 3650.0
+      interval_days: 30.0
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.5
+        parameter: bile_flow
+    could_have_disagreed: 'No, not in direction. Lowering k_bile can only raise steady-state Cu_hepatocyte. Ceruloplasmin loading, Vmax_Cp_load·H/(K_Cp_load+H),
+      rises steadily with H. So Cu_plasma_Cp must rise for any factor below 1 and any run long enough for the liver pool to grow. The liver-copper half
+      is just as fixed. Agreement therefore says only that the model''s wiring has the right sign. It does not support the clinical mechanism. The model
+      ties ceruloplasmin to hepatic copper, while the clinical rise may come from increased ceruloplasmin synthesis or an acute-phase response, which the
+      model cannot represent. The only way the test could fail is numerically: the rise could fall below the comparison tolerance with a milder factor or
+      a short run. That would be a mapping choice, not a finding. A ratio_range test against the model''s 2x loading cap would be informative, but the abstract
+      gives no numbers.'
+    mapping: 'How the source maps onto the model:
+
+      - Patients with primary biliary cirrhosis or other biliary tract disorders (PMID:834974; only the abstract sentence was read) become the healthy adult
+      human model with k_bile in copper-hepatic-systemic multiplied by 0.5 and held for 3650 days. The result is compared with the same model unperturbed.
+
+      - The source gives no measure of how much bile flow or biliary copper excretion is lost. It also gives no disease duration, stage, treatment or cohort
+      size. The 0.5 factor and the ten-year run length are my choices.
+
+      - I chose 0.5 rather than the 0.05 used for Wilson disease so the liver stays nearer the component''s stated range of about 10 mg hepatocyte copper.
+
+
+      Rough hand estimate, not run. The healthy state may have moved since k_hepatic_uptake changed to 4.0, so treat these numbers as approximate:
+
+      - The bile maximum becomes 0.057×0.5×(50+10) = 1.71 mg/day.
+
+      - Bile must still carry about 0.55 mg/day. Solving 1.71·H/(50+H) ≈ 0.55 gives H ≈ 24 mg hepatocyte copper.
+
+      - Ceruloplasmin loading becomes 0.68×24/(10+24) ≈ 0.48 mg/day, against 0.34 in health. That gives a Cu_plasma_Cp ratio of about 1.4 at steady state.
+      The loading ceiling caps the ratio at 2.
+
+
+      What is lost:
+
+      - Cholestasis is represented only as a lower bile rate. The model has no bile-duct obstruction, no hepatocyte injury, no fibrosis and no cirrhosis
+      (assume-struct-no-hepatocyte-injury).
+
+      - The model has no ceruloplasmin protein pool. It cannot represent increased ceruloplasmin synthesis or an acute-phase response. Either may be the
+      clinical cause of the rise, but this is from general knowledge, not from the material. In the model the rise can only come from extra hepatocyte copper
+      pushing up saturable loading.
+
+      - Clinical ceruloplasmin is a protein concentration. The model has only a copper mass in mg, so the comparison is by direction only.
+
+      - The sentence''s ''occasionally in chronic active hepatitis and cirrhosis'' is a separate proposition and is not tested here.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-f067ce14f3
+  replaces: test-f326d6a17c
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-cholestasis-as-reduced-k-bile
+    - assume-bridge-worker-hepatocyte-copper-as-biopsy-hepatic-copper
+    - assume-struct-absorption-unregulated
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cu_hepatocyte
+      reading: '"Hepatic copper ... False ''positive'' = Cholestatic syndromes" is read as: in cholestasis without Wilson disease, hepatic copper is higher
+        than normal. The test reads this as Cu_hepatocyte increased in the perturbed arm (lower k_bile) compared with the healthy arm. The diagnostic threshold
+        is not tested.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 3650.0
+      interval_days: 30.0
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.2
+        parameter: bile_flow
+    could_have_disagreed: Effectively no. In copper-hepatic-systemic, biliary excretion is the main exit from the hepatocyte pool, and intake does not depend
+      on liver copper. Lowering k_bile by any factor below 1 lowers the outflow at every pool size, so Cu_hepatocyte must rise. The direction follows from
+      the perturbation and the model's structure, not from anything about cholestasis. Agreement shows only that the model routes hepatic copper out through
+      bile, which was built in. A stronger test would need a liver mass to compare against the 250 µg/g cut-off, or a claim about the size of the rise.
+    mapping: 'Chronic cholestatic syndromes in human patients are mapped to the healthy adult model with k_bile in copper-hepatic-systemic multiplied by
+      0.2 and held for 3650 days. ATP7B_activity, ceruloplasmin loading and every other parameter stay unchanged. The result is compared with the same model
+      unperturbed. The 0.2 factor and the 3650-day duration are worker choices. The paper''s full text was not read, and the table row gives no degree of
+      cholestasis, cause, duration or patient group. 3650 days matches the run length used in earlier hepatic tests from this source.
+
+
+      What is lost:
+
+      - Cholestasis is impaired bile flow: obstruction, or failure to form or secrete bile. The model has none of this. It is collapsed into a lower per-mg
+      rate of biliary copper excretion.
+
+      - Cholestatic liver injury, fibrosis and regenerative nodules are not represented. Neither are retained bile acids or any effect on hepatocyte uptake
+      or release (assume-struct-no-hepatocyte-injury).
+
+      - The diagnostic threshold (250 µg/g, about 4 µmol/g dry weight) cannot be converted. Cu_hepatocyte is a mass in mg, and the model has no liver weight.
+      So "false positive" is read only as "hepatic copper raised while ATP7B is normal", not as "above the Wilson cut-off".
+
+      - "Idiopathic copper toxicosis disorders", which appear in the same table cell, are a separate claim and are not tested here.
+
+
+      Under the saturable bile structure, the biliary maximum becomes 0.057×0.2×(50+10) = 0.684 mg/day. That is still above the healthy flux, so the pool
+      should rise to a new, higher level rather than grow without limit. I have not run this, and I am not giving a magnitude. k_hepatic_uptake has since
+      changed from the value used in the component''s calibration notes, so the hand numbers there may not hold.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+- claim: claim-1019a133da
+  replaces: test-f857fcdb84
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-worker-bridge-cholestasis-as-halved-biliary-copper-excretion-scale
+    - assume-bridge-worker-bridge-combined-pill-as-30-microgram-ethinyl-oestradiol
+    - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+    - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+    - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+    - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+    - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+    - assume-struct-hand-oestrogen-status-2
+    comparison:
+      expected: increased
+      kind: direction
+      observable: Cp_holo_serum
+      reading: '"The increase in activity of ceruloplasmin was said to be aggravated by cholestasis": in a woman on the pill, serum ceruloplasmin oxidase
+        activity is higher with cholestasis than without. Perturbed arm is pill plus cholestasis, reference arm is pill alone. No numbers are given, so
+        direction only.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 365.0
+      interval_days: 9.125
+      perturbation:
+      - component: copper-oestrogen-status
+        parameter: female
+        value: 1.0
+      - component: copper-oestrogen-status
+        parameter: oral_oestrogen_dose
+        value: 30.0
+      - component: copper-hepatic-systemic
+        factor: 0.5
+        parameter: bile_flow
+      reference:
+      - component: copper-oestrogen-status
+        parameter: female
+        value: 1.0
+      - component: copper-oestrogen-status
+        parameter: oral_oestrogen_dose
+        value: 30.0
+    could_have_disagreed: Yes, and it is a close call. Ceruloplasmin loading is cooperative and about 94% saturated at healthy liver copper, so extra liver
+      copper from reduced bile flow can raise loaded ceruloplasmin by at most about 6%. My hand estimate at k_bile x0.5 is about 4%. If the test's threshold
+      for "increased" is above that, the model returns unchanged and disagrees. The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      already notes that raised ceruloplasmin in cholestasis is against that structure unless the rise is inflammation. The model cannot give a decrease
+      here, so a pass by a few percent is weak support. A fail points at the saturation of loading or at the missing inflammatory route, not at a parameter
+      value.
+    mapping: 'Source: Iranian women on long-term combined oral contraceptives (PMID:7391523). Only one sentence of the abstract was available. Pill formulation,
+      dose, duration of use, and the kind and severity of cholestasis are not given.
+
+
+      Simulation:
+
+      - Both arms are a woman (female = 1) taking oral oestrogen. oral_oestrogen_dose is set to 30 microgram of ethinyl oestradiol a day. This is my choice
+      of a typical combined pill; the paper''s dose is unknown, and pills of that era were often 50 microgram.
+
+      - Perturbed arm: cholestasis as well, mapped as k_bile x0.5 in copper-hepatic-systemic, the scale of biliary copper excretion. The factor of 0.5 is
+      my choice. The claim gives no severity, and cholestasis on the pill is usually mild, so a near-complete block was not used.
+
+      - Reference arm: the same woman on the same pill with normal bile flow. The claim is that cholestasis adds to the pill''s rise, so the pill is in
+      both arms and cholestasis in one.
+
+      - Duration is 365 days in both arms, with no history. "Long term intake" is read as steady state. By hand, liver copper turns over in a few weeks
+      (about 10 mg against 0.6 mg a day) and copper on ceruloplasmin has a 6.1-day half-life, so a year is enough.
+
+      - Observable: Cp_holo_serum. "Ceruloplasmin activity" is read as oxidase activity, the copper-carrying form.
+
+
+      Hand estimate, not run:
+
+      - With k_bile halved, the share of ATP7B at the bile side has to roughly double, from 6% to 12%, to excrete what is absorbed. On the S-curve (K_bile
+      40 mg, steepness 2) that puts liver copper near 15 mg, about 1.45 times healthy.
+
+      - Cooperative loading (K_Cp_load 4 mg, steepness 3) then goes from about 0.945 to about 0.98 of its maximum.
+
+      - Expected rise in Cp_holo_serum: about 4%.
+
+
+      What is lost:
+
+      - This comparison shows only whether cholestasis raises ceruloplasmin activity in a pill user. It does not separate "cholestasis amplifies the oestrogen
+      effect" from "cholestasis raises ceruloplasmin by itself". A difference of differences against women off the pill would be needed for that, and one
+      test compares two runs.
+
+      - Cholestasis here is only reduced biliary copper excretion. Retained bile acids, liver injury and inflammation are not represented. The passage''s
+      second cause, "the liver undergoing a physiological stress", is a separate claim; it would enter through IL6_relative and is deliberately left at
+      1.
+
+      - The model does not link oestrogen to cholestasis; they are two independent settings.
+
+      - Ethnicity, diet, and the progestogen in the pill are not represented.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+- claim: claim-89115b19e2
+  replaces: test-faf364d3a1
+  spec:
+    assumptions:
+    - assume-bridge-hand-cholestasis-as-low-bile-flow
+    - assume-bridge-human-clinical-param-copper-hepatic-systemic-k-bile
+    - assume-bridge-worker-worker-failed-bile-drainage-as-reduced-k-bile
+    - assume-struct-no-hepatocyte-injury
+    - assume-struct-worker-saturable-biliary-excretion-hepatic-systemic
+    comparison:
+      expected: decreased
+      kind: direction
+      observable: J_biliary
+      reading: '"Daily biliary copper excretion was significantly higher in infants with successful bile-drainage operations than in infants without postoperative
+        bile drainage" was read as J_biliary being lower in the perturbed arm (no drainage, k_bile x0.05) than in the healthy arm (drainage restored). The
+        means of 15.1 vs 2.7 µg/day and p < 0.0001 were not used as bounds.'
+      tolerance: 0.1
+    conditions:
+      duration_days: 90.0
+      interval_days: 2.25
+      perturbation:
+      - component: copper-hepatic-systemic
+        factor: 0.05
+        parameter: bile_flow
+    could_have_disagreed: Practically no. Lowering k_bile lowers J_biliary directly and at once. Under saturable biliary excretion, the 0.05 factor also
+      caps J_biliary at 0.171 mg/day, well below 0.9 × 0.570. So the direction holds at any duration. Agreement would only confirm that the perturbation
+      was mapped onto the bile term. It is not evidence about how obstruction affects copper handling. With a milder factor (above about 0.18) and a very
+      long run, saturable excretion could approach the healthy flux again. That is the only way this test could have disagreed, and the chosen settings
+      rule it out.
+    mapping: 'Source: infants with hepatobiliary disease (PMID:6967969). Only the abstract sentence was read; the full text was not. There are 12 infants
+      with successful bile-drainage operations and 13 without postoperative bile drainage. The source gives no ages, diagnoses, time since surgery or diet.
+
+
+      How the groups map onto the model:
+
+      - Healthy arm: the infants with successful drainage, as the unperturbed adult model. The model has no bile duct, so restored bile flow means biliary
+      excretion works as in health.
+
+      - Perturbed arm: the infants without drainage. Failed drainage, meaning biliary outflow stays obstructed, is represented by multiplying k_bile in
+      copper-hepatic-systemic by 0.05 and holding it there. ATP7B_activity and ceruloplasmin loading are unchanged.
+
+      - The 0.05 factor follows the residual used in assume-bridge-worker-impaired-biliary-excretion-as-reduced-k-bile. I did not fit it to the study''s
+      mean ratio (2.7/15.1 = 0.18), because that would make the size of any agreement circular.
+
+
+      Duration: 90 days. This is a worker choice to stand for months of cholestasis in an infant. The source gives no duration.
+
+
+      Hand estimate, not run:
+
+      - J_biliary first drops to 0.05 × 0.570 = 0.0285 mg/day.
+
+      - Hepatocyte copper then rises by about 0.55 mg/day, to roughly 58 mg at 90 days.
+
+      - That gives J_biliary ≈ 0.00285 × 58 × 60/108 ≈ 0.09 mg/day, a ratio of about 0.16.
+
+      - At this factor the biliary maximum is 0.057 × 0.05 × 60 = 0.171 mg/day, so J_biliary can never get back near 0.57 at any duration.
+
+
+      What is lost:
+
+      - The model is adult-sized and these are infants.
+
+      - The drained infants are not healthy. They still have liver disease, which the model does not represent.
+
+      - There is no bile duct, no cholestatic liver injury, and no bile-flow compartment separate from hepatocyte secretion. Obstruction and impaired hepatocyte
+      secretion both fall into one rate constant.
+
+      - Magnitudes cannot be compared. The study''s mean of 15.1 µg/day (0.0151 mg/day), probably measured from collected bile, is about 38 times below
+      the model''s healthy 0.570 mg/day. Infant size and incomplete collection may explain the gap, but that was not checked. Direction only.
+
+
+      Cholestasis as low bile flow, changed by hand on 2026-12-26:
+
+      - The patients'' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile
+      flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise
+      with them.
+
+      - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+
+      '
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption

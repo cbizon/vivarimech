@@ -20,6 +20,7 @@ How a passage bears on its target:
 - ``differs``: the passage reports something else. Every such citation belongs to a difference.
 - ``context``: bears on it without settling it either way: another species, an indirect measure.
 """
+import glob
 import shutil
 import subprocess
 import datetime
@@ -119,6 +120,69 @@ def paper(root, pmid: str, where: str = "abstract") -> dict:
     return found
 
 
+def _title(root, pmid: str) -> str:
+    """A paper's title in PubMed, also for the older papers that have no abstract there."""
+    kept = _cache(root) / f"{pmid}.abstract.json"
+    if kept.exists():
+        return json.loads(kept.read_text())["title"]
+    articles = _politely(root, lambda: pubmed.fetch([pmid]))
+    if not articles:
+        raise LookupError(f"PubMed has no article {pmid}")
+    return _store(root, pmid, "abstract", {"title": articles[0]["title"], "text": articles[0]["abstract"]})["title"]
+
+
+def add_from_bibliography(root, bibliography: Path, papers: Path) -> list[dict]:
+    """Keep the full text of every paper in a BibTeX file whose PDF is found under ``papers``.
+
+    This is for a reference manager that exports a label as a ``.bib`` file and keeps PDFs in a synced folder, named
+    ``<First author> et al. <year> - <title>.pdf``. An entry gives its PMID if it has one; otherwise PubMed is asked
+    for the paper by its title. Each file still has to pass the title check of ``add_fulltext``. Returns one line per
+    entry saying what was kept or why not.
+    """
+    done = []
+    for entry in re.split(r"\n(?=@)", Path(bibliography).read_text()):
+        title = _bib_field(entry, "title")
+        if not title:
+            continue
+        author, year = (_bib_field(entry, "author") or "").split(",")[0].strip(), _bib_field(entry, "year")
+        line = {"title": title, "author": author, "year": year}
+        pmid = _bib_field(entry, "pmid")
+        if not pmid:
+            # The whole title first, then the part before a colon: PubMed does not match some long titles. The first
+            # author and the year tell the paper from its errata and from comments on it.
+            found = []
+            for wording in dict.fromkeys((title, title.split(":")[0])):
+                query = f"{wording}[Title] AND {author}[Author] AND {year}[Date - Publication]"
+                found = _politely(root, lambda: pubmed.search(query, 3))["pmids"]
+                if len(found) == 1:
+                    break
+            if len(found) != 1:
+                done.append({**line, "left": f"PubMed gives {len(found)} papers with this title, first author and year"})
+                continue
+            pmid = found[0]
+        files = sorted(Path(papers).rglob(f"{glob.escape(author)}*{year} - *.pdf"))
+        words = set(re.findall(r"[a-z]{5,}", title.lower()))
+        files = [file for file in files if len(words & set(re.findall(r"[a-z]{5,}", file.stem.lower()))) >= min(3, len(words))]
+        if len(files) != 1:
+            done.append({**line, "pmid": pmid, "left": f"{len(files)} PDFs match under {papers}"})
+            continue
+        try:
+            kept = add_fulltext(root, pmid, files[0])
+        except ValueError as problem:
+            done.append({**line, "pmid": pmid, "left": str(problem)})
+            continue
+        done.append({**line, "pmid": pmid, "words": len(kept["text"].split()), "file": files[0].name})
+    return done
+
+
+def _bib_field(entry: str, name: str) -> str | None:
+    """The value of one field of a BibTeX entry, with its line breaks and quoting removed."""
+    found = re.search(rf'^\s*{name}\s*=\s*(.*?),?\s*$(?=\n\s*\w+\s*=|\n\}})', entry, re.S | re.M | re.I)
+    if not found:
+        return None
+    return " ".join(found.group(1).split()).strip('"{}').replace("\\%", "%")
+
+
 def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
     """Keep a paper's full text from a file someone obtained: a PDF or plain text.
 
@@ -128,7 +192,7 @@ def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
     text; ``sure`` skips that, for a scan whose title page did not come through.
     """
     pmid, file = str(pmid).removeprefix("PMID:"), Path(file)
-    title = paper(root, pmid)["title"]
+    title = _title(root, pmid)
     if file.suffix.lower() == ".pdf":
         if shutil.which("pdftotext") is None:
             raise RuntimeError("reading a PDF needs pdftotext (poppler); it is not installed")

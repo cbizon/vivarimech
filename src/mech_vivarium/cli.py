@@ -105,8 +105,9 @@ def main(argv=None):
     cmd = commands.add_parser("define-fluxes", help="record what each flux of a model's components is, and make each readable")
     cmd.add_argument("definitions", type=Path)
     cmd = commands.add_parser("lit", help="read the literature: search PubMed, or print a paper's abstract or open full text")
-    cmd.add_argument("action", choices=["search", "read", "add"])
-    cmd.add_argument("what", help="a PubMed query, or a PMID")
+    cmd.add_argument("action", choices=["search", "read", "add", "add-bib"])
+    cmd.add_argument("what", help="a PubMed query, a PMID, or for add-bib a BibTeX file")
+    cmd.add_argument("--papers", type=Path, help="add-bib: the folder that holds the PDFs, searched with its subfolders")
     cmd.add_argument("--file", type=Path, help="add: the paper's full text as a PDF or plain text file")
     cmd.add_argument("--sure", action="store_true", help="add: keep the file although its text does not show the paper's title")
     cmd.add_argument("--limit", type=int, default=10, help="search: how many papers")
@@ -275,6 +276,12 @@ def main(argv=None):
         if args.action == "search":
             for found in literature.search(root, args.what, args.limit):
                 print(f"{found['pmid']}  {found['year']}  {found['journal']}  {'' if found['has_abstract'] else '[no abstract] '}{found['title']}")
+        elif args.action == "add-bib":
+            if not args.papers:
+                parser.error("lit add-bib needs --papers")
+            for line in literature.add_from_bibliography(root, Path(args.what), args.papers):
+                said = f"{line['words']} words kept" if "words" in line else f"LEFT: {line['left']}"
+                print(f"PMID:{line.get('pmid', '?')}  {line['author']} {line['year']}  {said}  {line['title'][:70]}")
         elif args.action == "add":
             if not args.file:
                 parser.error("lit add needs --file")

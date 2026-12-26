@@ -1,0 +1,51 @@
+id: work-20261226T223545Z-44959fdd3917
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-7144e0b0f1@v34
+  score: 0
+  why: Decided by hand.
+fingerprint: 44959fdd3917
+actions:
+- wrote: test
+  ref: test-d02e67afa8@v1
+  outcome: disagrees_unresolved
+notes: |
+  Decided by hand. Setting: adult patients with cholestatic liver lesions, from a Russian clinical abstract. The full text was not read, so there is no cause, severity, duration or numeric value to use.
+
+  How the run is set up:
+  - Cholestasis is impaired bile flow, so it is represented as k_bile in copper-hepatic-systemic multiplied by 0.2 and held for 365 days. The unperturbed model stands for people without cholestasis.
+  - This follows the earlier cholestasis bridge (k_bile x0.2, 365 days), which was written for infants. Here the population is adults. That suits the adult-sized model better, but it is a new bridge, so it is listed as a new assumption.
+  - "CP secretion" is read as Cu_plasma_Cp, ceruloplasmin-bound plasma copper in mg. The model has no output for the loading flux itself. At steady state, Cp loading = k_Cp_turnover × Cu_plasma_Cp, so the two move in the same direction.
+  - Cu_plasma_Cp is related to clinical ceruloplasmin through the existing direction-only bridge.
+
+  Hand estimate, not run:
+  - In copper-hepatic-systemic v3 at k_bile x0.2, the biliary maximum is 0.057×0.2×(50+10) = 0.684 mg/day. That is above the intake to be cleared (about 0.57 mg/day), so a steady state exists, but only at a much larger hepatocyte pool.
+  - Solving 0.684·H/(50+H) ≈ 0.52 gives H ≈ 160 mg, against 10 mg in health. Release and urine carry part of the load, so the true value is somewhat lower. At 365 days the pool may not have reached it.
+  - Cp loading = 0.68·H/(10+H) rises from 0.34 toward its 0.68 cap. The Cu_plasma_Cp ratio should therefore fall between 1 and 2, probably about 1.5–1.9.
+
+  What is lost:
+  - Acute-phase or inflammatory induction of ceruloplasmin synthesis, which in the clinic is likely a large part of why ceruloplasmin rises in cholestasis.
+  - Apo-ceruloplasmin and protein secretion as such.
+  - Plasma volume, hepatocyte injury, and cause and degree of cholestasis.
+  - The superoxide-scavenging enzyme activity and lipoprotein findings in the same passage. Those are other claims, and the model has nothing for them.
+
+  Cholestasis as low bile flow, changed by hand on 2026-12-26:
+  - The patients' cholestasis was written as a lower rate of copper excretion by the hepatocyte. It is now written as the same fraction of normal bile flow. Copper excretion then falls as flow does once flow is well under half, bile acids back up into the blood, and interleukin-6 and oestradiol rise with them.
+  - What fraction of normal flow a group of patients has is not in the source; the figure used before is kept (assume-bridge-hand-cholestasis-as-low-bile-flow).
+llm:
+  calls: 0
+  cost_usd: 0
+  models: []
+run:
+  timestamp: '2026-12-26T22:35:45+00:00'
+  code_version:
+    commit: 7ba8e25d96413268b5a7a7f54dcbac81bf85f566
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

@@ -1,0 +1,199 @@
+id: test-57f85ee63b
+version: 2
+compares:
+  claim: claim-4cf651d4b5@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.1
+    duration_days: 90.0
+    interval_days: 2.25
+    reference:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.5
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: Egyptian infants with cholestasis, single centre (PMID:29523470). Only the abstract sentence was available; ages, causes of cholestasis, duration of disease, number of patients, the correlation coefficient and the assays are not known.
+
+    Simulation:
+    - Cholestasis is mapped as reduced k_bile in copper-hepatic-systemic, the scale of biliary copper excretion that the component keeps for obstructed bile flow.
+    - The claim is a correlation across patients. It is read as: among cholestatic patients, those with more liver copper have more serum copper. Both arms are therefore cholestatic. Reference arm: k_bile x0.5 (milder). Perturbed arm: k_bile x0.1 (more severe). The two factors are my choice; the paper gives no measure of severity. The more severe arm must hold more liver copper (Cu_hepatocyte, Cu_liver_dry), which is the premise of the comparison and follows from the model's structure. The test is whether Cu_serum is higher in that arm as well.
+    - Duration 90 days in both arms, my choice, standing for infants who have been cholestatic for weeks to months. At most about 0.5 mg of copper a day can be retained, so liver copper is still rising at 90 days and the arms are not at steady state.
+    - Observable: Cu_serum, serum total copper in microgram/dL, perturbed (severe) against reference (mild).
+
+    What is lost:
+    - The patients are infants; the model is an adult man with 1.2 mg/day intake, a 1.5 kg liver and 3 L of plasma. Infant copper intake, the high neonatal liver copper and the low neonatal ceruloplasmin are not represented.
+    - Two points stand in for a correlation. Variation between patients from anything other than bile-flow severity (duration, age, intake, inflammation, liver synthetic failure) is not represented. If the measured correlation is driven by inflammation raising ceruloplasmin (IL6_relative left at 1 here) and not by retained copper, this mapping tests the wrong route.
+    - Cholestasis is represented only as less biliary copper excretion. Bile-acid injury to hepatocytes, loss of hepatocyte mass from causes other than copper, and any change in ceruloplasmin synthesis are not set.
+    - The other statements in the passage (both concentrations markedly elevated against controls; correlation with ceruloplasmin) are separate claims and are not tested here.
+prediction:
+  observable: Cu_serum
+  healthy: 100.47753019788074
+  perturbed: 104.66735026383678
+  ratio: 1.0416990749842736
+  direction: unchanged
+observed:
+  statement: In patients with cholestasis, serum copper and hepatic copper concentrations are positively
+    correlated with each other.
+  supports: null
+  passage: Serum and hepatic Cu concentrations were markedly elevated in patients with cholestasis and
+    positively correlated with each other and with S. ceruloplasmin.
+  span: positively correlated with each other
+  expected: increased
+  reading: '"Serum and hepatic Cu concentrations ... positively correlated with each other" in patients
+    with cholestasis is read as: the cholestatic arm with more liver copper (more severe reduction of
+    biliary excretion) has higher serum total copper than the cholestatic arm with less liver copper.
+    No coefficient or slope is given, so only the direction is used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-cholestasis-as-reduced-k-bile
+- assume-bridge-worker-bridge-infant-cholestasis-on-adult-model
+- assume-bridge-worker-bridge-patient-correlation-as-severity-gradient
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-plasma-concentrations-2
+- assume-struct-hand-tissue-concentrations-1
+run:
+  timestamp: '2026-12-26T22:31:31+00:00'
+  code_version:
+    commit: 7ba8e25d96413268b5a7a7f54dcbac81bf85f566
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v25
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-4cf651d4b5
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Egyptian infants with cholestasis, single centre (PMID:29523470). Only the abstract sentence was available; ages, causes of cholestasis, duration of disease, number of patients, the correlation coefficient and the assays are not known.
+
+        Simulation:
+        - Cholestasis is mapped as reduced k_bile in copper-hepatic-systemic, the scale of biliary copper excretion that the component keeps for obstructed bile flow.
+        - The claim is a correlation across patients. It is read as: among cholestatic patients, those with more liver copper have more serum copper. Both arms are therefore cholestatic. Reference arm: k_bile x0.5 (milder). Perturbed arm: k_bile x0.1 (more severe). The two factors are my choice; the paper gives no measure of severity. The more severe arm must hold more liver copper (Cu_hepatocyte, Cu_liver_dry), which is the premise of the comparison and follows from the model's structure. The test is whether Cu_serum is higher in that arm as well.
+        - Duration 90 days in both arms, my choice, standing for infants who have been cholestatic for weeks to months. At most about 0.5 mg of copper a day can be retained, so liver copper is still rising at 90 days and the arms are not at steady state.
+        - Observable: Cu_serum, serum total copper in microgram/dL, perturbed (severe) against reference (mild).
+
+        What is lost:
+        - The patients are infants; the model is an adult man with 1.2 mg/day intake, a 1.5 kg liver and 3 L of plasma. Infant copper intake, the high neonatal liver copper and the low neonatal ceruloplasmin are not represented.
+        - Two points stand in for a correlation. Variation between patients from anything other than bile-flow severity (duration, age, intake, inflammation, liver synthetic failure) is not represented. If the measured correlation is driven by inflammation raising ceruloplasmin (IL6_relative left at 1 here) and not by retained copper, this mapping tests the wrong route.
+        - Cholestasis is represented only as less biliary copper excretion. Bile-acid injury to hepatocytes, loss of hepatocyte mass from causes other than copper, and any change in ceruloplasmin synthesis are not set.
+        - The other statements in the passage (both concentrations markedly elevated against controls; correlation with ceruloplasmin) are separate claims and are not tested here.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.1
+        duration_days: 90.0
+        interval_days: 2.25
+        reference:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.5
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"Serum and hepatic Cu concentrations ... positively correlated with each other" in patients
+          with cholestasis is read as: the cholestatic arm with more liver copper (more severe reduction
+          of biliary excretion) has higher serum total copper than the cholestatic arm with less liver
+          copper. No coefficient or slope is given, so only the direction is used.'
+      could_have_disagreed: Yes. Not run; the following is hand reasoning. That liver copper is higher
+        in the more severe arm is built into the mapping and is not what is tested. Whether serum copper
+        follows is not guaranteed. About 95% of the model's plasma copper is on ceruloplasmin, and ceruloplasmin
+        loading is cooperative and already about 94% saturated at healthy liver copper, so extra liver
+        copper can add only about 6% there. The rest must come from non-ceruloplasmin copper, which follows
+        the exchangeable hepatocyte pool; induced metallothionein diverts extra copper to the store, so
+        that pool rises less than total liver copper. The rise in Cu_serum may therefore be small enough
+        to read as unchanged, which would be a disagreement. If copper-driven hepatocyte loss sets in
+        in the severe arm, ceruloplasmin loading could fall and serum copper could even be lower. Agreement
+        would say only that the model's serum copper rises with retained liver copper; it would not show
+        that the patients' correlation arises this way and not through inflammation.
+      assumptions:
+      - assume-bridge-worker-bridge-cholestasis-as-reduced-k-bile
+      - assume-bridge-worker-bridge-infant-cholestasis-on-adult-model
+      - assume-bridge-worker-bridge-patient-correlation-as-severity-gradient
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-plasma-concentrations-2
+      - assume-struct-hand-tissue-concentrations-1
+    claim: claim-4cf651d4b5@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes. Not run; the following is hand reasoning. That liver copper is higher in the
+  more severe arm is built into the mapping and is not what is tested. Whether serum copper follows is
+  not guaranteed. About 95% of the model's plasma copper is on ceruloplasmin, and ceruloplasmin loading
+  is cooperative and already about 94% saturated at healthy liver copper, so extra liver copper can add
+  only about 6% there. The rest must come from non-ceruloplasmin copper, which follows the exchangeable
+  hepatocyte pool; induced metallothionein diverts extra copper to the store, so that pool rises less
+  than total liver copper. The rise in Cu_serum may therefore be small enough to read as unchanged, which
+  would be a disagreement. If copper-driven hepatocyte loss sets in in the severe arm, ceruloplasmin loading
+  could fall and serum copper could even be lower. Agreement would say only that the model's serum copper
+  rises with retained liver copper; it would not show that the patients' correlation arises this way and
+  not through inflammation.
+replaced_by:
+- test-8e6dfda62a@v1

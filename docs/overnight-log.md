@@ -1068,3 +1068,42 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   With Fable the pace was 34 s a claim, no faster than before: a batch waits on its slowest answer.
 - `docs/papers-wanted.md` lists the papers whose full text would help most: of 653 papers cited,
   64 had open full text.
+
+## Cholestasis (2026-12-26)
+
+- **What was wrong.** Cholestasis was a lower rate of copper excretion. Liver copper rose, as
+  reported, but serum copper and ceruloplasmin rose 1 to 9% where patients are clearly raised.
+- **What the reading found** (59 citations, 12 differences). The rise does not come from the
+  copper the liver retains: ceruloplasmin was raised in 46 of 46 patients with no relation to
+  liver copper, is raised where liver copper is not, and rises in rats with a tied bile duct
+  just the same when the bile is drained away. What is measured in cholestasis is raised
+  interleukin-6 and raised oestradiol, the second through bile acids switching down the enzyme
+  that inactivates it.
+- **Liver.** Bile flow is a setting of its own. Copper excretion holds until flow is well under
+  half and then falls away. Serum bile acids are a pool that backs up as flow falls.
+- **Person.** Reads serum bile acids. Interleukin-6 at the liver and serum oestradiol rise with
+  them, and the liver responds as it already does to inflammation and oestrogen.
+- **Result.** The 19 tests of cholestasis were re-mapped from the old rate to bile flow. Before
+  the person's response 9 agreed; after it all 19 do. Regression of the second step: 432
+  unchanged, 10 newly agreeing, none lost.
+- **How far it goes.** Ceruloplasmin synthesis is up about 19% at a fifth of bile flow, nearly
+  all from interleukin-6; oestradiol adds 1 to 2%. The tests ask for a rise and get one. The size
+  in adults could not be read from abstracts, and cholestasis of pregnancy is reported at half
+  again, so the two measured signals probably do not account for all of it.
+- **Guesses:** which bile flow a group of patients has; that the measured interleukin-6 values
+  belong to bile acids of 4.2 and 21 times; how fast bile acids settle.
+- **Not built:** retained copper in lysosomes apart from the copper that injures; urinary copper
+  rising several-fold late; liver copper by duration and stage; slower clearance of ceruloplasmin
+  in cirrhosis.
+- **A gap in the regression, found on the way.** A test's stored run pins every component of its
+  model, including ones its result did not depend on, and those can be versions behind. The
+  person's new input is written only by the newest liver, so the regression could not run. A
+  proposed change is now evaluated against the model as it stands.
+
+## Full texts from a reference manager (2026-12-26)
+
+- `mech lit add <pmid> --file <pdf>` keeps a full text someone obtained; `mech lit add-bib <bib>
+  --papers <folder>` does it for every entry of a BibTeX file whose PDF is found, finding the PMID
+  from the title, first author and year. Each file must show the paper's title.
+- The six papers asked for by name were taken from the Paperpile folder: PMID 2455429, 16169406,
+  15817856, 12440608, 4284083, 7772511. They have not been read yet.

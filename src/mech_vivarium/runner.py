@@ -122,7 +122,12 @@ def _components(root, references: list[str], perturbation: list[dict], reference
     component apply to its replacement, which is what it would become if accepted.
     Changes aimed at components the test does not use are ignored.
     """
-    components = [records.read_ref(root, "components", reference) for reference in references]
+    # A test's stored run pins every component of its model, also those its observable did not depend on, and
+    # those may be versions behind. A proposed change can make them matter: a swap that reads something only the
+    # latest version of another component writes. What a change would give is asked of the model as it now stands,
+    # which is what the test is re-run against if the change is accepted.
+    components = [records.read(root, "components", reference.rpartition("@v")[0]) if changes
+                  else records.read_ref(root, "components", reference) for reference in references]
     by_id = {component["id"]: component for component in components}
     for change in changes:
         if "replace" in change and change["replace"] in by_id:
