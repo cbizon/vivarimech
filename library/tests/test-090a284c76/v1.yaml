@@ -1,0 +1,185 @@
+id: test-090a284c76
+version: 1
+compares:
+  claim: claim-d30065118f@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    biological_processes:
+    - id: GO:0055070
+      label: copper ion homeostasis
+    evidence_source: null
+  mapping: |-
+    Source: a review of Wilson disease (PMID:38731973). The full text was not read; the claim is one sentence of pathophysiology, with no patients, ages, genotypes, disease stage, treatment status or numbers.
+
+    Simulation:
+    - Wilson disease is an inherited ATP7B defect, so it is set once body-wide: ATP7B_germline x0.02 in copper-gene-function, compared with the model as written (a healthy adult man). 2% is the library's current stand-in for patients' variants, as in the earlier tests from this source; measured function runs from none to about a half.
+    - Duration 3650 days, the library's convention for long-standing untreated disease, so that liver copper, metallothionein, hepatocyte loss and plasma copper are read late in the course.
+    - Observable: Cu_plasma_NCC, plasma copper not bound to ceruloplasmin, in mg. "The toxic copper enters the circulation" is read as a rise in this pool. Total plasma copper is not used: it falls in Wilson disease because ceruloplasmin copper falls, and that is a different claim.
+
+    What is lost:
+    - The claim is about a flux (copper released from liver cells). The model writes that flux in pieces (J_hep_out, J_hepatic_release, J_injury_release, J_injury_release_store), and the injury fluxes are 0 in health, so no ratio can be formed. The plasma pool the flux feeds is read instead, and a rise in it could in principle come from elsewhere.
+    - "Limited storage capacity" is not tested. The model has a metallothionein store (MT_capacity, induced with copper) and copper-driven hepatocyte death that spills copper, but this comparison does not separate release because the store is full from release that simply scales with exchangeable hepatocyte copper.
+    - The patients' own variation, stage (presymptomatic, hepatic, neurological) and episodes of acute release such as haemolytic crisis are not represented. Treatment is not set; the patient is untreated.
+    - The onward part of the passage (copper reaching brain and other organs and injuring them) is a separate claim.
+prediction:
+  observable: Cu_plasma_NCC
+  healthy: 0.15890062480143824
+  perturbed: 0.8775535790727506
+  ratio: 5.522656567079827
+  direction: increased
+observed:
+  statement: In Wilson disease, copper is released from liver cells because hepatic storage capacity is
+    limited, and the toxic copper enters the circulation.
+  supports: null
+  passage: Released from the liver cells due to limited storage capacity, the toxic copper enters the
+    circulation and arrives at other organs, causing local accumulation and cell injury. This explains
+    why copper injures not only the liver, but also the brain
+  span: Released from the liver cells due to limited storage capacity, the toxic copper enters the circulation
+  expected: increased
+  reading: '"Released from the liver cells ... the toxic copper enters the circulation" is read as plasma
+    copper outside ceruloplasmin being higher in Wilson disease than in health. The claim gives no numbers,
+    so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-copper-entering-circulation-as-plasma-ncc
+- assume-bridge-worker-wilson-as-two-percent-atp7b-ten-years
+- assume-hypothesis-2aa8b65012-2
+- assume-hypothesis-966166c9c2-3
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-gene-function-2
+run:
+  timestamp: '2026-12-26T21:08:18+00:00'
+  code_version:
+    commit: d3540cf1733a9474a6b5f75b44c71c12a76dff4b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-d30065118f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a review of Wilson disease (PMID:38731973). The full text was not read; the claim is one sentence of pathophysiology, with no patients, ages, genotypes, disease stage, treatment status or numbers.
+
+        Simulation:
+        - Wilson disease is an inherited ATP7B defect, so it is set once body-wide: ATP7B_germline x0.02 in copper-gene-function, compared with the model as written (a healthy adult man). 2% is the library's current stand-in for patients' variants, as in the earlier tests from this source; measured function runs from none to about a half.
+        - Duration 3650 days, the library's convention for long-standing untreated disease, so that liver copper, metallothionein, hepatocyte loss and plasma copper are read late in the course.
+        - Observable: Cu_plasma_NCC, plasma copper not bound to ceruloplasmin, in mg. "The toxic copper enters the circulation" is read as a rise in this pool. Total plasma copper is not used: it falls in Wilson disease because ceruloplasmin copper falls, and that is a different claim.
+
+        What is lost:
+        - The claim is about a flux (copper released from liver cells). The model writes that flux in pieces (J_hep_out, J_hepatic_release, J_injury_release, J_injury_release_store), and the injury fluxes are 0 in health, so no ratio can be formed. The plasma pool the flux feeds is read instead, and a rise in it could in principle come from elsewhere.
+        - "Limited storage capacity" is not tested. The model has a metallothionein store (MT_capacity, induced with copper) and copper-driven hepatocyte death that spills copper, but this comparison does not separate release because the store is full from release that simply scales with exchangeable hepatocyte copper.
+        - The patients' own variation, stage (presymptomatic, hepatic, neurological) and episodes of acute release such as haemolytic crisis are not represented. Treatment is not set; the patient is untreated.
+        - The onward part of the passage (copper reaching brain and other organs and injuring them) is a separate claim.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_plasma_NCC
+        expected: increased
+        tolerance: 0.1
+        reading: '"Released from the liver cells ... the toxic copper enters the circulation" is read
+          as plasma copper outside ceruloplasmin being higher in Wilson disease than in health. The claim
+          gives no numbers, so only the direction is compared.'
+      could_have_disagreed: Hardly. With ATP7B at 2%, biliary excretion is cut and the only other exit
+        from the body is urine, which is proportional to Cu_plasma_NCC. Near steady state, absorbed copper
+        has to leave by bile or urine, and absorption is turned down only by a rise in Cu_plasma_NCC itself,
+        so the pool is close to forced upward by mass balance. Return from hepatocytes also scales with
+        exchangeable hepatocyte copper, which rises. A fall or no change would need the liver to still
+        be storing nearly everything at 10 years with no extra return, which the model's linear return
+        term does not allow. Agreement therefore restates the structure and says little about the mechanism
+        in the claim, in particular nothing about whether limited storage capacity is the cause. Not run.
+      assumptions:
+      - assume-bridge-worker-copper-entering-circulation-as-plasma-ncc
+      - assume-bridge-worker-wilson-as-two-percent-atp7b-ten-years
+      - assume-hypothesis-2aa8b65012-2
+      - assume-hypothesis-966166c9c2-3
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-gene-function-2
+    claim: claim-d30065118f@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. With ATP7B at 2%, biliary excretion is cut and the only other exit from
+  the body is urine, which is proportional to Cu_plasma_NCC. Near steady state, absorbed copper has to
+  leave by bile or urine, and absorption is turned down only by a rise in Cu_plasma_NCC itself, so the
+  pool is close to forced upward by mass balance. Return from hepatocytes also scales with exchangeable
+  hepatocyte copper, which rises. A fall or no change would need the liver to still be storing nearly
+  everything at 10 years with no extra return, which the model's linear return term does not allow. Agreement
+  therefore restates the structure and says little about the mechanism in the claim, in particular nothing
+  about whether limited storage capacity is the cause. Not run.
