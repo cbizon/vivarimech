@@ -1,0 +1,196 @@
+id: test-5ec792f8e9
+version: 1
+compares:
+  claim: claim-9237273c2c@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 300.0
+      after_history: true
+    duration_days: 0.125
+    interval_days: 0.003125
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    history_days: 60.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source (PMID:6332122): women having a hysterectomy, with plasma copper measured in the hours after surgery. Only the abstract sentence was read. The number of women, the anaesthesia, the fluids given, the blood loss and the exact sampling times are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1, a plain setting) with a history of 60 days. That is about ten times the 6.1-day half-life of copper on ceruloplasmin, so plasma copper has settled at the woman's level before the operation. The 60 days is my choice.
+    - Perturbed arm: when the history ends, IL6_relative is set to 300 (after_history). This stands for the operation. The value comes from the component's own description: after major surgery interleukin-6 peaks near 470 pg/mL, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174), and the component's worked example uses a pulse of 300. The model holds this as a step. In patients, interleukin-6 is still climbing at 2 to 4 hours, so the step overstates the signal early on. That bias goes toward a rise in copper, against the claim.
+    - Reference arm: the same woman, with no change in interleukin-6, read at the same time.
+    - duration_days = 0.125, which is 3 hours, the middle of the 2 to 4 hour window.
+    - Observable: Cu_serum (microgram/dL). The source measured plasma; assume-struct-hand-plasma-concentrations-2 treats serum and plasma as the same.
+
+    What is lost:
+    - The causes a surgeon would give for an early fall in plasma copper, albumin and transferrin: protein leaking out of the capillaries, dilution by intravenous fluids, blood loss, and redistribution into tissues. None of these is in the model. Plasma volume is fixed at 3 L unless pregnant (assume-hypothesis-92149d252c-1), and no surgery setting moves copper out of plasma.
+    - The 'later increase' in the same sentence is a separate claim and is not tested here.
+    - Anaesthesia, the woman's age and hormonal status, and any oestrogen treatment are not represented.
+
+    Expected result, worked by hand and not run: CP message responds with a 12-hour half-life, and copper on ceruloplasmin turns over at 0.11 per day. So within 3 hours the model should give serum copper unchanged or very slightly higher, not lower.
+prediction:
+  observable: Cu_serum
+  healthy: 112.673004310468
+  perturbed: 112.74532891496317
+  ratio: 1.0006418982518286
+  direction: unchanged
+observed:
+  statement: In women after hysterectomy (surgery), plasma copper fell significantly at 2-4 hours after
+    surgery, before a later increase.
+  supports: null
+  passage: These increases were preceded by significant falls at 2-4 h, and this was shown also by albumin,
+    transferrin, iron, zinc, and copper.
+  span: preceded by significant falls at 2-4 h, and this was shown also by albumin, transferrin, iron,
+    zinc, and copper
+  expected: decreased
+  reading: '''significant falls at 2-4 h ... shown also by ... copper'' is read as serum total copper
+    in the operated woman 3 hours after surgery being lower than in the same woman without surgery at
+    the same time. The sentence gives no size, so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-surgery-as-interleukin-6-step
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T17:18:18+00:00'
+  code_version:
+    commit: 445e14da4e809143f105942d010ec73cc87d5dc5
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-9237273c2c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source (PMID:6332122): women having a hysterectomy, with plasma copper measured in the hours after surgery. Only the abstract sentence was read. The number of women, the anaesthesia, the fluids given, the blood loss and the exact sampling times are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1, a plain setting) with a history of 60 days. That is about ten times the 6.1-day half-life of copper on ceruloplasmin, so plasma copper has settled at the woman's level before the operation. The 60 days is my choice.
+        - Perturbed arm: when the history ends, IL6_relative is set to 300 (after_history). This stands for the operation. The value comes from the component's own description: after major surgery interleukin-6 peaks near 470 pg/mL, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174), and the component's worked example uses a pulse of 300. The model holds this as a step. In patients, interleukin-6 is still climbing at 2 to 4 hours, so the step overstates the signal early on. That bias goes toward a rise in copper, against the claim.
+        - Reference arm: the same woman, with no change in interleukin-6, read at the same time.
+        - duration_days = 0.125, which is 3 hours, the middle of the 2 to 4 hour window.
+        - Observable: Cu_serum (microgram/dL). The source measured plasma; assume-struct-hand-plasma-concentrations-2 treats serum and plasma as the same.
+
+        What is lost:
+        - The causes a surgeon would give for an early fall in plasma copper, albumin and transferrin: protein leaking out of the capillaries, dilution by intravenous fluids, blood loss, and redistribution into tissues. None of these is in the model. Plasma volume is fixed at 3 L unless pregnant (assume-hypothesis-92149d252c-1), and no surgery setting moves copper out of plasma.
+        - The 'later increase' in the same sentence is a separate claim and is not tested here.
+        - Anaesthesia, the woman's age and hormonal status, and any oestrogen treatment are not represented.
+
+        Expected result, worked by hand and not run: CP message responds with a 12-hour half-life, and copper on ceruloplasmin turns over at 0.11 per day. So within 3 hours the model should give serum copper unchanged or very slightly higher, not lower.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 300.0
+          after_history: true
+        duration_days: 0.125
+        interval_days: 0.003125
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        history_days: 60.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: '''significant falls at 2-4 h ... shown also by ... copper'' is read as serum total copper
+          in the operated woman 3 hours after surgery being lower than in the same woman without surgery
+          at the same time. The sentence gives no size, so only the direction is compared.'
+      could_have_disagreed: 'Yes. It is in fact expected to disagree. Within hours of surgery the model''s
+        only response to surgery is interleukin-6 raising ceruloplasmin transcription, and that can only
+        hold copper level or push it up. Nothing in the model can lower plasma copper this early: there
+        is no capillary leak, no fluid shift and no blood loss. So the test cannot pass by construction,
+        and if it fails, the failure points at a missing structure. A fail should not be fixed by tuning
+        a parameter. Raising k_Cp_turnover or k_hepatic_uptake to force an early fall would hide the missing
+        structure and would break the measured half-lives those parameters rest on.'
+      assumptions:
+      - assume-bridge-worker-bridge-surgery-as-interleukin-6-step
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-9237273c2c@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes. It is in fact expected to disagree. Within hours of surgery the model''s only
+  response to surgery is interleukin-6 raising ceruloplasmin transcription, and that can only hold copper
+  level or push it up. Nothing in the model can lower plasma copper this early: there is no capillary
+  leak, no fluid shift and no blood loss. So the test cannot pass by construction, and if it fails, the
+  failure points at a missing structure. A fail should not be fixed by tuning a parameter. Raising k_Cp_turnover
+  or k_hepatic_uptake to force an early fall would hide the missing structure and would break the measured
+  half-lives those parameters rest on.'
