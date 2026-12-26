@@ -1,0 +1,186 @@
+id: test-1f1ea16e04
+version: 1
+compares:
+  claim: claim-411c3636bd@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 0.5
+    duration_days: 90.0
+    interval_days: 2.25
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source setting: morbidly obese adults, before and 3 months after laparoscopic adjustable gastric banding. Only the abstract was read. No intake, diet, weight loss, sex mix or inflammatory markers are available.
+
+    Mapping onto the model:
+    - The claim compares the same people before and after surgery. Both are mapped onto the model's healthy adult man.
+    - The reference arm is the unperturbed model, standing for 'before surgery'.
+    - The perturbed arm has diet_Cu in copper-intestinal-absorption multiplied by 0.5 for 90 days, standing for 'after surgery'.
+    - Banding is restrictive, not malabsorptive, so it is written as less copper eaten, not as a change to any intestinal transporter.
+    - The factor 0.5 is my choice. Nothing in the material supports it. The direction should not depend on it as long as it is below 1.
+    - 90 days is the study's 3 months. The model starts at its healthy steady state, so history_days is not needed.
+    - Within the model, less copper absorbed means less copper in hepatocytes, which means less cooperative loading of ceruloplasmin. Copper-free protein is cleared within hours, so measured Cp_serum falls.
+
+    What is lost:
+    - Obesity itself. The baseline in the study is an obese person, not a healthy man. Baseline ceruloplasmin of 33.3 mg/dL may include an inflammatory rise.
+    - Weight loss after surgery probably lowers interleukin-6. In the model that would also lower ceruloplasmin, through IL6_relative in copper-oestrogen-status. It is left out because the material gives no inflammatory marker, and this test cannot separate the two routes.
+    - Changes in plasma volume and body mass with weight loss.
+    - Any change in zinc intake. Plasma zinc also fell in this study.
+    - Variation between patients, and the large spread (SD 15.7 and 8.8 mg/dL).
+prediction:
+  observable: Cp_serum
+  healthy: 30.36785283570979
+  perturbed: 29.849303865284696
+  ratio: 0.9829244111122888
+  direction: unchanged
+observed:
+  statement: In morbidly obese adults 3 months after laparoscopic adjustable gastric banding, plasma ceruloplasmin
+    (23.9 ± 8.8 mg/dl) was statistically significantly lower than before surgery (33.3 ± 15.7 mg/dl) (p
+    < 0.05).
+  supports: null
+  passage: The postoperative Zn (500 ± 130 ng/ml), Cu (280 ± 80 ng/ml), and CP (23.9 ± 8.8 mg/dl) values
+    were statistically significantly lower than the preooperative Zn (740 ± 230 ng/ml), Cu (370 ± 80 ng/ml)
+    and CP (33.3 ± 15.7 mg/dl) levels (p < 0.05).
+  span: CP (23.9 ± 8.8 mg/dl)
+  expected: decreased
+  reading: Read from 'plasma ceruloplasmin (23.9 ± 8.8 mg/dl) was statistically significantly lower than
+    before surgery (33.3 ± 15.7 mg/dl)'. 'Lower', after surgery against before, is read as Cp_serum decreased
+    in the perturbed arm against the reference arm. The ratio of the means, 23.9/33.3 = 0.72, is not used
+    as a bound. The intake factor is a guess, and the inflammatory route the model leaves out may account
+    for part of the fall. A ratio bound would therefore test the guess, not the model.
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-gastric-banding-as-reduced-copper-intake
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:41:28+00:00'
+  code_version:
+    commit: ce502036ce31c57b84cc408e62563b1e8eb054a9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-411c3636bd
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source setting: morbidly obese adults, before and 3 months after laparoscopic adjustable gastric banding. Only the abstract was read. No intake, diet, weight loss, sex mix or inflammatory markers are available.
+
+        Mapping onto the model:
+        - The claim compares the same people before and after surgery. Both are mapped onto the model's healthy adult man.
+        - The reference arm is the unperturbed model, standing for 'before surgery'.
+        - The perturbed arm has diet_Cu in copper-intestinal-absorption multiplied by 0.5 for 90 days, standing for 'after surgery'.
+        - Banding is restrictive, not malabsorptive, so it is written as less copper eaten, not as a change to any intestinal transporter.
+        - The factor 0.5 is my choice. Nothing in the material supports it. The direction should not depend on it as long as it is below 1.
+        - 90 days is the study's 3 months. The model starts at its healthy steady state, so history_days is not needed.
+        - Within the model, less copper absorbed means less copper in hepatocytes, which means less cooperative loading of ceruloplasmin. Copper-free protein is cleared within hours, so measured Cp_serum falls.
+
+        What is lost:
+        - Obesity itself. The baseline in the study is an obese person, not a healthy man. Baseline ceruloplasmin of 33.3 mg/dL may include an inflammatory rise.
+        - Weight loss after surgery probably lowers interleukin-6. In the model that would also lower ceruloplasmin, through IL6_relative in copper-oestrogen-status. It is left out because the material gives no inflammatory marker, and this test cannot separate the two routes.
+        - Changes in plasma volume and body mass with weight loss.
+        - Any change in zinc intake. Plasma zinc also fell in this study.
+        - Variation between patients, and the large spread (SD 15.7 and 8.8 mg/dL).
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 0.5
+        duration_days: 90.0
+        interval_days: 2.25
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: Read from 'plasma ceruloplasmin (23.9 ± 8.8 mg/dl) was statistically significantly lower
+          than before surgery (33.3 ± 15.7 mg/dl)'. 'Lower', after surgery against before, is read as
+          Cp_serum decreased in the perturbed arm against the reference arm. The ratio of the means, 23.9/33.3
+          = 0.72, is not used as a bound. The intake factor is a guess, and the inflammatory route the
+          model leaves out may account for part of the fall. A ratio bound would therefore test the guess,
+          not the model.
+      could_have_disagreed: |-
+        Only weakly. Every step from intake to ceruloplasmin in the model goes the same way: less intake, less absorption, less hepatocyte copper, less loading, less holo-ceruloplasmin. A fall is close to built in. The test could fail in one way. Ceruloplasmin loading was fitted to stay within 8% of healthy across the NHANES intake thirds, and halving intake may cut absorption only modestly because of the mucosal block. The change in Cp_serum at 90 days could therefore be too small to count as a decrease.
+
+        The real question is size. The study saw about a 28% fall, and the model's intake route probably gives much less, perhaps around 10% by rough reasoning, not run. This direction test does not check that. A large shortfall would point to the inflammatory route, or to obesity, which this mapping leaves out.
+      assumptions:
+      - assume-bridge-worker-gastric-banding-as-reduced-copper-intake
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-411c3636bd@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Only weakly. Every step from intake to ceruloplasmin in the model goes the same way: less intake, less absorption, less hepatocyte copper, less loading, less holo-ceruloplasmin. A fall is close to built in. The test could fail in one way. Ceruloplasmin loading was fitted to stay within 8% of healthy across the NHANES intake thirds, and halving intake may cut absorption only modestly because of the mucosal block. The change in Cp_serum at 90 days could therefore be too small to count as a decrease.
+
+  The real question is size. The study saw about a 28% fall, and the model's intake route probably gives much less, perhaps around 10% by rough reasoning, not run. This direction test does not check that. A large shortfall would point to the inflammatory route, or to obesity, which this mapping leaves out.
