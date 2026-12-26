@@ -1,0 +1,184 @@
+id: test-04cc2e0948
+version: 1
+compares:
+  claim: claim-303586d184@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: MONDO:0010200
+      label: Wilson disease
+    species: null
+    model: copper
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    biological_processes:
+    - id: GO:0006878
+      label: intracellular copper ion homeostasis
+    evidence_source: OTHER
+  mapping: |-
+    Source: PMID:24517326, livers of Wilson disease patients and related animal models. The full text was not read, so no ages, genotypes, disease stage, treatment or species details are available, and none is represented.
+
+    Simulation:
+    - Wilson disease is the inherited loss of ATP7B, set once body-wide: ATP7B_germline x0.02 in copper-gene-function, the library's current figure for Wilson patients (used in the earlier tests from this source). It stands in for a range of variants.
+    - Duration 3650 days, the library's convention for long-standing ATP7B loss, so liver copper, metallothionein and injury have settled. The passage says "upon disease progression", which fits a late reading.
+    - Reference: the model as written, a healthy adult man.
+    - Observable: hepatocyte_loss_rate, the fraction of hepatocytes killed by copper each day, 0 in health.
+
+    What is lost:
+    - The claim's own step. The model goes from unbuffered hepatocyte copper to oxidative_stress to death through one saturating function. Mitochondrial membrane disintegration is not a state, so the test cannot tell death triggered by membrane failure from death by any other copper-driven route. mitochondrial_Cu exists as an output but nothing in the material shows it as a separate cause of death.
+    - The mode of death (necrosis, apoptosis), its zonal pattern and its timing relative to mitochondrial damage.
+    - Animal models in the source (species not given) are read as the human adult model.
+prediction:
+  observable: hepatocyte_loss_rate
+  healthy: 0.0
+  perturbed: 0.0020190675343042495
+  ratio: null
+  direction: increased
+observed:
+  statement: In Wilson disease, disintegration of mitochondrial membranes triggers hepatocyte death.
+  supports: null
+  passage: On the contrary, however, when copper is massively deposited in mitochondria, severe structural
+    and respiratory impairments are observed upon disease progression. This provokes reactive oxygen species
+    and consequently causes the mitochondrial membranes to disintegrate, which triggers hepatocyte death.
+  span: which triggers hepatocyte death
+  expected: increased
+  reading: '"which triggers hepatocyte death" in Wilson disease is read as: copper-driven hepatocyte death
+    is present in the Wilson arm and absent in health, so hepatocyte_loss_rate is higher than the healthy
+    value of 0. The named trigger, disintegration of mitochondrial membranes, has no counterpart in the
+    model and is not part of the comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-mitochondrial-membrane-failure-folded-into-oxidative-death
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+run:
+  timestamp: '2026-12-26T20:25:10+00:00'
+  code_version:
+    commit: 0def51cf14af7f8a2daebc5c3ed7d6322aee0df7
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-303586d184
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: PMID:24517326, livers of Wilson disease patients and related animal models. The full text was not read, so no ages, genotypes, disease stage, treatment or species details are available, and none is represented.
+
+        Simulation:
+        - Wilson disease is the inherited loss of ATP7B, set once body-wide: ATP7B_germline x0.02 in copper-gene-function, the library's current figure for Wilson patients (used in the earlier tests from this source). It stands in for a range of variants.
+        - Duration 3650 days, the library's convention for long-standing ATP7B loss, so liver copper, metallothionein and injury have settled. The passage says "upon disease progression", which fits a late reading.
+        - Reference: the model as written, a healthy adult man.
+        - Observable: hepatocyte_loss_rate, the fraction of hepatocytes killed by copper each day, 0 in health.
+
+        What is lost:
+        - The claim's own step. The model goes from unbuffered hepatocyte copper to oxidative_stress to death through one saturating function. Mitochondrial membrane disintegration is not a state, so the test cannot tell death triggered by membrane failure from death by any other copper-driven route. mitochondrial_Cu exists as an output but nothing in the material shows it as a separate cause of death.
+        - The mode of death (necrosis, apoptosis), its zonal pattern and its timing relative to mitochondrial damage.
+        - Animal models in the source (species not given) are read as the human adult model.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: hepatocyte_loss_rate
+        expected: increased
+        tolerance: 0.1
+        reading: '"which triggers hepatocyte death" in Wilson disease is read as: copper-driven hepatocyte
+          death is present in the Wilson arm and absent in health, so hepatocyte_loss_rate is higher than
+          the healthy value of 0. The named trigger, disintegration of mitochondrial membranes, has no
+          counterpart in the model and is not part of the comparison.'
+      could_have_disagreed: Hardly. The death term was written into copper-hepatic-systemic so that unbuffered
+        copper above the healthy level raises oxidative stress and kills hepatocytes; the healthy rate
+        is 0, so any positive rate counts as increased. The only way to fail would be for metallothionein
+        (capacity 400 mg, induced by copper) to hold unbuffered copper within the 1.01 injury margin of
+        healthy at 2% ATP7B, which is not expected given the component's own note of a large rise in unbuffered
+        copper in disease. Not run. Agreement would show that the model's Wilson mapping reaches its injury
+        switch. It would not be evidence for the mitochondrial membrane mechanism the claim asserts, because
+        the model would give the same result whatever the route from copper to death.
+      assumptions:
+      - assume-bridge-worker-mitochondrial-membrane-failure-folded-into-oxidative-death
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+    claim: claim-303586d184@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. The death term was written into copper-hepatic-systemic so that unbuffered
+  copper above the healthy level raises oxidative stress and kills hepatocytes; the healthy rate is 0,
+  so any positive rate counts as increased. The only way to fail would be for metallothionein (capacity
+  400 mg, induced by copper) to hold unbuffered copper within the 1.01 injury margin of healthy at 2%
+  ATP7B, which is not expected given the component's own note of a large rise in unbuffered copper in
+  disease. Not run. Agreement would show that the model's Wilson mapping reaches its injury switch. It
+  would not be evidence for the mitochondrial membrane mechanism the claim asserts, because the model
+  would give the same result whatever the route from copper to death.
