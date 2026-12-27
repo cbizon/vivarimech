@@ -1228,3 +1228,27 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   plasma clearance of an injected dose three times too slow; the brain's cytochrome c oxidase
   constant; the power relating C-reactive protein to interleukin-6; a flat third trimester; what
   the liver store is; Wilson liver copper with no dependence on age.
+
+## Smaller corrections from the full texts (2026-12-27)
+
+- **Ceruloplasmin turnover.** 0.178 per day for the plasma pool, where 0.1136 (6.1 days) had
+  been applied to it; 6.1 days is the terminal slope with about 30% of the protein outside
+  plasma. Loading and protein synthesis raised in step, so the pool and the copper-free form
+  keep their size; copper onto ceruloplasmin is 0.49 mg a day (measured 0.43 to 0.55).
+  Regression 445 unchanged, 1 newly agreeing (a half-life of 2.3 to 5.1 days), 1 newly
+  disagreeing (a half-life of 5.5 days taken from another model). Both can hold only with a
+  pool of ceruloplasmin outside plasma, which is not built.
+- **Brain cytochrome c oxidase.** Half-loading constant 2 to 10 mg: the abstract had been
+  misread, and two rat studies have the enzyme falling nearly in step with brain copper. 447
+  unchanged; no stored test reaches it.
+- **C-reactive protein.** Message turnover 4 to 5.5 per day; oral oestrogen's largest rise 5.76
+  to 5.37. 447 unchanged. The power relating it to interleukin-6 stays at 1: the evidence is
+  mixed (1.3 in one regression, about 1 from surgery peaks, levelling off at high doses).
+- **Records corrected.** Ten citations made from abstracts were appended with what the full text
+  says and a note of what had been wrong. The biliary-excretion assumption was reworded to the
+  form the component has.
+- **Not done, and why.** Plasma clearance of an injected dose (a refit of the liver's fast
+  exchange, not one number). A flat third trimester (needs a different curve for oestradiol by
+  week, a structural change). The liver store's identity and metallothionein capacity (touches
+  the injury chain, which is being left alone). Healthy C-reactive protein of 0.8 against 0.5
+  (0.5 is the low-inflammation man by definition).
