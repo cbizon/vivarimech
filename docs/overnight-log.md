@@ -1339,3 +1339,24 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **Not adopted.** The combination that fits the PET values would turn the stored tests of
   infused-dose excretion, which were fitted two days ago at the massless-label values. The next
   step is to let a labelled dose carry its mass, then adopt the two changes together.
+
+## Tracer kinetics: more variants, none adopted (2026-12-27)
+
+- **A dose that carries its mass** was tried as the reason stool figures run higher than a trace
+  would give. It makes no difference: 0.46 mg spreads through 10 mg of liver copper and stool
+  share moves from 0.118 to 0.120. The idea is dropped and nothing was added for it.
+- **Arriving copper joins the liver's bulk, which feeds the pool ATP7B draws on and returns copper
+  to plasma**, scanned over deep tissue uptake (20 to 42.9 a day) and the size of the liver's
+  exchange with plasma (3 to 11 mg a day). The best on the PET values is deep uptake 42.9 with the
+  present exchange: plasma 0.037 at 90 minutes, liver 0.26, 0.43, 0.51, 0.41. In every variant
+  stool holds 0.10 to 0.18 of the dose at 12 days (0.27 measured) and ceruloplasmin 0.02 to 0.03
+  at two days (about 0.04).
+- **What the scans say.** Excretion and the ceruloplasmin wave want the label to stay in the
+  liver for days. The steady pool of plasma copper off ceruloplasmin, with its fast clearance,
+  wants the liver to give back several milligrams a day. Whatever pool gives that back also gives
+  back label, which then goes to deep tissue. No arrangement of the present pools does both.
+- **Why this should stop here.** These variants were judged on about twelve numbers taken from
+  abstracts and two papers. The one model that fits these kinetics was fitted to whole curves
+  from 18 studies. `docs/papers-wanted-tracer.md` lists the classic human radiocopper papers,
+  none of which has an abstract or open text, and the supplement that lists the 18.
+- **Standing:** ceruloplasmin outside plasma is adopted. The fast phase is unchanged.
