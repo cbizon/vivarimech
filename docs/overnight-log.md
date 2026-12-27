@@ -1183,3 +1183,48 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   protein clearance; the 50 microgram pill; Menkes absorption of 11 to 13%; biliary excretion
   in the copper-loaded rat; liver metallothionein turnover.
 - No model value was changed in this round.
+
+## Regulation moved from uptake to excretion (2026-12-27)
+
+- **What was wrong.** The model held copper steady by turning gut uptake down as intake rose.
+  The mucosal block had been fitted to apparent absorption, which counts copper that was
+  absorbed and excreted again as never absorbed. Against true absorption the model was right
+  near the usual intake and wrong at both ends, and at 0.38 mg a day it absorbed more than was
+  eaten. An infused dose appeared in stool at the same rate whatever the intake.
+- **Four numbers changed together, no new structure:**
+  - the block's steepness 2 to 1 and its floor 0.2 to 2.82, so the uptake fraction cannot pass
+    0.78;
+  - biliary excretion's steepness in liver copper 2 to 3, with its half-way point moved to
+    25.4 mg so that the healthy state and the copper-loaded rat (16-fold bile at 23-fold liver
+    copper) both stay;
+  - the cut in uptake by plasma copper weakened ten-fold;
+  - the export that does not need ATP7A refitted from 0.14 to 0.07.
+- **What it gives.**
+
+  | Intake, mg a day | Exported share of intake | measured | Infused dose in stool in 12 days | measured |
+  |---|---|---|---|---|
+  | 0.38 | 0.61 | 0.77 | 0.18 | 0.12 |
+  | 0.66 | 0.56 | 0.73 | 0.21 | 0.26 |
+  | 1.6 | 0.47 | 0.40 | 0.27 | 0.27 |
+  | 2.49 | 0.41 | 0.66 | 0.30 | 0.34 |
+  | 7.8 | 0.28 | 0.29 | 0.40 | 0.46 |
+
+  The studies disagree with each other on absorption (one has 0.66 at 2.49 mg a day, another
+  0.40 at 1.6); the model sits between them. Serum copper stays within 91 to 103 microgram/dL.
+- **What was tried and not taken.**
+  - Steepness 4 for bile fitted the infused dose best (0.17 to 0.43) but with the block change
+    alone turned 25 tests: Menkes serum copper stopped falling and the Wilson liver held half
+    the copper.
+  - The cause was mostly the cut in uptake by plasma copper, which with a weak block took up to
+    half off absorption in Wilson disease. Switched off it turned 13 tests; weakened ten-fold, 5.
+    Nothing read supports the term at all; it is kept at a tenth and a difference is open on it.
+- **Regression of what was adopted:** 440 unchanged, 3 newly agreeing, 4 newly disagreeing: two
+  cholestasis tests at 1.10 against a threshold of 1.10, mild Menkes serum copper, and a test
+  that sets apparent absorption against the model's true absorption. The last needs a quantity
+  the model does not write: the share of a fed dose not recovered in stool.
+- Wilson disease is where it was: liver 16.6 times, ceruloplasmin 4.9 mg/dL, serum copper 0.41,
+  urinary copper 308 microgram a day. Absorption without ATP7A is 0.11 to 0.13 of intake.
+- **Still open from the full texts:** ceruloplasmin's turnover and the pool outside plasma;
+  plasma clearance of an injected dose three times too slow; the brain's cytochrome c oxidase
+  constant; the power relating C-reactive protein to interleukin-6; a flat third trimester; what
+  the liver store is; Wilson liver copper with no dependence on age.
