@@ -2180,3 +2180,11 @@ def test_a_full_text_someone_obtained_is_kept_and_checked_against_the_title(tmp_
     short.write_text("Biliary copper excretion in the cholestatic rat")
     with pytest.raises(ValueError, match="only 7 words"):
         literature.add_fulltext(root, "111", short)
+
+
+def test_a_history_that_does_not_end_on_a_step_is_refused(root):
+    """A history must be a whole number of its intervals, or what follows it would start up to one interval early."""
+    components = [records.read(root, "components", INTESTINE), records.read(root, "components", HEPATIC)]
+    with pytest.raises(ValueError, match="not a whole number"):
+        composite.run(root, components, duration=1.0, interval=0.1, history=(3650, 30.0))
+    composite.run(root, components, duration=1.0, interval=0.1, history=(3600, 30.0))

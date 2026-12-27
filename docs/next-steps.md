@@ -6,10 +6,11 @@ As of 2026-12-27. There are two directions to grow in: the biology the model hol
 
 ### 1. Get tracer kinetics right
 
-- **Why first.** It is where the model is most clearly wrong against good human data, and it is the measurement clinicians and the one comparable modern model actually use.
+- **Why first.** It has the best human data, it is the measurement clinicians and the one comparable modern model actually use, and the model has never been fitted to it.
 - **What is wrong now.**
   - An injected dose falls to a tenth in plasma in about 60 minutes; measured about 22.
-  - The plasma label ratio at 48 hours over 2 hours is 0.76 in health and 0.99 in Wilson disease. Patients are reported near 0.12 and carriers near 0.63: the model has the order reversed.
+  - Plasma label is about twice the measured value from 20 minutes to 2 hours (0.10 of the dose at 90 minutes against 0.043).
+  - The plasma label ratio at 48 hours over 2 hours is close but not fitted: 0.57 in carriers (0.63 reported) and 0.05 in Wilson disease (0.12 reported).
   - Two stored half-life tests for ceruloplasmin (2.3 to 5.1 days, and 5.5 days) cannot both agree.
 - **What it needs.**
   - A ceruloplasmin pool outside plasma (measured: about 30% of the total).

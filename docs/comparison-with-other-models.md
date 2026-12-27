@@ -63,13 +63,15 @@ Where the same quantity can be read from two models.
 | Liver back to plasma | 778 per day | 2026: 1,339 per day | |
 | Urinary loss from plasma copper off ceruloplasmin | 0.1 per day | 2026: 0.411 per day | 16 to 26 microgram a day; this model gives 12 to 26 |
 | Carriers | one function at 0.5, with a reserve in loading | 2026: 0.37 for loading and 0.10 for bile | |
-| Plasma label, 48 hours over 2 hours | healthy 0.76, carrier 0.96, Wilson 0.99 | 2026: built to reproduce this ratio and qualified against an independent set | carriers about 0.63, patients about 0.12 |
+| Plasma label, 48 hours over 2 hours | healthy 0.76, carrier 0.57, Wilson 0.05 | 2026: built to reproduce this ratio and qualified against an independent set | carriers about 0.63, patients about 0.12 |
+| Share of an injected dose in liver at 20 hours | healthy 0.46, carrier 0.51, Wilson 0.68 | | 0.39, 0.53, 0.65 |
+| Share of an injected dose in plasma at 90 minutes | 0.10 | | 0.043 |
 | Wilson disease, urinary copper | about 300 microgram a day | 2026: consistent with reference ranges | about 300 in the cohort means this model was set against |
 | Liver pools | three | 2026: three | |
 
 **Reading the table.**
 - On steady-state quantities the models agree with each other and with measurement: absorption, how much plasma copper is on ceruloplasmin, urinary copper.
-- **On tracer kinetics this model is the weakest of the three human models.** The 48-hour over 2-hour ratio is the biomarker the 2026 model exists to predict, and this model has it wrong in size and in order. That model was fitted to those curves; this one has only been tested against a handful of them.
+- **On tracer kinetics this model is close but not fitted.** The 48-hour over 2-hour ratio is the biomarker the 2026 model exists to predict. This model has the order right and the sizes near (0.57 against 0.63 in carriers, 0.05 against 0.12 in patients), and liver uptake in all three groups within a few percent of the dose. Its plasma label is about twice too high from 20 minutes to 2 hours. The 2026 model was fitted to these curves; this one has only been tested against a handful of them.
 - The 2005 model's 27-day ceruloplasmin half-life and 99% on ceruloplasmin come from how its compartments are wired, and its own authors say its parameters are not uniquely identified.
 - The 2005 and 2026 models both return secreted copper from the gut; this one does not, and two independent sources say that flux is larger than bile.
 

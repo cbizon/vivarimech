@@ -77,7 +77,7 @@ What the model reproduces:
 
 ## What it gets wrong or leaves out
 
-- **Tracer kinetics in plasma.** An injected dose clears three times too slowly, and the ratio of plasma label at 48 hours to 2 hours comes out near 1 in Wilson disease where patients are near 0.12.
+- **Tracer kinetics in plasma.** An injected dose clears too slowly: plasma label is about twice the measured value from 20 minutes to 2 hours. Liver uptake and the ratio of plasma label at 48 hours to 2 hours are close (0.57 in carriers against 0.63 reported, 0.05 in Wilson disease against 0.12).
 - **Copper staying raised for weeks** after surgery and delivery.
 - **Very high liver copper** in fulminant Wilson disease and in rodent models (the model stops near 470 microgram/g dry weight).
 - **Copper deficiency from zinc supplements:** the fall in serum copper is far too small.
