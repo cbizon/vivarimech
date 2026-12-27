@@ -33,6 +33,7 @@ A man eating 1.2 mg of copper a day:
 
 **Liver and plasma (`copper-hepatic-systemic`).** The largest component.
 - Three liver pools: one exchanging with plasma within minutes, an exchangeable hepatocyte pool, and a store. Two peripheral tissue pools.
+- Plasma copper outside ceruloplasmin in two forms: 0.009 mg that an injected dose joins and the liver and tissues clear within minutes, and 0.150 mg that the hepatocyte supplies and urine and the brain draw down over days. The hepatocyte's export rises with its copper, and a chelator raises it.
 - ATP7B does two jobs. At the trans-Golgi it loads copper onto ceruloplasmin, which needs all six coppers and so is steeply cooperative and nearly saturated in health. As hepatocyte copper rises, ATP7B moves to the bile side and excretion rises with the cube of liver copper, up to a ceiling.
 - Ceruloplasmin is a protein pool. What ATP7B does not load is secreted without copper and cleared within hours, so an immunoassay and an oxidase assay can differ.
 - Bile flow is its own setting; when it falls, bile acids back up into the blood.
@@ -57,7 +58,7 @@ Each disease is a setting on the normal model.
 
 | Condition | How it is written | Tests agree / disagree |
 |---|---|---|
-| Wilson disease | ATP7B function at 2% body-wide | 134 / 21 |
+| Wilson disease | ATP7B function at 2% body-wide | 135 / 20 |
 | Menkes disease | ATP7A function at 0 | 22 / 4 |
 | Aceruloplasminemia | CP gene function reduced | 11 / 1 |
 | Cholestasis | bile flow lowered | 16 / 2 |
@@ -65,11 +66,11 @@ Each disease is a setting on the normal model.
 | Pregnancy | pregnancy on, weeks counted | 16 / 4 |
 | Oral oestrogen | daily dose | 11 / 4 |
 | Zinc treatment or excess | zinc intake raised | 11 / 4 |
-| Chelation | chelator clearance | 10 / 3 |
+| Chelation | chelator clearance | 11 / 2 |
 | Copper intake, high or low | intake changed | 30 / 14 |
 
 What the model reproduces:
-- **Wilson disease:** liver copper 16.6 times normal, ceruloplasmin 4.9 mg/dL (5.7 reported), serum copper 0.41 of normal, urinary copper about 300 microgram a day. Carriers at half function have nearly normal ceruloplasmin, because loading has a reserve.
+- **Wilson disease:** liver copper 13 times normal, ceruloplasmin 5.7 mg/dL (5.7 reported), serum copper 0.41 of normal, urinary copper about 300 microgram a day. Carriers at half function have nearly normal ceruloplasmin, because loading has a reserve.
 - **Menkes disease:** absorption of 11 to 13% of intake.
 - **Intake:** serum copper and ceruloplasmin stay nearly flat from 0.4 to 8 mg a day while excretion carries the difference.
 - **Pregnancy:** ceruloplasmin 1.28, 1.62 and 1.82 times non-pregnant at weeks 10, 22 and 36 (measured 1.37, 1.79, 1.85).
@@ -77,7 +78,7 @@ What the model reproduces:
 
 ## What it gets wrong or leaves out
 
-- **Tracer kinetics in plasma.** An injected dose clears too slowly: plasma label is about twice the measured value from 20 minutes to 2 hours. Liver uptake and the ratio of plasma label at 48 hours to 2 hours are close (0.57 in carriers against 0.63 reported, 0.05 in Wilson disease against 0.12).
+- **Tracer kinetics in carriers and patients.** In healthy people blood and liver label by PET are now within about a fifth of measured from 90 minutes to 20 hours, and label in urine and brain is close. Blood at 10 minutes is still high (0.31 of the dose against 0.21). The ratio of plasma label at 48 hours to 2 hours is 0.14 in Wilson disease (0.12 reported) but 1.02 in carriers (0.63 reported): carriers load ceruloplasmin almost normally here. The patients' liver holds 0.51 of a dose at 20 hours against 0.65.
 - **Copper staying raised for weeks** after surgery and delivery.
 - **Very high liver copper** in fulminant Wilson disease and in rodent models (the model stops near 470 microgram/g dry weight).
 - **Copper deficiency from zinc supplements:** the fall in serum copper is far too small.

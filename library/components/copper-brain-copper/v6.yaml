@@ -1,0 +1,165 @@
+id: copper-brain-copper
+version: 6
+name: Brain copper, body-wide gene function, neuron injury, barrier uptake written as a rate
+description: |-
+  Alternative to copper-brain-copper written by hand: barrier uptake written as a rate. Same as copper-brain-copper v5 with one more output: the barrier's uptake of plasma copper as a rate per day (0.25 in health), beside the amount per day it already writes.
+  WHAT DOES NOT CHANGE. Everything else; the brain itself still takes the amount worked out from plasma copper as it reads it.
+  WHY. The amount is worked out from plasma copper one step earlier. A pool of plasma copper that is refilled slowly, charged a fixed amount for a whole 30-day step, is overdrawn and then overfilled in turn. With a rate, the component holding plasma copper charges what the copper present now would give up.
+written_by: hand
+written_for:
+- claim-5be4b98163@v1
+- claim-345156887d@v1
+- claim-7504c7dede@v1
+- claim-ccdd65883b@v1
+- claim-3aac65a046@v1
+- claim-d6811a6f26@v1
+- claim-7707f5f4b6@v1
+- claim-845ed79853@v1
+- claim-5f6b8497df@v1
+- claim-a71b9bbd2c@v1
+- claim-cc67fb4ad0@v1
+- claim-b17b02363c@v1
+- claim-799af69644@v1
+- claim-52f3373673@v1
+- claim-a60590a75f@v1
+model:
+  file: v6.ant
+  format: antimony
+  sha256: 968241ef29945d97780861055b7c2424087e43f2a623e789f26f0ec48960e19c
+inputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Read from the model.
+- name: ATP7A_function
+  units: relative
+  description: Read from the model.
+- name: CTR1_function
+  units: relative
+  description: Read from the model.
+outputs:
+- name: Cu_brain_barrier
+  units: mg
+  description: Copper held in blood-brain and blood-CSF barrier cells
+- name: Cu_brain
+  units: mg
+  description: Brain copper
+- name: Cu_CSF
+  units: microgram/L
+  description: Cerebrospinal fluid copper concentration
+- name: J_brain_uptake
+  units: mg/day
+  description: Copper passing from barrier cells into brain
+- name: DBH_activity
+  units: relative
+  description: Dopamine-beta-hydroxylase activity in brain; 1 in health
+- name: CCO_activity_brain
+  units: relative
+  description: Cytochrome c oxidase activity in brain; 1 in health
+- name: J_barrier_uptake
+  units: mg/day
+  description: Non-ceruloplasmin copper taken from plasma into the cells of the blood-brain and blood-CSF
+    barriers through CTR1.
+- name: J_barrier_return
+  units: mg/day
+  description: Copper leaving barrier cells back into plasma.
+- name: J_brain_efflux
+  units: mg/day
+  description: Copper leaving the brain, partly through CSF.
+- name: neuron_mass
+  units: relative
+  description: Neurons of copper-sensitive brain regions relative to normal; 1 in health
+- name: Cu_brain_free
+  units: mg
+  description: Brain copper that astrocyte metallothionein does not hold
+- name: neuron_loss_rate
+  units: 1/day
+  description: Fraction of remaining neurons lost each day to copper excess or energy failure; 0 in health
+- name: J_neuron_loss
+  units: fraction of normal neurons per day
+  description: Neurons lost to copper excess or to energy failure
+- name: barrier_uptake_rate
+  units: 1/day
+  description: Fraction of plasma copper outside ceruloplasmin taken up by the brain barrier each day
+parameters:
+- name: k_barrier_uptake
+  units: 1/day
+  basis: Written by hand. Set so that, with the other rates, brain copper is about 8 mg in health. No
+    source.
+- name: CTR1_activity
+  units: relative
+  basis: Written by hand. Dial for CTR1 function at the barrier. 1 is normal by definition.
+- name: k_barrier_export
+  units: 1/day
+  basis: Written by hand. Guess. Chosen with k_barrier_return so that 80% of copper taken up by barrier
+    cells reaches the brain in health. No source.
+- name: ATP7A_activity
+  units: relative
+  basis: Written by hand. Dial for ATP7A function at the barrier and in brain cells. 1 is normal by definition.
+    It is a separate dial from intestinal ATP7A; a claim about Menkes disease has to lower both.
+- name: k_barrier_return
+  units: 1/day
+  basis: Written by hand. Guess. See k_barrier_export. No source.
+- name: k_brain_efflux
+  units: 1/day
+  basis: 'Written by hand. Guess: a brain copper half-life of about 170 days. Brain copper is known to
+    turn over slowly; no source was checked for the number.'
+- name: f_efflux_via_CSF
+  units: fraction
+  basis: Written by hand. Set so that CSF copper is about 16 microgram/L in health, a value from general
+    knowledge with no source checked. The share itself is a guess.
+- name: k_CSF_turnover
+  units: 1/day
+  basis: Written by hand. About four CSF volumes a day, from general knowledge. No source checked.
+- name: V_CSF
+  units: L
+  basis: Written by hand. About 150 mL in an adult, from general knowledge. No source checked.
+- name: Cu_brain_ref
+  units: mg
+  basis: Written by hand. Not a free value. It is this component's healthy brain copper, and makes both
+    enzyme activities 1 in health. The 8 mg behind it is from general knowledge (about 5 to 6 microgram
+    per gram in a 1.4 kg brain), with no source checked.
+- name: K_DBH
+  units: mg
+  basis: Written by hand. Guess, no source. Half the healthy brain copper.
+- name: K_CCO
+  units: mg
+  basis: 'Changed by proposal-brain-cytochrome-oxidase-constant on 2026-12-27. Was 2; before that: Written
+    by hand. Guess, no source. A quarter of the healthy brain copper, so cytochrome c oxidase holds its
+    activity longer than DBH as copper falls.'
+- name: MT_brain_capacity
+  units: mg
+  basis: 'Written by hand. Guess: 30 mg, about 21 microgram per gram of brain and nearly four times healthy
+    brain copper. No source.'
+- name: Kd_MT_brain
+  units: mg
+  basis: 'Written by hand. Guess: tight binding. No source.'
+- name: brain_injury_margin
+  units: relative
+  basis: 'Written by hand. 1.01. Not biology: it keeps the healthy state clear of the switch so the solver
+    does not stall.'
+- name: K_neuron_toxic
+  units: mg
+  basis: Written by hand. Guess. No source.
+- name: k_neuron_toxic
+  units: 1/day
+  basis: 'Written by hand. Guess: at most 0.02% of neurons a day, so that damage takes years. No source.'
+- name: CCO_reserve
+  units: relative
+  basis: 'Written by hand. Guess: energy supply holds until cytochrome c oxidase activity falls below
+    60% of normal. No source.'
+- name: k_neuron_energy
+  units: 1/day
+  basis: 'Written by hand. Guess: 0.5% of neurons a day with no cytochrome c oxidase activity. No source.'
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Healthy adult human, in vivo; brain copper within a few-fold of normal.
+evidence:
+- Changed by proposal-adopt-body-wide-gene-function on 2026-12-22. Model taken from copper-brain-copper-body-wide-gene-function@v1.
+- 'Changed on 2026-12-23: fluxes made readable as J_barrier_uptake, J_barrier_return, J_brain_efflux.
+  Nothing else changed.'
+- Changed by proposal-adopt-neuron-injury on 2026-12-23. Model taken from copper-brain-copper-neuron-injury@v1.
+- Changed by proposal-adopt-brain-uptake-as-a-rate on 2026-12-27. Model taken from copper-brain-copper-barrier-uptake-written-as-a-rate@v1.
+created: '2026-12-27'
+replaced_settings: []

@@ -59,19 +59,21 @@ Where the same quantity can be read from two models.
 | Plasma copper on ceruloplasmin | 2.72 mg, 94% of plasma copper | 2005: 2.6 mg, 99%; 2026 states more than 95% | 94 to 97% |
 | Exchangeable body copper | 36 mg | 2005: 43 ± 30 mg | reviews give about 100 mg in the body |
 | Ceruloplasmin copper half-life | 3.9 days (plasma pool) | 2005: 27 days; 2026: 5.5 days | 6.1 days terminal; 3.9 for the plasma pool |
-| Plasma to liver | 305 per day | 2026: 459 per day | to a tenth in about 22 minutes; this model takes 60 |
+| Plasma to liver | 305 per day | 2026: 459 per day | to a tenth in about 22 minutes; this model takes 30 |
 | Liver back to plasma | 778 per day | 2026: 1,339 per day | |
 | Urinary loss from plasma copper off ceruloplasmin | 0.1 per day | 2026: 0.411 per day | 16 to 26 microgram a day; this model gives 12 to 26 |
 | Carriers | one function at 0.5, with a reserve in loading | 2026: 0.37 for loading and 0.10 for bile | |
-| Plasma label, 48 hours over 2 hours | healthy 0.76, carrier 0.57, Wilson 0.05 | 2026: built to reproduce this ratio and qualified against an independent set | carriers about 0.63, patients about 0.12 |
-| Share of an injected dose in liver at 20 hours | healthy 0.46, carrier 0.51, Wilson 0.68 | | 0.39, 0.53, 0.65 |
-| Share of an injected dose in plasma at 90 minutes | 0.10 | | 0.043 |
+| Plasma label, 48 hours over 2 hours | healthy 1.28, carrier 1.02, Wilson 0.14 | 2026: built to reproduce this ratio and qualified against an independent set | carriers about 0.63, patients about 0.12 |
+| Share of an injected dose in liver at 20 hours | healthy 0.42, carrier 0.45, Wilson 0.51 | | 0.39, 0.53, 0.65 |
+| Share of an injected dose in plasma at 90 minutes | 0.051 | | 0.043 |
+| Hepatocyte copper returned to plasma in health | none to the liver's fast space; 0.05 mg a day exported to slowly exchanging plasma copper | 2026: none in health, 4.9 per day in Wilson disease | |
+| Plasma copper outside ceruloplasmin that an injected dose joins | 0.009 mg of 0.159 mg | 2026 and 2005: about 0.02 mg | |
 | Wilson disease, urinary copper | about 300 microgram a day | 2026: consistent with reference ranges | about 300 in the cohort means this model was set against |
 | Liver pools | three | 2026: three | |
 
 **Reading the table.**
 - On steady-state quantities the models agree with each other and with measurement: absorption, how much plasma copper is on ceruloplasmin, urinary copper.
-- **On tracer kinetics this model is close but not fitted.** The 48-hour over 2-hour ratio is the biomarker the 2026 model exists to predict. This model has the order right and the sizes near (0.57 against 0.63 in carriers, 0.05 against 0.12 in patients), and liver uptake in all three groups within a few percent of the dose. Its plasma label is about twice too high from 20 minutes to 2 hours. The 2026 model was fitted to these curves; this one has only been tested against a handful of them.
+- **On tracer kinetics this model is now set against the PET curves in healthy people, and not yet right in carriers.** The 48-hour over 2-hour ratio is the biomarker the 2026 model exists to predict. This model has it at 0.14 in patients (0.12 reported) and 1.02 in carriers (0.63 reported): its carriers load ceruloplasmin at 0.86 of normal where the 2026 fit needs 0.37. In healthy people plasma label is 0.051 of the dose at 90 minutes (0.043 measured) and the liver's share is within 0.03 of measured from 90 minutes to 20 hours. In patients the liver's share at 20 hours is 0.51 against 0.65. The 2026 model was fitted to 19 studies at once; this one was set against one PET study and checked against a handful of others.
 - The 2005 model's 27-day ceruloplasmin half-life and 99% on ceruloplasmin come from how its compartments are wired, and its own authors say its parameters are not uniquely identified.
 - The 2005 and 2026 models both return secreted copper from the gut; this one does not, and two independent sources say that flux is larger than bile.
 

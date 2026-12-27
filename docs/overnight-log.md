@@ -1390,3 +1390,60 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   ceruloplasmin is broken down, which those animals do not have.
 - **Not built yet.** Making the fast pool 0.02 mg changes what the model means by
   non-ceruloplasmin copper, and urine, brain uptake and the Wilson disease tests all read it.
+
+## Plasma copper outside ceruloplasmin rebuilt as two forms (2026-12-27)
+
+- **Adopted.** `copper-hepatic-systemic` is now v32. Regression: 445 tests unchanged, 1 newly
+  agreeing, 1 newly disagreeing. Suite 167 passed; replay reproduces every stored result.
+- **The structure.**
+  - A fast form, 0.009 mg: what an injected dose joins. The liver and tissues clear it within
+    minutes, at the PET rates already in the model (305, 778, 184 per day).
+  - A slow form, 0.150 mg: supplied by the hepatocyte, 0.052 mg a day in health. Together the
+    two are the 0.159 mg an assay reports, and `Cu_plasma_NCC` is still that sum.
+  - The hepatocyte no longer returns copper to its fast pool (it was 10.9 mg a day). Its export
+    rises with the 1.5 power of its exchangeable copper.
+  - Urine and the brain take from both forms in proportion.
+  - Tissue rates reset against the PET curves: 150 and 55 per day, 48 per day into deep tissue.
+- **What was tried first and dropped.** Feeding the slow form from the fast form: urine and the
+  brain take 0.055 mg a day from it, and that much passing through 0.009 mg carries a tenth of a
+  dose into the slow form. Plasma label came out twice the measured. Fed from the hepatocyte it
+  takes under 1%. An exchange back from slow to fast was not identified by the curves (the fit ran
+  it to its lower bound) and is not in the model.
+- **Against the PET study in healthy people** (fraction of dose at 10 min, 90 min, 6 h, 20 h):
+  - Blood: 0.31, 0.051, 0.042, 0.052. Measured 0.21, 0.043, 0.036, 0.040. Before 0.41, 0.097,
+    0.074, 0.058.
+  - Liver: 0.23, 0.42, 0.45, 0.42. Measured 0.25, 0.42, 0.45, 0.39. Before 0.28, 0.43, 0.48, 0.47.
+  - Urine label at 3 days 0.24% (0.2% measured, was 0.41%). Brain label at 20 hours 0.32%
+    (0.36% measured). A dose falls to a tenth in plasma in 30 minutes (22 measured, was 60).
+- **Wilson disease is about where it was**, with ATP7B at 2%: liver copper 13 times healthy (was
+  16.6), urinary copper 305 microgram a day (308), assayed non-ceruloplasmin copper 5.6 times (5.6).
+  The steepness of export was chosen for this; label in patients' blood would favour a steeper one.
+  Plasma label at 48 hours over 2 hours is 0.14 (0.12 reported).
+- **A chelator now has to be said to mobilise liver copper.** With no two-way exchange between
+  hepatocyte and plasma, a chelator that only raised urinary clearance left liver copper in treated
+  Wilson disease where it is untreated. The export now rises by a tenth of the rise in clearance.
+  A chelator started after ten years of disease gives urinary copper of 1.9 mg a day in the first
+  week, 0.59 at a year and 0.54 after; liver copper falls from 13 to 2.8 times healthy and stays
+  there. Before, treatment held liver copper near normal and urine flat at 0.58. The size of the
+  mobilisation is set to clinical ranges quoted from memory and is not sourced; the shape (a fall
+  over the first year, then a plateau) is cited.
+- **A fault found on the way, and fixed.** The brain's draw on plasma copper was passed between
+  components as an amount, worked out one step earlier. Against a slowly refilled pool and a
+  30-day step that overdraws and overfills the pool in turn: carriers' urinary copper came out at
+  65 microgram a day at one step size and 26 at another. The brain component now also writes its
+  uptake as a rate (v6, no test moved) and the liver charges that rate against the copper present
+  now. Results are the same at 1-, 10- and 30-day steps.
+- **What it costs.**
+  - One test newly disagrees: loss of label from the healthy liver, 4.3 per day by PET over 90
+    minutes with an SD of 2.9; the model has 0.37. It agreed before only through the recycling
+    that has been removed.
+  - Carriers are worse on the 48-hour over 2-hour ratio: 1.02 against 0.63 reported (was 0.57).
+    The earlier agreement rested on plasma label at 2 hours being too high. Carriers load
+    ceruloplasmin at 0.86 of normal here; the 2026 fit needs 0.37.
+  - Patients' liver holds 0.51 of a dose at 20 hours against 0.65 (was 0.68), and carriers' 0.45
+    against 0.53. In patients tissue gives label back within hours; deep tissue here gives back
+    over weeks.
+  - The fast form does not rise in Wilson disease, so peripheral tissue copper does not either.
+  - Off ceruloplasmin, plasma label at 40 hours is 10% of plasma label against 1.5% measured.
+- **Records.** 18 differences restated, 10 of them marked changed; 8 citations on the new parts.
+  `n_hep_out` and `chelator_mobilisation` are fitted, not measured, and say so.

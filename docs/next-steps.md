@@ -6,6 +6,9 @@ As of 2026-12-27. There are two directions to grow in: the biology the model hol
 
 ### 1. Get tracer kinetics right
 
+- **Done since this was written (2026-12-27):** a ceruloplasmin pool outside plasma; plasma copper outside ceruloplasmin split into a fast form an injected dose joins and a slow form the hepatocyte supplies; a first pass of absorbed copper through the liver was already there. Plasma label at 90 minutes is 0.051 of the dose (0.043 measured), a dose falls to a tenth in plasma in 30 minutes (22 measured), and the 48-hour over 2-hour ratio is 0.14 in Wilson disease (0.12 reported).
+- **Still open:** carriers (ratio 1.02 against 0.63: they load ceruloplasmin almost normally here), the patients' liver share at 20 hours (0.51 against 0.65: tissue gives label back within hours in patients, over weeks here), and the route into the gut other than bile. The list below is as first written.
+
 - **Why first.** It has the best human data, it is the measurement clinicians and the one comparable modern model actually use, and the model has never been fitted to it.
 - **What is wrong now.**
   - An injected dose falls to a tenth in plasma in about 60 minutes; measured about 22.
