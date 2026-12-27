@@ -535,11 +535,38 @@ def test_accepting_a_parameter_change_writes_versions_and_reconciles(tested):
     outcomes = {entry["before"]: (entry["outcome_before"], entry["outcome_after"]) for entry in change["reconciled"]}
     assert ("disagrees_unresolved", "agrees") in outcomes.values()
     for test in records.latest(tested, "tests"):
+        # The test record is not rewritten: what the test is has not changed. Read now, it carries the result under
+        # the new version; read as stored, it is what it was.
+        assert test["version"] == 1 and records.read(tested, "tests", test["id"], as_stored=True) == old[test["id"]]
         if HEPATIC in str(test["run"]["depends_on"]):
-            assert test["version"] == 2 and f"{HEPATIC}@v2" in test["run"]["depends_on"]
+            assert f"{HEPATIC}@v2" in test["run"]["depends_on"] and f"{HEPATIC}@v2" in test["compares"]["model"]
         else:
             assert test == old[test["id"]]
+    assert not list((tested / "tests").glob("*/v2.yaml"))
     assert stale_tests(tested) == [] and conflicts(tested) == []
+
+
+def test_a_result_is_derived_and_never_read_stale(tested):
+    """After a change a test's result is kept beside the records; without it the test cannot be read as current."""
+    from mech_vivarium.changes import reconcile
+    accept(tested, proposal(0.05))
+    moved = [test for test in records.latest(tested, "tests") if f"{HEPATIC}@v2" in test["run"]["depends_on"]]
+    assert len(moved) == 3
+    kept = {test["id"]: records.result_path(tested, test["id"]) for test in moved}
+    assert all(path.exists() for path in kept.values())
+    assert not (tested / "tests" / records.RESULTS).exists()  # results are not records
+
+    shutil.rmtree(tested / records.RESULTS)  # as in a fresh clone: results are not in version control
+    assert len(stale_tests(tested)) == 3
+    with pytest.raises(records.StaleResult, match="mech reconcile"):
+        records.read(tested, "tests", moved[0]["id"])
+    assert records.read(tested, "tests", moved[0]["id"], as_stored=True)["run"]["depends_on"] != moved[0]["run"]["depends_on"]
+    again = reconcile(tested)
+    assert len(again) == 3 and all(entry["before"] == entry["after"] for entry in again)
+    for test in moved:
+        rederived = records.read(tested, "tests", test["id"])
+        assert rederived["prediction"] == pytest.approx(test["prediction"]) and rederived["outcome"] == test["outcome"]
+    assert stale_tests(tested) == []
 
 
 def test_old_test_versions_still_replay_after_a_change(tested):
@@ -685,6 +712,58 @@ def test_worker_claim_decision_becomes_a_recorded_test(root):
     assert action["outcome"] == test["outcome"] == "agrees"
     assert test["context"]["conditions"]["interval_days"] == 30 and test["method"]["tolerance"] == 0.1
     assert test["compares"]["claim"] == f"{UNTESTED}@v1"
+
+
+def test_worker_asks_about_several_claims_at_once_and_each_once(root):
+    """Claims are asked about together and written one at a time; a declined one is recorded and not asked again."""
+    import threading
+    waiting = [item for item in queue(root) if item["kind"] == "claim"][:3]
+    assert len(waiting) == 3
+    declined, asked, together = waiting[1]["target"].rpartition("@v")[0], [], threading.Barrier(3, timeout=20)
+
+    def scripted(system, prompt, schema, **options):
+        if schema is not worker.CLAIM_SCHEMA:
+            return {"lines": []}, {"model": "none", "cost_usd": 0.0}
+        asked.append(prompt)
+        together.wait()  # passes only if all three questions are out at the same time
+        if declined in prompt.split("passage_the_claim_was_drawn_from")[0]:
+            raise llm.Declined("no")
+        decision = claim_decision(decision="uninformative", reason="Nothing it bears on.", perturbation=[],
+                                  duration_days=None, comparison=None)
+        return decision, {"model": "none", "cost_usd": 0.01}
+
+    done = list(worker.work(root, MODEL, 3, ask=scripted, kinds=["claim"], only={item["target"] for item in waiting}, parallel=3))
+    assert len(asked) == 3 and len(done) == 3
+    errors = [record.get("error", "") for record in done]
+    assert sum(error.startswith("Declined") for error in errors) == 1 and errors.count("") == 2
+    assert sum(len(record["actions"]) for record in done) == 2
+
+
+def test_a_declined_item_is_asked_again_only_when_asked_for_and_of_the_model_named(root):
+    """A declined claim stays undone and is not offered again, unless the run says to take declined items up."""
+    target = next(item for item in queue(root) if item["kind"] == "claim")["target"]
+    asked = []
+
+    def declining(system, prompt, schema, **options):
+        if schema is worker.CLAIM_SCHEMA:
+            raise llm.Declined("no")
+        return {"lines": []}, {"model": "none", "cost_usd": 0.0}
+
+    def answering(system, prompt, schema, **options):
+        asked.append(options.get("model"))
+        if schema is not worker.CLAIM_SCHEMA:
+            return {"lines": []}, {"model": "none", "cost_usd": 0.0}
+        decision = claim_decision(decision="uninformative", reason="Nothing it bears on.", perturbation=[],
+                                  duration_days=None, comparison=None)
+        return decision, {"model": options["model"], "cost_usd": 0.01}
+
+    (first,) = worker.work(root, MODEL, 1, ask=declining, kinds=["claim"], only={target})
+    assert first["error"].startswith("Declined")
+    assert not list(worker.work(root, MODEL, 1, ask=answering, kinds=["claim"], only={target}))
+    named = lambda system, prompt, schema, **options: answering(system, prompt, schema, **{"model": "other", **options})
+    (second,) = worker.work(root, MODEL, 1, ask=named, kinds=["claim"], only={target}, again_declined=True)
+    assert "error" not in second and second["llm"]["models"] == ["other"] and "other" in asked
+    assert not list(worker.work(root, MODEL, 1, ask=named, kinds=["claim"], only={target}, again_declined=True))
 
 
 def test_worker_can_record_a_claim_as_uninformative(root):
@@ -1237,6 +1316,48 @@ def test_an_alternative_restates_the_basis_of_a_parameter_it_keeps(root):
     written, _ = worker.build_alternative(root, MODEL, base, assumption, proposal)
     (shed,) = [p for p in written["parameters"] if p["name"] == "k_shed"]
     assert shed["basis"] == "Written by the worker. Restated for this alternative."
+
+
+def test_a_parameter_set_and_then_multiplied_in_one_arm_has_an_identity():
+    """Holding a parameter at a value and scaling it later are two settings of one parameter; sorting them used to fail."""
+    from mech_vivarium.runner import identity
+    held = {"component": HEPATIC, "parameter": "ATP7B_activity", "value": 0.5}
+    scaled = {"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 2.0, "after_history": True}
+    both = spec("wilson-hepatic-copper")
+    both["conditions"]["perturbation"], both["conditions"]["reference"] = [held, scaled], [scaled, held]
+    swapped = yaml.safe_load(yaml.safe_dump(both))
+    swapped["conditions"]["perturbation"] = [scaled, held]
+    assert identity("claim-x", both) == identity("claim-x", swapped)
+    plain = spec("wilson-hepatic-copper")
+    assert identity("claim-x", plain) != identity("claim-x", both)
+
+
+def test_a_setting_the_new_structure_replaced_still_runs(root):
+    """A stored test sets a parameter the adopted structure no longer has; the component says what stands in its place."""
+    base, assumption = records.read(root, "components", INTESTINE), records.read(root, "assumptions", UNREGULATED)
+    halved = spec("menkes-copper-export")
+    halved["conditions"]["perturbation"] = [{"component": INTESTINE, "parameter": "f_uptake", "factor": 0.5}]
+    before = run_test(root, halved)
+
+    proposal = saturable_uptake()
+    with pytest.raises(ValueError, match="replaced_settings must name"):
+        worker.build_alternative(root, MODEL, base, assumption, {**proposal, "replaced_settings": [
+            {"parameter": "k_shed", "by": "Vmax_uptake", "factor": 3.6, "why": "k_shed is still there"}]})
+    proposal["name"] = "Saturable uptake, old setting carried"
+    proposal["replaced_settings"] = [{"parameter": "f_uptake", "by": "Vmax_uptake", "factor": 3.6,
+                                      "why": "Uptake at the usual intake is proportional to both."}]
+    written, _ = worker.build_alternative(root, MODEL, base, assumption, proposal)
+    settings = composite.current_settings([written], [{"component": written["id"], "parameter": "f_uptake", "value": 0.3},
+                                                       {"component": written["id"], "parameter": "k_shed", "factor": 2.0}])
+    assert settings == [{"component": written["id"], "parameter": "Vmax_uptake", "value": pytest.approx(1.08)},
+                        {"component": written["id"], "parameter": "k_shed", "factor": 2.0}]
+
+    change = accept(root, {"id": "proposal-carry", "reason": "test", "changes": [{"replace": INTESTINE, "with": written["id"]}]})
+    adopted = records.read(root, "components", INTESTINE)
+    assert adopted["replaced_settings"] == proposal["replaced_settings"]
+    (rerun,) = [entry for entry in change["reconciled"] if entry["before"] == records.ref(before)]
+    after = records.read_ref(root, "tests", rerun["after"])
+    assert after["prediction"]["ratio"] == pytest.approx(before["prediction"]["ratio"], rel=0.02)
 
 
 def test_a_structure_that_moves_the_healthy_state_is_rejected(root):
@@ -2034,3 +2155,28 @@ def test_proteins_are_named_on_fluxes_without_changing_the_component(root):
     with pytest.raises(ValueError, match="gene, name, role"):
         definitions.name_proteins(root, HEPATIC, {"bile": [{"gene": "ATP7B"}]})
 
+
+
+def test_a_full_text_someone_obtained_is_kept_and_checked_against_the_title(tmp_path):
+    """A paper with no open full text can be added from a file; a file under the wrong number is turned away."""
+    from mech_vivarium import literature
+    root = tmp_path / "library"
+    (root / "components").mkdir(parents=True)
+    cache = literature._cache(root)
+    (cache / "111.abstract.json").write_text(json.dumps({"title": "Biliary copper excretion in the cholestatic rat", "text": "An abstract."}))
+    (cache / "111.fulltext.json").write_text(json.dumps({"title": "x", "text": "", "pmcid": None}))  # looked for, not open
+    with pytest.raises(LookupError):
+        literature.paper(root, "111", "fulltext")
+    body = " ".join(["Copper output fell to a tenth within two days of ligation."] * 60)
+    right, wrong = tmp_path / "right.txt", tmp_path / "wrong.txt"
+    right.write_text("Biliary copper excretion\nin the cholestatic rat\n\n" + body)
+    wrong.write_text("Zinc absorption in the pig\n\n" + body)
+    with pytest.raises(ValueError, match="does not look like PMID:111"):
+        literature.add_fulltext(root, "111", wrong)
+    kept = literature.add_fulltext(root, "PMID:111", right)
+    assert kept["added_from"] == "right.txt"
+    assert "fell to a tenth within two days" in literature.paper(root, "111", "fulltext")["text"]
+    short = tmp_path / "short.txt"
+    short.write_text("Biliary copper excretion in the cholestatic rat")
+    with pytest.raises(ValueError, match="only 7 words"):
+        literature.add_fulltext(root, "111", short)

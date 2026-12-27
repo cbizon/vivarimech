@@ -1,0 +1,171 @@
+id: test-054b33d3ec
+version: 1
+compares:
+  claim: claim-7bcd31aa36@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation: []
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a clinical validation cohort of adult men (PMID:42723553). Only one sentence of the abstract was read. Cohort size, ages, inflammation status, the assay and the exact calibration are not known.
+
+    Simulation: the model as written (healthy adult man, no settings) is run for 365 days and Cp_holo_serum is read at the end. No perturbation is applied. The model starts at its healthy steady state, so the duration only checks that it stays there.
+
+    Units. The paper expresses activity as a molar amount after calibrating it against copper. I read 1.5 to 3.7 µmol/L as the molar concentration of active (copper-loaded) ceruloplasmin. It cannot be ceruloplasmin-bound copper: at 6 Cu per molecule that would be 9 to 22 µmol/L, well above typical total serum copper for the top of the range. Converting to the model's protein units:
+    - Using the model's own copper content (Cu_per_Cp = 3.15 µg Cu per mg protein, 6 Cu × 63.546 = 381.3 µg Cu per µmol), the implied molar mass is 381.3 / 3.15 = 121 kg/mol. 1.5 µmol/L × 121 g/mmol = 182 mg/L = 18.2 mg/dL. 3.7 µmol/L gives 44.8 mg/dL.
+    - Using the usual ~132 kDa for glycosylated ceruloplasmin: 1.5 → 19.8 mg/dL, 3.7 → 48.8 mg/dL.
+    The bounds are the overlap of the two conversions, 19.8 to 44.8 mg/dL, so the result does not depend on which molar mass is used.
+
+    Hand estimate, not run: Cu_plasma_Cp is 2.738 mg in 3 L = 91.3 µg/dL; divided by 3.15 this gives about 29 mg/dL, inside the interval.
+
+    What is lost: a reference interval describes the spread of a population (usually its central 95%), but the model is one typical man, so only whether that man falls inside the interval is tested. Variation in age, body size, CRP and genotype is not represented. The paper's calibration may define a µmol of activity differently from what I assume here.
+prediction:
+  observable: Cp_holo_serum
+  healthy: 28.835231123304307
+  perturbed: 28.835231123304307
+  ratio: 1.0
+observed:
+  statement: In humans (clinical validation cohort), the reference interval for ceruloplasmin (Cp) activity
+    in males is 1.5-3.7 μmol/L.
+  supports: null
+  passage: Reference intervals for Cp activity were 1.5-3.7 μmol/L in males and 1.6-4.3 μmol/L in females.
+  span: Reference intervals for Cp activity were 1.5-3.7 μmol/L in males
+  expected:
+    low: 19.8
+    high: 44.8
+  reading: '"Reference intervals for Cp activity were 1.5-3.7 µmol/L in males" is read as: the healthy
+    man''s oxidase-active ceruloplasmin falls between 1.5 and 3.7 µmol/L. Converted at 121 to 132 kg/mol,
+    keeping only the range both conversions share: 1.5 µmol/L × 132 g/mmol = 19.8 mg/dL (low bound), 3.7
+    µmol/L × 121 g/mmol = 44.8 mg/dL (high bound).'
+method:
+  kind: value_range
+  arm: healthy
+  low: 19.8
+  high: 44.8
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-molar-cp-activity-as-holo-cp
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T17:09:31+00:00'
+  code_version:
+    commit: d86775b94127562ff24412c663116146d5068cb2
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-7bcd31aa36
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a clinical validation cohort of adult men (PMID:42723553). Only one sentence of the abstract was read. Cohort size, ages, inflammation status, the assay and the exact calibration are not known.
+
+        Simulation: the model as written (healthy adult man, no settings) is run for 365 days and Cp_holo_serum is read at the end. No perturbation is applied. The model starts at its healthy steady state, so the duration only checks that it stays there.
+
+        Units. The paper expresses activity as a molar amount after calibrating it against copper. I read 1.5 to 3.7 µmol/L as the molar concentration of active (copper-loaded) ceruloplasmin. It cannot be ceruloplasmin-bound copper: at 6 Cu per molecule that would be 9 to 22 µmol/L, well above typical total serum copper for the top of the range. Converting to the model's protein units:
+        - Using the model's own copper content (Cu_per_Cp = 3.15 µg Cu per mg protein, 6 Cu × 63.546 = 381.3 µg Cu per µmol), the implied molar mass is 381.3 / 3.15 = 121 kg/mol. 1.5 µmol/L × 121 g/mmol = 182 mg/L = 18.2 mg/dL. 3.7 µmol/L gives 44.8 mg/dL.
+        - Using the usual ~132 kDa for glycosylated ceruloplasmin: 1.5 → 19.8 mg/dL, 3.7 → 48.8 mg/dL.
+        The bounds are the overlap of the two conversions, 19.8 to 44.8 mg/dL, so the result does not depend on which molar mass is used.
+
+        Hand estimate, not run: Cu_plasma_Cp is 2.738 mg in 3 L = 91.3 µg/dL; divided by 3.15 this gives about 29 mg/dL, inside the interval.
+
+        What is lost: a reference interval describes the spread of a population (usually its central 95%), but the model is one typical man, so only whether that man falls inside the interval is tested. Variation in age, body size, CRP and genotype is not represented. The paper's calibration may define a µmol of activity differently from what I assume here.
+      conditions:
+        perturbation: []
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cp_holo_serum
+        arm: healthy
+        low: 19.8
+        high: 44.8
+        reading: '"Reference intervals for Cp activity were 1.5-3.7 µmol/L in males" is read as: the healthy
+          man''s oxidase-active ceruloplasmin falls between 1.5 and 3.7 µmol/L. Converted at 121 to 132
+          kg/mol, keeping only the range both conversions share: 1.5 µmol/L × 132 g/mmol = 19.8 mg/dL
+          (low bound), 3.7 µmol/L × 121 g/mmol = 44.8 mg/dL (high bound).'
+      could_have_disagreed: 'Only weakly. The model''s healthy Cp_holo_serum comes from inputs set by
+        hand: a ceruloplasmin production rate (from heavy-water labelling), a 6.1-day copper half-life
+        on ceruloplasmin, Vmax_Cp_load set to hold ceruloplasmin copper at its hand-set healthy level,
+        a 3 L plasma volume and 3.15 µg/mg. None of these was fitted to this interval, so a different
+        plasma volume or ceruloplasmin copper mass could have put the value outside it. But the interval
+        spans about 2.3-fold and the hand estimate (~29 mg/dL) sits near its middle. Agreeing therefore
+        shows only that the model''s healthy ceruloplasmin is of the right order. It says nothing about
+        the mechanism.'
+      assumptions:
+      - assume-bridge-worker-bridge-molar-cp-activity-as-holo-cp
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-7bcd31aa36@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only weakly. The model''s healthy Cp_holo_serum comes from inputs set by hand:
+  a ceruloplasmin production rate (from heavy-water labelling), a 6.1-day copper half-life on ceruloplasmin,
+  Vmax_Cp_load set to hold ceruloplasmin copper at its hand-set healthy level, a 3 L plasma volume and
+  3.15 µg/mg. None of these was fitted to this interval, so a different plasma volume or ceruloplasmin
+  copper mass could have put the value outside it. But the interval spans about 2.3-fold and the hand
+  estimate (~29 mg/dL) sits near its middle. Agreeing therefore shows only that the model''s healthy ceruloplasmin
+  is of the right order. It says nothing about the mechanism.'

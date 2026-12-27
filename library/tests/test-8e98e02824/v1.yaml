@@ -1,0 +1,212 @@
+id: test-8e98e02824
+version: 1
+compares:
+  claim: claim-4def0a65cb@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy nulliparous women, with serum copper reported separately for those taking and not taking oral contraceptives (PMID:3660157). Only the abstract sentence was read. Ages, number of women, pill type and oestrogen dose, how long the pill had been taken, and the copper assay are not known.
+
+    Simulation:
+    - Reference arm: a woman not on the pill (female = 1, oral_oestrogen_dose left at 0).
+    - Perturbed arm: a woman on the pill (female = 1, oral_oestrogen_dose set to 30 microgram/day of ethinyl oestradiol). The parameter is 0 as written, so it is set by value, not multiplied.
+    - The dose of 30 microgram/day is my choice; the abstract gives none. For a 1987 paper, combined pills held roughly 30 to 50 microgram of ethinyl oestradiol. At 50 microgram the model would give a larger rise, so the dose is the main unknown in this test.
+    - Duration: 365 days in both arms, so the comparison is between two settled states. Copper on ceruloplasmin has a 6.1-day half-life, but liver and deep-tissue copper adjust more slowly. How long the women had actually been on the pill is not known.
+    - Observable: Cu_serum_molar, micromol/L, the same units as the claim. No conversion is needed.
+    - Comparison: ratio of the means, 26.5 / 16.9 = 1.57. The window is 1.25 to 1.90, about 20% either side. The width is my choice: the paper's +/- values are spread between women (presumably SD), and without the group sizes no confidence interval for the ratio of means can be worked out.
+
+    What is lost:
+    - Progestogen is not represented; only the oestrogen dose acts.
+    - Plasma volume is 3 L for everyone. Women have less, and the pill may raise it slightly. Both arms share the 3 L, so the ratio is little affected, but absolute values are not tested here for that reason.
+    - Parity, age and between-woman variation are not represented; one deterministic run stands for each group mean.
+    - The absolute values (16.9 and 26.5 micromol/L) are not tested, only their ratio.
+    - The ceruloplasmin values in the same sentence are a separate claim.
+prediction:
+  observable: Cu_serum_molar
+  healthy: 17.831662647101712
+  perturbed: 31.494464208693135
+  ratio: 1.766210186452362
+observed:
+  statement: In healthy nulliparous women (Homo sapiens), mean serum copper is 26.5 +/- 4.2 umol/l in
+    those taking oral contraceptives and 16.9 +/- 2.7 umol/l in those not taking them.
+  supports: null
+  passage: The mean serum copper values were 26.5 +/- 4.2 mumol/l and 16.9 +/- 2.7 mumol/l for those taking
+    and not taking oral contraceptives respectively; corresponding values for ceruloplasmin were 181 +/-
+    43.9 IU/ml and 110 +/- 22.7 IU/ml respectively.
+  span: The mean serum copper values were 26.5 +/- 4.2 mumol/l and 16.9 +/- 2.7 mumol/l for those taking
+    and not taking oral contraceptives respectively
+  expected:
+    low: 1.25
+    high: 1.9
+  reading: '"The mean serum copper values were 26.5 +/- 4.2 mumol/l and 16.9 +/- 2.7 mumol/l for those
+    taking and not taking oral contraceptives respectively" is read as: serum total copper in pill users
+    over non-users is 26.5 / 16.9 = 1.57. The window of 1.25 to 1.90 is about 20% either side of that
+    ratio; its width is my choice, because the abstract gives no group sizes.'
+method:
+  kind: ratio_range
+  low: 1.25
+  high: 1.9
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-oral-contraceptive-as-30-microgram-ethinyl-oestradiol
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:38:32+00:00'
+  code_version:
+    commit: b464966ffaee29d9e5fb3b4effaa4892979253d4
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-4def0a65cb
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy nulliparous women, with serum copper reported separately for those taking and not taking oral contraceptives (PMID:3660157). Only the abstract sentence was read. Ages, number of women, pill type and oestrogen dose, how long the pill had been taken, and the copper assay are not known.
+
+        Simulation:
+        - Reference arm: a woman not on the pill (female = 1, oral_oestrogen_dose left at 0).
+        - Perturbed arm: a woman on the pill (female = 1, oral_oestrogen_dose set to 30 microgram/day of ethinyl oestradiol). The parameter is 0 as written, so it is set by value, not multiplied.
+        - The dose of 30 microgram/day is my choice; the abstract gives none. For a 1987 paper, combined pills held roughly 30 to 50 microgram of ethinyl oestradiol. At 50 microgram the model would give a larger rise, so the dose is the main unknown in this test.
+        - Duration: 365 days in both arms, so the comparison is between two settled states. Copper on ceruloplasmin has a 6.1-day half-life, but liver and deep-tissue copper adjust more slowly. How long the women had actually been on the pill is not known.
+        - Observable: Cu_serum_molar, micromol/L, the same units as the claim. No conversion is needed.
+        - Comparison: ratio of the means, 26.5 / 16.9 = 1.57. The window is 1.25 to 1.90, about 20% either side. The width is my choice: the paper's +/- values are spread between women (presumably SD), and without the group sizes no confidence interval for the ratio of means can be worked out.
+
+        What is lost:
+        - Progestogen is not represented; only the oestrogen dose acts.
+        - Plasma volume is 3 L for everyone. Women have less, and the pill may raise it slightly. Both arms share the 3 L, so the ratio is little affected, but absolute values are not tested here for that reason.
+        - Parity, age and between-woman variation are not represented; one deterministic run stands for each group mean.
+        - The absolute values (16.9 and 26.5 micromol/L) are not tested, only their ratio.
+        - The ceruloplasmin values in the same sentence are a separate claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_serum_molar
+        low: 1.25
+        high: 1.9
+        reading: '"The mean serum copper values were 26.5 +/- 4.2 mumol/l and 16.9 +/- 2.7 mumol/l for
+          those taking and not taking oral contraceptives respectively" is read as: serum total copper
+          in pill users over non-users is 26.5 / 16.9 = 1.57. The window of 1.25 to 1.90 is about 20%
+          either side of that ratio; its width is my choice, because the abstract gives no group sizes.'
+      could_have_disagreed: 'Yes, on size, though the test is not fully independent. The direction could
+        not have disagreed: oral oestrogen raises ceruloplasmin transcription by construction, and most
+        serum copper in the model is on ceruloplasmin. The size could. The oestrogen response (oestrogen_Cp_max,
+        K_oestrogen) was fitted to ceruloplasmin on pills in other papers, not to serum copper and not
+        to this paper. Whether a given rise in ceruloplasmin synthesis becomes an equal rise in serum
+        copper depends on untested structure: that more synthesis means proportionally more copper-loading
+        capacity, how far liver copper falls when more is drawn onto ceruloplasmin, and the share of serum
+        copper not on ceruloplasmin. The ratio could fall below 1.25 if loading is limited by liver copper,
+        or above 1.90 if the dose response is too steep. Two things weaken the test: the pill dose is
+        assumed, and the window width is chosen by hand. A failure could therefore reflect the dose choice
+        and not the model.'
+      assumptions:
+      - assume-bridge-worker-bridge-oral-contraceptive-as-30-microgram-ethinyl-oestradiol
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-4def0a65cb@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, on size, though the test is not fully independent. The direction could not
+  have disagreed: oral oestrogen raises ceruloplasmin transcription by construction, and most serum copper
+  in the model is on ceruloplasmin. The size could. The oestrogen response (oestrogen_Cp_max, K_oestrogen)
+  was fitted to ceruloplasmin on pills in other papers, not to serum copper and not to this paper. Whether
+  a given rise in ceruloplasmin synthesis becomes an equal rise in serum copper depends on untested structure:
+  that more synthesis means proportionally more copper-loading capacity, how far liver copper falls when
+  more is drawn onto ceruloplasmin, and the share of serum copper not on ceruloplasmin. The ratio could
+  fall below 1.25 if loading is limited by liver copper, or above 1.90 if the dose response is too steep.
+  Two things weaken the test: the pill dose is assumed, and the window width is chosen by hand. A failure
+  could therefore reflect the dose choice and not the model.'

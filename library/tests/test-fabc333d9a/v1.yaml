@@ -1,0 +1,177 @@
+id: test-fabc333d9a
+version: 1
+compares:
+  claim: claim-94bfb97c46@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 7.0
+    interval_days: 0.175
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: marmosets given recombinant IL-6 long-term (PMID:7512839). Only the abstract sentence was read. The dosing schedule, route, number of animals, the ceruloplasmin assay and the size of the rise are not known.
+
+    Simulation:
+    - IL-6 administration is mapped as IL6_relative x100 in copper-oestrogen-status, held for the whole run and compared with the model as written (a healthy adult man with little inflammation).
+    - The factor of 100 is my choice. The passage gives a dose (25 microgram/kg) but no circulating IL-6 level, and the model has no IL-6 dose or kinetics, so the dose cannot be converted. By the component's own rule (C-reactive protein in mg/L is IL-6 at twice that number), x100 corresponds to a C-reactive protein of about 50 mg/L, a clear acute-phase response. The direction does not depend on the factor chosen; the size does.
+    - Duration is 7 days, because the passage says the acute-phase response reached its maximum after 1 week of IL-6 at 25 microgram/kg.
+    - Observable: Cp_serum, serum ceruloplasmin protein with and without copper, as an immunoassay would measure it. Whether the paper used an immunoassay or an oxidase assay is not known.
+
+    Hand estimate, not run: if transcription rises by Cp_per_ln_CRP x ln(100) = 0.115 x 4.6 = about 0.53, synthesis is about 1.5 times. Copper on ceruloplasmin turns over at 0.1136 per day, so by day 7 the loaded form has made about 55% of its approach, giving a rise of very roughly 1.3 times. The exact form of the transcription term (including the basal share of 0.5) is not shown in the material, so this number is uncertain.
+
+    What is lost:
+    - Species. The model is a human adult; the marmoset's ceruloplasmin response, half-life and body size are not represented.
+    - Dosing. Repeated injections with peaks and troughs are replaced by one constant level of IL-6. The passage mentions a first administration and a dose of 25 microgram/kg at one week, which suggests a schedule that is not represented.
+    - Other effects of IL-6 in the passage (thrombopoiesis, falls in albumin and transferrin, any change in plasma volume) are not in the model.
+    - "Maximum after 1 week" is a statement about time course that this direction test does not check.
+prediction:
+  observable: Cp_serum
+  healthy: 30.367890704996437
+  perturbed: 38.631769777981276
+  ratio: 1.2721255537061447
+  direction: increased
+observed:
+  statement: In marmosets given IL-6, serum ceruloplasmin increased.
+  supports: null
+  passage: An acute-phase protein response was observed within 24 hours after the first IL-6 administration
+    and reached a maximum after 1 week of IL-6 administration at 25 micrograms/kg. Serum C-reactive protein,
+    haptoglobin, and ceruloplasmin were increased, whereas albumin and transferrin levels declined.
+  span: Serum C-reactive protein, haptoglobin, and ceruloplasmin were increased
+  expected: increased
+  reading: '"Serum ... ceruloplasmin [was] increased" in marmosets given IL-6, read as serum ceruloplasmin
+    protein (Cp_serum) being higher with raised IL-6 than without it. The claim gives no number, so only
+    the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-exogenous-il6-as-constant-il6-relative
+- assume-bridge-worker-bridge-marmoset-acute-phase-as-human
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:59:50+00:00'
+  code_version:
+    commit: 13008daa5b2457ecf3e2ffe385322deb102e7cc9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-94bfb97c46
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: marmosets given recombinant IL-6 long-term (PMID:7512839). Only the abstract sentence was read. The dosing schedule, route, number of animals, the ceruloplasmin assay and the size of the rise are not known.
+
+        Simulation:
+        - IL-6 administration is mapped as IL6_relative x100 in copper-oestrogen-status, held for the whole run and compared with the model as written (a healthy adult man with little inflammation).
+        - The factor of 100 is my choice. The passage gives a dose (25 microgram/kg) but no circulating IL-6 level, and the model has no IL-6 dose or kinetics, so the dose cannot be converted. By the component's own rule (C-reactive protein in mg/L is IL-6 at twice that number), x100 corresponds to a C-reactive protein of about 50 mg/L, a clear acute-phase response. The direction does not depend on the factor chosen; the size does.
+        - Duration is 7 days, because the passage says the acute-phase response reached its maximum after 1 week of IL-6 at 25 microgram/kg.
+        - Observable: Cp_serum, serum ceruloplasmin protein with and without copper, as an immunoassay would measure it. Whether the paper used an immunoassay or an oxidase assay is not known.
+
+        Hand estimate, not run: if transcription rises by Cp_per_ln_CRP x ln(100) = 0.115 x 4.6 = about 0.53, synthesis is about 1.5 times. Copper on ceruloplasmin turns over at 0.1136 per day, so by day 7 the loaded form has made about 55% of its approach, giving a rise of very roughly 1.3 times. The exact form of the transcription term (including the basal share of 0.5) is not shown in the material, so this number is uncertain.
+
+        What is lost:
+        - Species. The model is a human adult; the marmoset's ceruloplasmin response, half-life and body size are not represented.
+        - Dosing. Repeated injections with peaks and troughs are replaced by one constant level of IL-6. The passage mentions a first administration and a dose of 25 microgram/kg at one week, which suggests a schedule that is not represented.
+        - Other effects of IL-6 in the passage (thrombopoiesis, falls in albumin and transferrin, any change in plasma volume) are not in the model.
+        - "Maximum after 1 week" is a statement about time course that this direction test does not check.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 7.0
+        interval_days: 0.175
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"Serum ... ceruloplasmin [was] increased" in marmosets given IL-6, read as serum ceruloplasmin
+          protein (Cp_serum) being higher with raised IL-6 than without it. The claim gives no number,
+          so only the direction is compared.'
+      could_have_disagreed: Hardly. The model was built so that interleukin-6 raises transcription of
+        the ceruloplasmin gene, with a positive coefficient (Cp_per_ln_CRP) fitted to human serum copper
+        against C-reactive protein. Any factor above 1 on IL6_relative must raise Cp_serum. The only ways
+        to fail would be a rise too small to count as a change by day 7, given the 6.1-day half-life of
+        loaded ceruloplasmin, or a wiring fault. Agreement would show that the pathway is connected and
+        acts within a week. It is not independent evidence for the pathway or for its size.
+      assumptions:
+      - assume-bridge-worker-bridge-exogenous-il6-as-constant-il6-relative
+      - assume-bridge-worker-bridge-marmoset-acute-phase-as-human
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-94bfb97c46@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. The model was built so that interleukin-6 raises transcription of the ceruloplasmin
+  gene, with a positive coefficient (Cp_per_ln_CRP) fitted to human serum copper against C-reactive protein.
+  Any factor above 1 on IL6_relative must raise Cp_serum. The only ways to fail would be a rise too small
+  to count as a change by day 7, given the 6.1-day half-life of loaded ceruloplasmin, or a wiring fault.
+  Agreement would show that the pathway is connected and acts within a week. It is not independent evidence
+  for the pathway or for its size.

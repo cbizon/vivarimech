@@ -1,0 +1,223 @@
+id: test-27bf63e6f3
+version: 1
+compares:
+  claim: claim-3c165fe90d@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 3650.0
+    interval_days: 30.0
+    reference:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    history_days: 3650.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: a review of animal models of Wilson disease (PMID:29473169) describing LEC rats, which carry an Atp7b deletion, given trientine hydrochloride at 1500 ppm in drinking water from 6 weeks of age (in the cited carcinoma study, 8 to 35 weeks, then 750 ppm up to 87 weeks). The passage does not say at what age hepatic copper was measured or give the absolute values.
+
+    Simulation:
+    - Both arms: ATP7B_germline in copper-gene-function x0.02. This is the library's current Wilson disease convention. The LEC rat is closer to no ATP7B function, so 2% is a stand-in.
+    - History: 3650 days of untreated disease in both arms, the library's convention for settled Wilson disease. In the rat, treatment starts at 6 weeks, when liver copper is already high but hepatitis has not begun. The model is an adult human with human-scale rates, so rat age cannot be converted to model days; 3650 days is a choice.
+    - Perturbed arm: chelator_clearance in copper-chelation x30, applied when the history ends. Reference arm: untreated, same ATP7B setting.
+    - The factor of 30 is the one used in the earlier chelator test from this source. It is not derived from the dose. The drinking-water dose cannot be converted, because the chelation component has no dose, absorption or drug kinetics.
+    - Duration: 3650 days from the start of treatment. This is a choice, made to read the treated arm near its settled level, since the rats were treated for most of their lives and the passage describes a lasting state (reduced but still above control). It is not the rat study's duration in days.
+    - Observable: Cu_hepatocyte in mg, whole-liver hepatocyte copper. The paper reports a concentration; the ratio between arms is taken to be the same, which ignores any difference in liver mass or hepatocyte loss between arms.
+
+    What is lost:
+    - Species, body size, juvenile age at the start of treatment, and the rat's time course of hepatitis.
+    - Any action of trientine other than raising urinary clearance of non-ceruloplasmin copper, such as reducing intestinal copper absorption.
+    - The second half of the sentence (copper remains above control) is a separate claim.
+  source_details:
+  - Trientine hydrochloride given from 6 weeks of age at 1500 parts per million (ppm) in drinking water
+    also prevents the development of hepatitis.
+  - When given at the same dose from 8 to 35 weeks and at 750 ppm thereafter, trientine prevents the development
+    of hepatocellular carcinoma up to 87 weeks of age (Sone et al. 1996).
+  - Hepatic copper is reduced by approximately 50% with trientine, but remains at levels significantly
+    higher than controls.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 162.67066045736598
+  perturbed: 12.87512709346269
+  ratio: 0.07914842822462816
+observed:
+  statement: In the Long-Evans Cinnamon (LEC) rat model of Wilson disease, trientine treatment reduces
+    hepatic copper by approximately 50%.
+  supports: null
+  passage: Hepatic copper is reduced by approximately 50% with trientine, but remains at levels significantly
+    higher than controls.
+  span: Hepatic copper is reduced by approximately 50% with trientine
+  expected:
+    low: 0.35
+    high: 0.65
+  reading: '"Hepatic copper is reduced by approximately 50% with trientine" is read as treated/untreated
+    Cu_hepatocyte of about 0.5. The passage gives no spread; "approximately" is read here as 0.35 to 0.65,
+    which is this record''s choice of tolerance and not a figure from the paper.'
+method:
+  kind: ratio_range
+  low: 0.35
+  high: 0.65
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-model-organism-bridge-model-organism-e6fef446
+- assume-bridge-worker-lec-rat-as-residual-atp7b-settled-human-scale
+- assume-bridge-worker-trientine-in-drinking-water-as-30-fold-urinary-clearance
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-chelation-1
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-tissue-concentrations-1
+run:
+  timestamp: '2026-12-26T20:12:32+00:00'
+  code_version:
+    commit: 9a20df675285da2de4dafc14adc2f4b70061b22f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-3c165fe90d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a review of animal models of Wilson disease (PMID:29473169) describing LEC rats, which carry an Atp7b deletion, given trientine hydrochloride at 1500 ppm in drinking water from 6 weeks of age (in the cited carcinoma study, 8 to 35 weeks, then 750 ppm up to 87 weeks). The passage does not say at what age hepatic copper was measured or give the absolute values.
+
+        Simulation:
+        - Both arms: ATP7B_germline in copper-gene-function x0.02. This is the library's current Wilson disease convention. The LEC rat is closer to no ATP7B function, so 2% is a stand-in.
+        - History: 3650 days of untreated disease in both arms, the library's convention for settled Wilson disease. In the rat, treatment starts at 6 weeks, when liver copper is already high but hepatitis has not begun. The model is an adult human with human-scale rates, so rat age cannot be converted to model days; 3650 days is a choice.
+        - Perturbed arm: chelator_clearance in copper-chelation x30, applied when the history ends. Reference arm: untreated, same ATP7B setting.
+        - The factor of 30 is the one used in the earlier chelator test from this source. It is not derived from the dose. The drinking-water dose cannot be converted, because the chelation component has no dose, absorption or drug kinetics.
+        - Duration: 3650 days from the start of treatment. This is a choice, made to read the treated arm near its settled level, since the rats were treated for most of their lives and the passage describes a lasting state (reduced but still above control). It is not the rat study's duration in days.
+        - Observable: Cu_hepatocyte in mg, whole-liver hepatocyte copper. The paper reports a concentration; the ratio between arms is taken to be the same, which ignores any difference in liver mass or hepatocyte loss between arms.
+
+        What is lost:
+        - Species, body size, juvenile age at the start of treatment, and the rat's time course of hepatitis.
+        - Any action of trientine other than raising urinary clearance of non-ceruloplasmin copper, such as reducing intestinal copper absorption.
+        - The second half of the sentence (copper remains above control) is a separate claim.
+      source_details:
+      - Trientine hydrochloride given from 6 weeks of age at 1500 parts per million (ppm) in drinking
+        water also prevents the development of hepatitis.
+      - When given at the same dose from 8 to 35 weeks and at 750 ppm thereafter, trientine prevents the
+        development of hepatocellular carcinoma up to 87 weeks of age (Sone et al. 1996).
+      - Hepatic copper is reduced by approximately 50% with trientine, but remains at levels significantly
+        higher than controls.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        - component: copper-chelation
+          parameter: chelator_clearance
+          factor: 30.0
+          after_history: true
+        duration_days: 3650.0
+        interval_days: 30.0
+        reference:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        history_days: 3650.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_hepatocyte
+        low: 0.35
+        high: 0.65
+        reading: '"Hepatic copper is reduced by approximately 50% with trientine" is read as treated/untreated
+          Cu_hepatocyte of about 0.5. The passage gives no spread; "approximately" is read here as 0.35
+          to 0.65, which is this record''s choice of tolerance and not a figure from the paper.'
+      could_have_disagreed: |-
+        Yes, on the size. The direction is close to fixed by construction: the chelator only raises urinary clearance of plasma non-ceruloplasmin copper, so liver copper can only fall or stay put. The size is not fixed. It depends on how much hepatocyte copper returns to plasma with little ATP7B, on what biliary excretion remains, and on the metallothionein store. The model could give a ratio well below 0.35 (liver nearly emptied) or above 0.65 (little effect).
+
+        Two cautions:
+        - The ratio also depends on the chelator factor of 30, which is a convention and not a measured property of this dose.
+        - The duration is a choice.
+
+        A miss therefore points at the factor or the timing as much as at liver structure. A pass is modest evidence.
+      assumptions:
+      - assume-bridge-model-organism-bridge-model-organism-e6fef446
+      - assume-bridge-worker-lec-rat-as-residual-atp7b-settled-human-scale
+      - assume-bridge-worker-trientine-in-drinking-water-as-30-fold-urinary-clearance
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-chelation-1
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-tissue-concentrations-1
+    claim: claim-3c165fe90d@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, on the size. The direction is close to fixed by construction: the chelator only raises urinary clearance of plasma non-ceruloplasmin copper, so liver copper can only fall or stay put. The size is not fixed. It depends on how much hepatocyte copper returns to plasma with little ATP7B, on what biliary excretion remains, and on the metallothionein store. The model could give a ratio well below 0.35 (liver nearly emptied) or above 0.65 (little effect).
+
+  Two cautions:
+  - The ratio also depends on the chelator factor of 30, which is a convention and not a measured property of this dose.
+  - The duration is a choice.
+
+  A miss therefore points at the factor or the timing as much as at liver structure. A pass is modest evidence.

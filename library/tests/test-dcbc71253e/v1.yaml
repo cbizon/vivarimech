@@ -1,0 +1,217 @@
+id: test-dcbc71253e
+version: 1
+compares:
+  claim: claim-9cad185c0e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+      after_history: true
+    duration_days: 90.0
+    interval_days: 2.25
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    history_days: 365.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: post-menopausal women given oestrogen therapy, with 40 serum proteins measured (PMID:1861640). Only the abstract sentence was read. The preparation, route, dose, duration, number of women and assay are not known.
+
+    Simulation:
+    - Both arms are a post-menopausal woman: female = 1 and oestradiol_woman x0.07. The parameter's basis gives 0.1 ng/mL (about 370 pmol/L) as the cycle average and below 26 pmol/L after the menopause; 26/370 = 0.07, so serum oestradiol is 0.007 ng/mL.
+    - History of 365 days so that the woman is settled in the post-menopausal state before treatment. The length is my choice; ceruloplasmin copper has a 6.1-day half-life, so a year is more than enough.
+    - Perturbed arm: oral_oestrogen_dose is set to 30 microgram/day (as ethinyl oestradiol) when the history ends. Reference arm: the same woman untreated. In the source this is most likely the same women before and after therapy; an untreated arm read at the same time stands in for the pre-treatment sample.
+    - The dose is a guess. The paper's dose and preparation are unknown, and the model has no conversion from hormone-therapy oestrogens to ethinyl oestradiol. 30 is the figure the component already uses as its stand-in for oral conjugated oestrogens (basis of oestrogen_CRP_max, itself marked a guess). Hormone therapy may act on the liver more weakly than this. The direction does not depend on the number: any positive oral dose raises ceruloplasmin synthesis in the model.
+    - The route is assumed oral. If the therapy was a patch or gel, the model's setting would be 0 and it would predict no change; the claim's reported increase is itself a reason to think the route was oral, but that is inference, not something the abstract states.
+    - duration_days = 90, my choice, about 15 half-lives of ceruloplasmin, so the treated arm is read at its new steady level. The study's treatment length is unknown.
+    - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL, as an immunoassay would measure it. The assay is not stated; a survey of 40 serum proteins is assumed to be immunochemical.
+
+    What is lost:
+    - Age. The model is an adult of no particular age with a 3 L plasma volume.
+    - Any progestogen given with the oestrogen, and any small plasma-volume change on oestrogen.
+    - The other half of the passage's "type 2" (ceruloplasmin unchanged after menopause) is a separate claim and is not tested here.
+prediction:
+  observable: Cp_serum
+  healthy: 35.399450119823896
+  perturbed: 64.74359370203737
+  ratio: 1.8289434859266525
+  direction: increased
+observed:
+  statement: In post-menopausal women, estrogen therapy increases serum ceruloplasmin.
+  supports: null
+  passage: The serum proteins were classified into 5 types according to changes after menopause and estrogen
+    therapy, respectively. Type 1 (decreased after menopause and increased by estrogen; alpha 1-antitrypsin,
+    alpha 2-HS - glycoprotein, beta 2-glycoprotein III, Gc-globulin, alpha 1-lipoprotein and alpha 2-AP-glycoprotein),
+    type 2 (unchanged and increased; ceruloplasmin)
+  span: type 2 (unchanged and increased; ceruloplasmin)
+  expected: increased
+  reading: '"type 2 (unchanged and increased; ceruloplasmin)": the second word, "increased", is the change
+    with oestrogen therapy, read as serum ceruloplasmin higher in treated than in untreated post-menopausal
+    women. The abstract gives no numbers, so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-oestrogen-therapy-as-oral-30-microgram
+- assume-bridge-worker-bridge-postmenopause-as-low-oestradiol
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:39:32+00:00'
+  code_version:
+    commit: 1687ccf1b4de272bbdeb3c5681d55ed74f625b26
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-9cad185c0e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: post-menopausal women given oestrogen therapy, with 40 serum proteins measured (PMID:1861640). Only the abstract sentence was read. The preparation, route, dose, duration, number of women and assay are not known.
+
+        Simulation:
+        - Both arms are a post-menopausal woman: female = 1 and oestradiol_woman x0.07. The parameter's basis gives 0.1 ng/mL (about 370 pmol/L) as the cycle average and below 26 pmol/L after the menopause; 26/370 = 0.07, so serum oestradiol is 0.007 ng/mL.
+        - History of 365 days so that the woman is settled in the post-menopausal state before treatment. The length is my choice; ceruloplasmin copper has a 6.1-day half-life, so a year is more than enough.
+        - Perturbed arm: oral_oestrogen_dose is set to 30 microgram/day (as ethinyl oestradiol) when the history ends. Reference arm: the same woman untreated. In the source this is most likely the same women before and after therapy; an untreated arm read at the same time stands in for the pre-treatment sample.
+        - The dose is a guess. The paper's dose and preparation are unknown, and the model has no conversion from hormone-therapy oestrogens to ethinyl oestradiol. 30 is the figure the component already uses as its stand-in for oral conjugated oestrogens (basis of oestrogen_CRP_max, itself marked a guess). Hormone therapy may act on the liver more weakly than this. The direction does not depend on the number: any positive oral dose raises ceruloplasmin synthesis in the model.
+        - The route is assumed oral. If the therapy was a patch or gel, the model's setting would be 0 and it would predict no change; the claim's reported increase is itself a reason to think the route was oral, but that is inference, not something the abstract states.
+        - duration_days = 90, my choice, about 15 half-lives of ceruloplasmin, so the treated arm is read at its new steady level. The study's treatment length is unknown.
+        - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL, as an immunoassay would measure it. The assay is not stated; a survey of 40 serum proteins is assumed to be immunochemical.
+
+        What is lost:
+        - Age. The model is an adult of no particular age with a 3 L plasma volume.
+        - Any progestogen given with the oestrogen, and any small plasma-volume change on oestrogen.
+        - The other half of the passage's "type 2" (ceruloplasmin unchanged after menopause) is a separate claim and is not tested here.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+          after_history: true
+        duration_days: 90.0
+        interval_days: 2.25
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        history_days: 365.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"type 2 (unchanged and increased; ceruloplasmin)": the second word, "increased", is
+          the change with oestrogen therapy, read as serum ceruloplasmin higher in treated than in untreated
+          post-menopausal women. The abstract gives no numbers, so only the direction is compared.'
+      could_have_disagreed: Hardly. In the model an oral oestrogen dose raises ceruloplasmin transcription
+        through a saturating curve fitted to ceruloplasmin on 30 to 50 microgram contraceptive pills,
+        and Cp_serum counts the protein with and without copper, so any positive dose raises it by construction.
+        Agreement shows only that the wiring reaches the observable in a woman with post-menopausal oestradiol;
+        it is not independent evidence for the oestrogen response. The test could fail only through a
+        wiring fault, or if the test had mapped the therapy as non-oral (dose 0), which is a choice of
+        mapping and not a property of the model. The size of the rise would be informative, but the abstract
+        gives none and the dose is a guess.
+      assumptions:
+      - assume-bridge-worker-bridge-oestrogen-therapy-as-oral-30-microgram
+      - assume-bridge-worker-bridge-postmenopause-as-low-oestradiol
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-9cad185c0e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. In the model an oral oestrogen dose raises ceruloplasmin transcription through
+  a saturating curve fitted to ceruloplasmin on 30 to 50 microgram contraceptive pills, and Cp_serum counts
+  the protein with and without copper, so any positive dose raises it by construction. Agreement shows
+  only that the wiring reaches the observable in a woman with post-menopausal oestradiol; it is not independent
+  evidence for the oestrogen response. The test could fail only through a wiring fault, or if the test
+  had mapped the therapy as non-oral (dose 0), which is a choice of mapping and not a property of the
+  model. The size of the rise would be informative, but the abstract gives none and the dose is a guess.

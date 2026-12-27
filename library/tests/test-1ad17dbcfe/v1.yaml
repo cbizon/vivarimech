@@ -1,0 +1,206 @@
+id: test-1ad17dbcfe
+version: 1
+compares:
+  claim: claim-90fde00746@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+      after_history: true
+    duration_days: 10.0
+    interval_days: 0.25
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    history_days: 60.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: women using combined oestrogen-progestogen contraceptives, serum copper measured during use (PMID:6444895). Only the abstract sentence was read. The pill's formulation and dose, the number of women, their ages, the day of the cycle at which it was started, the sampling days and the assay are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1), run through a history of 60 days off the pill. 60 days is my choice: about ten half-lives of copper on ceruloplasmin (6.1 days), so serum copper has settled at the woman's level before the pill starts.
+    - Perturbed arm: oral_oestrogen_dose is set to 30 microgram/day when the history ends (after_history), standing for starting the pill. Reference arm: the same woman with no pill, read at the same time. In the source this is presumably the same women before and after starting; an untreated woman at steady state does not change over 10 days in the model, so the two readings are equivalent.
+    - Dose: the abstract gives none. 30 microgram of ethinyl oestradiol a day is my choice, the low end of the pills the component was fitted to (30 to 35 and 50 microgram). A 1980 study may well have used 50 microgram pills; a higher dose gives a larger rise in the model, so 30 is the more cautious setting for a direction test.
+    - duration_days = 10, from "within 10 days". The rise is read at day 10; the claim would also be met by a rise appearing earlier.
+    - Observable: Cu_serum, serum total copper in microgram/dL.
+
+    What is lost:
+    - The progestogen. The model has no progestogen input; the pill is its oestrogen alone, and the type of progestogen, which may modify the hepatic oestrogen effect, is ignored.
+    - The dose is taken once daily and continuously in the model; pill-free intervals and the menstrual cycle are not represented (the model's woman has one average oestradiol).
+    - Statistical significance and variation between women. One deterministic run stands for the group mean.
+    - Any small rise in plasma volume on the pill, which the component notes it does not have.
+    - The zinc half of the sentence is another claim and is not tested here.
+prediction:
+  observable: Cu_serum
+  healthy: 113.00813551665482
+  perturbed: 166.85966082930892
+  ratio: 1.4765278629406076
+  direction: increased
+observed:
+  statement: In women using combined estrogen-progestogen contraceptives, serum copper levels increase
+    within 10 days of use.
+  supports: null
+  passage: Use of combined estrogen-progestogen contraceptives resulted in a significant decrease in serum
+    zinc levels within 3 days and an increase in serum copper levels within 10 days.
+  span: an increase in serum copper levels within 10 days
+  expected: increased
+  reading: '"an increase in serum copper levels within 10 days" of use of combined estrogen-progestogen
+    contraceptives is read as: serum total copper 10 days after starting the pill is higher than in the
+    same woman not on the pill. The claim gives no size, so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-combined-pill-as-oral-ethinyl-oestradiol-30
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:38:56+00:00'
+  code_version:
+    commit: e6756851138b53c9aada1f00e36e2a2dd0f4aa9e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-90fde00746
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: women using combined oestrogen-progestogen contraceptives, serum copper measured during use (PMID:6444895). Only the abstract sentence was read. The pill's formulation and dose, the number of women, their ages, the day of the cycle at which it was started, the sampling days and the assay are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1), run through a history of 60 days off the pill. 60 days is my choice: about ten half-lives of copper on ceruloplasmin (6.1 days), so serum copper has settled at the woman's level before the pill starts.
+        - Perturbed arm: oral_oestrogen_dose is set to 30 microgram/day when the history ends (after_history), standing for starting the pill. Reference arm: the same woman with no pill, read at the same time. In the source this is presumably the same women before and after starting; an untreated woman at steady state does not change over 10 days in the model, so the two readings are equivalent.
+        - Dose: the abstract gives none. 30 microgram of ethinyl oestradiol a day is my choice, the low end of the pills the component was fitted to (30 to 35 and 50 microgram). A 1980 study may well have used 50 microgram pills; a higher dose gives a larger rise in the model, so 30 is the more cautious setting for a direction test.
+        - duration_days = 10, from "within 10 days". The rise is read at day 10; the claim would also be met by a rise appearing earlier.
+        - Observable: Cu_serum, serum total copper in microgram/dL.
+
+        What is lost:
+        - The progestogen. The model has no progestogen input; the pill is its oestrogen alone, and the type of progestogen, which may modify the hepatic oestrogen effect, is ignored.
+        - The dose is taken once daily and continuously in the model; pill-free intervals and the menstrual cycle are not represented (the model's woman has one average oestradiol).
+        - Statistical significance and variation between women. One deterministic run stands for the group mean.
+        - Any small rise in plasma volume on the pill, which the component notes it does not have.
+        - The zinc half of the sentence is another claim and is not tested here.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+          after_history: true
+        duration_days: 10.0
+        interval_days: 0.25
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        history_days: 60.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"an increase in serum copper levels within 10 days" of use of combined estrogen-progestogen
+          contraceptives is read as: serum total copper 10 days after starting the pill is higher than
+          in the same woman not on the pill. The claim gives no size, so only the direction is compared.'
+      could_have_disagreed: 'Only weakly. The direction is built in: oral oestrogen raises ceruloplasmin
+        transcription in copper-oestrogen-status, and that structure was fitted to ceruloplasmin rises
+        on 30 to 50 microgram pills, so serum copper cannot fall. What is not fitted is the timing. The
+        speed of the rise comes from the ceruloplasmin message half-life (12 hours, hamster) and the ceruloplasmin
+        copper half-life (6.1 days, labelled protein in healthy adults), neither taken from pill users.
+        By hand, about two thirds of the eventual rise should be in place by day 10, so the model is expected
+        to agree comfortably. It could have failed only if its clocks were several times slower, leaving
+        the rise at day 10 too small to count as an increase. Agreement therefore says little beyond the
+        fact that the model''s time constants are not grossly too slow; the claim gives no size to test
+        them more sharply.'
+      assumptions:
+      - assume-bridge-worker-combined-pill-as-oral-ethinyl-oestradiol-30
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-90fde00746@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only weakly. The direction is built in: oral oestrogen raises ceruloplasmin transcription
+  in copper-oestrogen-status, and that structure was fitted to ceruloplasmin rises on 30 to 50 microgram
+  pills, so serum copper cannot fall. What is not fitted is the timing. The speed of the rise comes from
+  the ceruloplasmin message half-life (12 hours, hamster) and the ceruloplasmin copper half-life (6.1
+  days, labelled protein in healthy adults), neither taken from pill users. By hand, about two thirds
+  of the eventual rise should be in place by day 10, so the model is expected to agree comfortably. It
+  could have failed only if its clocks were several times slower, leaving the rise at day 10 too small
+  to count as an increase. Agreement therefore says little beyond the fact that the model''s time constants
+  are not grossly too slow; the claim gives no size to test them more sharply.'

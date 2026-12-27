@@ -1,0 +1,202 @@
+id: test-e505d12b7d
+version: 1
+compares:
+  claim: claim-eeb61cce42@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_urine
+      factor: 0.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 18.0
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-hepatic-systemic
+      parameter: k_urine
+      factor: 0.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 7.6
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: haemodialysis patients with end-stage renal failure, with and without cardiovascular disease (PMID:10945571). Only one sentence of the abstract was available. Group sizes, sex mix, age, dialysis vintage, residual urine, diet and the copper assay are not known.
+
+    Simulation:
+    - Both arms are the model's adult with urinary copper loss switched off (k_urine x0 in copper-hepatic-systemic), standing for end-stage renal failure. In the model urine carries about 0.016 of the 0.6 mg absorbed a day, so this changes little and is shared by both arms.
+    - The arms differ only in inflammation. The component's own rule is that a C-reactive protein in mg/L is interleukin-6 at twice that number. Reference arm (no CVD): CRP 3.8 mg/L, IL6_relative = 2 x 3.8 = 7.6. Perturbed arm (CVD): CRP 9.0 mg/L, IL6_relative = 2 x 9.0 = 18.
+    - Duration 365 days, so that ceruloplasmin (half-life 6.1 days) and the liver pools have settled. The patients are read as being in a standing state; the source gives no time.
+    - Observable: Cu_serum_molar, in the units the claim uses. Claim ratio: 18.2 / 15.7 = 1.159.
+    - Band: 1.08 to 1.24, which is half to one and a half times the reported 16% excess. The width is my choice; the sentence gives no spread or group sizes.
+
+    Hand estimate, not run: ceruloplasmin transcription goes roughly as 1 + 0.115 x ln(CRP/0.5), giving 1.233 at 3.8 mg/L and 1.332 at 9.0 mg/L, a ratio of 1.080. With about 95% of plasma copper on ceruloplasmin, serum copper comes out about 1.07 to 1.08 times the reference, at or just under the lower bound.
+
+    What is lost:
+    - Cardiovascular disease itself. It is represented only by the higher CRP of that group.
+    - The CRP figures are medians and the copper figures are presumably means; CRP is skewed, so the group mean of ln(CRP) is not the log of the median.
+    - Uraemia and dialysis: copper gained from or lost to dialysate, altered protein metabolism, malnutrition, zinc status, drugs. None is represented.
+    - Sex. Both arms are a man; if the CVD group had a different share of women, that would move copper too.
+    - The reference arm's absolute value is not tested. By hand the model gives roughly 18 micromol/L at CRP 3.8 mg/L against 15.7 reported, which may itself be worth a look.
+prediction:
+  observable: Cu_serum_molar
+  healthy: 18.509972393577794
+  perturbed: 19.93023746401167
+  ratio: 1.0767297238609956
+observed:
+  statement: In haemodialysis patients (end-stage renal failure), those with cardiovascular disease had
+    significantly higher copper concentrations than those without (18.2 vs 15.7 micromol/L, P = 0.002).
+  supports: null
+  passage: CVD subjects had significantly higher concentrations of ceruloplasmin (325 vs 284 mg/L, P =
+    0.011), copper (18.2 vs 15.7 micromol/L, P = 0.002), and C-reactive protein (CRP) (median 9.0 vs 3.8
+    mg/L, P = 0.002).
+  span: copper (18.2 vs 15.7 micromol/L, P = 0.002)
+  expected:
+    low: 1.08
+    high: 1.24
+  reading: '"copper (18.2 vs 15.7 micromol/L, P = 0.002)" in CVD against non-CVD haemodialysis patients:
+    ratio 18.2/15.7 = 1.159. The band 1.08 to 1.24 is half to one and a half times the 16% excess; the
+    width is my choice, not the paper''s.'
+method:
+  kind: ratio_range
+  low: 1.08
+  high: 1.24
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-cvd-in-dialysis-as-higher-inflammation
+- assume-bridge-worker-bridge-end-stage-renal-failure-as-no-urinary-copper
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:47:36+00:00'
+  code_version:
+    commit: f1fa1d1c9e99ac00fa5170d83bba4ea51a919b7e
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-eeb61cce42
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: haemodialysis patients with end-stage renal failure, with and without cardiovascular disease (PMID:10945571). Only one sentence of the abstract was available. Group sizes, sex mix, age, dialysis vintage, residual urine, diet and the copper assay are not known.
+
+        Simulation:
+        - Both arms are the model's adult with urinary copper loss switched off (k_urine x0 in copper-hepatic-systemic), standing for end-stage renal failure. In the model urine carries about 0.016 of the 0.6 mg absorbed a day, so this changes little and is shared by both arms.
+        - The arms differ only in inflammation. The component's own rule is that a C-reactive protein in mg/L is interleukin-6 at twice that number. Reference arm (no CVD): CRP 3.8 mg/L, IL6_relative = 2 x 3.8 = 7.6. Perturbed arm (CVD): CRP 9.0 mg/L, IL6_relative = 2 x 9.0 = 18.
+        - Duration 365 days, so that ceruloplasmin (half-life 6.1 days) and the liver pools have settled. The patients are read as being in a standing state; the source gives no time.
+        - Observable: Cu_serum_molar, in the units the claim uses. Claim ratio: 18.2 / 15.7 = 1.159.
+        - Band: 1.08 to 1.24, which is half to one and a half times the reported 16% excess. The width is my choice; the sentence gives no spread or group sizes.
+
+        Hand estimate, not run: ceruloplasmin transcription goes roughly as 1 + 0.115 x ln(CRP/0.5), giving 1.233 at 3.8 mg/L and 1.332 at 9.0 mg/L, a ratio of 1.080. With about 95% of plasma copper on ceruloplasmin, serum copper comes out about 1.07 to 1.08 times the reference, at or just under the lower bound.
+
+        What is lost:
+        - Cardiovascular disease itself. It is represented only by the higher CRP of that group.
+        - The CRP figures are medians and the copper figures are presumably means; CRP is skewed, so the group mean of ln(CRP) is not the log of the median.
+        - Uraemia and dialysis: copper gained from or lost to dialysate, altered protein metabolism, malnutrition, zinc status, drugs. None is represented.
+        - Sex. Both arms are a man; if the CVD group had a different share of women, that would move copper too.
+        - The reference arm's absolute value is not tested. By hand the model gives roughly 18 micromol/L at CRP 3.8 mg/L against 15.7 reported, which may itself be worth a look.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_urine
+          factor: 0.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 18.0
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-hepatic-systemic
+          parameter: k_urine
+          factor: 0.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 7.6
+      comparison:
+        kind: ratio_range
+        observable: Cu_serum_molar
+        low: 1.08
+        high: 1.24
+        reading: '"copper (18.2 vs 15.7 micromol/L, P = 0.002)" in CVD against non-CVD haemodialysis patients:
+          ratio 18.2/15.7 = 1.159. The band 1.08 to 1.24 is half to one and a half times the 16% excess;
+          the width is my choice, not the paper''s.'
+      could_have_disagreed: 'On direction, no: higher interleukin-6 raises ceruloplasmin transcription
+        by construction, so serum copper must rise. On size, yes. The slope Cp_per_ln_CRP was fitted to
+        NHANES men at CRP 0.5 to 5.3 mg/L, not to this source. A hand estimate puts the model at about
+        1.07 to 1.08, at or just below the lower bound, so the test can fail. A failure would not tell
+        a too-shallow slope apart from the groups differing in something other than inflammation.'
+      assumptions:
+      - assume-bridge-worker-bridge-cvd-in-dialysis-as-higher-inflammation
+      - assume-bridge-worker-bridge-end-stage-renal-failure-as-no-urinary-copper
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-eeb61cce42@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'On direction, no: higher interleukin-6 raises ceruloplasmin transcription by construction,
+  so serum copper must rise. On size, yes. The slope Cp_per_ln_CRP was fitted to NHANES men at CRP 0.5
+  to 5.3 mg/L, not to this source. A hand estimate puts the model at about 1.07 to 1.08, at or just below
+  the lower bound, so the test can fail. A failure would not tell a too-shallow slope apart from the groups
+  differing in something other than inflammation.'

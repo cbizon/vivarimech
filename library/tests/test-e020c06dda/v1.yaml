@@ -1,0 +1,179 @@
+id: test-e020c06dda
+version: 1
+compares:
+  claim: claim-21cab58792@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 14.0
+    interval_days: 0.35
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients with second- and third-degree burns (PMID:3788837). Only one sentence of the abstract was available. Burn size, time after injury, sex, age, fluid and nutritional treatment, the ceruloplasmin assay and the comparison group are not known.
+
+    Simulation:
+    - Perturbed arm: IL6_relative in copper-oestrogen-status x100, held for 14 days. The burn is represented only as its inflammatory signal to the liver. The factor is my choice; the paper gives none. By the component's own rule (C-reactive protein in mg/L is interleukin-6 at twice that number) it stands for a C-reactive protein of about 50 mg/L, a modest figure for a major burn. The direction of the model's answer does not depend on the factor.
+    - Reference arm: the model as written, a healthy adult man. The paper's comparison (normal range or controls) is not known.
+    - Duration of 14 days is my choice, standing for a patient sampled in the second week after injury. It is about 2.3 half-lives of loaded ceruloplasmin (6.1 days), so a change in synthesis has largely shown in plasma.
+    - Observable: Cp_serum, ceruloplasmin protein in mg/dL as an immunoassay reads it. If the paper used an oxidase assay, the matching observable is Cp_holo_serum. Under this perturbation the two move together.
+
+    What is lost:
+    - Loss of plasma protein and copper through the burn wound. The model has no such flux; the component description lists plasma proteins leaving the circulation as absent.
+    - Dilution by resuscitation fluid. Plasma volume is fixed here.
+    - Any fall in liver protein synthesis from catabolism or poor intake, and any change in copper intake or parenteral feeding. diet_Cu is left at 1.2 mg/day.
+    - Raised urinary copper loss, which the same paper's title mentions, is a separate claim.
+
+    Expected model result, by hand and not run: ceruloplasmin transcription rises by about 1 + 0.115 x ln(100) = 1.53-fold, so Cp_serum should come out above the reference at 14 days, the opposite of the claim.
+prediction:
+  observable: Cp_serum
+  healthy: 30.367871516297324
+  perturbed: 42.70571143182982
+  ratio: 1.4062793768378277
+  direction: increased
+observed:
+  statement: In patients with second- and third-degree burns (thermal injury), serum ceruloplasmin was
+    depressed (lowered).
+  supports: null
+  passage: Serum ceruloplasmin was also depressed, an unexpected finding because this protein is a positive
+    acute-phase reactant poststress.
+  span: Serum ceruloplasmin was also depressed
+  expected: decreased
+  reading: '"Serum ceruloplasmin was also depressed" is read as serum ceruloplasmin in burn patients being
+    lower than normal, perturbed arm against the healthy arm. The passage gives no numbers, so only the
+    direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-burn-as-interleukin-6-rise-only
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:54:44+00:00'
+  code_version:
+    commit: c4fa1525711b76205f5f84e3dee2f46c4ca6bac9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-21cab58792
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients with second- and third-degree burns (PMID:3788837). Only one sentence of the abstract was available. Burn size, time after injury, sex, age, fluid and nutritional treatment, the ceruloplasmin assay and the comparison group are not known.
+
+        Simulation:
+        - Perturbed arm: IL6_relative in copper-oestrogen-status x100, held for 14 days. The burn is represented only as its inflammatory signal to the liver. The factor is my choice; the paper gives none. By the component's own rule (C-reactive protein in mg/L is interleukin-6 at twice that number) it stands for a C-reactive protein of about 50 mg/L, a modest figure for a major burn. The direction of the model's answer does not depend on the factor.
+        - Reference arm: the model as written, a healthy adult man. The paper's comparison (normal range or controls) is not known.
+        - Duration of 14 days is my choice, standing for a patient sampled in the second week after injury. It is about 2.3 half-lives of loaded ceruloplasmin (6.1 days), so a change in synthesis has largely shown in plasma.
+        - Observable: Cp_serum, ceruloplasmin protein in mg/dL as an immunoassay reads it. If the paper used an oxidase assay, the matching observable is Cp_holo_serum. Under this perturbation the two move together.
+
+        What is lost:
+        - Loss of plasma protein and copper through the burn wound. The model has no such flux; the component description lists plasma proteins leaving the circulation as absent.
+        - Dilution by resuscitation fluid. Plasma volume is fixed here.
+        - Any fall in liver protein synthesis from catabolism or poor intake, and any change in copper intake or parenteral feeding. diet_Cu is left at 1.2 mg/day.
+        - Raised urinary copper loss, which the same paper's title mentions, is a separate claim.
+
+        Expected model result, by hand and not run: ceruloplasmin transcription rises by about 1 + 0.115 x ln(100) = 1.53-fold, so Cp_serum should come out above the reference at 14 days, the opposite of the claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 14.0
+        interval_days: 0.35
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: '"Serum ceruloplasmin was also depressed" is read as serum ceruloplasmin in burn patients
+          being lower than normal, perturbed arm against the healthy arm. The passage gives no numbers,
+          so only the direction is tested.'
+      could_have_disagreed: Yes, and it is expected to. Under this mapping the only thing the model knows
+        about a burn is raised interleukin-6, which can only raise ceruloplasmin synthesis, so Cp_serum
+        should come out increased against a claim of decreased. The model has no route by which this perturbation
+        could lower ceruloplasmin, so it could not have agreed. A disagreement therefore shows that structure
+        is missing (protein loss through the wound, dilution, reduced synthesis) and does not show that
+        the acute-phase pathway is wrong. An agreement would be a surprise and would need checking. The
+        conflict should not be closed by adjusting IL6_relative or CP_basal_share.
+      assumptions:
+      - assume-bridge-worker-bridge-burn-as-interleukin-6-rise-only
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-21cab58792@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it is expected to. Under this mapping the only thing the model knows about
+  a burn is raised interleukin-6, which can only raise ceruloplasmin synthesis, so Cp_serum should come
+  out increased against a claim of decreased. The model has no route by which this perturbation could
+  lower ceruloplasmin, so it could not have agreed. A disagreement therefore shows that structure is missing
+  (protein loss through the wound, dilution, reduced synthesis) and does not show that the acute-phase
+  pathway is wrong. An agreement would be a surprise and would need checking. The conflict should not
+  be closed by adjusting IL6_relative or CP_basal_share.

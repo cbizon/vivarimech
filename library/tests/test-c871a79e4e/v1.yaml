@@ -1,0 +1,205 @@
+id: test-c871a79e4e
+version: 1
+compares:
+  claim: claim-af48599d97@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    disease:
+      id: null
+      label: Wilson's Disease
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: posted results of NCT04537377, adults with Wilson disease given VTX-801 at 5E12 VG/kg, n=2, free serum copper summarised over visits up to about 1 year. The full text and protocol were not read, so the patients' ages, genotypes, disease duration, background treatment (chelator or zinc, continued or withdrawn) and the assay are not known.
+
+    Simulation:
+    - Wilson disease: ATP7B_germline in copper-gene-function x0.02, the library's current mapping for Wilson disease, held for 3650 days so liver copper and plasma pools have settled.
+    - Background treatment: chelator_clearance in copper-chelation x30, held for the whole run, the convention of the earlier treated-patient test from this library (claim-0944ee467d). The material does not say these two patients were on a chelator at the measured visits; adults enrolled in a Wilson trial are assumed to be treated patients. If they were on zinc, or off treatment, this mapping is wrong.
+    - Gene therapy: not set. VTX-801 would act on the liver alone and could be written as a factor on ATP7B_activity in copper-hepatic-systemic, but nothing in the material gives the restored function at this dose. The same passage reports a change from baseline of 0.115 (SD 0.3465) micromol/L in this arm, which gives no sign of a change in this observable, so the arm is read as treated Wilson patients essentially at their baseline. This is a choice, not a finding.
+    - Observable: Cu_serum_NCC_molar, read on the perturbed arm. No unit conversion is needed. The healthy arm (model as written) is run but not used.
+
+    Hand estimates, not run: the healthy model gives 0.1589 mg / 3 L = 53.0 microgram/L = 0.83 micromol/L. With the chelator at x30, urinary clearance is 3 per day; if urinary copper is roughly 0.4 to 0.5 mg/day at steady state, NCC is about 0.13 to 0.17 mg, or 0.7 to 0.9 micromol/L.
+
+    What is lost: the gene therapy itself; the true background treatment and its timing; variation between the two patients; averaging over visits. "Free serum Cu" in trials is commonly calculated as total copper minus 3.15 x immunoreactive ceruloplasmin, which undercounts when copper-free ceruloplasmin circulates; the model's value is the non-ceruloplasmin pool itself. Which method the trial used is not known.
+prediction:
+  observable: Cu_serum_NCC_molar
+  healthy: 0.8335202047935785
+  perturbed: 0.9220236805418575
+  ratio: 1.1061803604031373
+observed:
+  statement: In the VTX-801 phase I/II trial in adults with Wilson's disease, the 5E12 VG/kg arm (n=2)
+    had a mean absolute free serum copper of 1.080 umol/L (SD 0.6930) at the measured visits through primary
+    completion (average 1 year).
+  supports: null
+  passage: 'ClinicalTrials.gov NCT04537377, secondary outcome: Free Serum Cu, measured at through primary
+    completion visit, an average of 1 year, in umol/L. Free serum Cu will be summarized descriptively
+    for all patients by dose cohort and planned visit, for absolute values and changes from baseline.
+    In the VTX-801 5E12 VG/kg arm (n=2), Absolut value: mean 1.080 (SD 0.6930) umol/L. In the VTX-801
+    1.5E13 VG/kg arm (n=2), Absolut value: mean 0.620 (SD 0.1556) umol/L. In the VTX-801 5E12 VG/kg arm
+    (n=2), CFB: mean 0.115 (SD 0.3465) umol/L. In the VTX-801 1.5E13 VG/kg arm (n=2), CFB: mean -0.225
+    (SD 0.3182) umol/L.'
+  span: 'In the VTX-801 5E12 VG/kg arm (n=2), Absolut value: mean 1.080 (SD 0.6930) umol/L.'
+  expected:
+    low: 0.387
+    high: 1.773
+  reading: '"Absolut value: mean 1.080 (SD 0.6930) umol/L" for free serum copper in the 5E12 VG/kg arm,
+    read as the value of serum non-ceruloplasmin copper in the patient arm. Bounds are mean minus and
+    plus one SD: 1.080 - 0.693 = 0.387 and 1.080 + 0.693 = 1.773 micromol/L, already in the observable''s
+    units. If the summary is one value per patient, n=2 with this SD means the two values are 1.080 +/-
+    0.693/sqrt(2) = 0.59 and 1.57, a narrower band inside the one used.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 0.387
+  high: 1.773
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-trial-free-serum-copper-as-model-ncc
+- assume-bridge-worker-vtx801-low-dose-arm-as-chelated-wilson-at-baseline
+- assume-bridge-worker-wilson-as-2pct-atp7b-germline
+- assume-data-ctgov-posted-results
+- assume-hypothesis-65c9748031-3
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-chelation-1
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:04:06+00:00'
+  code_version:
+    commit: ecd1482dcf1b06e57d1f227462bbafff7e712aef
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-af48599d97
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: posted results of NCT04537377, adults with Wilson disease given VTX-801 at 5E12 VG/kg, n=2, free serum copper summarised over visits up to about 1 year. The full text and protocol were not read, so the patients' ages, genotypes, disease duration, background treatment (chelator or zinc, continued or withdrawn) and the assay are not known.
+
+        Simulation:
+        - Wilson disease: ATP7B_germline in copper-gene-function x0.02, the library's current mapping for Wilson disease, held for 3650 days so liver copper and plasma pools have settled.
+        - Background treatment: chelator_clearance in copper-chelation x30, held for the whole run, the convention of the earlier treated-patient test from this library (claim-0944ee467d). The material does not say these two patients were on a chelator at the measured visits; adults enrolled in a Wilson trial are assumed to be treated patients. If they were on zinc, or off treatment, this mapping is wrong.
+        - Gene therapy: not set. VTX-801 would act on the liver alone and could be written as a factor on ATP7B_activity in copper-hepatic-systemic, but nothing in the material gives the restored function at this dose. The same passage reports a change from baseline of 0.115 (SD 0.3465) micromol/L in this arm, which gives no sign of a change in this observable, so the arm is read as treated Wilson patients essentially at their baseline. This is a choice, not a finding.
+        - Observable: Cu_serum_NCC_molar, read on the perturbed arm. No unit conversion is needed. The healthy arm (model as written) is run but not used.
+
+        Hand estimates, not run: the healthy model gives 0.1589 mg / 3 L = 53.0 microgram/L = 0.83 micromol/L. With the chelator at x30, urinary clearance is 3 per day; if urinary copper is roughly 0.4 to 0.5 mg/day at steady state, NCC is about 0.13 to 0.17 mg, or 0.7 to 0.9 micromol/L.
+
+        What is lost: the gene therapy itself; the true background treatment and its timing; variation between the two patients; averaging over visits. "Free serum Cu" in trials is commonly calculated as total copper minus 3.15 x immunoreactive ceruloplasmin, which undercounts when copper-free ceruloplasmin circulates; the model's value is the non-ceruloplasmin pool itself. Which method the trial used is not known.
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        - component: copper-chelation
+          parameter: chelator_clearance
+          factor: 30.0
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: value_range
+        observable: Cu_serum_NCC_molar
+        arm: perturbed
+        low: 0.387
+        high: 1.773
+        reading: '"Absolut value: mean 1.080 (SD 0.6930) umol/L" for free serum copper in the 5E12 VG/kg
+          arm, read as the value of serum non-ceruloplasmin copper in the patient arm. Bounds are mean
+          minus and plus one SD: 1.080 - 0.693 = 0.387 and 1.080 + 0.693 = 1.773 micromol/L, already in
+          the observable''s units. If the summary is one value per patient, n=2 with this SD means the
+          two values are 1.080 +/- 0.693/sqrt(2) = 0.59 and 1.57, a narrower band inside the one used.'
+      could_have_disagreed: 'Yes, but only weakly. The model''s non-ceruloplasmin copper in Wilson disease
+        depends strongly on the chelator factor: with no chelator it is expected to be several micromol/L
+        and would fail, and with a much larger factor it would fall below 0.387. So the result mostly
+        checks whether the library''s conventional factor of 30, with ATP7B at 2%, puts treated-patient
+        free copper in a plausible place. The band is wide (two patients), and it contains the model''s
+        healthy value of about 0.83 micromol/L, so a pass does not distinguish a treated Wilson patient
+        from a healthy man. A failure could come from the assumed treatment state as easily as from the
+        model. The gene therapy is not tested at all.'
+      assumptions:
+      - assume-bridge-worker-trial-free-serum-copper-as-model-ncc
+      - assume-bridge-worker-vtx801-low-dose-arm-as-chelated-wilson-at-baseline
+      - assume-bridge-worker-wilson-as-2pct-atp7b-germline
+      - assume-data-ctgov-posted-results
+      - assume-hypothesis-65c9748031-3
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-chelation-1
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-af48599d97@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, but only weakly. The model''s non-ceruloplasmin copper in Wilson disease depends
+  strongly on the chelator factor: with no chelator it is expected to be several micromol/L and would
+  fail, and with a much larger factor it would fall below 0.387. So the result mostly checks whether the
+  library''s conventional factor of 30, with ATP7B at 2%, puts treated-patient free copper in a plausible
+  place. The band is wide (two patients), and it contains the model''s healthy value of about 0.83 micromol/L,
+  so a pass does not distinguish a treated Wilson patient from a healthy man. A failure could come from
+  the assumed treatment state as easily as from the model. The gene therapy is not tested at all.'

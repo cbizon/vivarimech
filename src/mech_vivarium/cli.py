@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from mech_vivarium import compare, biomodels_import, migrate, records, site, worker
+from mech_vivarium import compare, biomodels_import, llm, migrate, records, site, worker
 from mech_vivarium.changes import accept, reconcile, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import fetch_disorder, import_evidence
 from mech_vivarium.queue import queue, state_markdown
@@ -105,8 +105,11 @@ def main(argv=None):
     cmd = commands.add_parser("define-fluxes", help="record what each flux of a model's components is, and make each readable")
     cmd.add_argument("definitions", type=Path)
     cmd = commands.add_parser("lit", help="read the literature: search PubMed, or print a paper's abstract or open full text")
-    cmd.add_argument("action", choices=["search", "read"])
-    cmd.add_argument("what", help="a PubMed query, or a PMID")
+    cmd.add_argument("action", choices=["search", "read", "add", "add-bib"])
+    cmd.add_argument("what", help="a PubMed query, a PMID, or for add-bib a BibTeX file")
+    cmd.add_argument("--papers", type=Path, help="add-bib: the folder that holds the PDFs, searched with its subfolders")
+    cmd.add_argument("--file", type=Path, help="add: the paper's full text as a PDF or plain text file")
+    cmd.add_argument("--sure", action="store_true", help="add: keep the file although its text does not show the paper's title")
     cmd.add_argument("--limit", type=int, default=10, help="search: how many papers")
     cmd.add_argument("--full", action="store_true", help="read: the open full text from PubMed Central, not the abstract")
     cmd.add_argument("--grep", help="read --full: only lines matching this regular expression, case ignored")
@@ -131,6 +134,12 @@ def main(argv=None):
     cmd.add_argument("--kind", nargs="+", choices=["conflict", "structure", "assumption", "alternative", "passage", "claim", "gap", "widen", "hypothesis", "sort", "need"],
                      help="only take items of these kinds")
     cmd.add_argument("--need", nargs="+", help="only re-ask the claims waiting on these needs (use with --kind gap)")
+    cmd.add_argument("--parallel", type=int, default=8,
+                     help="how many claims or passages to ask about at once (default 8); other kinds go one at a time")
+    cmd.add_argument("--ask-model", help="the model to put the worker's questions to (default: the worker's own choice)")
+    cmd.add_argument("--retry-declined", action="store_true",
+                     help="take up items that a model's safeguards declined before; use with --ask-model to ask another model")
+    cmd.add_argument("--target", nargs="+", help="only take items with these targets, as refs (passage-...@v1)")
 
     cmd = commands.add_parser("site", help="build the library browser as one HTML file")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
@@ -267,6 +276,17 @@ def main(argv=None):
         if args.action == "search":
             for found in literature.search(root, args.what, args.limit):
                 print(f"{found['pmid']}  {found['year']}  {found['journal']}  {'' if found['has_abstract'] else '[no abstract] '}{found['title']}")
+        elif args.action == "add-bib":
+            if not args.papers:
+                parser.error("lit add-bib needs --papers")
+            for line in literature.add_from_bibliography(root, Path(args.what), args.papers):
+                said = f"{line['words']} words kept" if "words" in line else f"LEFT: {line['left']}"
+                print(f"PMID:{line.get('pmid', '?')}  {line['author']} {line['year']}  {said}  {line['title'][:70]}")
+        elif args.action == "add":
+            if not args.file:
+                parser.error("lit add needs --file")
+            kept = literature.add_fulltext(root, args.what, args.file, args.sure)
+            print(f"PMID:{args.what.removeprefix('PMID:')}  {len(kept['text'].split())} words kept from {kept['added_from']}  {kept['title']}")
         else:
             found = literature.paper(root, args.what, "fulltext" if args.full else "abstract")
             print(found["title"])
@@ -330,8 +350,12 @@ def main(argv=None):
             print(f"  {entry['before']} {entry['outcome_before']} -> {entry['after']} {entry['outcome_after']}")
     elif args.command == "work":
         model = args.model[0] if len(args.model) == 1 and records.versions(root, "models", args.model[0]) else args.model
-        only = worker.waiting_on(root, args.need) if args.need else None
-        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only):
+        if args.need and args.target:
+            parser.error("--need and --target both choose the items; give one")
+        only = worker.waiting_on(root, args.need) if args.need else set(args.target) if args.target else None
+        for record in worker.work(root, model, args.items, args.max_usd, args.commit, kinds=args.kind, only=only,
+                                  parallel=args.parallel, again_declined=args.retry_declined,
+                                  **({"ask": llm.asking(args.ask_model)} if args.ask_model else {})):
             item = record["item"]
             print(f"{records.ref(record)}  {item['kind']} {item['target']}  ${record['llm']['cost_usd']:.2f}")
             if "error" in record:

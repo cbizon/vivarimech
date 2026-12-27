@@ -1,0 +1,193 @@
+id: test-ef843ccd20
+version: 1
+compares:
+  claim: claim-00f9aca803@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-intestinal-absorption
+      parameter: tracer_oral
+      value: 1.0
+      after_history: true
+    duration_days: 14.0
+    interval_days: 0.35
+    reference:
+    - component: copper-intestinal-absorption
+      parameter: tracer_oral
+      value: 1.0
+      after_history: true
+    history_days: 3650.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy adults aged 20-59 years. Women's and men's copper absorption is given as group means (71% against 64%, P = 0.02). The paper's full text was not read, so the diet, the isotope, the dose and the collection period are not known here. The title and the percentages suggest an oral stable-isotope (65Cu) absorption study, but that is not confirmed.
+
+    Mapping:
+    - Men are the model as written (female = 0). Women are the same model with female = 1 in copper-oestrogen-status, which multiplies ceruloplasmin synthesis by Cp_synthesis_female (1.19). pregnant stays 0, and so does oral_oestrogen_dose, because the claim says nothing about contraceptive use.
+    - Both arms first run 3650 days (history_days) so that liver, plasma and ceruloplasmin copper settle at each sex's own steady state. Then one oral labelled dose is given (tracer_oral = 1, marked after_history, in both arms). label_absorbed, the fraction of the dose exported to portal blood so far, is read 14 days later. At k_transit = 8 per day, unabsorbed label has passed within a day. Label held in enterocytes is exported or shed within a few multiples of the 3.48-day enterocyte turnover, so by 14 days label_absorbed is close to its final value.
+    - Both arms eat the same diet (diet_Cu 1.2 mg/day). The study's intake is unknown, and women usually eat less copper than men, which would itself raise their fractional absorption through the mucosal block. That route is lost here. The model tests only a difference that comes from sex itself.
+
+    What is lost: age within 20-59; body size and plasma volume (V_plasma is fixed and does not enter absorption); the variation within groups; the study's diet and method. The model's healthy absorption is about 50% of intake (0.6 of 1.2 mg/day), not 64%, so only the ratio is compared. The bound is 71/64 = 1.109, widened to 1.03-1.25 to allow for the spread of group means at P = 0.02.
+prediction:
+  observable: label_absorbed
+  healthy: 0.4999997211895996
+  perturbed: 0.49999972119502323
+  ratio: 1.0000000000108473
+observed:
+  statement: In humans aged 20-59 years, copper absorption is greater in women (71%) than in men (64%).
+  supports: null
+  passage: Copper absorption was greater in women (71%) than in men (64%) aged 20-59 y (P = 0.02), but
+    did not differ in men and women aged 60-83 y.
+  span: Copper absorption was greater in women (71%) than in men (64%) aged 20-59 y (P = 0.02)
+  expected:
+    low: 1.03
+    high: 1.25
+  reading: '"Copper absorption was greater in women (71%) than in men (64%) aged 20-59 y" is read as the
+    women/men ratio of true absorption of an oral labelled dose (label_absorbed). The point ratio is 71/64
+    = 1.109. The bounds are 1.03 to 1.25, so the model must give a real sex difference of about the reported
+    size and not just a trace above 1.'
+method:
+  kind: ratio_range
+  low: 1.03
+  high: 1.25
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-oral-isotope-absorption-as-label-absorbed
+- assume-bridge-worker-struct-sex-acts-on-copper-only-through-ceruloplasmin-synthesis
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T16:12:24+00:00'
+  code_version:
+    commit: 7e03be21b061de6e8b57e2f8c1e40b7c73b23a50
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  inputs:
+    spec:
+      claim: claim-00f9aca803
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy adults aged 20-59 years. Women's and men's copper absorption is given as group means (71% against 64%, P = 0.02). The paper's full text was not read, so the diet, the isotope, the dose and the collection period are not known here. The title and the percentages suggest an oral stable-isotope (65Cu) absorption study, but that is not confirmed.
+
+        Mapping:
+        - Men are the model as written (female = 0). Women are the same model with female = 1 in copper-oestrogen-status, which multiplies ceruloplasmin synthesis by Cp_synthesis_female (1.19). pregnant stays 0, and so does oral_oestrogen_dose, because the claim says nothing about contraceptive use.
+        - Both arms first run 3650 days (history_days) so that liver, plasma and ceruloplasmin copper settle at each sex's own steady state. Then one oral labelled dose is given (tracer_oral = 1, marked after_history, in both arms). label_absorbed, the fraction of the dose exported to portal blood so far, is read 14 days later. At k_transit = 8 per day, unabsorbed label has passed within a day. Label held in enterocytes is exported or shed within a few multiples of the 3.48-day enterocyte turnover, so by 14 days label_absorbed is close to its final value.
+        - Both arms eat the same diet (diet_Cu 1.2 mg/day). The study's intake is unknown, and women usually eat less copper than men, which would itself raise their fractional absorption through the mucosal block. That route is lost here. The model tests only a difference that comes from sex itself.
+
+        What is lost: age within 20-59; body size and plasma volume (V_plasma is fixed and does not enter absorption); the variation within groups; the study's diet and method. The model's healthy absorption is about 50% of intake (0.6 of 1.2 mg/day), not 64%, so only the ratio is compared. The bound is 71/64 = 1.109, widened to 1.03-1.25 to allow for the spread of group means at P = 0.02.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-intestinal-absorption
+          parameter: tracer_oral
+          value: 1.0
+          after_history: true
+        duration_days: 14.0
+        interval_days: 0.35
+        reference:
+        - component: copper-intestinal-absorption
+          parameter: tracer_oral
+          value: 1.0
+          after_history: true
+        history_days: 3650.0
+      comparison:
+        kind: ratio_range
+        observable: label_absorbed
+        low: 1.03
+        high: 1.25
+        reading: '"Copper absorption was greater in women (71%) than in men (64%) aged 20-59 y" is read
+          as the women/men ratio of true absorption of an oral labelled dose (label_absorbed). The point
+          ratio is 71/64 = 1.109. The bounds are 1.03 to 1.25, so the model must give a real sex difference
+          of about the reported size and not just a trace above 1.'
+      could_have_disagreed: Yes, and it probably will. The female switch reaches the gut only indirectly.
+        It raises ceruloplasmin synthesis, which raises ceruloplasmin loading, which slightly lowers hepatocyte
+        copper and its release to plasma. The lower Cu_plasma_NCC then eases the status-regulated uptake
+        term (K_Cu_status). With ceruloplasmin loading nearly saturated in health, and ceruloplasmin copper
+        returning to the liver as the protein turns over, this chain is expected to change absorption
+        by well under 3%, though that has not been run. A ratio near 1.00 would fail the 1.03 lower bound.
+        That failure would show that the model has no route by which sex sets copper absorption, not that
+        it needs a parameter retuned. Raising K_Cu_status or Cp_synthesis_female to force agreement would
+        hide that gap. Had the test been set by direction alone, a tiny rise could have passed, and that
+        agreement would have taught almost nothing.
+      assumptions:
+      - assume-bridge-worker-bridge-oral-isotope-absorption-as-label-absorbed
+      - assume-bridge-worker-struct-sex-acts-on-copper-only-through-ceruloplasmin-synthesis
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-00f9aca803@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, and it probably will. The female switch reaches the gut only indirectly. It
+  raises ceruloplasmin synthesis, which raises ceruloplasmin loading, which slightly lowers hepatocyte
+  copper and its release to plasma. The lower Cu_plasma_NCC then eases the status-regulated uptake term
+  (K_Cu_status). With ceruloplasmin loading nearly saturated in health, and ceruloplasmin copper returning
+  to the liver as the protein turns over, this chain is expected to change absorption by well under 3%,
+  though that has not been run. A ratio near 1.00 would fail the 1.03 lower bound. That failure would
+  show that the model has no route by which sex sets copper absorption, not that it needs a parameter
+  retuned. Raising K_Cu_status or Cp_synthesis_female to force agreement would hide that gap. Had the
+  test been set by direction alone, a tiny rise could have passed, and that agreement would have taught
+  almost nothing.

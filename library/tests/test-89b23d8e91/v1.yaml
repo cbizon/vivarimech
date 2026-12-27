@@ -1,0 +1,213 @@
+id: test-89b23d8e91
+version: 1
+compares:
+  claim: claim-c018242f94@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 50.0
+    duration_days: 180.0
+    interval_days: 4.5
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy young women given combined oral contraceptives with 30 or 50 microgram of oestrogen (PMID:230411). Only one sentence of the abstract was available. Not known: the oestrogen compound, the progestogen, how long the women had been on the pill, whether the comparison was with their own baseline or with a control group, the ceruloplasmin assay, and which dose gave 75% and which 90%.
+
+    Simulation:
+    - Both arms are a woman (female = 1), so the comparison is woman against woman, not against the model's default man.
+    - Perturbed arm: oral_oestrogen_dose set to 50 microgram/day. The parameter is in microgram of ethinyl oestradiol a day, so no unit conversion is needed. The pill's oestrogen is taken to be ethinyl oestradiol or to act like it.
+    - One test holds one dose. The claim says both doses gave 75% to 90%, so the range applies to either. I chose 50 microgram because that is where the model can disagree: its dose-response was fitted to other papers reporting 75% to 100% at 30 to 35 microgram and 115% to 123% at 50 microgram. A 30 microgram run would mostly repeat that fit.
+    - Duration 180 days, my choice, about six pill cycles. It is many times the 6.1-day half-life of ceruloplasmin copper, so the value is read at steady state. The paper's treatment length is unknown.
+    - Observable: Cp_serum, ceruloplasmin protein in mg/dL, perturbed over reference. Bounds 1.75 to 1.90 from "75% to 90%".
+
+    Hand estimate, not run, taking the fitted form as 1 + 2.5 x exposure/(60 + exposure), with the woman's own oestradiol adding 0.1/0.19 = 0.53 microgram/day:
+    - Off the pill: 1 + 2.5 x 0.53/60.53 = 1.022.
+    - 50 microgram: 1 + 2.5 x 50.53/110.53 = 2.143, a ratio of about 2.10, above the 1.90 bound.
+    - 30 microgram, for comparison: 1 + 2.5 x 30.53/90.53 = 1.843, a ratio of about 1.80, inside the range.
+    This assumes Cp_serum follows the synthesis factor proportionally. The model is therefore likely to miss at 50 microgram.
+
+    What is lost:
+    - The pill is taken 21 days in 28; the model gives a constant daily dose.
+    - The progestogen is not represented.
+    - The small rise in plasma volume on the pill is not in the model.
+    - Whether the assay measured protein or oxidase activity is unknown. Cp_serum is the immunoassay reading.
+    - If the paper's 90% belongs to 50 microgram and 75% to 30 microgram, the range is the spread between two preparations, not an interval for each. The upper bound of 1.90 still holds for the 50 microgram arm under either reading.
+prediction:
+  observable: Cp_serum
+  healthy: 36.112562262459
+  perturbed: 75.7215103429014
+  ratio: 2.0968191011363952
+observed:
+  statement: In healthy young women, combined oral contraceptives containing 30 or 50 micrograms of oestrogen
+    both increased serum ceruloplasmin by about 75% to 90%.
+  supports: null
+  passage: Both caused an increase in serum concentration of triglycerides (30% to 33%), beta-lipoproteins
+    (27% to 29%) and ceruloplasmin (75% to 90%), and a decrease in serum levels of antithrombin III (22%
+    to 29%) and ascorbic acid (30% to 42%).
+  span: ceruloplasmin (75% to 90%)
+  expected:
+    low: 1.75
+    high: 1.9
+  reading: '"Both caused an increase in serum concentration of ... ceruloplasmin (75% to 90%)" is read
+    as serum ceruloplasmin on the pill being 1.75 to 1.90 times that off the pill, at each dose. It is
+    tested here at 50 microgram.'
+method:
+  kind: ratio_range
+  low: 1.75
+  high: 1.9
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-combined-pill-as-constant-ethinyl-oestradiol-dose
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:43:17+00:00'
+  code_version:
+    commit: be44a8331549e6fb8f95988e9fb2f6b26cecfabe
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-c018242f94
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy young women given combined oral contraceptives with 30 or 50 microgram of oestrogen (PMID:230411). Only one sentence of the abstract was available. Not known: the oestrogen compound, the progestogen, how long the women had been on the pill, whether the comparison was with their own baseline or with a control group, the ceruloplasmin assay, and which dose gave 75% and which 90%.
+
+        Simulation:
+        - Both arms are a woman (female = 1), so the comparison is woman against woman, not against the model's default man.
+        - Perturbed arm: oral_oestrogen_dose set to 50 microgram/day. The parameter is in microgram of ethinyl oestradiol a day, so no unit conversion is needed. The pill's oestrogen is taken to be ethinyl oestradiol or to act like it.
+        - One test holds one dose. The claim says both doses gave 75% to 90%, so the range applies to either. I chose 50 microgram because that is where the model can disagree: its dose-response was fitted to other papers reporting 75% to 100% at 30 to 35 microgram and 115% to 123% at 50 microgram. A 30 microgram run would mostly repeat that fit.
+        - Duration 180 days, my choice, about six pill cycles. It is many times the 6.1-day half-life of ceruloplasmin copper, so the value is read at steady state. The paper's treatment length is unknown.
+        - Observable: Cp_serum, ceruloplasmin protein in mg/dL, perturbed over reference. Bounds 1.75 to 1.90 from "75% to 90%".
+
+        Hand estimate, not run, taking the fitted form as 1 + 2.5 x exposure/(60 + exposure), with the woman's own oestradiol adding 0.1/0.19 = 0.53 microgram/day:
+        - Off the pill: 1 + 2.5 x 0.53/60.53 = 1.022.
+        - 50 microgram: 1 + 2.5 x 50.53/110.53 = 2.143, a ratio of about 2.10, above the 1.90 bound.
+        - 30 microgram, for comparison: 1 + 2.5 x 30.53/90.53 = 1.843, a ratio of about 1.80, inside the range.
+        This assumes Cp_serum follows the synthesis factor proportionally. The model is therefore likely to miss at 50 microgram.
+
+        What is lost:
+        - The pill is taken 21 days in 28; the model gives a constant daily dose.
+        - The progestogen is not represented.
+        - The small rise in plasma volume on the pill is not in the model.
+        - Whether the assay measured protein or oxidase activity is unknown. Cp_serum is the immunoassay reading.
+        - If the paper's 90% belongs to 50 microgram and 75% to 30 microgram, the range is the spread between two preparations, not an interval for each. The upper bound of 1.90 still holds for the 50 microgram arm under either reading.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 50.0
+        duration_days: 180.0
+        interval_days: 4.5
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: Cp_serum
+        low: 1.75
+        high: 1.9
+        reading: '"Both caused an increase in serum concentration of ... ceruloplasmin (75% to 90%)" is
+          read as serum ceruloplasmin on the pill being 1.75 to 1.90 times that off the pill, at each
+          dose. It is tested here at 50 microgram.'
+      could_have_disagreed: 'Yes, and it probably will. The direction could not fail: any oral dose raises
+        ceruloplasmin synthesis by construction. The size can fail. The dose-response (oestrogen_Cp_max
+        2.5, K_oestrogen 60) was fitted to other papers, including a 115% to 123% rise at 50 microgram
+        (PMID:6461916). By hand the model gives about 2.1 times at 50 microgram, above the 1.90 bound.
+        A miss would mostly show that two sources disagree about the rise at 50 microgram. It would not,
+        by itself, show a structural fault. At 30 microgram the model gives about 1.80 by hand, inside
+        the range, but that agreement is close to the fit (75% to 100% at 30 to 35 microgram, PMID:2498034)
+        and would teach little.'
+      assumptions:
+      - assume-bridge-worker-combined-pill-as-constant-ethinyl-oestradiol-dose
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-c018242f94@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably will. The direction could not fail: any oral dose raises ceruloplasmin
+  synthesis by construction. The size can fail. The dose-response (oestrogen_Cp_max 2.5, K_oestrogen 60)
+  was fitted to other papers, including a 115% to 123% rise at 50 microgram (PMID:6461916). By hand the
+  model gives about 2.1 times at 50 microgram, above the 1.90 bound. A miss would mostly show that two
+  sources disagree about the rise at 50 microgram. It would not, by itself, show a structural fault. At
+  30 microgram the model gives about 1.80 by hand, inside the range, but that agreement is close to the
+  fit (75% to 100% at 30 to 35 microgram, PMID:2498034) and would teach little.'

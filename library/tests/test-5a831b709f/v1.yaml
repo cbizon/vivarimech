@@ -1,0 +1,222 @@
+id: test-5a831b709f
+version: 1
+compares:
+  claim: claim-54693681ab@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    - component: copper-intestinal-absorption
+      parameter: tracer_oral
+      value: 1.0
+      after_history: true
+    duration_days: 14.0
+    interval_days: 0.35
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-intestinal-absorption
+      parameter: tracer_oral
+      value: 1.0
+      after_history: true
+    history_days: 180.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: pregnant women fed a diet based on animal protein, with copper absorption reported as a mean percentage (PMID:6631551). Only one sentence of the abstract was read. The study's copper intake, isotope, method, gestational age, number of subjects and spread are not known.
+
+    Simulation:
+    - Perturbed arm: a woman (female = 1) who is pregnant (pregnant = 1) for a history of 180 days. This stands for a woman settled in mid-to-late pregnancy. The paper gives no gestational age, so 180 days is my choice. It is long against the 6.1-day half-life of ceruloplasmin copper and the 11-day zinc signal, so the slow pools are near their pregnant levels when the history ends.
+    - When the history ends, one oral labelled dose is given (tracer_oral = 1, after_history). It is read 14 days later as label_absorbed, the true absorption of the dose. Export from the enterocyte (6 per day) and release from metallothionein (1 per day) are fast against 14 days, so the label should be almost all absorbed or lost by then. Fourteen days is my choice, close to the length of fecal collection in isotope studies.
+    - Reference arm: a non-pregnant woman with the same tracer and timing. It is listed only so the run is complete. The comparison reads the pregnant arm alone.
+    - Intake: diet_Cu is left at the model's 1.2 mg a day because the study's intake is not in the material. Absorption in the model depends on intake (n_block = 2), so this choice matters.
+
+    What is lost:
+    - Diet composition. "Animal-protein-based" has no counterpart in the model.
+    - Pregnancy reaches the gut only indirectly. The pregnant setting changes ceruloplasmin synthesis and plasma volume. That may shift Cu_plasma_NCC, which feeds back weakly on uptake through K_Cu_status. No pregnancy term acts on absorption directly.
+    - Method. If the study measured apparent absorption (dose minus fecal isotope), label returned in bile would lower the measured figure below label_absorbed. The bias is probably small over 14 days, but I have not checked this.
+    - Species and sex scale. The model is a human adult man scaled by settings. It has no absorption parameters specific to women.
+prediction:
+  observable: label_absorbed
+  healthy: 0.4999831278290215
+  perturbed: 0.4998645275592252
+  ratio: 0.9997627914559613
+observed:
+  statement: In pregnant women fed an animal-protein-based diet, copper absorption averaged 42.2%.
+  supports: null
+  passage: Copper absorption from the animal protein diet averaged 41.2 and 42.2% in nonpregnant and pregnant
+    women, respectively.
+  span: Copper absorption from the animal protein diet averaged 41.2 and 42.2% in nonpregnant and pregnant
+    women, respectively.
+  expected:
+    low: 0.32
+    high: 0.52
+  reading: '"copper absorption averaged 42.2%" in pregnant women is read as label_absorbed in the pregnant
+    arm, 14 days after one oral labelled dose. Conversion: 42.2% = 0.422 of the dose. label_absorbed is
+    already a fraction of the dose, so no other unit change is needed. The claim gives a mean with no
+    spread, so the bounds of ±0.10 around 0.422 (0.32 to 0.52) are a tolerance I chose, not something
+    the source reports. They allow for the unknown intake and method. The non-pregnant figure (41.2%)
+    and the plant-protein diet are other claims.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 0.32
+  high: 0.52
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-isotope-absorption-as-label-absorbed
+- assume-bridge-worker-struct-pregnancy-no-direct-absorption-effect
+- assume-hypothesis-6f9c8eed30-1
+- assume-hypothesis-6f9c8eed30-2
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-26T16:53:40+00:00'
+  code_version:
+    commit: 934d0d3530f1247b08268fbdf452ee322d23339b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  inputs:
+    spec:
+      claim: claim-54693681ab
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: pregnant women fed a diet based on animal protein, with copper absorption reported as a mean percentage (PMID:6631551). Only one sentence of the abstract was read. The study's copper intake, isotope, method, gestational age, number of subjects and spread are not known.
+
+        Simulation:
+        - Perturbed arm: a woman (female = 1) who is pregnant (pregnant = 1) for a history of 180 days. This stands for a woman settled in mid-to-late pregnancy. The paper gives no gestational age, so 180 days is my choice. It is long against the 6.1-day half-life of ceruloplasmin copper and the 11-day zinc signal, so the slow pools are near their pregnant levels when the history ends.
+        - When the history ends, one oral labelled dose is given (tracer_oral = 1, after_history). It is read 14 days later as label_absorbed, the true absorption of the dose. Export from the enterocyte (6 per day) and release from metallothionein (1 per day) are fast against 14 days, so the label should be almost all absorbed or lost by then. Fourteen days is my choice, close to the length of fecal collection in isotope studies.
+        - Reference arm: a non-pregnant woman with the same tracer and timing. It is listed only so the run is complete. The comparison reads the pregnant arm alone.
+        - Intake: diet_Cu is left at the model's 1.2 mg a day because the study's intake is not in the material. Absorption in the model depends on intake (n_block = 2), so this choice matters.
+
+        What is lost:
+        - Diet composition. "Animal-protein-based" has no counterpart in the model.
+        - Pregnancy reaches the gut only indirectly. The pregnant setting changes ceruloplasmin synthesis and plasma volume. That may shift Cu_plasma_NCC, which feeds back weakly on uptake through K_Cu_status. No pregnancy term acts on absorption directly.
+        - Method. If the study measured apparent absorption (dose minus fecal isotope), label returned in bile would lower the measured figure below label_absorbed. The bias is probably small over 14 days, but I have not checked this.
+        - Species and sex scale. The model is a human adult man scaled by settings. It has no absorption parameters specific to women.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        - component: copper-intestinal-absorption
+          parameter: tracer_oral
+          value: 1.0
+          after_history: true
+        duration_days: 14.0
+        interval_days: 0.35
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-intestinal-absorption
+          parameter: tracer_oral
+          value: 1.0
+          after_history: true
+        history_days: 180.0
+      comparison:
+        kind: value_range
+        observable: label_absorbed
+        arm: perturbed
+        low: 0.32
+        high: 0.52
+        reading: '"copper absorption averaged 42.2%" in pregnant women is read as label_absorbed in the
+          pregnant arm, 14 days after one oral labelled dose. Conversion: 42.2% = 0.422 of the dose. label_absorbed
+          is already a fraction of the dose, so no other unit change is needed. The claim gives a mean
+          with no spread, so the bounds of ±0.10 around 0.422 (0.32 to 0.52) are a tolerance I chose,
+          not something the source reports. They allow for the unknown intake and method. The non-pregnant
+          figure (41.2%) and the plant-protein diet are other claims.'
+      could_have_disagreed: It could, but only weakly, and how weakly depends on the tolerance I chose.
+        In health the model absorbs 0.6 of 1.2 mg a day, a fraction of 0.50. I expect the tracer fraction
+        to be close to that, but I have not run it. That sits inside the band, about 8 percentage points
+        above the reported mean. A tighter band such as ±0.05 would probably fail. Absorption at the default
+        intake was fixed by hand (f_uptake was set to give 0.6 mg a day). The fall of absorption with
+        intake was also fitted (n_block, to 56%, 36% and 12% at 0.8, 1.7 and 7.5 mg a day). So agreement
+        mostly repeats that calibration at an intake I assumed. It says nothing about pregnancy, because
+        the model has no direct pregnancy effect on absorption. A pregnant-against-non-pregnant comparison
+        would show almost no difference in the model whatever the data said.
+      assumptions:
+      - assume-bridge-worker-bridge-isotope-absorption-as-label-absorbed
+      - assume-bridge-worker-struct-pregnancy-no-direct-absorption-effect
+      - assume-hypothesis-6f9c8eed30-1
+      - assume-hypothesis-6f9c8eed30-2
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-54693681ab@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: It could, but only weakly, and how weakly depends on the tolerance I chose. In health
+  the model absorbs 0.6 of 1.2 mg a day, a fraction of 0.50. I expect the tracer fraction to be close
+  to that, but I have not run it. That sits inside the band, about 8 percentage points above the reported
+  mean. A tighter band such as ±0.05 would probably fail. Absorption at the default intake was fixed by
+  hand (f_uptake was set to give 0.6 mg a day). The fall of absorption with intake was also fitted (n_block,
+  to 56%, 36% and 12% at 0.8, 1.7 and 7.5 mg a day). So agreement mostly repeats that calibration at an
+  intake I assumed. It says nothing about pregnancy, because the model has no direct pregnancy effect
+  on absorption. A pregnant-against-non-pregnant comparison would show almost no difference in the model
+  whatever the data said.

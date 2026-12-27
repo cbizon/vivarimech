@@ -1,0 +1,205 @@
+id: test-015a2595d0
+version: 1
+compares:
+  claim: claim-5a8569a1c0@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 0.0
+      after_history: true
+    duration_days: 1.0
+    interval_days: 0.025
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    history_days: 70.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: women having a first-trimester induced abortion, with serum copper measured before and after the procedure (PMID:3827312). Only the abstract was read. The paper's full text, and so gestational age, the time from abortion to blood draw, the abortion method, anaesthesia and the copper assay, are not known.
+
+    Simulation, the same as the earlier ceruloplasmin test from this source:
+    - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) for a history of 70 days. This stands for about 10 weeks of gestation. The 70 days is a choice; the paper gives no gestational age. It is more than ten times the 6.1-day half-life of copper on ceruloplasmin, so plasma copper is close to its pregnant level when the history ends.
+    - Perturbed arm: pregnant is set to 0 when the history ends (after_history), standing for the abortion. Reference arm: still pregnant. In the source this is the same woman before and after the procedure. Running a still-pregnant reference to the same time point stands in for the pre-abortion sample. Over one day that reference changes very little.
+    - duration_days = 1. The title says "instant effect", which is read as a sample taken within about a day. The true interval is not known.
+    - Observable: Cu_serum, serum total copper in microgram/dL.
+
+    What is lost:
+    - Pregnancy is one fixed state: ceruloplasmin synthesis x2.5 and plasma volume x1.45. Both are general-knowledge figures for pregnancy as a whole. First-trimester rises are smaller, and the model has no week-by-week course.
+    - plasma_volume_factor follows the pregnant setting directly. Switching pregnancy off therefore shrinks plasma volume from 1.45 to 1 at once, which concentrates plasma copper by about 45% at the moment of the switch. A real woman's plasma volume does not contract within a day of an abortion. By hand, copper on ceruloplasmin (turnover 0.1136 per day) can fall only about 7% in one day once loading drops to 1/2.5 of its pregnant rate. So the model is likely to give serum copper increased, roughly 1.3 to 1.4 times the reference, not decreased. Not run.
+    - The procedure itself (surgical trauma, blood loss, fluids, anaesthesia, any acute-phase change in interleukin-6) is not represented.
+    - The fall in placental hormones is represented only by the on/off setting. No oestrogen dose is set.
+prediction:
+  observable: Cu_serum
+  healthy: 158.759489581965
+  perturbed: 224.80021017460308
+  ratio: 1.415979673193282
+  direction: increased
+observed:
+  statement: In women having first-trimester induced abortion, serum copper level was significantly reduced
+    following the abortion (P<0.05).
+  supports: null
+  passage: Significantly reduced ceruloplasmin activity (P less than 0.01) and serum copper level (P less
+    than 0.05) were observed following induced abortion while zinc level didn't demonstrate any significant
+    change (P greater than 0.05).
+  span: serum copper level (P less than 0.05) were observed following induced abortion
+  expected: decreased
+  reading: '"serum copper level was significantly reduced following the abortion (P<0.05)" is read as
+    Cu_serum lower in the arm with pregnancy switched off than in the arm still pregnant, one day after
+    the switch. The abstract gives a P value but no magnitudes, so only the direction is used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-abortion-as-pregnancy-switched-off
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:57:06+00:00'
+  code_version:
+    commit: 33e1ebc14f366110d589a6c919b7489d2eaf1bf0
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-5a8569a1c0
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: women having a first-trimester induced abortion, with serum copper measured before and after the procedure (PMID:3827312). Only the abstract was read. The paper's full text, and so gestational age, the time from abortion to blood draw, the abortion method, anaesthesia and the copper assay, are not known.
+
+        Simulation, the same as the earlier ceruloplasmin test from this source:
+        - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) for a history of 70 days. This stands for about 10 weeks of gestation. The 70 days is a choice; the paper gives no gestational age. It is more than ten times the 6.1-day half-life of copper on ceruloplasmin, so plasma copper is close to its pregnant level when the history ends.
+        - Perturbed arm: pregnant is set to 0 when the history ends (after_history), standing for the abortion. Reference arm: still pregnant. In the source this is the same woman before and after the procedure. Running a still-pregnant reference to the same time point stands in for the pre-abortion sample. Over one day that reference changes very little.
+        - duration_days = 1. The title says "instant effect", which is read as a sample taken within about a day. The true interval is not known.
+        - Observable: Cu_serum, serum total copper in microgram/dL.
+
+        What is lost:
+        - Pregnancy is one fixed state: ceruloplasmin synthesis x2.5 and plasma volume x1.45. Both are general-knowledge figures for pregnancy as a whole. First-trimester rises are smaller, and the model has no week-by-week course.
+        - plasma_volume_factor follows the pregnant setting directly. Switching pregnancy off therefore shrinks plasma volume from 1.45 to 1 at once, which concentrates plasma copper by about 45% at the moment of the switch. A real woman's plasma volume does not contract within a day of an abortion. By hand, copper on ceruloplasmin (turnover 0.1136 per day) can fall only about 7% in one day once loading drops to 1/2.5 of its pregnant rate. So the model is likely to give serum copper increased, roughly 1.3 to 1.4 times the reference, not decreased. Not run.
+        - The procedure itself (surgical trauma, blood loss, fluids, anaesthesia, any acute-phase change in interleukin-6) is not represented.
+        - The fall in placental hormones is represented only by the on/off setting. No oestrogen dose is set.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 0.0
+          after_history: true
+        duration_days: 1.0
+        interval_days: 0.025
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        history_days: 70.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: '"serum copper level was significantly reduced following the abortion (P<0.05)" is read
+          as Cu_serum lower in the arm with pregnancy switched off than in the arm still pregnant, one
+          day after the switch. The abstract gives a P value but no magnitudes, so only the direction
+          is used.'
+      could_have_disagreed: 'Yes, and it probably will disagree. Within one day the slow fall in ceruloplasmin
+        copper (turnover about 0.11 per day) is outweighed by the instant 1.45-to-1 drop in plasma volume
+        that the pregnant setting carries. By hand the model then gives serum copper up by roughly a third.
+        A mismatch here should be read as a structural fault: plasma volume follows the pregnancy setting
+        with no time course. It should not be read as evidence about copper handling. It should not be
+        fixed by retuning Cp_synthesis_pregnancy or V_plasma_pregnancy. The earlier ceruloplasmin-activity
+        test from this source shares the same artefact.'
+      assumptions:
+      - assume-bridge-worker-abortion-as-pregnancy-switched-off
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-5a8569a1c0@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably will disagree. Within one day the slow fall in ceruloplasmin
+  copper (turnover about 0.11 per day) is outweighed by the instant 1.45-to-1 drop in plasma volume that
+  the pregnant setting carries. By hand the model then gives serum copper up by roughly a third. A mismatch
+  here should be read as a structural fault: plasma volume follows the pregnancy setting with no time
+  course. It should not be read as evidence about copper handling. It should not be fixed by retuning
+  Cp_synthesis_pregnancy or V_plasma_pregnancy. The earlier ceruloplasmin-activity test from this source
+  shares the same artefact.'

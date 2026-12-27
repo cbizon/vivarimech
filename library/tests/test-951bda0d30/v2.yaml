@@ -1,0 +1,178 @@
+id: test-951bda0d30
+version: 2
+compares:
+  claim: claim-b0bc0092a5@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: k_bile
+      factor: 0.1
+    duration_days: 90.0
+    interval_days: 2.25
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: Egyptian infants with cholestasis at a single centre (PMID:29523470). Only one sentence of the abstract was available. The causes of cholestasis, the infants' ages, how long they had been cholestatic, the comparison group and the serum copper values are not known.
+
+    Simulation:
+    - Cholestasis is mapped as k_bile x0.1 in copper-hepatic-systemic, held for the whole run and compared with the model as written. The component keeps k_bile as the scale of biliary excretion for this use. The factor 0.1 is my choice, standing for severely reduced bile flow; the source gives no measure of severity.
+    - Duration is 90 days, also my choice: infants with cholestasis are typically sampled at weeks to a few months of age. By hand, not run: with bile scaled to a tenth, liver copper climbs at up to about 0.5 mg a day until ATP7B trafficking to the bile side restores excretion, which needs roughly 50 mg of liver copper. At 90 days the model is most of the way there, not at steady state.
+    - Observable: Cu_serum, serum total copper in microgram/dL, by direction only.
+
+    What is lost:
+    - Age. The model is an adult man: adult intake of 1.2 mg/day, a 1.5 kg liver, 3 L of plasma. Infants have low serum copper and ceruloplasmin in the first months and high liver copper at birth. None of this is represented, and both arms are adults.
+    - The comparison group. The claim does not say whether "elevated" is against healthy infants or a reference range. It is read as against an otherwise identical person without cholestasis.
+    - Inflammation. Cholestatic liver disease may raise ceruloplasmin through interleukin-6. IL6_relative is left at 1, so the test asks whether copper retention alone raises serum copper in the model. The passage also reports that serum copper correlated with serum ceruloplasmin, so in patients the rise is probably carried on ceruloplasmin.
+    - Cholestasis is one number on copper excretion. Bile acid retention, loss of synthetic function and the different causes (biliary atresia, neonatal hepatitis, inherited cholestasis) are not represented. The model's hepatocyte injury is driven by copper only.
+    - Hepatic copper in the same sentence is a separate claim.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12766619209127
+  perturbed: 104.66735026383678
+  ratio: 1.0888369021118303
+  direction: unchanged
+observed:
+  statement: Serum copper concentrations are markedly elevated in infants with cholestasis (Homo sapiens).
+  supports: null
+  passage: Serum and hepatic Cu concentrations were markedly elevated in patients with cholestasis and
+    positively correlated with each other and with S. ceruloplasmin.
+  span: Serum and hepatic Cu concentrations were markedly elevated in patients with cholestasis
+  expected: increased
+  reading: '"Serum ... Cu concentrations were markedly elevated in patients with cholestasis" is read
+    as serum total copper higher in the cholestasis arm than in the arm without it. "Markedly" carries
+    no number, so only the direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-cholestasis-as-reduced-k-bile
+- assume-bridge-worker-bridge-infant-as-adult-model
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T22:31:32+00:00'
+  code_version:
+    commit: 7ba8e25d96413268b5a7a7f54dcbac81bf85f566
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v25
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-b0bc0092a5
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Egyptian infants with cholestasis at a single centre (PMID:29523470). Only one sentence of the abstract was available. The causes of cholestasis, the infants' ages, how long they had been cholestatic, the comparison group and the serum copper values are not known.
+
+        Simulation:
+        - Cholestasis is mapped as k_bile x0.1 in copper-hepatic-systemic, held for the whole run and compared with the model as written. The component keeps k_bile as the scale of biliary excretion for this use. The factor 0.1 is my choice, standing for severely reduced bile flow; the source gives no measure of severity.
+        - Duration is 90 days, also my choice: infants with cholestasis are typically sampled at weeks to a few months of age. By hand, not run: with bile scaled to a tenth, liver copper climbs at up to about 0.5 mg a day until ATP7B trafficking to the bile side restores excretion, which needs roughly 50 mg of liver copper. At 90 days the model is most of the way there, not at steady state.
+        - Observable: Cu_serum, serum total copper in microgram/dL, by direction only.
+
+        What is lost:
+        - Age. The model is an adult man: adult intake of 1.2 mg/day, a 1.5 kg liver, 3 L of plasma. Infants have low serum copper and ceruloplasmin in the first months and high liver copper at birth. None of this is represented, and both arms are adults.
+        - The comparison group. The claim does not say whether "elevated" is against healthy infants or a reference range. It is read as against an otherwise identical person without cholestasis.
+        - Inflammation. Cholestatic liver disease may raise ceruloplasmin through interleukin-6. IL6_relative is left at 1, so the test asks whether copper retention alone raises serum copper in the model. The passage also reports that serum copper correlated with serum ceruloplasmin, so in patients the rise is probably carried on ceruloplasmin.
+        - Cholestasis is one number on copper excretion. Bile acid retention, loss of synthetic function and the different causes (biliary atresia, neonatal hepatitis, inherited cholestasis) are not represented. The model's hepatocyte injury is driven by copper only.
+        - Hepatic copper in the same sentence is a separate claim.
+      conditions:
+        perturbation:
+        - component: copper-hepatic-systemic
+          parameter: k_bile
+          factor: 0.1
+        duration_days: 90.0
+        interval_days: 2.25
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"Serum ... Cu concentrations were markedly elevated in patients with cholestasis" is
+          read as serum total copper higher in the cholestasis arm than in the arm without it. "Markedly"
+          carries no number, so only the direction is tested.'
+      could_have_disagreed: |-
+        Yes, the model could fail this, though the sign of any change is probably fixed.
+        - About 95% of the model's plasma copper is on ceruloplasmin (2.74 of 2.90 mg). Ceruloplasmin loading is cooperative and about 94% saturated at healthy liver copper (K_Cp_load 4 mg, steepness 3), so however much copper the liver retains, ceruloplasmin copper can rise only about 6%.
+        - The rest of any rise has to come from non-ceruloplasmin copper, 0.16 mg in health. It would have to rise several-fold to move total serum copper much, and the store's induced metallothionein and the down-regulation of gut uptake by plasma copper both work against that.
+        - If retained copper kills hepatocytes in the model, ceruloplasmin loading could fall and serum copper with it.
+        - So the model may return "unchanged" within the test's tolerance, or a rise far short of "markedly". The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic already names raised ceruloplasmin in cholestasis as evidence against it unless the rise is inflammation.
+        - A pass would show only that retention raises serum copper somewhat. It would not show the size is right. These are hand estimates; nothing was run.
+      assumptions:
+      - assume-bridge-worker-bridge-cholestasis-as-reduced-k-bile
+      - assume-bridge-worker-bridge-infant-as-adult-model
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-b0bc0092a5@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, the model could fail this, though the sign of any change is probably fixed.
+  - About 95% of the model's plasma copper is on ceruloplasmin (2.74 of 2.90 mg). Ceruloplasmin loading is cooperative and about 94% saturated at healthy liver copper (K_Cp_load 4 mg, steepness 3), so however much copper the liver retains, ceruloplasmin copper can rise only about 6%.
+  - The rest of any rise has to come from non-ceruloplasmin copper, 0.16 mg in health. It would have to rise several-fold to move total serum copper much, and the store's induced metallothionein and the down-regulation of gut uptake by plasma copper both work against that.
+  - If retained copper kills hepatocytes in the model, ceruloplasmin loading could fall and serum copper with it.
+  - So the model may return "unchanged" within the test's tolerance, or a rise far short of "markedly". The standing of assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic already names raised ceruloplasmin in cholestasis as evidence against it unless the rise is inflammation.
+  - A pass would show only that retention raises serum copper somewhat. It would not show the size is right. These are hand estimates; nothing was run.
+replaced_by:
+- test-48185e2063@v1

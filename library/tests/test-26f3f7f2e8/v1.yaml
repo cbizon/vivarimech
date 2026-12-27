@@ -1,0 +1,181 @@
+id: test-26f3f7f2e8
+version: 1
+compares:
+  claim: claim-a9ceceebcb@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v10
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 20.0
+    duration_days: 6.0
+    interval_days: 0.15
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients having conventional coronary artery bypass grafting (CABG) with cardiopulmonary bypass (PMID:12440608). Only the abstract was read. Age, sex mix, number of patients, drugs, transfusion, and inflammatory markers are not known.
+
+    Simulation:
+    - The reference arm is the model as written, a healthy adult man at steady state. It stands for the preoperative sample. Preoperative patients have coronary disease and may already have some inflammation; that is lost.
+    - The perturbed arm is the same model with IL6_relative in copper-oestrogen-status multiplied by 20 from time 0. This stands for the inflammatory response to surgery, and it is held constant until the reading. The factor of 20 is my choice, not the paper's. In the model's own terms it is about the interleukin-6 that goes with a C-reactive protein of 10 mg/L. Serum CRP several days after cardiac surgery is probably higher than that, but the material gives no value. Any factor above 1 gives the same direction.
+    - duration_days = 6, the first postoperative time point. The model starts at steady state, so no history is needed.
+    - Observable: Cp_serum, which is ceruloplasmin protein with and without copper, as an immunoassay measures it. Units: 0.3 g/L = 30 mg/dL before surgery, 0.41 g/L = 41 mg/dL at 6 days (1 g/L = 100 mg/dL). The ratio is about 1.37. It is not used as a bound, because the size of the model's rise is set by the interleukin-6 factor I chose.
+
+    What is lost:
+    - The 6-week value (0.44 g/L) is not tested. To produce it the model would need inflammation still present at 6 weeks, and nothing in the material says so. A constant interleukin-6 signal held for 42 days would build that assumption into the test.
+    - In reality interleukin-6 peaks within hours of surgery and then falls. The model holds it as a step, not a time course.
+    - Haemodilution from cardiopulmonary bypass and priming fluid, blood loss, transfusion, anaesthesia and drugs are not represented. Haemodilution would lower serum ceruloplasmin and work against the claim.
+    - The arms are two runs standing in for the same patients before and after surgery.
+prediction:
+  observable: Cp_serum
+  healthy: 30.36789558889522
+  perturbed: 35.08193233743697
+  ratio: 1.1552309324412178
+  direction: increased
+observed:
+  statement: In patients undergoing conventional coronary artery bypass grafting (CABG), serum ceruloplasmin
+    rose significantly from 0.3 g/L preoperatively to 0.41 g/L at 6 days and 0.44 g/L at 6 weeks postoperatively.
+  supports: null
+  passage: In the conventional CABG group, there were significant increases in the plasma concentrations
+    at 6 days and 6 weeks postoperatively of Hcy (from 10.1 to 11.6 and 13.5 micromol/L, respectively),
+    plasma copper (from 13.5 to 20.3 and 18.5 micromol/L), and serum ceruloplasmin (from 0.3 to 0.41 and
+    0.44 g/L).
+  span: serum ceruloplasmin (from 0.3 to 0.41 and 0.44 g/L)
+  expected: increased
+  reading: '"serum ceruloplasmin rose significantly from 0.3 g/L preoperatively to 0.41 g/L at 6 days"
+    is read as Cp_serum higher 6 days after the interleukin-6 step than in the unperturbed model. The
+    6-week figure is not part of this comparison.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-surgery-as-sustained-il6-step
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T23:18:15+00:00'
+  code_version:
+    commit: cc1bc608889c2b5d11933a843bb272be03cdd153
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v25
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v10
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-a9ceceebcb
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients having conventional coronary artery bypass grafting (CABG) with cardiopulmonary bypass (PMID:12440608). Only the abstract was read. Age, sex mix, number of patients, drugs, transfusion, and inflammatory markers are not known.
+
+        Simulation:
+        - The reference arm is the model as written, a healthy adult man at steady state. It stands for the preoperative sample. Preoperative patients have coronary disease and may already have some inflammation; that is lost.
+        - The perturbed arm is the same model with IL6_relative in copper-oestrogen-status multiplied by 20 from time 0. This stands for the inflammatory response to surgery, and it is held constant until the reading. The factor of 20 is my choice, not the paper's. In the model's own terms it is about the interleukin-6 that goes with a C-reactive protein of 10 mg/L. Serum CRP several days after cardiac surgery is probably higher than that, but the material gives no value. Any factor above 1 gives the same direction.
+        - duration_days = 6, the first postoperative time point. The model starts at steady state, so no history is needed.
+        - Observable: Cp_serum, which is ceruloplasmin protein with and without copper, as an immunoassay measures it. Units: 0.3 g/L = 30 mg/dL before surgery, 0.41 g/L = 41 mg/dL at 6 days (1 g/L = 100 mg/dL). The ratio is about 1.37. It is not used as a bound, because the size of the model's rise is set by the interleukin-6 factor I chose.
+
+        What is lost:
+        - The 6-week value (0.44 g/L) is not tested. To produce it the model would need inflammation still present at 6 weeks, and nothing in the material says so. A constant interleukin-6 signal held for 42 days would build that assumption into the test.
+        - In reality interleukin-6 peaks within hours of surgery and then falls. The model holds it as a step, not a time course.
+        - Haemodilution from cardiopulmonary bypass and priming fluid, blood loss, transfusion, anaesthesia and drugs are not represented. Haemodilution would lower serum ceruloplasmin and work against the claim.
+        - The arms are two runs standing in for the same patients before and after surgery.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 20.0
+        duration_days: 6.0
+        interval_days: 0.15
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"serum ceruloplasmin rose significantly from 0.3 g/L preoperatively to 0.41 g/L at 6
+          days" is read as Cp_serum higher 6 days after the interleukin-6 step than in the unperturbed
+          model. The 6-week figure is not part of this comparison.'
+      could_have_disagreed: Hardly. Once surgery is written as a rise in interleukin-6, the model's structure
+        says ceruloplasmin transcription must rise. Protein synthesis is independent of copper, so Cp_serum
+        rises within days. The CP message half-life is 12 hours, and copper-free ceruloplasmin clears
+        within hours. The test could fail only if the rise were too small to count as an increase after
+        6 days, and with a 20-fold signal that is unlikely. Agreement shows that the pathway is wired
+        with the right sign and timing. It does not show that interleukin-6 is what raises ceruloplasmin
+        after CABG, or that the size is right. The model also leaves out haemodilution, which would push
+        the other way, so it cannot show how the two effects balance.
+      assumptions:
+      - assume-bridge-worker-surgery-as-sustained-il6-step
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-a9ceceebcb@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v10
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. Once surgery is written as a rise in interleukin-6, the model's structure
+  says ceruloplasmin transcription must rise. Protein synthesis is independent of copper, so Cp_serum
+  rises within days. The CP message half-life is 12 hours, and copper-free ceruloplasmin clears within
+  hours. The test could fail only if the rise were too small to count as an increase after 6 days, and
+  with a 20-fold signal that is unlikely. Agreement shows that the pathway is wired with the right sign
+  and timing. It does not show that interleukin-6 is what raises ceruloplasmin after CABG, or that the
+  size is right. The model also leaves out haemodilution, which would push the other way, so it cannot
+  show how the two effects balance.

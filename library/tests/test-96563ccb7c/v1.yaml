@@ -1,0 +1,177 @@
+id: test-96563ccb7c
+version: 1
+compares:
+  claim: claim-077b814797@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 10.6
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy adults in a cross-sectional study where CRP came out as a predictor of serum copper in a multivariable model (P<0.001). The full text was not read, so the cohort's CRP distribution, the units, the regression coefficient and its sign are unknown.
+
+    Mapping: the cross-sectional difference between people with low and high CRP is read as two steady states of one healthy man who differ only in inflammation.
+    - The model's CRP is no longer set directly. Per the component's instruction, a CRP in mg/L is IL6_relative at twice that number.
+    - Reference arm: the model as written. IL6_relative = 1, so CRP is 0.5 mg/L.
+    - Perturbed arm: IL6_relative x10.6, so CRP is 0.5 x 10.6 = 5.3 mg/L. That is the median of the top third of NHANES men that the component cites. The exact choice does not matter for the direction.
+    - Duration: 365 days, long enough for ceruloplasmin (half-life 6.1 days) and CRP (19 hours) to settle.
+
+    What is lost:
+    - The between-person spread in the cohort.
+    - The other predictors, adjusted for in the paper and held fixed here: HDL-C, sex, physical activity, dietary copper.
+    - Any route by which CRP relates to copper other than interleukin-6 acting on ceruloplasmin transcription.
+    - The size of the association, since no coefficient is given.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12766553228228
+  perturbed: 120.78753977072687
+  ratio: 1.2565325403659484
+  direction: increased
+observed:
+  statement: In healthy human adults, C-reactive protein (CRP) is a significant predictor of serum copper
+    (P<0.001).
+  supports: null
+  passage: The corresponding predictors for serum copper were C-reactive protein (CRP) (P<0.001), serum
+    HDL-C (P<0.001), gender (P=0.01), physical activity levels (P<0.05) and dietary copper (P<0.05).
+  span: C-reactive protein (CRP) (P<0.001)
+  expected: increased
+  reading: '''C-reactive protein (CRP) is a significant predictor of serum copper (P<0.001)'' is read
+    as higher serum copper at higher CRP. The span gives no sign. A positive sign is assumed, from the
+    well-known acute-phase rise of ceruloplasmin. ''Significant predictor'' has no size, so only the direction
+    is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-crp-cross-sectional-association-as-il6-steady-state
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:18:48+00:00'
+  code_version:
+    commit: fd48b6501f1adc443b52f341eb988cd8e5569546
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-077b814797
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy adults in a cross-sectional study where CRP came out as a predictor of serum copper in a multivariable model (P<0.001). The full text was not read, so the cohort's CRP distribution, the units, the regression coefficient and its sign are unknown.
+
+        Mapping: the cross-sectional difference between people with low and high CRP is read as two steady states of one healthy man who differ only in inflammation.
+        - The model's CRP is no longer set directly. Per the component's instruction, a CRP in mg/L is IL6_relative at twice that number.
+        - Reference arm: the model as written. IL6_relative = 1, so CRP is 0.5 mg/L.
+        - Perturbed arm: IL6_relative x10.6, so CRP is 0.5 x 10.6 = 5.3 mg/L. That is the median of the top third of NHANES men that the component cites. The exact choice does not matter for the direction.
+        - Duration: 365 days, long enough for ceruloplasmin (half-life 6.1 days) and CRP (19 hours) to settle.
+
+        What is lost:
+        - The between-person spread in the cohort.
+        - The other predictors, adjusted for in the paper and held fixed here: HDL-C, sex, physical activity, dietary copper.
+        - Any route by which CRP relates to copper other than interleukin-6 acting on ceruloplasmin transcription.
+        - The size of the association, since no coefficient is given.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 10.6
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '''C-reactive protein (CRP) is a significant predictor of serum copper (P<0.001)'' is
+          read as higher serum copper at higher CRP. The span gives no sign. A positive sign is assumed,
+          from the well-known acute-phase rise of ceruloplasmin. ''Significant predictor'' has no size,
+          so only the direction is tested.'
+      could_have_disagreed: Essentially no. Cp_per_ln_CRP in copper-oestrogen-status was fitted to serum
+        copper by third of CRP in NHANES men (95.2, 107.1 and 120.6 microgram/dL at 0.5, 1.6 and 5.3 mg/L).
+        The model also makes interleukin-6 raise CRP and ceruloplasmin transcription together by construction.
+        Higher serum copper at higher CRP is therefore built in. The only way the test could fail is if
+        extra ceruloplasmin synthesis could not be loaded with copper, through the drop in hepatocyte
+        copper feeding back on loading, and that would be a numerical surprise, not a structural one.
+        Agreement restates the fit and the assumed pathway. It is not independent evidence for either.
+        The sign of the association is also assumed, not read from the claim.
+      assumptions:
+      - assume-bridge-worker-bridge-crp-cross-sectional-association-as-il6-steady-state
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-077b814797@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Essentially no. Cp_per_ln_CRP in copper-oestrogen-status was fitted to serum copper
+  by third of CRP in NHANES men (95.2, 107.1 and 120.6 microgram/dL at 0.5, 1.6 and 5.3 mg/L). The model
+  also makes interleukin-6 raise CRP and ceruloplasmin transcription together by construction. Higher
+  serum copper at higher CRP is therefore built in. The only way the test could fail is if extra ceruloplasmin
+  synthesis could not be loaded with copper, through the drop in hepatocyte copper feeding back on loading,
+  and that would be a numerical surprise, not a structural one. Agreement restates the fit and the assumed
+  pathway. It is not independent evidence for either. The sign of the association is also assumed, not
+  read from the claim.

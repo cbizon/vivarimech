@@ -1,0 +1,189 @@
+id: test-e48ce09ba5
+version: 1
+compares:
+  claim: claim-3220aff942@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 200.0
+    interval_days: 5.0
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: pregnant women, from an abstract (PMID:489712) whose full text was not read. The claim says third trimester. The abstract gives no gestational week, number of subjects, assay or comparison group. I read the comparison as being against non-pregnant women, because the study also covers danazol and oestrogens, which were presumably given to non-pregnant women.
+
+    How this maps onto the model:
+    - Both arms are women: female = 1 in copper-oestrogen-status.
+    - The perturbed arm also has pregnant = 1. In the model this multiplies ceruloplasmin synthesis by Cp_synthesis_pregnancy (2.5) and plasma volume by V_plasma_pregnancy (1.45).
+    - Both settings hold from day 0. The run lasts 200 days, about 28.5 weeks and so near the start of the third trimester. Ceruloplasmin copper has a half-life of 6.1 days and the copper-free protein about 5 hours, so the protein is at its new steady state well before day 200.
+    - The observable is Cp_serum (mg/dL), ceruloplasmin protein with and without copper, as an immunoassay measures it. A 1979 study most likely measured the protein immunochemically, but the method is not stated.
+
+    Expected result, worked by hand and not run: if the protein in plasma follows synthesis and is diluted into 1.45 times the volume, the concentration ratio is about 2.5/1.45 ≈ 1.7. How the extra synthesis splits between copper-loaded and copper-free protein could move this somewhat.
+
+    What is lost:
+    - Transcortin and alpha 1-antitrypsin, which make up two thirds of the claim.
+    - The rise over the course of gestation. Pregnancy is a step setting here, not a time course.
+    - Spread between women.
+    - Any rise in oestrogen apart from the fixed pregnancy multiplier.
+prediction:
+  observable: Cp_serum
+  healthy: 36.13702263590093
+  perturbed: 52.349935021950905
+  ratio: 1.4486510288742767
+observed:
+  statement: In pregnant women (third trimester), plasma levels of transcortin, ceruloplasmin and alpha
+    1-antitrypsin are about doubled.
+  supports: null
+  passage: Transcortin, ceruloplasmin, and alpha 1-antitrypsin doubled in pregnancy but were not influenced
+    by danazol.
+  span: Transcortin, ceruloplasmin, and alpha 1-antitrypsin doubled in pregnancy
+  expected:
+    low: 1.6
+    high: 2.4
+  reading: '"ceruloplasmin ... doubled in pregnancy" (claim: "about doubled"), read as a pregnant/non-pregnant
+    ratio of serum ceruloplasmin protein of 2 ± 20%, i.e. 1.6 to 2.4. The ±20% band is my reading of a
+    rounded word in an abstract; the source gives no numbers. Transcortin and alpha 1-antitrypsin are
+    not tested.'
+method:
+  kind: ratio_range
+  low: 1.6
+  high: 2.4
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-pregnancy-as-step-setting-third-trimester
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T16:36:54+00:00'
+  code_version:
+    commit: 060aec4e81c899ab53dd56fd129887632523802a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-3220aff942
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: pregnant women, from an abstract (PMID:489712) whose full text was not read. The claim says third trimester. The abstract gives no gestational week, number of subjects, assay or comparison group. I read the comparison as being against non-pregnant women, because the study also covers danazol and oestrogens, which were presumably given to non-pregnant women.
+
+        How this maps onto the model:
+        - Both arms are women: female = 1 in copper-oestrogen-status.
+        - The perturbed arm also has pregnant = 1. In the model this multiplies ceruloplasmin synthesis by Cp_synthesis_pregnancy (2.5) and plasma volume by V_plasma_pregnancy (1.45).
+        - Both settings hold from day 0. The run lasts 200 days, about 28.5 weeks and so near the start of the third trimester. Ceruloplasmin copper has a half-life of 6.1 days and the copper-free protein about 5 hours, so the protein is at its new steady state well before day 200.
+        - The observable is Cp_serum (mg/dL), ceruloplasmin protein with and without copper, as an immunoassay measures it. A 1979 study most likely measured the protein immunochemically, but the method is not stated.
+
+        Expected result, worked by hand and not run: if the protein in plasma follows synthesis and is diluted into 1.45 times the volume, the concentration ratio is about 2.5/1.45 ≈ 1.7. How the extra synthesis splits between copper-loaded and copper-free protein could move this somewhat.
+
+        What is lost:
+        - Transcortin and alpha 1-antitrypsin, which make up two thirds of the claim.
+        - The rise over the course of gestation. Pregnancy is a step setting here, not a time course.
+        - Spread between women.
+        - Any rise in oestrogen apart from the fixed pregnancy multiplier.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 200.0
+        interval_days: 5.0
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: Cp_serum
+        low: 1.6
+        high: 2.4
+        reading: '"ceruloplasmin ... doubled in pregnancy" (claim: "about doubled"), read as a pregnant/non-pregnant
+          ratio of serum ceruloplasmin protein of 2 ± 20%, i.e. 1.6 to 2.4. The ±20% band is my reading
+          of a rounded word in an abstract; the source gives no numbers. Transcortin and alpha 1-antitrypsin
+          are not tested.'
+      could_have_disagreed: |-
+        On direction alone, no. The pregnancy setting raises synthesis 2.5-fold by construction, so ceruloplasmin must rise.
+
+        On size, yes, partly. The ratio comes from the synthesis multiplier set against the 1.45-fold dilution in plasma volume. A hand estimate gives about 1.7, near the lower bound of 1.6, so a modest change in how the protein splits between copper-loaded and copper-free forms could take it out of range. However, Cp_synthesis_pregnancy (2.5) was itself set from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy. That is close to what this claim says, so agreement mostly confirms that parameter, not any mechanism. What can genuinely fail is how that synthesis multiplier and the plasma-volume multiplier combine.
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-step-setting-third-trimester
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-3220aff942@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  On direction alone, no. The pregnancy setting raises synthesis 2.5-fold by construction, so ceruloplasmin must rise.
+
+  On size, yes, partly. The ratio comes from the synthesis multiplier set against the 1.45-fold dilution in plasma volume. A hand estimate gives about 1.7, near the lower bound of 1.6, so a modest change in how the protein splits between copper-loaded and copper-free forms could take it out of range. However, Cp_synthesis_pregnancy (2.5) was itself set from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy. That is close to what this claim says, so agreement mostly confirms that parameter, not any mechanism. What can genuinely fail is how that synthesis multiplier and the plasma-volume multiplier combine.

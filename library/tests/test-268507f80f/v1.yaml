@@ -1,0 +1,209 @@
+id: test-268507f80f
+version: 1
+compares:
+  claim: claim-68b516727e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 365.0
+    interval_days: 9.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a clinical validation cohort that set reference intervals for ceruloplasmin activity after calibrating the activity against copper (PMID:42723553). Only one sentence of the abstract was read. Cohort size, age, how many women were taking oral oestrogen, inflammation status, the assay and the percentiles that define the interval are all unknown.
+
+    Simulation:
+    - Perturbed arm: the model as written, with female = 1 in copper-oestrogen-status. No oestrogen dose and no interleukin-6 change are set, so she stands for a woman with little inflammation who is not on the pill.
+    - Reference arm: left empty. With a value_range test only the perturbed arm's value is checked.
+    - Duration: 365 days. That is about 60 half-lives of copper on ceruloplasmin (6.1 days), so the woman's ceruloplasmin is at steady state.
+
+    Observable: Cp_holo_serum (mg/dL). This is the copper-carrying ceruloplasmin as an oxidase assay measures it, so it is the model's version of "Cp activity".
+
+    Unit conversion:
+    - An interval of 1.5–4.3 µmol/L is far too low to be ceruloplasmin-bound copper. It fits ceruloplasmin molecules, so it is read as µmol of ceruloplasmin per L.
+    - The model's molar mass for loaded ceruloplasmin comes from two of its own numbers:
+      - six copper atoms per molecule (n_Cp_load basis);
+      - Cu_per_Cp = 3.15 µg of copper per mg of protein, with Cu_molar_mass = 63.546 g/mol.
+    - So M = 6 × 63.546 / 0.00315 ≈ 121,000 g/mol.
+    - Lower bound: 1.6 µmol/L × 121,040 g/mol = 193.7 mg/L = 19.4 mg/dL.
+    - Upper bound: 4.3 µmol/L × 121,040 g/mol = 520.5 mg/L = 52.0 mg/dL.
+    - The same bounds come out as ceruloplasmin-bound copper: 1.6 × 6 × 63.546 / 10 = 61.0 µg/dL, and 4.3 × 6 × 63.546 / 10 = 163.9 µg/dL.
+    - If the true molar mass of ceruloplasmin differs from the one implied by 3.15 µg/mg, both bounds move by the same proportion.
+
+    What is lost:
+    - A reference interval describes the spread of a population. The model is one deterministic woman, so the test only asks whether she falls inside that spread.
+    - Plasma volume is fixed at 3 L for both sexes.
+    - Why a woman makes more ceruloplasmin is a fitted setting, not a mechanism. The basis text of Cp_synthesis_female says 1.4, but the value used is 1.19; that mismatch should be fixed.
+    - Any oestrogen use or inflammation in the cohort is not represented.
+prediction:
+  observable: Cp_holo_serum
+  healthy: 28.835231123304307
+  perturbed: 34.313831116930686
+  ratio: 1.1899967428802274
+observed:
+  statement: In humans (clinical validation cohort), the reference interval for ceruloplasmin (Cp) activity
+    in females is 1.6-4.3 μmol/L.
+  supports: null
+  passage: Reference intervals for Cp activity were 1.5-3.7 μmol/L in males and 1.6-4.3 μmol/L in females.
+  span: 1.6-4.3 μmol/L in females
+  expected:
+    low: 19.4
+    high: 52
+  reading: '"Reference interval for Cp activity ... 1.6-4.3 µmol/L in females" is read as: the healthy
+    woman''s copper-carrying (oxidase-active) ceruloplasmin lies within 1.6–4.3 µmol/L. Converted with
+    the model''s six copper atoms per molecule and 3.15 µg of copper per mg of protein, that is 19.4–52.0
+    mg/dL of Cp_holo_serum.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 19.4
+  high: 52
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-molar-cp-activity-as-holo-ceruloplasmin
+- assume-bridge-worker-reference-interval-as-single-healthy-arm
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T17:01:53+00:00'
+  code_version:
+    commit: 98f42988d1b6bf5210bc0c0408c9a90b98239ce9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-68b516727e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a clinical validation cohort that set reference intervals for ceruloplasmin activity after calibrating the activity against copper (PMID:42723553). Only one sentence of the abstract was read. Cohort size, age, how many women were taking oral oestrogen, inflammation status, the assay and the percentiles that define the interval are all unknown.
+
+        Simulation:
+        - Perturbed arm: the model as written, with female = 1 in copper-oestrogen-status. No oestrogen dose and no interleukin-6 change are set, so she stands for a woman with little inflammation who is not on the pill.
+        - Reference arm: left empty. With a value_range test only the perturbed arm's value is checked.
+        - Duration: 365 days. That is about 60 half-lives of copper on ceruloplasmin (6.1 days), so the woman's ceruloplasmin is at steady state.
+
+        Observable: Cp_holo_serum (mg/dL). This is the copper-carrying ceruloplasmin as an oxidase assay measures it, so it is the model's version of "Cp activity".
+
+        Unit conversion:
+        - An interval of 1.5–4.3 µmol/L is far too low to be ceruloplasmin-bound copper. It fits ceruloplasmin molecules, so it is read as µmol of ceruloplasmin per L.
+        - The model's molar mass for loaded ceruloplasmin comes from two of its own numbers:
+          - six copper atoms per molecule (n_Cp_load basis);
+          - Cu_per_Cp = 3.15 µg of copper per mg of protein, with Cu_molar_mass = 63.546 g/mol.
+        - So M = 6 × 63.546 / 0.00315 ≈ 121,000 g/mol.
+        - Lower bound: 1.6 µmol/L × 121,040 g/mol = 193.7 mg/L = 19.4 mg/dL.
+        - Upper bound: 4.3 µmol/L × 121,040 g/mol = 520.5 mg/L = 52.0 mg/dL.
+        - The same bounds come out as ceruloplasmin-bound copper: 1.6 × 6 × 63.546 / 10 = 61.0 µg/dL, and 4.3 × 6 × 63.546 / 10 = 163.9 µg/dL.
+        - If the true molar mass of ceruloplasmin differs from the one implied by 3.15 µg/mg, both bounds move by the same proportion.
+
+        What is lost:
+        - A reference interval describes the spread of a population. The model is one deterministic woman, so the test only asks whether she falls inside that spread.
+        - Plasma volume is fixed at 3 L for both sexes.
+        - Why a woman makes more ceruloplasmin is a fitted setting, not a mechanism. The basis text of Cp_synthesis_female says 1.4, but the value used is 1.19; that mismatch should be fixed.
+        - Any oestrogen use or inflammation in the cohort is not represented.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 365.0
+        interval_days: 9.125
+      comparison:
+        kind: value_range
+        observable: Cp_holo_serum
+        arm: perturbed
+        low: 19.4
+        high: 52
+        reading: '"Reference interval for Cp activity ... 1.6-4.3 µmol/L in females" is read as: the healthy
+          woman''s copper-carrying (oxidase-active) ceruloplasmin lies within 1.6–4.3 µmol/L. Converted
+          with the model''s six copper atoms per molecule and 3.15 µg of copper per mg of protein, that
+          is 19.4–52.0 mg/dL of Cp_holo_serum.'
+      could_have_disagreed: Yes, in principle. The woman's ceruloplasmin comes from hand-set production,
+        a 6.1-day turnover and a female synthesis factor fitted to NHANES serum copper. None of these
+        was fitted to this interval, and the model could land outside it. But the interval is wide (2.7-fold)
+        and centred on ordinary adult values. A hand estimate, not run, puts the model woman near 30–35
+        mg/dL, close to the middle. The man's ceruloplasmin-bound copper is about 91 µg/dL, roughly 29
+        mg/dL of loaded protein, and the woman's synthesis factor is 1.19. So passing shows only that
+        the healthy woman's ceruloplasmin scale is roughly right. It would not test the sex difference
+        or any mechanism.
+      assumptions:
+      - assume-bridge-worker-molar-cp-activity-as-holo-ceruloplasmin
+      - assume-bridge-worker-reference-interval-as-single-healthy-arm
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-68b516727e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes, in principle. The woman's ceruloplasmin comes from hand-set production, a 6.1-day
+  turnover and a female synthesis factor fitted to NHANES serum copper. None of these was fitted to this
+  interval, and the model could land outside it. But the interval is wide (2.7-fold) and centred on ordinary
+  adult values. A hand estimate, not run, puts the model woman near 30–35 mg/dL, close to the middle.
+  The man's ceruloplasmin-bound copper is about 91 µg/dL, roughly 29 mg/dL of loaded protein, and the
+  woman's synthesis factor is 1.19. So passing shows only that the healthy woman's ceruloplasmin scale
+  is roughly right. It would not test the sex difference or any mechanism.

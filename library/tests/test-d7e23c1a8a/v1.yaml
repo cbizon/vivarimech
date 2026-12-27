@@ -1,0 +1,128 @@
+id: test-d7e23c1a8a
+version: 1
+compares:
+  claim: claim-ef6c968f3f@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions: null
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: No mapping was made. The source setting is weanling Sprague-Dawley rats fed AIN-93G diets at
+    1x, 4x, 9.5x, 18.5x, 38x or 110x iron for 8 weeks (7 weeks at 110x), as given in the table row. The
+    paper's full text was not read. The nearest model handle is diet_Fe in copper-iron-status-signal,
+    but that component is declared not to apply to iron overload, and its linear factor turns negative
+    within the study's dose range. The model is also an adult human with no growth and no red-cell compartment.
+prediction: null
+observed:
+  statement: In weanling Sprague–Dawley rats fed graded high-iron AIN-93G diets, the severity of impaired
+    growth, anemia and copper-homeostasis disturbances increased with dietary iron concentration.
+  supports: null
+  passage: 'Table 2 (Animal studies of high dietary or oral iron exposure and associated copper-related
+    and physiological outcomes.) :: AIN-93G diets containing 1×, 4×, 9.5×, 18.5×, 38×, or 110× Fe [122]
+    :: Rodent Model = Weanling Sprague–Dawley rats; Exposure Period = 7 wk for 110× Fe; 8 wk for all other
+    groups; BW/Growth = Final BW ↓ ~40% with 110× Fe; Hb/Hematology = Hb and Hct ↓ with 110× Fe; Fe/Mineral
+    Status = Tissue Fe ↑ dose-dependently; hepatic and splenic Cu ↓ at higher Fe intakes; Copper (Cu)-Related
+    Assessment = Serum ceruloplasmin activity; hepatic, splenic, renal, and bone Cu; Main Interpretation
+    = The severity of impaired growth, anemia, and Cu-homeostasis disturbances increased with dietary
+    Fe concentration.'
+  span: The severity of impaired growth, anemia, and Cu-homeostasis disturbances increased with dietary
+    Fe concentration.
+  expected: null
+  reading: null
+method: null
+outcome: uninformative
+assumptions:
+- assume-bridge-model-organism-param-copper-hepatic-systemic-k-cp-load
+run:
+  timestamp: '2026-12-26T20:08:18+00:00'
+  code_version:
+    commit: 03014dbca2a25cda84c92c79493e57af559ded28
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on: []
+  inputs:
+    spec:
+      claim: claim-ef6c968f3f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: No mapping was made. The source setting is weanling Sprague-Dawley rats fed AIN-93G diets
+        at 1x, 4x, 9.5x, 18.5x, 38x or 110x iron for 8 weeks (7 weeks at 110x), as given in the table
+        row. The paper's full text was not read. The nearest model handle is diet_Fe in copper-iron-status-signal,
+        but that component is declared not to apply to iron overload, and its linear factor turns negative
+        within the study's dose range. The model is also an adult human with no growth and no red-cell
+        compartment.
+      uninformative_because: |-
+        The claim is about dietary iron excess (4x to 110x the AIN-93G iron level) in growing rats, and the model does not represent iron overload.
+
+        - Growth and anemia: the model has no body weight, haemoglobin or haematocrit, so two of the three outcomes have no observable.
+        - Copper-homeostasis disturbance (the table row gives lower hepatic and splenic copper at higher iron intakes): the only route from iron to copper is Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status) in copper-iron-status-signal. That component's stated context is healthy iron status down to deficiency, and it says "It does not apply to iron overload."
+        - Extrapolating it anyway breaks down. At steady state diet_Fe x4 gives a factor of 1 + 1*(1 - 4) = -2, which is negative copper uptake. At the study's 56 days, with the human 1000-day iron time constant, Fe_store is about 1000 + (d - 1)*1000*(1 - e^-0.056), where d is the dietary iron multiple. That gives factors of about 0.84 (4x), 0.54 (9.5x) and 0.05 (18.5x), and negative values at 38x and 110x. These figures are set by a guessed gain and a human-scale store, not by anything about iron excess.
+        - Any agreement on direction would be by construction. The factor is linear in Fe_status with a sign chosen for iron deficiency, so more iron must lower copper uptake and hepatic copper. The model could not have disagreed. It has no mechanism for iron excess, such as competition at the brush border or changed hepatic copper handling.
+        - The claim is also a graded statement across six diets and three outcomes ("severity increased with dietary Fe concentration"). No single two-arm comparison of one observable captures that.
+
+        What would make this testable: an iron component that is valid above normal iron status, with a bounded effect on copper uptake or another stated mechanism, and rat-scale iron kinetics.
+    claim: claim-ef6c968f3f@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+uninformative_because: |-
+  The claim is about dietary iron excess (4x to 110x the AIN-93G iron level) in growing rats, and the model does not represent iron overload.
+
+  - Growth and anemia: the model has no body weight, haemoglobin or haematocrit, so two of the three outcomes have no observable.
+  - Copper-homeostasis disturbance (the table row gives lower hepatic and splenic copper at higher iron intakes): the only route from iron to copper is Cu_uptake_iron_factor = 1 + g_Cu_uptake*(1 - Fe_status) in copper-iron-status-signal. That component's stated context is healthy iron status down to deficiency, and it says "It does not apply to iron overload."
+  - Extrapolating it anyway breaks down. At steady state diet_Fe x4 gives a factor of 1 + 1*(1 - 4) = -2, which is negative copper uptake. At the study's 56 days, with the human 1000-day iron time constant, Fe_store is about 1000 + (d - 1)*1000*(1 - e^-0.056), where d is the dietary iron multiple. That gives factors of about 0.84 (4x), 0.54 (9.5x) and 0.05 (18.5x), and negative values at 38x and 110x. These figures are set by a guessed gain and a human-scale store, not by anything about iron excess.
+  - Any agreement on direction would be by construction. The factor is linear in Fe_status with a sign chosen for iron deficiency, so more iron must lower copper uptake and hepatic copper. The model could not have disagreed. It has no mechanism for iron excess, such as competition at the brush border or changed hepatic copper handling.
+  - The claim is also a graded statement across six diets and three outcomes ("severity increased with dietary Fe concentration"). No single two-arm comparison of one observable captures that.
+
+  What would make this testable: an iron component that is valid above normal iron status, with a bounded effect on copper uptake or another stated mechanism, and rat-scale iron kinetics.

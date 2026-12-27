@@ -1,0 +1,194 @@
+id: test-3af207d974
+version: 1
+compares:
+  claim: claim-91a264f758@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v10
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 91.0
+    interval_days: 2.275
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    reference_duration_days: 42.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy Swedish women in their first pregnancy, serum oestradiol by isotope dilution tandem mass spectrometry (PMID:16169406). Only the quoted fragment was available, and the paper's full text was not read. So the gestational weeks of the first-trimester samples, the number of women and the endpoint value are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) from the start of the run. The model counts gestation_weeks from that start.
+    - The perturbed arm is read at 91 days, week 13, the end of the first trimester.
+    - The reference arm has the same settings and is read at 42 days, week 6 (reference_duration_days = 42). This stands for the same women earlier in the trimester.
+    - Why week 6: the model's oestradiol curve is 29 ng/mL × (week/40)^1.9. That gives about 0.79 ng/mL at week 6 and about 0.92 at week 6.5, so the claim's starting value of 0.87 ng/mL sits near week 6 to 6.5. Week 6 is my choice; the paper does not give the sampling week.
+    - No unit conversion is needed: the model's oestradiol is already in ng/mL.
+
+    What is lost:
+    - The source compares a cohort mean between sampling points. The model is one deterministic woman.
+    - Primiparity, Swedish origin and the mass spectrometry assay are not represented.
+    - The model does not say whether its weeks count from the last menstrual period or from conception. This is taken as gestational age as clinics report it.
+    - The endpoint of the rise is missing from the passage, so no ratio or value bound can be set.
+prediction:
+  observable: oestradiol_serum
+  healthy: 0.8860881237047777
+  perturbed: 3.355254878588165
+  ratio: 3.7865927652428972
+  direction: increased
+observed:
+  statement: In healthy Swedish women in their first pregnancy, mean serum estradiol concentration in
+    the first trimester was higher than at the starting value of 0.87 ng/mL, i.e. estradiol increased
+    from 0.87 ng/mL (the passage is truncated and gives no endpoint).
+  supports: null
+  passage: Estradiol mean concentrations for women in their first trimester increased from 0.87 ng/mL
+  span: Estradiol mean concentrations for women in their first trimester increased from 0.87 ng/mL
+  expected: increased
+  reading: '"Estradiol mean concentrations for women in their first trimester increased from 0.87 ng/mL"
+    is read as serum oestradiol later in the first trimester (week 13, perturbed arm) being higher than
+    early in it (week 6, reference arm), in the same pregnant woman. The 0.87 ng/mL was used only to place
+    the earlier time point. It is not tested as a value, because the sampling week behind it is not known.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-first-trimester-sampling-weeks-6-and-13
+run:
+  timestamp: '2026-12-26T23:15:02+00:00'
+  code_version:
+    commit: c9cd29177ba5d44dd4789d01fd7ea43f6a30fb2f
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v25
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v10
+  inputs:
+    spec:
+      claim: claim-91a264f758
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy Swedish women in their first pregnancy, serum oestradiol by isotope dilution tandem mass spectrometry (PMID:16169406). Only the quoted fragment was available, and the paper's full text was not read. So the gestational weeks of the first-trimester samples, the number of women and the endpoint value are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) from the start of the run. The model counts gestation_weeks from that start.
+        - The perturbed arm is read at 91 days, week 13, the end of the first trimester.
+        - The reference arm has the same settings and is read at 42 days, week 6 (reference_duration_days = 42). This stands for the same women earlier in the trimester.
+        - Why week 6: the model's oestradiol curve is 29 ng/mL × (week/40)^1.9. That gives about 0.79 ng/mL at week 6 and about 0.92 at week 6.5, so the claim's starting value of 0.87 ng/mL sits near week 6 to 6.5. Week 6 is my choice; the paper does not give the sampling week.
+        - No unit conversion is needed: the model's oestradiol is already in ng/mL.
+
+        What is lost:
+        - The source compares a cohort mean between sampling points. The model is one deterministic woman.
+        - Primiparity, Swedish origin and the mass spectrometry assay are not represented.
+        - The model does not say whether its weeks count from the last menstrual period or from conception. This is taken as gestational age as clinics report it.
+        - The endpoint of the rise is missing from the passage, so no ratio or value bound can be set.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 91.0
+        interval_days: 2.275
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        reference_duration_days: 42.0
+      comparison:
+        kind: direction
+        observable: oestradiol_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"Estradiol mean concentrations for women in their first trimester increased from 0.87
+          ng/mL" is read as serum oestradiol later in the first trimester (week 13, perturbed arm) being
+          higher than early in it (week 6, reference arm), in the same pregnant woman. The 0.87 ng/mL
+          was used only to place the earlier time point. It is not tested as a value, because the sampling
+          week behind it is not known.'
+      could_have_disagreed: No. In copper-oestrogen-status, oestradiol in pregnancy is a fixed rising
+        function of gestation_weeks (oestradiol_term × (week/40)^oestradiol_week_power), and the weeks
+        only count up while pregnant = 1. Any later week in the first trimester is therefore higher than
+        any earlier one, whatever the parameter values. The curve was also fitted to trimester medians
+        from another study (PMID:27377060), which already rise across pregnancy. Agreement here shows
+        only that the model's oestradiol rises with gestation. It says nothing about copper handling,
+        and it does not test the size of the rise. A claim with the endpoint value would at least test
+        the curve's shape in early pregnancy.
+      assumptions:
+      - assume-bridge-worker-first-trimester-sampling-weeks-6-and-13
+    claim: claim-91a264f758@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v10
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: No. In copper-oestrogen-status, oestradiol in pregnancy is a fixed rising function
+  of gestation_weeks (oestradiol_term × (week/40)^oestradiol_week_power), and the weeks only count up
+  while pregnant = 1. Any later week in the first trimester is therefore higher than any earlier one,
+  whatever the parameter values. The curve was also fitted to trimester medians from another study (PMID:27377060),
+  which already rise across pregnancy. Agreement here shows only that the model's oestradiol rises with
+  gestation. It says nothing about copper handling, and it does not test the size of the rise. A claim
+  with the endpoint value would at least test the curve's shape in early pregnancy.

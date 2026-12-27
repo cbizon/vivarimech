@@ -1,0 +1,178 @@
+id: test-c403ec54b1
+version: 1
+compares:
+  claim: claim-722d23334c@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v25
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v10
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: tracer_oral
+      value: 1.0
+    duration_days: 14.0
+    interval_days: 0.35
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: a human copper isotope study (PMID:15817856). Only the abstract sentence was read. Intake, dose size, number and sex of subjects, and the length of stool collection are not known.
+
+    Simulation:
+    - The perturbed arm is the model as written, a healthy adult man eating 1.2 mg of copper a day, with one oral labelled dose at the start of the run (tracer_oral = 1).
+    - The reference arm is the model as written with no tracer. It is listed only because a test needs two runs. The comparison is a value range on the perturbed arm alone, so the reference arm's value plays no part.
+    - Duration is 14 days, my choice. Fecal monitoring collects stool until the unabsorbed label has cleared, usually one to two weeks. By 14 days the model's enterocyte label has gone (export 6 per day, shedding 0.287 per day, metallothionein turnover 1 per day), so label_absorbed has nearly reached its final value.
+    - Observable: label_absorbed, the fraction of the dose exported to portal blood so far. Fecal monitoring estimates true absorption as the dose minus unabsorbed label in stool. That is the model's dose minus label_fecal (gut stool only, with label returned in bile counted separately), which equals label_absorbed once the enterocytes are empty.
+
+    What is lost:
+    - The study's copper intake is not known. The model's fractional absorption depends strongly on intake: about 66% at 0.8 mg a day and 40% at 1.7 mg a day by its n_block fit. The intake is left at the model's 1.2 mg a day.
+    - Fecal monitoring in practice cannot fully separate unabsorbed label from label absorbed and then secreted back into the gut within the collection window. The model keeps them apart, so any such bias in the study is not represented.
+    - No information on subjects (sex, age) is represented.
+prediction:
+  observable: label_absorbed
+  healthy: 0.0
+  perturbed: 0.4999997213535007
+  ratio: null
+observed:
+  statement: In the same human copper study, fecal monitoring measured true copper absorption at 48-49%,
+    far higher than the plasma-appearance model estimate.
+  supports: null
+  passage: A simple mathematical model fitted to plasma isotope appearance data estimated true absorption
+    to be 8 +/- 2% compared with 48-49% measured by fecal monitoring.
+  span: compared with 48-49% measured by fecal monitoring
+  expected:
+    low: 0.43
+    high: 0.54
+  reading: '"48-49% measured by fecal monitoring" is read as true absorption of an oral dose of 0.48 to
+    0.49 as a fraction of the dose (48% / 100 = 0.48; 49% / 100 = 0.49). That is the model''s label_absorbed,
+    in units of fraction of dose. The window is widened to 0.43-0.54, about 10% of the value either side.
+    The width is my choice: the abstract gives no spread for this figure, and the study''s intake is unknown.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 0.43
+  high: 0.54
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-worker-mucosal-copper-block-intestinal-absorption
+run:
+  timestamp: '2026-12-26T23:14:37+00:00'
+  code_version:
+    commit: 480b686e50c7acdaf60eeafb72b34619e5563e21
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v25
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v10
+  inputs:
+    spec:
+      claim: claim-722d23334c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a human copper isotope study (PMID:15817856). Only the abstract sentence was read. Intake, dose size, number and sex of subjects, and the length of stool collection are not known.
+
+        Simulation:
+        - The perturbed arm is the model as written, a healthy adult man eating 1.2 mg of copper a day, with one oral labelled dose at the start of the run (tracer_oral = 1).
+        - The reference arm is the model as written with no tracer. It is listed only because a test needs two runs. The comparison is a value range on the perturbed arm alone, so the reference arm's value plays no part.
+        - Duration is 14 days, my choice. Fecal monitoring collects stool until the unabsorbed label has cleared, usually one to two weeks. By 14 days the model's enterocyte label has gone (export 6 per day, shedding 0.287 per day, metallothionein turnover 1 per day), so label_absorbed has nearly reached its final value.
+        - Observable: label_absorbed, the fraction of the dose exported to portal blood so far. Fecal monitoring estimates true absorption as the dose minus unabsorbed label in stool. That is the model's dose minus label_fecal (gut stool only, with label returned in bile counted separately), which equals label_absorbed once the enterocytes are empty.
+
+        What is lost:
+        - The study's copper intake is not known. The model's fractional absorption depends strongly on intake: about 66% at 0.8 mg a day and 40% at 1.7 mg a day by its n_block fit. The intake is left at the model's 1.2 mg a day.
+        - Fecal monitoring in practice cannot fully separate unabsorbed label from label absorbed and then secreted back into the gut within the collection window. The model keeps them apart, so any such bias in the study is not represented.
+        - No information on subjects (sex, age) is represented.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: tracer_oral
+          value: 1.0
+        duration_days: 14.0
+        interval_days: 0.35
+      comparison:
+        kind: value_range
+        observable: label_absorbed
+        arm: perturbed
+        low: 0.43
+        high: 0.54
+        reading: '"48-49% measured by fecal monitoring" is read as true absorption of an oral dose of
+          0.48 to 0.49 as a fraction of the dose (48% / 100 = 0.48; 49% / 100 = 0.49). That is the model''s
+          label_absorbed, in units of fraction of dose. The window is widened to 0.43-0.54, about 10%
+          of the value either side. The width is my choice: the abstract gives no spread for this figure,
+          and the study''s intake is unknown.'
+      could_have_disagreed: 'Only weakly. f_uptake was set by hand so that 0.6 of 1.2 mg a day is absorbed
+        at steady state, which is 50%. A tracer dose given on that steady state can be expected to come
+        out near the same fraction. Two things separate tracer absorption from the steady-state fraction:
+        the dose passes the gut wall in about 2 hours (k_transit 8 per day), and some label bound to metallothionein
+        is lost when enterocytes are shed. These are the only ways the model could fall outside 0.43-0.54.
+        Agreement therefore mostly restates the calibration of f_uptake against a general-knowledge intake.
+        It is weak evidence about absorption kinetics. If the study''s intake were known and differed
+        from 1.2 mg a day, the test would have more power, because the n_block curve would then have to
+        give the number.'
+      assumptions:
+      - assume-bridge-human-clinical-bridge-worker-tracer-fractional-absorption-as-net-steady-state-fraction
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-worker-mucosal-copper-block-intestinal-absorption
+    claim: claim-722d23334c@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v25
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v10
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only weakly. f_uptake was set by hand so that 0.6 of 1.2 mg a day is absorbed at
+  steady state, which is 50%. A tracer dose given on that steady state can be expected to come out near
+  the same fraction. Two things separate tracer absorption from the steady-state fraction: the dose passes
+  the gut wall in about 2 hours (k_transit 8 per day), and some label bound to metallothionein is lost
+  when enterocytes are shed. These are the only ways the model could fall outside 0.43-0.54. Agreement
+  therefore mostly restates the calibration of f_uptake against a general-knowledge intake. It is weak
+  evidence about absorption kinetics. If the study''s intake were known and differed from 1.2 mg a day,
+  the test would have more power, because the n_block curve would then have to give the number.'

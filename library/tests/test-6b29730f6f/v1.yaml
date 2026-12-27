@@ -1,0 +1,185 @@
+id: test-6b29730f6f
+version: 1
+compares:
+  claim: claim-47e412467c@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 10.0
+    duration_days: 60.0
+    interval_days: 1.5
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: chronic dialysis patients, cross-sectional, abstract only. Cp correlated with CRP at r = 0.4. The paper's conditions were not read, so it gives no CRP or IL-6 levels, dialysis type, dialysis vintage or Cp assay.
+
+    Mapping:
+    - Variation in CRP between patients is read as variation in the shared acute-phase signal, interleukin-6.
+    - The comparison is between a patient with higher inflammation and one with lower inflammation.
+    - Reference arm: the model as written. IL6_relative is 1, so CRP_serum is 0.5 mg/L.
+    - Perturbed arm: IL6_relative x10. By the component's rule (IL-6 relative = 2 x CRP in mg/L), this gives CRP_serum of about 0.5 x 10 = 5 mg/L at steady state.
+    - The factor of 10 is my choice. It stands for a dialysis patient in the higher part of a CRP distribution. No figure from the paper supports it. The direction does not depend on the factor as long as it is above 1.
+    - Expected size, from the component's steady-state relation: ceruloplasmin synthesis is 1 + 0.115 x ln(10) ≈ 1.26 times normal, so Cp_serum should rise by roughly that much. This is a hand estimate; it has not been run.
+    - Duration: 60 days. CRP message and CRP clear within a day. CP message turns over at 1.4 per day. Copper on ceruloplasmin has a half-life of 6.1 days, so 60 days is about 10 half-lives and close to steady state.
+
+    What is lost:
+    - Kidney failure and dialysis are not represented: no renal copper handling, no dialysate losses, no uraemia. Both arms are an otherwise healthy man.
+    - Interleukin-1 and TNF are not represented.
+    - The model ties CRP and Cp deterministically through one signal. It cannot reproduce r = 0.4, which means CRP explains only about 16% of the variance in Cp. A correlation coefficient is not a quantity the model produces.
+    - The IL-6 correlation (r = 0.41) and the copper correlation (r = 0.96) in the same passage are separate claims and are not tested here.
+prediction:
+  observable: Cp_serum
+  healthy: 30.367853317767747
+  perturbed: 38.37086899489197
+  ratio: 1.2635357722977998
+  direction: increased
+observed:
+  statement: In chronic dialysis patients, serum ceruloplasmin (Cp) correlates positively with C-reactive
+    protein (CRP) (r=0.4; p<0.001).
+  supports: null
+  passage: Cp related significantly to CRP (r=0.4; p<0.001) and IL-6 (r=0.41; p<0.001), and as expected
+    to copper (r=0.96; p<0.001)
+  span: Cp related significantly to CRP (r=0.4; p<0.001)
+  expected: increased
+  reading: '''Cp related significantly to CRP'' with a positive r (0.4) is read as follows: the arm with
+    the higher acute-phase signal, and so the higher CRP_serum, has the higher serum ceruloplasmin. Cp_serum
+    is the ceruloplasmin protein, with and without copper, as an immunoassay measures it. The paper''s
+    Cp assay is not stated. The strength of the correlation (r = 0.4) and its p-value are not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-cross-sectional-correlation-as-il6-contrast
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T16:47:08+00:00'
+  code_version:
+    commit: b0744c6001fb7643d5e8749c8f3a5ea84b7a2ec5
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-47e412467c
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: chronic dialysis patients, cross-sectional, abstract only. Cp correlated with CRP at r = 0.4. The paper's conditions were not read, so it gives no CRP or IL-6 levels, dialysis type, dialysis vintage or Cp assay.
+
+        Mapping:
+        - Variation in CRP between patients is read as variation in the shared acute-phase signal, interleukin-6.
+        - The comparison is between a patient with higher inflammation and one with lower inflammation.
+        - Reference arm: the model as written. IL6_relative is 1, so CRP_serum is 0.5 mg/L.
+        - Perturbed arm: IL6_relative x10. By the component's rule (IL-6 relative = 2 x CRP in mg/L), this gives CRP_serum of about 0.5 x 10 = 5 mg/L at steady state.
+        - The factor of 10 is my choice. It stands for a dialysis patient in the higher part of a CRP distribution. No figure from the paper supports it. The direction does not depend on the factor as long as it is above 1.
+        - Expected size, from the component's steady-state relation: ceruloplasmin synthesis is 1 + 0.115 x ln(10) ≈ 1.26 times normal, so Cp_serum should rise by roughly that much. This is a hand estimate; it has not been run.
+        - Duration: 60 days. CRP message and CRP clear within a day. CP message turns over at 1.4 per day. Copper on ceruloplasmin has a half-life of 6.1 days, so 60 days is about 10 half-lives and close to steady state.
+
+        What is lost:
+        - Kidney failure and dialysis are not represented: no renal copper handling, no dialysate losses, no uraemia. Both arms are an otherwise healthy man.
+        - Interleukin-1 and TNF are not represented.
+        - The model ties CRP and Cp deterministically through one signal. It cannot reproduce r = 0.4, which means CRP explains only about 16% of the variance in Cp. A correlation coefficient is not a quantity the model produces.
+        - The IL-6 correlation (r = 0.41) and the copper correlation (r = 0.96) in the same passage are separate claims and are not tested here.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 10.0
+        duration_days: 60.0
+        interval_days: 1.5
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '''Cp related significantly to CRP'' with a positive r (0.4) is read as follows: the
+          arm with the higher acute-phase signal, and so the higher CRP_serum, has the higher serum ceruloplasmin.
+          Cp_serum is the ceruloplasmin protein, with and without copper, as an immunoassay measures it.
+          The paper''s Cp assay is not stated. The strength of the correlation (r = 0.4) and its p-value
+          are not tested.'
+      could_have_disagreed: Almost not. In copper-oestrogen-status, interleukin-6 raises CP transcription
+        and CRP is computed from the same signal. Cp_per_ln_CRP was fitted to the rise in serum copper
+        with CRP in NHANES men. Ceruloplasmin protein is secreted whether or not it carries copper, so
+        raising synthesis raises Cp_serum whatever the liver's copper. The only ways to fail would be
+        a wiring or numerical fault, or apo-ceruloplasmin clearance cancelling the extra synthesis, and
+        the structure rules the second out. Agreement therefore restates the chosen structure and is not
+        independent evidence for it. The test also cannot say anything about why the correlation is only
+        moderate, or about anything specific to dialysis.
+      assumptions:
+      - assume-bridge-worker-bridge-cross-sectional-correlation-as-il6-contrast
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-47e412467c@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Almost not. In copper-oestrogen-status, interleukin-6 raises CP transcription and
+  CRP is computed from the same signal. Cp_per_ln_CRP was fitted to the rise in serum copper with CRP
+  in NHANES men. Ceruloplasmin protein is secreted whether or not it carries copper, so raising synthesis
+  raises Cp_serum whatever the liver's copper. The only ways to fail would be a wiring or numerical fault,
+  or apo-ceruloplasmin clearance cancelling the extra synthesis, and the structure rules the second out.
+  Agreement therefore restates the chosen structure and is not independent evidence for it. The test also
+  cannot say anything about why the correlation is only moderate, or about anything specific to dialysis.

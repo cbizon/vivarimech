@@ -1,0 +1,221 @@
+id: test-20abc8c10a
+version: 1
+compares:
+  claim: claim-5b5a3fb360@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 0.0
+      after_history: true
+    duration_days: 84.0
+    interval_days: 2.1
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    history_days: 280.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy women in Cape Town, South Africa. Serum copper was measured at delivery and again at 12 weeks postpartum (PMID:3704870). Only one sentence of the abstract was read. Sample size, age, parity, breastfeeding, diet, assay and time of sampling relative to labour are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) for a history of 280 days. This stands for a term pregnancy of about 40 weeks. 280 days is far longer than the 6.1-day half-life of copper on ceruloplasmin, so plasma copper is at its pregnant steady state when the history ends.
+    - Perturbed arm: pregnant is set to 0 when the history ends (after_history), standing for delivery. It is read 84 days later, which is 12 weeks x 7 days. By then ceruloplasmin copper has had about 14 half-lives to return to the non-pregnant female level.
+    - Reference arm: female = 1 and pregnant = 1 throughout, read at the same time. It stands in for the delivery sample, because the pregnant state is constant in the model.
+    - I did not use reference_duration_days to read the same arm at delivery. In the model, plasma volume steps from 1.45 to 1 at the instant pregnancy is switched off, so a reading just after the switch would include a concentration jump that is not physiological. A still-pregnant reference avoids this. It matches the convention of the earlier abortion tests from this library.
+    - Units match: the claim gives micrograms/100 ml, which is microgram/dL, the units of Cu_serum.
+
+    What is lost:
+    - Pregnancy is one fixed state. The 2.5-fold ceruloplasmin synthesis and the 1.45-fold plasma volume are general-knowledge figures with no source checked. The model has no week-by-week course before or after delivery.
+    - Labour and delivery are not represented. Any acute-phase rise in interleukin-6 at the delivery sample is missing, and that rise would make the copper there higher.
+    - Breastfeeding and copper lost in milk are not represented. Neither is any postpartum contraception, such as an oral oestrogen dose.
+    - The South African population and its diet are not represented. The model woman is the NHANES-fitted female.
+prediction:
+  observable: Cu_serum
+  healthy: 160.25461886931103
+  perturbed: 113.64863019591779
+  ratio: 0.7091753797661158
+observed:
+  statement: In healthy South African women (Cape Town), mean maternal serum copper fell from about 217.73
+    ± 64.34 micrograms/100 ml at delivery to about 141.65 ± 45.60 micrograms/100 ml at 12 weeks postpartum
+    (P < 0.05).
+  supports: null
+  passage: The mean maternal serum copper levels decreased from 217.73 +/- 64.34 micrograms/100 ml at
+    delivery to 141.65 +/- 45.60 micrograms/100 ml at 12 weeks (P less than 0.05); they remained constant
+    at all the other sampling periods.
+  span: The mean maternal serum copper levels decreased from 217.73 +/- 64.34 micrograms/100 ml at delivery
+    to 141.65 +/- 45.60 micrograms/100 ml at 12 weeks (P less than 0.05)
+  expected:
+    low: 0.5
+    high: 0.8
+  reading: '"mean maternal serum copper fell from about 217.73 ± 64.34 micrograms/100 ml at delivery to
+    about 141.65 ± 45.60 micrograms/100 ml at 12 weeks postpartum (P < 0.05)". The 12-week arm is the
+    perturbed arm and the delivery arm is the reference. The ratio of means is 141.65/217.73 = 0.651.
+    The 0.5 to 0.8 band around it is my choice. The abstract gives no sample size, so the standard error
+    of the ratio cannot be computed. The SDs (about 30% of each mean) are spread between women, not error
+    in the means. The band is loose on purpose and should not be read as a confidence interval.'
+method:
+  kind: ratio_range
+  low: 0.5
+  high: 0.8
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-delivery-as-end-of-pregnancy-setting
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:58:51+00:00'
+  code_version:
+    commit: ef23f3696a4408510d4c27492924b817288e3c66
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-5b5a3fb360
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy women in Cape Town, South Africa. Serum copper was measured at delivery and again at 12 weeks postpartum (PMID:3704870). Only one sentence of the abstract was read. Sample size, age, parity, breastfeeding, diet, assay and time of sampling relative to labour are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) for a history of 280 days. This stands for a term pregnancy of about 40 weeks. 280 days is far longer than the 6.1-day half-life of copper on ceruloplasmin, so plasma copper is at its pregnant steady state when the history ends.
+        - Perturbed arm: pregnant is set to 0 when the history ends (after_history), standing for delivery. It is read 84 days later, which is 12 weeks x 7 days. By then ceruloplasmin copper has had about 14 half-lives to return to the non-pregnant female level.
+        - Reference arm: female = 1 and pregnant = 1 throughout, read at the same time. It stands in for the delivery sample, because the pregnant state is constant in the model.
+        - I did not use reference_duration_days to read the same arm at delivery. In the model, plasma volume steps from 1.45 to 1 at the instant pregnancy is switched off, so a reading just after the switch would include a concentration jump that is not physiological. A still-pregnant reference avoids this. It matches the convention of the earlier abortion tests from this library.
+        - Units match: the claim gives micrograms/100 ml, which is microgram/dL, the units of Cu_serum.
+
+        What is lost:
+        - Pregnancy is one fixed state. The 2.5-fold ceruloplasmin synthesis and the 1.45-fold plasma volume are general-knowledge figures with no source checked. The model has no week-by-week course before or after delivery.
+        - Labour and delivery are not represented. Any acute-phase rise in interleukin-6 at the delivery sample is missing, and that rise would make the copper there higher.
+        - Breastfeeding and copper lost in milk are not represented. Neither is any postpartum contraception, such as an oral oestrogen dose.
+        - The South African population and its diet are not represented. The model woman is the NHANES-fitted female.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 0.0
+          after_history: true
+        duration_days: 84.0
+        interval_days: 2.1
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        history_days: 280.0
+      comparison:
+        kind: ratio_range
+        observable: Cu_serum
+        low: 0.5
+        high: 0.8
+        reading: '"mean maternal serum copper fell from about 217.73 ± 64.34 micrograms/100 ml at delivery
+          to about 141.65 ± 45.60 micrograms/100 ml at 12 weeks postpartum (P < 0.05)". The 12-week arm
+          is the perturbed arm and the delivery arm is the reference. The ratio of means is 141.65/217.73
+          = 0.651. The 0.5 to 0.8 band around it is my choice. The abstract gives no sample size, so the
+          standard error of the ratio cannot be computed. The SDs (about 30% of each mean) are spread
+          between women, not error in the means. The band is loose on purpose and should not be read as
+          a confidence interval.'
+      could_have_disagreed: 'Only partly. On direction the model could not disagree: switching off the
+        pregnancy setting removes the x2.5 ceruloplasmin synthesis, so serum copper must fall. On size
+        it could disagree. The ratio depends on the pregnancy figures (synthesis x2.5 and plasma volume
+        x1.45, both unsourced), on how far ceruloplasmin loading saturates as synthesis rises, and on
+        the plasma volume divisor. By hand the model''s ratio should be roughly 0.6, but this was not
+        run. A ratio outside 0.5 to 0.8 would point at those pregnancy figures. Agreement would mean little
+        beyond showing that they are of about the right combined size. It would not test them separately,
+        because the claim does not separate a fall in ceruloplasmin from a contraction of plasma volume.'
+      assumptions:
+      - assume-bridge-worker-bridge-delivery-as-end-of-pregnancy-setting
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-5b5a3fb360@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only partly. On direction the model could not disagree: switching off the pregnancy
+  setting removes the x2.5 ceruloplasmin synthesis, so serum copper must fall. On size it could disagree.
+  The ratio depends on the pregnancy figures (synthesis x2.5 and plasma volume x1.45, both unsourced),
+  on how far ceruloplasmin loading saturates as synthesis rises, and on the plasma volume divisor. By
+  hand the model''s ratio should be roughly 0.6, but this was not run. A ratio outside 0.5 to 0.8 would
+  point at those pregnancy figures. Agreement would mean little beyond showing that they are of about
+  the right combined size. It would not test them separately, because the claim does not separate a fall
+  in ceruloplasmin from a contraction of plasma volume.'

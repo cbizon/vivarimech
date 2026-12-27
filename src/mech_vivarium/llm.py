@@ -19,8 +19,16 @@ class Unanswered(RuntimeError):
 
 
 class Declined(RuntimeError):
-    """The model's own safeguards declined the request. Not an error in the request's form, and
-    not something to work around: the caller records it and moves on."""
+    """The model's own safeguards declined the request. Not an error in the request's form: the caller records it
+    and moves on. The request is never reworded to get past a refusal. The person running the worker may have a
+    declined item asked again of another model, as it stands; that model's safeguards then decide for themselves."""
+
+
+def asking(model: str):
+    """An ``ask`` that puts the question to ``model`` wherever the caller named none."""
+    def answer(system: str, prompt: str, schema: dict, **options) -> tuple[dict, dict]:
+        return ask(system, prompt, schema, **{"model": model, **options})
+    return answer
 
 
 def ask(system: str, prompt: str, schema: dict, model: str = "opus", effort: str = "medium") -> tuple[dict, dict]:

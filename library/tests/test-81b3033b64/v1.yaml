@@ -1,0 +1,203 @@
+id: test-81b3033b64
+version: 1
+compares:
+  claim: claim-0dfd2381f7@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    duration_days: 84.0
+    interval_days: 2.1
+    reference:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    reference_duration_days: 28.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    species: null
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: the LEC rat, which carries an inherited Atp7b defect, described in a review (PMID:29473169) citing Hayashi et al. 2004 and Klein et al. 1998. The primary papers were not read.
+
+    Simulation:
+    - Both arms have ATP7B_germline in copper-gene-function x0.02, set body-wide because the defect is inherited. 0.02 is the library's current Wilson disease mapping. The LEC rat's defect is generally described as a deletion, which may mean less function than 2%. The direction of the comparison should not depend on the figure as long as it is small.
+    - This is the same animal at two times, so both arms have the same settings. The reference arm is read at 28 days (4 weeks). The other arm is read at 84 days (12 weeks), the start of the 12 to 16 week window in which the paper says hepatitis develops. 84 was chosen over 112 so that the reading is at onset, before the decline the passage describes.
+    - Observable: Cu_hepatocyte, in mg for the whole liver. The claim's "hepatic copper" is a tissue concentration; liver mass is fixed in the model, so mass and concentration move together.
+
+    What is lost:
+    - Species and scale. The model is an adult human; rat age in days is used as model days without scaling. Copper turnover relative to liver size is much faster in a rat, so the model's rise over the same days will be smaller than the rat's (the paper gives up to 40 times control).
+    - Starting point. The model starts as a healthy adult with normal liver copper and loses ATP7B at day 0. The rat has the defect from conception and at 4 weeks is a weanling just moved onto solid chow. Growth, weaning, and the neonatal liver's own copper handling are not represented, so "4 weeks" in the model means 28 days after loss of ATP7B and not a developmental stage.
+    - Hepatitis. The model has copper-driven hepatocyte loss, but nothing ties its timing to 12 to 16 weeks. Whether the model has any injury by day 84 is not checked here.
+    - Diet. Rat chow copper relative to body size is not mapped; diet_Cu is left as written.
+  source_details:
+  - Hepatic copper in the LEC rat increases from 4 weeks to the onset of hepatitis and declines thereafter
+    (Hayashi et al. 2004; Klein et al. 1998).
+  - Copper accumulates in the livers of LEC rats in concentrations up to 40 times that of controls (Sugawara
+    et al. 1991).
+  - At 12-16 weeks the LEC rats develop fulminant hepatitis with jaundice, subcutaneous bleeding, oliguria,
+    weight loss and convulsions (Yoshida et al. 1987).
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 19.360953915719485
+  perturbed: 31.989605461179018
+  ratio: 1.6522742422937187
+  direction: increased
+observed:
+  statement: In the Long-Evans Cinnamon (LEC) rat, a model of Wilson disease, hepatic copper increases
+    from 4 weeks of age until the onset of hepatitis.
+  supports: null
+  passage: Hepatic copper in the LEC rat increases from 4 weeks to the onset of hepatitis and declines
+    thereafter (Hayashi et al. 2004; Klein et al. 1998).
+  span: Hepatic copper in the LEC rat increases from 4 weeks to the onset of hepatitis
+  expected: increased
+  reading: '"Hepatic copper in the LEC rat increases from 4 weeks to the onset of hepatitis" is read as:
+    liver copper at the onset of hepatitis (12 weeks, 84 days) is higher than at 4 weeks (28 days) in
+    the same ATP7B-deficient animal. The claim gives no numbers for the two time points, so direction
+    only.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-model-organism-bridge-model-organism-e6fef446
+- assume-bridge-worker-lec-rat-age-as-days-since-atp7b-loss-in-adult-human-model
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+run:
+  timestamp: '2026-12-26T20:08:43+00:00'
+  code_version:
+    commit: f2ca34f8a87fbf07ed75fcd6069d630a5cd4e17c
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-0dfd2381f7
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: the LEC rat, which carries an inherited Atp7b defect, described in a review (PMID:29473169) citing Hayashi et al. 2004 and Klein et al. 1998. The primary papers were not read.
+
+        Simulation:
+        - Both arms have ATP7B_germline in copper-gene-function x0.02, set body-wide because the defect is inherited. 0.02 is the library's current Wilson disease mapping. The LEC rat's defect is generally described as a deletion, which may mean less function than 2%. The direction of the comparison should not depend on the figure as long as it is small.
+        - This is the same animal at two times, so both arms have the same settings. The reference arm is read at 28 days (4 weeks). The other arm is read at 84 days (12 weeks), the start of the 12 to 16 week window in which the paper says hepatitis develops. 84 was chosen over 112 so that the reading is at onset, before the decline the passage describes.
+        - Observable: Cu_hepatocyte, in mg for the whole liver. The claim's "hepatic copper" is a tissue concentration; liver mass is fixed in the model, so mass and concentration move together.
+
+        What is lost:
+        - Species and scale. The model is an adult human; rat age in days is used as model days without scaling. Copper turnover relative to liver size is much faster in a rat, so the model's rise over the same days will be smaller than the rat's (the paper gives up to 40 times control).
+        - Starting point. The model starts as a healthy adult with normal liver copper and loses ATP7B at day 0. The rat has the defect from conception and at 4 weeks is a weanling just moved onto solid chow. Growth, weaning, and the neonatal liver's own copper handling are not represented, so "4 weeks" in the model means 28 days after loss of ATP7B and not a developmental stage.
+        - Hepatitis. The model has copper-driven hepatocyte loss, but nothing ties its timing to 12 to 16 weeks. Whether the model has any injury by day 84 is not checked here.
+        - Diet. Rat chow copper relative to body size is not mapped; diet_Cu is left as written.
+      source_details:
+      - Hepatic copper in the LEC rat increases from 4 weeks to the onset of hepatitis and declines thereafter
+        (Hayashi et al. 2004; Klein et al. 1998).
+      - Copper accumulates in the livers of LEC rats in concentrations up to 40 times that of controls
+        (Sugawara et al. 1991).
+      - At 12-16 weeks the LEC rats develop fulminant hepatitis with jaundice, subcutaneous bleeding,
+        oliguria, weight loss and convulsions (Yoshida et al. 1987).
+      conditions:
+        perturbation:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        duration_days: 84.0
+        interval_days: 2.1
+        reference:
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        reference_duration_days: 28.0
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: increased
+        tolerance: 0.1
+        reading: '"Hepatic copper in the LEC rat increases from 4 weeks to the onset of hepatitis" is
+          read as: liver copper at the onset of hepatitis (12 weeks, 84 days) is higher than at 4 weeks
+          (28 days) in the same ATP7B-deficient animal. The claim gives no numbers for the two time points,
+          so direction only.'
+      could_have_disagreed: 'Only weakly. With ATP7B at 2%, biliary excretion is proportional to ATP7B
+        function and falls to a small fraction, while absorption continues at about 0.6 mg a day. Liver
+        copper therefore has to climb from day 0, almost by construction. By hand, not run: about 0.5
+        mg a day net gives roughly 25 mg at day 28 and 50 mg at day 84. The model could disagree only
+        if liver copper had already levelled off by day 28, or if copper-driven hepatocyte death released
+        enough copper to bring the pool down before day 84. Neither is likely on the model''s human timescale.
+        Agreement would show that the model accumulates copper without ATP7B, which is already known from
+        the Wilson disease tests. It would say little about the timing in the rat.'
+      assumptions:
+      - assume-bridge-model-organism-bridge-model-organism-e6fef446
+      - assume-bridge-worker-lec-rat-age-as-days-since-atp7b-loss-in-adult-human-model
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+    claim: claim-0dfd2381f7@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only weakly. With ATP7B at 2%, biliary excretion is proportional to ATP7B function
+  and falls to a small fraction, while absorption continues at about 0.6 mg a day. Liver copper therefore
+  has to climb from day 0, almost by construction. By hand, not run: about 0.5 mg a day net gives roughly
+  25 mg at day 28 and 50 mg at day 84. The model could disagree only if liver copper had already levelled
+  off by day 28, or if copper-driven hepatocyte death released enough copper to bring the pool down before
+  day 84. Neither is likely on the model''s human timescale. Agreement would show that the model accumulates
+  copper without ATP7B, which is already known from the Wilson disease tests. It would say little about
+  the timing in the rat.'

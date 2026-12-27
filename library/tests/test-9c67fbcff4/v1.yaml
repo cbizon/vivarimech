@@ -1,0 +1,191 @@
+id: test-9c67fbcff4
+version: 1
+compares:
+  claim: claim-be87fb0a02@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 5.0
+    duration_days: 21.0
+    interval_days: 0.525
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: adults on total parenteral nutrition given copper intravenously (PMID:6786953). Only one sentence of the abstract was available. The infused doses, the requirement the authors derived, the length of the balance periods, the routes of excretion measured and the patients' diagnoses are not known here.
+
+    Simulation:
+    - The model has no intravenous copper input by mass; tracer_iv is a label with no mass. In the model all absorbed copper (J_absorbed) enters plasma non-ceruloplasmin copper, which is where an infusion would enter. Copper delivered beyond the gut is therefore raised by raising diet_Cu.
+    - Reference arm: the model as written, absorbing 0.6 mg/day, which by construction is the supply the body balances at. It stands for infusion that meets requirements.
+    - Perturbed arm: diet_Cu x5 (6.0 mg/day). The factor is my choice; the passage gives no dose. Because the mucosal block cuts fractional absorption at high intake (the component reports about 15% at 7.5 mg/day), absorbed copper should be about 1.0 mg/day, roughly 1.6 to 1.7 times the reference. This is a hand estimate, not run. J_absorbed in the perturbed arm should be checked in the record so the size of the "excess" is known.
+    - Duration 21 days, my choice, standing for a balance study of a few weeks. The true period is not known. The result depends on it: at steady state mass balance forces excretion to equal supply in any model, so a long run could only disagree and would show nothing.
+    - Observable: J_biliary, the model's main endogenous excretion route. Stool output (J_fecal_gut) cannot be used because in this mapping it carries the unabsorbed dietary copper that stands in for the dose.
+
+    What is lost:
+    - The patients. People on parenteral nutrition commonly have bowel disease, abnormal gut losses and sometimes cholestasis, any of which changes copper excretion. The model is a healthy man with normal bile flow.
+    - The route. Oral copper loads enterocyte metallothionein and turns uptake down; an infusion does neither. Only the copper reaching plasma is comparable.
+    - Urinary copper and losses in gut fluids, which a balance study counts as excretion, are not in the comparison. Model urinary copper is small.
+    - "Not excreted" is read as no rise in excretion. If the paper meant only that balance was positive, with some rise in excretion, this test is stricter than the claim.
+prediction:
+  observable: J_biliary
+  healthy: 0.5841100453388426
+  perturbed: 0.786307561205178
+  ratio: 1.34616339417522
+  direction: increased
+observed:
+  statement: In humans receiving total parenteral nutrition, copper infused in excess of requirements
+    was retained in the body and not excreted.
+  supports: null
+  passage: Copper infused in excess of the requirements was retained and not excreted.
+  span: Copper infused in excess of the requirements was retained and not excreted.
+  expected: unchanged
+  reading: '"Copper infused in excess of the requirements was retained and not excreted": "not excreted"
+    is read as endogenous excretion not rising when supply exceeds need, so J_biliary in the excess-supply
+    arm is expected to equal that in the arm at requirement. "Retained" (a rise in body copper) is the
+    other half of the sentence and is not the observable compared, because the model could not fail it.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-hypothesis-42e93689eb-1
+- assume-bridge-worker-bridge-parenteral-copper-as-extra-absorbed-copper
+- assume-hypothesis-42e93689eb-1
+- assume-hypothesis-42e93689eb-3
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+run:
+  timestamp: '2026-12-26T20:29:37+00:00'
+  code_version:
+    commit: 88d894f7931743a13b0df2fdd34944718dbfffda
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-be87fb0a02
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: adults on total parenteral nutrition given copper intravenously (PMID:6786953). Only one sentence of the abstract was available. The infused doses, the requirement the authors derived, the length of the balance periods, the routes of excretion measured and the patients' diagnoses are not known here.
+
+        Simulation:
+        - The model has no intravenous copper input by mass; tracer_iv is a label with no mass. In the model all absorbed copper (J_absorbed) enters plasma non-ceruloplasmin copper, which is where an infusion would enter. Copper delivered beyond the gut is therefore raised by raising diet_Cu.
+        - Reference arm: the model as written, absorbing 0.6 mg/day, which by construction is the supply the body balances at. It stands for infusion that meets requirements.
+        - Perturbed arm: diet_Cu x5 (6.0 mg/day). The factor is my choice; the passage gives no dose. Because the mucosal block cuts fractional absorption at high intake (the component reports about 15% at 7.5 mg/day), absorbed copper should be about 1.0 mg/day, roughly 1.6 to 1.7 times the reference. This is a hand estimate, not run. J_absorbed in the perturbed arm should be checked in the record so the size of the "excess" is known.
+        - Duration 21 days, my choice, standing for a balance study of a few weeks. The true period is not known. The result depends on it: at steady state mass balance forces excretion to equal supply in any model, so a long run could only disagree and would show nothing.
+        - Observable: J_biliary, the model's main endogenous excretion route. Stool output (J_fecal_gut) cannot be used because in this mapping it carries the unabsorbed dietary copper that stands in for the dose.
+
+        What is lost:
+        - The patients. People on parenteral nutrition commonly have bowel disease, abnormal gut losses and sometimes cholestasis, any of which changes copper excretion. The model is a healthy man with normal bile flow.
+        - The route. Oral copper loads enterocyte metallothionein and turns uptake down; an infusion does neither. Only the copper reaching plasma is comparable.
+        - Urinary copper and losses in gut fluids, which a balance study counts as excretion, are not in the comparison. Model urinary copper is small.
+        - "Not excreted" is read as no rise in excretion. If the paper meant only that balance was positive, with some rise in excretion, this test is stricter than the claim.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 5.0
+        duration_days: 21.0
+        interval_days: 0.525
+      comparison:
+        kind: direction
+        observable: J_biliary
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"Copper infused in excess of the requirements was retained and not excreted": "not excreted"
+          is read as endogenous excretion not rising when supply exceeds need, so J_biliary in the excess-supply
+          arm is expected to equal that in the arm at requirement. "Retained" (a rise in body copper)
+          is the other half of the sentence and is not the observable compared, because the model could
+          not fail it.'
+      could_have_disagreed: 'Yes, and it probably will. Biliary excretion in copper-hepatic-systemic v24
+        follows ATP7B trafficking, fitted so that endogenous loss rises about 4-fold across intakes of
+        0.7 to 6.0 mg/day in men. With about 0.4 mg/day of extra copper reaching the liver, hepatocyte
+        copper should rise within days and J_biliary with it, so the model is expected to give "increased"
+        at 21 days (hand reasoning, not run). The model could agree only if liver copper had barely moved
+        by day 21. A disagreement would not by itself count against the biliary structure: the patients''
+        bile flow and gut losses, the unknown dose and duration, and the strict reading of "not excreted"
+        are all open. Had the comparison been on Cu_hepatocyte increasing, the model could not have disagreed.'
+      assumptions:
+      - assume-bridge-human-clinical-hypothesis-42e93689eb-1
+      - assume-bridge-worker-bridge-parenteral-copper-as-extra-absorbed-copper
+      - assume-hypothesis-42e93689eb-1
+      - assume-hypothesis-42e93689eb-3
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+    claim: claim-be87fb0a02@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably will. Biliary excretion in copper-hepatic-systemic v24 follows
+  ATP7B trafficking, fitted so that endogenous loss rises about 4-fold across intakes of 0.7 to 6.0 mg/day
+  in men. With about 0.4 mg/day of extra copper reaching the liver, hepatocyte copper should rise within
+  days and J_biliary with it, so the model is expected to give "increased" at 21 days (hand reasoning,
+  not run). The model could agree only if liver copper had barely moved by day 21. A disagreement would
+  not by itself count against the biliary structure: the patients'' bile flow and gut losses, the unknown
+  dose and duration, and the strict reading of "not excreted" are all open. Had the comparison been on
+  Cu_hepatocyte increasing, the model could not have disagreed.'

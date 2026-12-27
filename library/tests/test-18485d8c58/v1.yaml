@@ -1,0 +1,206 @@
+id: test-18485d8c58
+version: 1
+compares:
+  claim: claim-0809b5adfd@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 1.36
+    duration_days: 180.0
+    interval_days: 4.5
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: postmenopausal women given 17 beta-oestradiol through the skin, with serum ceruloplasmin measured during treatment (PMID:6574685). Only one abstract sentence was available. Dose, serum oestradiol reached, duration, number of women and the assay are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1) in copper-oestrogen-status. oral_oestrogen_dose stays 0 in both, because the oestrogen is not taken by mouth.
+    - Reference arm, untreated postmenopausal woman: oestradiol_woman x0.07. The parameter's basis gives postmenopausal oestradiol as below 26 pmol/L. 26 pmol/L x 272.4 g/mol = 7.1 ng/L = 0.0071 ng/mL, and 0.0071 / 0.1 = 0.07.
+    - Perturbed arm, the same woman on percutaneous oestradiol: oestradiol_woman x1.36. The component description gives 500 pmol/L as the serum level with oestradiol through the skin. 500 x 272.4 = 136 ng/L = 0.136 ng/mL, and 0.136 / 0.1 = 1.36. This level is taken from the model's own description, not from this paper.
+    - Both arms run 180 days and are compared at the end. The paper compares the same women before and during treatment; two parallel arms read at steady state stand in for that. 180 days is my choice. It is many times the 6.1-day half-life of ceruloplasmin copper, so both arms have settled from the model's starting state (a man). The true treatment duration is not known.
+    - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it. The assay used in the paper is not known.
+
+    Expected size, by hand and not run: liver exposure is 0.136 / 0.19 = 0.72 microgram/day treated against 0.0071 / 0.19 = 0.04 untreated. On the saturating curve (maximum 2.5, half-way at 60 microgram/day) that is about 1 + 1.5 x 0.72 / 60.72 = 1.018 against 1.001, a ratio near 1.02.
+
+    What is lost:
+    - The serum oestradiol actually reached in these women. If it was several times 500 pmol/L, the model's response would be larger.
+    - Any difference between oestradiol reaching the liver from the systemic circulation and from the portal vein after an oral dose, other than through the one fitted conversion.
+    - Age, and the 3 L plasma volume used for everyone.
+    - The contrast with oral therapy in the same sentence is a separate claim.
+prediction:
+  observable: Cp_serum
+  healthy: 35.39856323110063
+  perturbed: 36.385856955442684
+  ratio: 1.027890785224713
+  direction: unchanged
+observed:
+  statement: In postmenopausal women, serum concentrations of the estrogen-sensitive liver proteins SHBG,
+    pregnancy zone protein and ceruloplasmin were unchanged during percutaneous 17 beta-oestradiol treatment.
+  supports: null
+  passage: The serum concentrations of three estrogen-sensitive liver proteins--sex hormone binding globulin
+    (SHBG), pregnancy zone protein (PZP) and ceruloplasmin--were unchanged during percutaneous treatment,
+    whereas during oral therapy all three proteins showed a marked increase.
+  span: The serum concentrations of three estrogen-sensitive liver proteins--sex hormone binding globulin
+    (SHBG), pregnancy zone protein (PZP) and ceruloplasmin--were unchanged during percutaneous treatment
+  expected: unchanged
+  reading: '"The serum concentrations of ... ceruloplasmin--were unchanged during percutaneous treatment"
+    is read as serum ceruloplasmin in the treated postmenopausal woman being unchanged against the same
+    woman untreated. SHBG and pregnancy zone protein in the same sentence are not in the model and are
+    not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-percutaneous-oestradiol-as-serum-oestradiol
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:51:28+00:00'
+  code_version:
+    commit: ebb1fa9ad278ad9add0558d06eb7c2f89b69eede
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-0809b5adfd
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: postmenopausal women given 17 beta-oestradiol through the skin, with serum ceruloplasmin measured during treatment (PMID:6574685). Only one abstract sentence was available. Dose, serum oestradiol reached, duration, number of women and the assay are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1) in copper-oestrogen-status. oral_oestrogen_dose stays 0 in both, because the oestrogen is not taken by mouth.
+        - Reference arm, untreated postmenopausal woman: oestradiol_woman x0.07. The parameter's basis gives postmenopausal oestradiol as below 26 pmol/L. 26 pmol/L x 272.4 g/mol = 7.1 ng/L = 0.0071 ng/mL, and 0.0071 / 0.1 = 0.07.
+        - Perturbed arm, the same woman on percutaneous oestradiol: oestradiol_woman x1.36. The component description gives 500 pmol/L as the serum level with oestradiol through the skin. 500 x 272.4 = 136 ng/L = 0.136 ng/mL, and 0.136 / 0.1 = 1.36. This level is taken from the model's own description, not from this paper.
+        - Both arms run 180 days and are compared at the end. The paper compares the same women before and during treatment; two parallel arms read at steady state stand in for that. 180 days is my choice. It is many times the 6.1-day half-life of ceruloplasmin copper, so both arms have settled from the model's starting state (a man). The true treatment duration is not known.
+        - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it. The assay used in the paper is not known.
+
+        Expected size, by hand and not run: liver exposure is 0.136 / 0.19 = 0.72 microgram/day treated against 0.0071 / 0.19 = 0.04 untreated. On the saturating curve (maximum 2.5, half-way at 60 microgram/day) that is about 1 + 1.5 x 0.72 / 60.72 = 1.018 against 1.001, a ratio near 1.02.
+
+        What is lost:
+        - The serum oestradiol actually reached in these women. If it was several times 500 pmol/L, the model's response would be larger.
+        - Any difference between oestradiol reaching the liver from the systemic circulation and from the portal vein after an oral dose, other than through the one fitted conversion.
+        - Age, and the 3 L plasma volume used for everyone.
+        - The contrast with oral therapy in the same sentence is a separate claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 1.36
+        duration_days: 180.0
+        interval_days: 4.5
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"The serum concentrations of ... ceruloplasmin--were unchanged during percutaneous treatment"
+          is read as serum ceruloplasmin in the treated postmenopausal woman being unchanged against the
+          same woman untreated. SHBG and pregnancy zone protein in the same sentence are not in the model
+          and are not tested.'
+      could_have_disagreed: 'Only weakly. The model responds to serum oestradiol, so a rise is possible
+        in principle: at about ten times the assumed serum level the hand estimate is a rise near 16%.
+        At the assumed 500 pmol/L the response is about 2%, and the result follows from two things this
+        paper does not supply: the serum level, taken from the component''s own description, and the conversion
+        of 0.19 ng/mL per microgram, fitted to ceruloplasmin in pregnancy. The component was also written
+        knowing that a patch or gel leaves ceruloplasmin alone (it cites PMID:2448408, a different paper,
+        for that). Agreement is therefore largely expected by design and is modest evidence at best that
+        one scale covers transdermal oestradiol and pregnancy.'
+      assumptions:
+      - assume-bridge-worker-bridge-percutaneous-oestradiol-as-serum-oestradiol
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-0809b5adfd@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only weakly. The model responds to serum oestradiol, so a rise is possible in principle:
+  at about ten times the assumed serum level the hand estimate is a rise near 16%. At the assumed 500
+  pmol/L the response is about 2%, and the result follows from two things this paper does not supply:
+  the serum level, taken from the component''s own description, and the conversion of 0.19 ng/mL per microgram,
+  fitted to ceruloplasmin in pregnancy. The component was also written knowing that a patch or gel leaves
+  ceruloplasmin alone (it cites PMID:2448408, a different paper, for that). Agreement is therefore largely
+  expected by design and is modest evidence at best that one scale covers transdermal oestradiol and pregnancy.'

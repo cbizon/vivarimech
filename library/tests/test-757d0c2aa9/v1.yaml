@@ -1,0 +1,199 @@
+id: test-757d0c2aa9
+version: 1
+compares:
+  claim: claim-f7378abd2d@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 7.0
+    interval_days: 0.175
+    reference:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    reference_duration_days: 28.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: marmosets given recombinant IL-6 at 25 microgram/kg over a long period (PMID:7512839). Only the abstract sentence was read. The dosing schedule, the route, the total length of administration, the sampling days and the size of the response are not known.
+
+    Simulation:
+    - Both arms are the model as written (an adult man) with IL6_relative x100 in copper-oestrogen-status, held constant from the start of the run. No history is used, because the animals were healthy before the first dose.
+    - The factor of 100 is my choice. A dose in microgram/kg in a marmoset cannot be converted to interleukin-6 at the liver relative to a resting man. 100 corresponds in the model to a C-reactive protein of about 50 mg/L, a clear acute-phase response. The timing of the ceruloplasmin rise depends on the model's rate constants and not on this factor; only the size of the rise does.
+    - Perturbed arm: read at 7 days ("after 1 week of IL-6 administration").
+    - Reference arm: the same settings read at 28 days. 28 days is my choice, standing for a later point under continued dosing. The title says "long-term" but the abstract sentence gives no length.
+    - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL, as an immunoassay would measure it.
+
+    What is lost:
+    - Species. The model is an adult human; marmoset ceruloplasmin half-life and message kinetics are not known here.
+    - The "acute-phase protein response" is a composite of C-reactive protein, haptoglobin, ceruloplasmin, albumin and transferrin. Only ceruloplasmin and C-reactive protein are in the model. Ceruloplasmin is used because it is the copper-relevant one and the slowest, so it is the one for which a 1-week maximum is in question. The abstract does not say that ceruloplasmin itself peaked at 1 week; that is read from the general statement.
+    - Intermittent dosing is replaced by a constant level.
+    - Anything that would make the response fall after week 1 under continued dosing (antibodies to the human protein, receptor down-regulation, tachyphylaxis) is not in the model. If the response in fact declined after 1 week, the model cannot show that.
+
+    Hand estimate, not run: ceruloplasmin synthesis rises to about 1 + 0.115 x ln(100) = 1.53 times. With a turnover of 0.1136 per day, the loaded pool has covered 1 - exp(-0.795) = 55% of its rise at day 7 and 96% at day 28, so about 1.29 against 1.51 times baseline, a day 7 to day 28 ratio of about 0.86. The model is likely to give day 7 below day 28.
+prediction:
+  observable: Cp_serum
+  healthy: 45.58233549163348
+  perturbed: 38.631769777981276
+  ratio: 0.8475162442054344
+  direction: decreased
+observed:
+  statement: In marmosets given IL-6 at 25 micrograms/kg, the acute-phase protein response reached its
+    maximum after 1 week of IL-6 administration.
+  supports: null
+  passage: An acute-phase protein response was observed within 24 hours after the first IL-6 administration
+    and reached a maximum after 1 week of IL-6 administration at 25 micrograms/kg. Serum C-reactive protein,
+    haptoglobin, and ceruloplasmin were increased, whereas albumin and transferrin levels declined.
+  span: reached a maximum after 1 week of IL-6 administration at 25 micrograms/kg
+  expected: unchanged
+  reading: '"reached a maximum after 1 week of IL-6 administration" is read as: the value at 1 week is
+    not exceeded later under continued dosing. So serum ceruloplasmin at day 7 (perturbed arm) should
+    not be lower than at day 28 (reference arm). The claim gives no numbers, so a ratio bound is not used;
+    "unchanged" is the nearest direction. A result of "increased" (day 7 above day 28) would also fit
+    the claim; only "decreased" (day 7 below day 28, still rising after week 1) contradicts it.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-exogenous-il6-as-constant-il6-relative
+- assume-bridge-worker-bridge-marmoset-acute-phase-as-human-ceruloplasmin
+- assume-bridge-worker-bridge-maximum-at-one-week-as-day-7-against-day-28
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:47:49+00:00'
+  code_version:
+    commit: cde17eb6a147bb2dae20fee887f88ccb17e8c365
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-f7378abd2d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: marmosets given recombinant IL-6 at 25 microgram/kg over a long period (PMID:7512839). Only the abstract sentence was read. The dosing schedule, the route, the total length of administration, the sampling days and the size of the response are not known.
+
+        Simulation:
+        - Both arms are the model as written (an adult man) with IL6_relative x100 in copper-oestrogen-status, held constant from the start of the run. No history is used, because the animals were healthy before the first dose.
+        - The factor of 100 is my choice. A dose in microgram/kg in a marmoset cannot be converted to interleukin-6 at the liver relative to a resting man. 100 corresponds in the model to a C-reactive protein of about 50 mg/L, a clear acute-phase response. The timing of the ceruloplasmin rise depends on the model's rate constants and not on this factor; only the size of the rise does.
+        - Perturbed arm: read at 7 days ("after 1 week of IL-6 administration").
+        - Reference arm: the same settings read at 28 days. 28 days is my choice, standing for a later point under continued dosing. The title says "long-term" but the abstract sentence gives no length.
+        - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL, as an immunoassay would measure it.
+
+        What is lost:
+        - Species. The model is an adult human; marmoset ceruloplasmin half-life and message kinetics are not known here.
+        - The "acute-phase protein response" is a composite of C-reactive protein, haptoglobin, ceruloplasmin, albumin and transferrin. Only ceruloplasmin and C-reactive protein are in the model. Ceruloplasmin is used because it is the copper-relevant one and the slowest, so it is the one for which a 1-week maximum is in question. The abstract does not say that ceruloplasmin itself peaked at 1 week; that is read from the general statement.
+        - Intermittent dosing is replaced by a constant level.
+        - Anything that would make the response fall after week 1 under continued dosing (antibodies to the human protein, receptor down-regulation, tachyphylaxis) is not in the model. If the response in fact declined after 1 week, the model cannot show that.
+
+        Hand estimate, not run: ceruloplasmin synthesis rises to about 1 + 0.115 x ln(100) = 1.53 times. With a turnover of 0.1136 per day, the loaded pool has covered 1 - exp(-0.795) = 55% of its rise at day 7 and 96% at day 28, so about 1.29 against 1.51 times baseline, a day 7 to day 28 ratio of about 0.86. The model is likely to give day 7 below day 28.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 7.0
+        interval_days: 0.175
+        reference:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        reference_duration_days: 28.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"reached a maximum after 1 week of IL-6 administration" is read as: the value at 1 week
+          is not exceeded later under continued dosing. So serum ceruloplasmin at day 7 (perturbed arm)
+          should not be lower than at day 28 (reference arm). The claim gives no numbers, so a ratio bound
+          is not used; "unchanged" is the nearest direction. A result of "increased" (day 7 above day
+          28) would also fit the claim; only "decreased" (day 7 below day 28, still rising after week
+          1) contradicts it.'
+      could_have_disagreed: 'Yes, and by hand estimate it probably will. The model''s ceruloplasmin half-life
+        of 6.1 days puts day 7 at roughly half of the full rise, about 14% below day 28. Agreement would
+        need the response to be essentially complete within a week, which the model''s turnover rate does
+        not give. A disagreement is not clean evidence against the model, though: the abstract speaks
+        of the acute-phase response as a whole, C-reactive protein in the model does plateau within a
+        few days, the species is a marmoset, and the response in the animals may have peaked because it
+        waned under continued dosing, which the model cannot represent.'
+      assumptions:
+      - assume-bridge-worker-bridge-exogenous-il6-as-constant-il6-relative
+      - assume-bridge-worker-bridge-marmoset-acute-phase-as-human-ceruloplasmin
+      - assume-bridge-worker-bridge-maximum-at-one-week-as-day-7-against-day-28
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-f7378abd2d@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and by hand estimate it probably will. The model''s ceruloplasmin half-life
+  of 6.1 days puts day 7 at roughly half of the full rise, about 14% below day 28. Agreement would need
+  the response to be essentially complete within a week, which the model''s turnover rate does not give.
+  A disagreement is not clean evidence against the model, though: the abstract speaks of the acute-phase
+  response as a whole, C-reactive protein in the model does plateau within a few days, the species is
+  a marmoset, and the response in the animals may have peaked because it waned under continued dosing,
+  which the model cannot represent.'

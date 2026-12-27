@@ -1,0 +1,179 @@
+id: test-e801154c52
+version: 1
+compares:
+  claim: claim-ab53ab2de1@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 40.0
+    duration_days: 4.0
+    interval_days: 0.1
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients with acute myocardial infarction (PMID:2370952). Only one sentence of the abstract was available. Patient numbers, sex, age, infarct sizes, assay methods and the measured values are unknown.
+
+    Simulation:
+    - The infarct is treated as an acute-phase response. IL6_relative in copper-oestrogen-status is multiplied by 40 and held for the whole run. The component's own rule is that a C-reactive protein in mg/L gives interleukin-6 at twice that number, so 40 stands for a CRP of about 20 mg/L. That is a moderate post-infarct value from general knowledge. The paper gives no CRP or interleukin-6, so 40 is my choice. The direction does not depend on it, as long as the factor is above 1.
+    - The reference arm is the model as written: a healthy adult man. "Normal values" in the source are a population range. The patients' sex mix is unknown and is not represented.
+    - duration_days = 4, the day on which the passage says copper peaks.
+
+    What is lost:
+    - Interleukin-6 after an infarct rises and then falls within days. Here it is a fixed setting, so the run is a held stimulus, not a transient one.
+    - Interleukin-1, TNF, necrotic tissue and the heart are not in the model.
+    - Infarct size has no counterpart in the model. The only possible stand-in is a larger interleukin-6 setting, and this test does not use one.
+    - sPIIIP and collagen turnover are not represented.
+    - Hand estimate, not run: the steady-state synthesis factor is 1 + 0.115·ln(40) ≈ 1.42. Ceruloplasmin copper turns over at 0.1136 per day, so by day 4 it has moved about 37% of the way toward its new level. That gives serum copper roughly 10 to 15% above healthy.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12783266730086
+  perturbed: 107.09023229714434
+  ratio: 1.1140398085098249
+  direction: increased
+observed:
+  statement: In patients with acute myocardial infarction, blood copper (cupraemia), ceruloplasmin (ceruloplasminaemia)
+    and serum procollagen III peptide (sPIIIP) rise significantly above normal values, in proportion to
+    the extent of the infarcted area.
+  supports: null
+  passage: A significant increase above the normal values was observed, proportioned to the extension
+    of the infarctuated area, reaching a peak respectively for cupraemia, ceruloplasminaemia and sPIIIP
+    on the fourth, sixth and eighth day after the acute event and still being evident in varying proportion
+    till the 25th-35th day and even further, again in relation to the extension of the infarctuated area.
+  span: A significant increase above the normal values was observed, proportioned to the extension of
+    the infarctuated area
+  expected: increased
+  reading: '"blood copper (cupraemia) ... rise significantly above normal values", with the passage''s
+    "reaching a peak ... for cupraemia ... on the fourth ... day". This is read as serum total copper
+    higher at day 4 in the infarct arm than in the healthy arm. "In proportion to the extent of the infarcted
+    area" is not tested here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-myocardial-infarction-as-interleukin-6-rise
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T19:06:18+00:00'
+  code_version:
+    commit: 9fe728251030c5f6ed78d3841b42d25820983b69
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-ab53ab2de1
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients with acute myocardial infarction (PMID:2370952). Only one sentence of the abstract was available. Patient numbers, sex, age, infarct sizes, assay methods and the measured values are unknown.
+
+        Simulation:
+        - The infarct is treated as an acute-phase response. IL6_relative in copper-oestrogen-status is multiplied by 40 and held for the whole run. The component's own rule is that a C-reactive protein in mg/L gives interleukin-6 at twice that number, so 40 stands for a CRP of about 20 mg/L. That is a moderate post-infarct value from general knowledge. The paper gives no CRP or interleukin-6, so 40 is my choice. The direction does not depend on it, as long as the factor is above 1.
+        - The reference arm is the model as written: a healthy adult man. "Normal values" in the source are a population range. The patients' sex mix is unknown and is not represented.
+        - duration_days = 4, the day on which the passage says copper peaks.
+
+        What is lost:
+        - Interleukin-6 after an infarct rises and then falls within days. Here it is a fixed setting, so the run is a held stimulus, not a transient one.
+        - Interleukin-1, TNF, necrotic tissue and the heart are not in the model.
+        - Infarct size has no counterpart in the model. The only possible stand-in is a larger interleukin-6 setting, and this test does not use one.
+        - sPIIIP and collagen turnover are not represented.
+        - Hand estimate, not run: the steady-state synthesis factor is 1 + 0.115·ln(40) ≈ 1.42. Ceruloplasmin copper turns over at 0.1136 per day, so by day 4 it has moved about 37% of the way toward its new level. That gives serum copper roughly 10 to 15% above healthy.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 40.0
+        duration_days: 4.0
+        interval_days: 0.1
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"blood copper (cupraemia) ... rise significantly above normal values", with the passage''s
+          "reaching a peak ... for cupraemia ... on the fourth ... day". This is read as serum total copper
+          higher at day 4 in the infarct arm than in the healthy arm. "In proportion to the extent of
+          the infarcted area" is not tested here.'
+      could_have_disagreed: Hardly at all. In this model, interleukin-6 can only raise ceruloplasmin synthesis,
+        and so serum copper. Any setting above 1 gives an increase after 4 days. Agreement only confirms
+        that the acute-phase pathway was wired with the right sign. It is not evidence that the infarct
+        acts through interleukin-6, or about how large the rise is. The test could fail only through something
+        like a numerical problem. A test that could disagree would need the paper's measured copper values,
+        the time course out to day 25 to 35 compared with the model's clearance clocks, or a size-graded
+        comparison against measured infarct sizes.
+      assumptions:
+      - assume-bridge-worker-myocardial-infarction-as-interleukin-6-rise
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-ab53ab2de1@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly at all. In this model, interleukin-6 can only raise ceruloplasmin synthesis,
+  and so serum copper. Any setting above 1 gives an increase after 4 days. Agreement only confirms that
+  the acute-phase pathway was wired with the right sign. It is not evidence that the infarct acts through
+  interleukin-6, or about how large the rise is. The test could fail only through something like a numerical
+  problem. A test that could disagree would need the paper's measured copper values, the time course out
+  to day 25 to 35 compared with the model's clearance clocks, or a size-graded comparison against measured
+  infarct sizes.

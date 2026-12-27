@@ -1,0 +1,173 @@
+id: test-19ea420a2c
+version: 1
+compares:
+  claim: claim-19a417f8a1@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 10.0
+    duration_days: 60.0
+    interval_days: 1.5
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: one sentence of the abstract of a paper on kidney dialysis patients (PMID:8901797). The sentence states a general expectation ("a situation that usually elevates plasma ceruloplasmin and copper values"); it is not the paper's own data. The full text was not read, so no interleukin-6 concentrations, patient details or durations are available.
+
+    Simulation:
+    - Perturbed arm: the model as written (a healthy adult man) with IL6_relative in copper-oestrogen-status multiplied by 10. Reference arm: the model as written.
+    - The factor of 10 is my choice; the source gives no number. By the component's own scale (C-reactive protein of 0.5 mg/L at IL6_relative = 1, proportional at steady state) it corresponds to a C-reactive protein of about 5 mg/L, close to the top third of NHANES men (5.3 mg/L) to which the ceruloplasmin response was fitted. The model is therefore not extrapolated beyond its fit.
+    - Duration is 60 days, about ten half-lives of copper on ceruloplasmin (6.1 days), so the reading is near steady state. The claim is about a sustained state, not a time course.
+    - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL, read by direction only. The claim also names plasma copper. One observable is compared here, and ceruloplasmin is the one interleukin-6 acts on directly. Cu_serum would be expected to follow, because most plasma copper is on ceruloplasmin, but that is not checked by this test.
+
+    What is lost:
+    - The dialysis setting of the paper is not represented: no uraemia, no dialysis losses, no change in plasma volume. The claim is the general statement, so a healthy man with raised interleukin-6 is used.
+    - "Usually" allows exceptions. The single deterministic run stands for the typical case.
+    - Interleukin-6 is held constant at 10 times resting. Real inflammation fluctuates, and other acute-phase signals are not in the model.
+prediction:
+  observable: Cp_serum
+  healthy: 30.367853317767747
+  perturbed: 38.37086898559626
+  ratio: 1.2635357719916962
+  direction: increased
+observed:
+  statement: In humans, high plasma interleukin 6 usually raises plasma ceruloplasmin and copper values.
+  supports: null
+  passage: This occurred despite high plasma interleukin 6 concentrations, a situation that usually elevates
+    plasma ceruloplasmin and copper values.
+  span: a situation that usually elevates plasma ceruloplasmin and copper values
+  expected: increased
+  reading: '"high plasma interleukin 6 concentrations, a situation that usually elevates plasma ceruloplasmin"
+    is read as: serum ceruloplasmin is higher with interleukin-6 raised than without. The claim gives
+    no size, so only the direction is compared. The "and copper values" half of the span is not compared
+    here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-high-il6-as-tenfold-il6-relative
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:52:04+00:00'
+  code_version:
+    commit: 24ce23399d33fcaee0a8dedb11c31a899b075a7c
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-19a417f8a1
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: one sentence of the abstract of a paper on kidney dialysis patients (PMID:8901797). The sentence states a general expectation ("a situation that usually elevates plasma ceruloplasmin and copper values"); it is not the paper's own data. The full text was not read, so no interleukin-6 concentrations, patient details or durations are available.
+
+        Simulation:
+        - Perturbed arm: the model as written (a healthy adult man) with IL6_relative in copper-oestrogen-status multiplied by 10. Reference arm: the model as written.
+        - The factor of 10 is my choice; the source gives no number. By the component's own scale (C-reactive protein of 0.5 mg/L at IL6_relative = 1, proportional at steady state) it corresponds to a C-reactive protein of about 5 mg/L, close to the top third of NHANES men (5.3 mg/L) to which the ceruloplasmin response was fitted. The model is therefore not extrapolated beyond its fit.
+        - Duration is 60 days, about ten half-lives of copper on ceruloplasmin (6.1 days), so the reading is near steady state. The claim is about a sustained state, not a time course.
+        - Observable: Cp_serum, serum ceruloplasmin protein in mg/dL, read by direction only. The claim also names plasma copper. One observable is compared here, and ceruloplasmin is the one interleukin-6 acts on directly. Cu_serum would be expected to follow, because most plasma copper is on ceruloplasmin, but that is not checked by this test.
+
+        What is lost:
+        - The dialysis setting of the paper is not represented: no uraemia, no dialysis losses, no change in plasma volume. The claim is the general statement, so a healthy man with raised interleukin-6 is used.
+        - "Usually" allows exceptions. The single deterministic run stands for the typical case.
+        - Interleukin-6 is held constant at 10 times resting. Real inflammation fluctuates, and other acute-phase signals are not in the model.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 10.0
+        duration_days: 60.0
+        interval_days: 1.5
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"high plasma interleukin 6 concentrations, a situation that usually elevates plasma
+          ceruloplasmin" is read as: serum ceruloplasmin is higher with interleukin-6 raised than without.
+          The claim gives no size, so only the direction is compared. The "and copper values" half of
+          the span is not compared here.'
+      could_have_disagreed: Hardly. The component was written so that interleukin-6 raises transcription
+        of the ceruloplasmin gene, with a positive slope (Cp_per_ln_CRP = 0.115) fitted to serum copper
+        by C-reactive protein in NHANES men. Cp_serum counts ceruloplasmin protein with and without copper,
+        so more synthesis gives more serum protein whether or not the liver can load copper onto it. Any
+        factor above 1 on IL6_relative gives "increased". Agreement restates the structure and is not
+        independent evidence for it. A failure would point to a wiring or numerical fault, not to the
+        biology.
+      assumptions:
+      - assume-bridge-worker-high-il6-as-tenfold-il6-relative
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-19a417f8a1@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. The component was written so that interleukin-6 raises transcription of
+  the ceruloplasmin gene, with a positive slope (Cp_per_ln_CRP = 0.115) fitted to serum copper by C-reactive
+  protein in NHANES men. Cp_serum counts ceruloplasmin protein with and without copper, so more synthesis
+  gives more serum protein whether or not the liver can load copper onto it. Any factor above 1 on IL6_relative
+  gives "increased". Agreement restates the structure and is not independent evidence for it. A failure
+  would point to a wiring or numerical fault, not to the biology.

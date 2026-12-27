@@ -1,0 +1,236 @@
+id: test-bdc614418f
+version: 1
+compares:
+  claim: claim-a0389d5ebb@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+      after_history: true
+    duration_days: 84.0
+    interval_days: 2.1
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 30.0
+      after_history: true
+    history_days: 365.0
+    reference_duration_days: 28.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: postmenopausal women on oral oestrogen replacement therapy, with three liver proteins measured in serum over treatment cycles (PMID:6682335). Only the abstract sentence was available. The preparation, dose, cycle length, number of cycles and the names of the three proteins are not given.
+
+    Simulation:
+    - Both arms are the same woman with the same settings, read at two times.
+    - female = 1.
+    - Postmenopausal: oestradiol_woman x0.07. The component's own note puts postmenopausal oestradiol below 26 pmol/L against 370 pmol/L for the cycle average; 26/370 = 0.07. On the model's oestrogen scale this changes ceruloplasmin very little.
+    - history_days = 365, so she is settled in the untreated postmenopausal state before treatment starts.
+    - oral_oestrogen_dose is set to 30 microgram/day when the history ends (after_history). The paper's dose is not known. 30 is a stand-in, the same ethinyl-oestradiol equivalent the component guesses for oral conjugated oestrogens.
+    - Reference arm ("healthy" in records): read 28 days after the start, standing for the end of the first cycle.
+    - Perturbed arm: read 84 days after the start, standing for the end of a third 28-day cycle. Both 28 and 84 are my choices.
+    - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it.
+
+    What is lost:
+    - The identity of the three proteins. Ceruloplasmin is assumed to be one. The other two are not in the model: CRP_serum is there, but it clears in a day and the paper does not name it.
+    - Cyclic dosing (typically three weeks on, one off) is run as a constant daily dose, so any dip in the off week is missing.
+    - The preparation's potency at the liver relative to ethinyl oestradiol.
+    - How many cycles the study followed. If it ran much longer than three, slow drift beyond day 84 is not examined.
+    - Age, body size and plasma volume of postmenopausal women; the model uses 3 L for everyone.
+prediction:
+  observable: Cp_serum
+  healthy: 63.0193811389175
+  perturbed: 64.72970805047512
+  ratio: 1.0271396970368123
+  direction: unchanged
+observed:
+  statement: In postmenopausal women on oral oestrogen replacement therapy, serum levels of the three
+    liver proteins stayed stable after the initial increase following the first cycle.
+  supports: null
+  passage: During oral therapy the serum levels of all three proteins showed a marked increase after the
+    first cycle and the levels then remained stable. In contrast, protein levels were unchanged during
+    percutaneous treatment, in spite of the highly increased concentrations of circulating oestrogens.
+  span: the levels then remained stable
+  expected: unchanged
+  reading: '"the levels then remained stable", after "a marked increase after the first cycle": the level
+    at a later cycle (day 84 of treatment, perturbed arm) is read as unchanged against the level at the
+    end of the first cycle (day 28, reference arm). The initial rise itself is a separate claim and is
+    not tested here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-oral-oestrogen-replacement-as-30-microgram-constant-dose
+- assume-bridge-worker-bridge-postmenopause-as-low-oestradiol-woman
+- assume-bridge-worker-bridge-three-liver-proteins-include-ceruloplasmin
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T21:03:14+00:00'
+  code_version:
+    commit: 9fd4be7edd4778a9f010dab942b24dbda2321f89
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-a0389d5ebb
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: postmenopausal women on oral oestrogen replacement therapy, with three liver proteins measured in serum over treatment cycles (PMID:6682335). Only the abstract sentence was available. The preparation, dose, cycle length, number of cycles and the names of the three proteins are not given.
+
+        Simulation:
+        - Both arms are the same woman with the same settings, read at two times.
+        - female = 1.
+        - Postmenopausal: oestradiol_woman x0.07. The component's own note puts postmenopausal oestradiol below 26 pmol/L against 370 pmol/L for the cycle average; 26/370 = 0.07. On the model's oestrogen scale this changes ceruloplasmin very little.
+        - history_days = 365, so she is settled in the untreated postmenopausal state before treatment starts.
+        - oral_oestrogen_dose is set to 30 microgram/day when the history ends (after_history). The paper's dose is not known. 30 is a stand-in, the same ethinyl-oestradiol equivalent the component guesses for oral conjugated oestrogens.
+        - Reference arm ("healthy" in records): read 28 days after the start, standing for the end of the first cycle.
+        - Perturbed arm: read 84 days after the start, standing for the end of a third 28-day cycle. Both 28 and 84 are my choices.
+        - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it.
+
+        What is lost:
+        - The identity of the three proteins. Ceruloplasmin is assumed to be one. The other two are not in the model: CRP_serum is there, but it clears in a day and the paper does not name it.
+        - Cyclic dosing (typically three weeks on, one off) is run as a constant daily dose, so any dip in the off week is missing.
+        - The preparation's potency at the liver relative to ethinyl oestradiol.
+        - How many cycles the study followed. If it ran much longer than three, slow drift beyond day 84 is not examined.
+        - Age, body size and plasma volume of postmenopausal women; the model uses 3 L for everyone.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+          after_history: true
+        duration_days: 84.0
+        interval_days: 2.1
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 30.0
+          after_history: true
+        history_days: 365.0
+        reference_duration_days: 28.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"the levels then remained stable", after "a marked increase after the first cycle":
+          the level at a later cycle (day 84 of treatment, perturbed arm) is read as unchanged against
+          the level at the end of the first cycle (day 28, reference arm). The initial rise itself is
+          a separate claim and is not tested here.'
+      could_have_disagreed: |-
+        Yes, but only weakly. The model would fail if ceruloplasmin were still climbing, or sagging, between day 28 and day 84.
+
+        - Still climbing: the model's clocks are a 12-hour message half-life and a 6.1-day half-life of loaded ceruloplasmin. By hand, about 96% of the rise is complete at day 28, which leaves roughly 2% more to come. That half-life is from labelled ceruloplasmin in healthy adults, not fitted to this claim, so agreement is not built in. But with it, a plateau after four weeks is close to forced.
+        - Sagging: the extra ceruloplasmin draws more copper from the liver, and the liver's deep store and deep tissue adjust over weeks. If hepatocyte copper fell enough to cut loading, the loaded share and Cp_serum would drift down. This is the route by which the model could actually disagree.
+
+        Not run. The result also depends on the tolerance the harness uses for "unchanged". Agreement would show only that the model has no slow state for ceruloplasmin under oral oestrogen, which its authors already looked for and did not build.
+      assumptions:
+      - assume-bridge-worker-bridge-oral-oestrogen-replacement-as-30-microgram-constant-dose
+      - assume-bridge-worker-bridge-postmenopause-as-low-oestradiol-woman
+      - assume-bridge-worker-bridge-three-liver-proteins-include-ceruloplasmin
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-a0389d5ebb@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, but only weakly. The model would fail if ceruloplasmin were still climbing, or sagging, between day 28 and day 84.
+
+  - Still climbing: the model's clocks are a 12-hour message half-life and a 6.1-day half-life of loaded ceruloplasmin. By hand, about 96% of the rise is complete at day 28, which leaves roughly 2% more to come. That half-life is from labelled ceruloplasmin in healthy adults, not fitted to this claim, so agreement is not built in. But with it, a plateau after four weeks is close to forced.
+  - Sagging: the extra ceruloplasmin draws more copper from the liver, and the liver's deep store and deep tissue adjust over weeks. If hepatocyte copper fell enough to cut loading, the loaded share and Cp_serum would drift down. This is the route by which the model could actually disagree.
+
+  Not run. The result also depends on the tolerance the harness uses for "unchanged". Agreement would show only that the model has no slow state for ceruloplasmin under oral oestrogen, which its authors already looked for and did not build.

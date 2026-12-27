@@ -931,3 +931,220 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   corrected the same hour.
 - Not built: lysosomes as a pool, the fast glutathione route to bile, CTR1 leaving the
   hepatocyte surface, enzyme copper as a destination, bile flow as its own input.
+
+## Acute-phase pathway (2026-12-26)
+
+- **What was there.** Inflammation was a setting, serum C-reactive protein, and ceruloplasmin
+  synthesis was multiplied by 1 + 0.115 x ln(CRP / 0.5) at once. The reading round found that
+  CRP is a product of the liver's response, not its cause, that it runs on a much faster clock
+  than ceruloplasmin, and that oral oestrogen raises it three-fold with no inflammation.
+- **What is there now.** Interleukin-6 is the setting. It raises transcription of CP and CRP in
+  the hepatocyte; each message is a pool (half-lives 12 hours and about 4 hours); serum CRP is
+  computed and cleared with its measured 19-hour half-life. Oral oestrogen is a dose that acts
+  on both genes at the liver; a patch or gel is a dose of 0. With no interleukin-6, half of CP
+  transcription goes on.
+- **Checked alone.** A pulse of interleukin-6 at 300 times for a day and a half: CRP 99 mg/L at
+  the end, 16 mg/L three days later, baseline in a week; CP message peaks at 1.58 and is back in
+  three days. A 30 microgram pill: 1.83 times the ceruloplasmin synthesis and 2.9 times the CRP.
+- **Regression:** all 308 tests of the model unchanged. That was the design: at steady state
+  with no oestrogen the new structure is the same function of CRP as the old one.
+- **Guesses, said to be guesses:** CRP proportional to interleukin-6 (power 1); the basal half;
+  which pill dose the measured CRP rise on conjugated oestrogens belongs to.
+- **A setting that became a computed quantity.** 19 stored tests set CRP, which no longer
+  exists as a setting. A component can now say what replaced a setting and by what factor, and
+  runs translate it. The 19 tests were then rewritten by hand to set interleukin-6 at CRP / 0.5,
+  with a bridging assumption that names pill use and body fat as what could make that wrong. All
+  19 still agree.
+- 19 citations mark where the new numbers were taken from; the six new fluxes name IL6, CEBPB,
+  STAT3, CP and CRP; six differences are marked changed, each with what it still leaves out.
+- **Not built:** the step that keeps a 6- to 10-fold rise in message down to a less than 2-fold
+  rise in synthesis; interleukin-1 and TNF; copper still raised six weeks after surgery;
+  progestogens; pregnancy by week; interleukin-6 on iron and zinc.
+- **No test yet exercises the time course.** The passages the reader cited for this component
+  (104 not yet split into claims) are the place to get them.
+
+### First tests of the acute-phase pathway (2026-12-26)
+
+- The worker split the 104 passages cited for the person into 277 claims and worked 279 claims
+  in all. 47 could be tested: 29 agree, 18 disagree. 166 have nothing in the model they bear
+  on. 66 were declined by the worker model's safeguards and are left undone; they are mostly
+  claims about rats and hamsters, interleukin-6 and oral contraceptives.
+- **Agree:** C-reactive protein raised six days after bypass surgery and normal at six weeks;
+  copper or ceruloplasmin up from day 3 after surgery and unchanged in the first day;
+  ceruloplasmin following C-reactive protein and interleukin-6 in dialysis patients; the extra
+  copper of rheumatoid arthritis on ceruloplasmin; copper back to normal when Hodgkin disease
+  remits.
+- **Disagree, pregnancy (11):** it is a switch. Plasma volume is 1.45 times from the first
+  day; copper does not climb through the trimesters; ceruloplasmin reaches 1.45 times where it
+  is reported to double; copper is not still raised five weeks after delivery; and ending a
+  pregnancy makes serum copper jump, because volume snaps back at once and the protein does not.
+- **Disagree, other:** the fall of plasma copper two to four hours after surgery; serum copper
+  hardly following intake; women absorbing more copper than men at ages 20 to 59; the peak of
+  ceruloplasmin at four to six days after surgery (in dogs).
+- **The worker stopped twice** on a test that both sets and scales one parameter in one arm:
+  sorting the two settings raised. Fixed, with a test.
+- **Why writing tests was slow, measured.** A test run takes 0.4 s and a regression of 354
+  tests under a minute. The worker took 38 s a claim: 11 to 15 s recomputing the whole queue
+  before every item, about 20 s for one model call at a time, the rest writing. It now takes
+  claims and passages eight at a time, with one queue lookup for the lot and the questions asked
+  together, and a record no longer starts git three times.
+
+## Test results derived, not versioned (2026-12-26)
+
+- Every adoption used to write a new version of every test that depended on the change: about
+  34,000 files for 1,262 tests. A test record now holds what the test is and the result it gave
+  when written. Its result under the present components is recomputed by `mech reconcile` and
+  kept in `library/.results`, one file per test, overwritten, outside git.
+- Reading a test gives the present result. If it has not been derived for the components as
+  they are, the read fails and says so; an old result is never shown as current. A fresh clone
+  runs `mech reconcile` once, about a minute.
+- The adoptions below wrote no test files. Old versions are still in the tree; nothing was
+  deleted.
+
+## Gestation, oestradiol at the liver, plasma volume in time (2026-12-26)
+
+- **What was there.** Pregnancy was a switch: ceruloplasmin synthesis and plasma volume jumped
+  on the first day and back on the last. Eleven of the eighteen tests that disagreed with the
+  acute-phase pathway were about that.
+- **A reading round first** (61 citations, 8 differences) for three planned pieces. It supported
+  two and not the third.
+- **Plasma volume is a quantity.** It moves at 0.13 per day toward a level that follows the week
+  of gestation: 1.07, 1.20, 1.32, 1.41 and 1.45 at weeks 10, 17, 24, 31 and 36.5 (pooled
+  measurements 1.06, 1.18, 1.29, 1.42, 1.48). After delivery it comes down over two to three
+  weeks. What drives the expansion is not written; the course is put in as measured.
+- **One oestrogen exposure at the liver.** Serum oestradiol is computed (a man's, a woman's, the
+  placenta's by week) and added to any oral dose on one scale: 0.19 ng/mL acts as 1 microgram
+  of ethinyl oestradiol a day. That conversion is fitted to ceruloplasmin by trimester; no paper
+  gives it. The rise of pregnancy is then the pill's response at a higher exposure, and the
+  separate pregnancy factor is gone. The cycle and a patch come out at 2 to 3%, which is the
+  "no change" that is reported.
+- **The sex difference.** Of a woman's 1.19 times a man's ceruloplasmin synthesis, her oestradiol
+  explains 0.02. The other 1.169 is kept and said to have no mechanism.
+- **Pregnancy is still switched on with one setting.** The weeks then count up, so the stored
+  tests ran unchanged and their durations now mean a week of gestation.
+- **Not built: a slow state.** After a heart attack and after stopping the pill, the return of
+  ceruloplasmin is what a 6-day half-life gives. After delivery it is about twice as slow, and
+  shrinking plasma volume supplies part of that. Only bypass surgery, still raised at six weeks,
+  has no explanation. No longer half-life and no pool outside the plasma has been measured.
+- **Regression:** 346 unchanged, 8 newly agreeing, 1 newly disagreeing (a series in which copper
+  is flat after month four, against two in which it climbs to term). A refit of the early weeks
+  of plasma volume then turned one more. Of the 18 tests that involve pregnancy, 14 agree.
+- **Still disagreeing:** copper and ceruloplasmin falling within hours of a first-trimester
+  termination; copper still 20% up five weeks after delivery (the model has 4%); the flat series.
+  In the whole model serum ceruloplasmin in pregnancy comes out about 10% under the measured
+  means.
+- **NHANES pregnant women re-mapped:** to week 22 and interleukin-6 at 2.8 times, where they were
+  at term and 9.8 times. Oestradiol now raises C-reactive protein itself, so reading all of it as
+  inflammation counted it twice. The model gives 191 microgram/dL against a measured mean of 211.
+- **Two differences opened against the new structure:** a sister liver protein answers to
+  oestradiol with a threshold, not a smooth curve; and one study argues that oestradiol does not
+  drive the rise of early pregnancy.
+- **Times, for the record:** regression 38 s, adoption about a minute.
+
+## Declined claims asked again of a Fable worker (2026-12-26)
+
+- 133 claims that the worker's Opus model had declined were put, unchanged, to Fable, at the
+  owner's request (`mech work --retry-declined --ask-model fable`). 130 were worked: 120 answered,
+  10 declined again and left undone. Cost $145, about $1.15 a claim against $0.45 on Opus.
+- 87 could be tested: 49 agree, 38 disagree. 33 have nothing in the model they bear on.
+- **Where the 38 disagree:**
+  - Cholestasis (6): with bile flow cut to a tenth, serum copper and ceruloplasmin rise 1 to 9%
+    where they are reported clearly raised. Copper that cannot leave in bile goes to the liver
+    store and none of it reaches ceruloplasmin.
+  - Copper deficiency from zinc supplements (4): nine times the zinc intake for a year lowers
+    serum copper from 113 to 97 microgram/dL; the patient had 6.
+  - Very high liver copper (5): fulminant Wilson disease and the rodent models reach 1,000 to
+    4,000 microgram/g dry weight; the model stops near 470. Urinary copper in fulminant disease
+    is ten times the model's.
+  - Message in animals (7): liver ceruloplasmin message rises seven- to nine-fold and the model's
+    1.5-fold, the known gap where message is scaled to synthesis; timing in hamster and marmoset.
+  - Oral oestrogen (3): 2.1 times on a 50 microgram pill against 1.75 to 1.9 reported; the test of
+    ceruloplasmin ten days after stopping needs its mapping looked at.
+  - Sheep without ovaries (3): ceruloplasmin and liver copper fall, the opposite of the human
+    menopause; a species difference the reading had already noted.
+  - Others: burns, parenteral nutrition, gene therapy dose arms, dialysis, two on iron.
+- Asking in parallel crashed on the first launch: building a question loads models, and the
+  simulation library cannot be loaded from two threads. Only the waiting on answers overlaps now.
+  With Fable the pace was 34 s a claim, no faster than before: a batch waits on its slowest answer.
+- `docs/papers-wanted.md` lists the papers whose full text would help most: of 653 papers cited,
+  64 had open full text.
+
+## Cholestasis (2026-12-26)
+
+- **What was wrong.** Cholestasis was a lower rate of copper excretion. Liver copper rose, as
+  reported, but serum copper and ceruloplasmin rose 1 to 9% where patients are clearly raised.
+- **What the reading found** (59 citations, 12 differences). The rise does not come from the
+  copper the liver retains: ceruloplasmin was raised in 46 of 46 patients with no relation to
+  liver copper, is raised where liver copper is not, and rises in rats with a tied bile duct
+  just the same when the bile is drained away. What is measured in cholestasis is raised
+  interleukin-6 and raised oestradiol, the second through bile acids switching down the enzyme
+  that inactivates it.
+- **Liver.** Bile flow is a setting of its own. Copper excretion holds until flow is well under
+  half and then falls away. Serum bile acids are a pool that backs up as flow falls.
+- **Person.** Reads serum bile acids. Interleukin-6 at the liver and serum oestradiol rise with
+  them, and the liver responds as it already does to inflammation and oestrogen.
+- **Result.** The 19 tests of cholestasis were re-mapped from the old rate to bile flow. Before
+  the person's response 9 agreed; after it all 19 do. Regression of the second step: 432
+  unchanged, 10 newly agreeing, none lost.
+- **How far it goes.** Ceruloplasmin synthesis is up about 19% at a fifth of bile flow, nearly
+  all from interleukin-6; oestradiol adds 1 to 2%. The tests ask for a rise and get one. The size
+  in adults could not be read from abstracts, and cholestasis of pregnancy is reported at half
+  again, so the two measured signals probably do not account for all of it.
+- **Guesses:** which bile flow a group of patients has; that the measured interleukin-6 values
+  belong to bile acids of 4.2 and 21 times; how fast bile acids settle.
+- **Not built:** retained copper in lysosomes apart from the copper that injures; urinary copper
+  rising several-fold late; liver copper by duration and stage; slower clearance of ceruloplasmin
+  in cirrhosis.
+- **A gap in the regression, found on the way.** A test's stored run pins every component of its
+  model, including ones its result did not depend on, and those can be versions behind. The
+  person's new input is written only by the newest liver, so the regression could not run. A
+  proposed change is now evaluated against the model as it stands.
+
+## Full texts from a reference manager (2026-12-26)
+
+- `mech lit add <pmid> --file <pdf>` keeps a full text someone obtained; `mech lit add-bib <bib>
+  --papers <folder>` does it for every entry of a BibTeX file whose PDF is found, finding the PMID
+  from the title, first author and year. Each file must show the paper's title.
+- The six papers asked for by name were taken from the Paperpile folder: PMID 2455429, 16169406,
+  15817856, 12440608, 4284083, 7772511. They have not been read yet.
+
+## Six papers read in full (2026-12-26)
+
+- 36 citations and 8 differences from the full texts. Three of the six abstracts overstated or
+  misdescribed what the paper measured.
+- **Early pregnancy (PMID:2455429):** concludes oestrogen is probably not the main regulator, from
+  counting significant rank correlations within two-week windows of 10 to 22 women. Too weak to
+  tell against a saturating response; ceruloplasmin was one of the proteins that did correlate.
+  The values are in a figure and in a 1987 companion paper.
+- **Oestradiol by mass spectrometry (PMID:16169406):** 0.87, 4.24 and 6.18 ng/mL at weeks 12, 22
+  and 32. The model has 3.0, 9.4 and 19.0. Ceruloplasmin does not move with this, because only
+  oestradiol divided by its conversion reaches the liver. Recorded as a difference; not changed
+  on one paper whose method reads lower than the others.
+- **Oestrogen dose-response (PMID:4284083):** a largest ceruloplasmin rise of about 60% after six
+  days at 300 microgram of ethinyl oestradiol or more. The model, run for six days in a man, gives
+  +94% at 300 and +107% at 1000 microgram. A lower ceiling would fit this and leave pregnancy
+  unable to reach its measured rise on oestradiol alone; the pill data are fitted well as it is
+  (+83% and +113% at 30 and 50 microgram). Left as an open conflict.
+- **Plasma volume (PMID:7772511):** 3.0 L for an average man, 2.34 L for an average woman. Not
+  changed: a woman's volume alone would raise her concentrations 28%; it needs a body size that
+  scales the liver's output too.
+- **Bypass surgery (PMID:12440608):** still unexplained. No C-reactive protein value is printed;
+  ceruloplasmin rises between day 6 and week 6 while copper falls.
+- **Stable-isotope model (PMID:15817856):** absorption 48 to 49% (model 50%), ceruloplasmin copper
+  2.6 mg (2.72), exchangeable copper 43 +/- 30 mg (35.8). Its 27-day ceruloplasmin half-life comes
+  from how its compartments are wired. Two leads: a route of copper into the gut other than bile,
+  larger than bile, with reabsorption; and the first plasma peak after an oral dose, 2.8% of the
+  dose at 90 minutes, as a test of the first pass.
+- **Tests from them:** 43 passages split, 34 claims worked: 4 agree, 1 disagrees, 27 untestable,
+  2 declined. Many were untestable because the quoted sentence did not name its analyte and the
+  worker read conditions only from open-access text. It now also reads full texts that were added.
+- `docs/papers-wanted.bib` holds the other 60 wanted papers for import into a reference manager.
+
+## Full texts collected (2026-12-26)
+
+- 66 papers were labelled in the reference manager from the wanted list. 49 had a PDF and are in
+  the reading cache; 17 could not be obtained. `docs/papers-in-hand.md` lists both.
+- Reading a label's bib file needed three fixes: braces that protect capitals in titles, names
+  with accented letters as the file system spells them, and titles with punctuation that PubMed
+  does not find as a phrase (now tried word by word).
+- The 43 newly added papers have not been read yet.

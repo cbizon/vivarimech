@@ -51,19 +51,50 @@ DIRECTIONS = ("increased", "decreased", "unchanged")
 CODE = Path(__file__).parent
 
 
-def run_metadata() -> dict:
-    """Timestamp and pinned code and package versions."""
-    def git(*args):
-        return subprocess.run(["git", "-C", str(CODE), *args], check=True, capture_output=True, text=True).stdout.strip()
+_code_versions: dict[str, dict] = {}
 
-    top = git("rev-parse", "--show-toplevel")
-    return {
-        "timestamp": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-        "code_version": {
+
+def _head() -> str | None:
+    """What HEAD points at, read from the files git keeps without starting git; None where it cannot be read that way
+    (a packed reference, a linked worktree), and git is then asked each time."""
+    directory = next((parent / ".git" for parent in CODE.parents if (parent / ".git").exists()), None)
+    if directory is None or not directory.is_dir():
+        return None
+    head = (directory / "HEAD").read_text().strip()
+    if not head.startswith("ref: "):
+        return head
+    reference = directory / head.removeprefix("ref: ")
+    return reference.read_text().strip() if reference.exists() else None
+
+
+def _code_version() -> dict:
+    """The commit and whether the code differs from it.
+
+    Asked of git once for each commit this process sees. It was three git calls for every record written, which was
+    half the time of writing one. A process that edits its own source between records would not be noticed.
+    """
+    head = _head()
+    if head is None or head not in _code_versions:
+        def git(*args):
+            return subprocess.run(["git", "-C", str(CODE), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+        top = git("rev-parse", "--show-toplevel")
+        found = {
             "commit": git("rev-parse", "HEAD"),
             # uncommitted changes to code or dependencies; record files do not count
             "dirty": bool(git("status", "--porcelain", "--", f"{top}/src", f"{top}/pyproject.toml", f"{top}/uv.lock")),
-        },
+        }
+        if head is None:
+            return found
+        _code_versions[head] = found
+    return dict(_code_versions[head])
+
+
+def run_metadata() -> dict:
+    """Timestamp and pinned code and package versions."""
+    return {
+        "timestamp": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+        "code_version": _code_version(),
         "python": sys.version.split()[0],
         "packages": {name: version(name) for name in PACKAGES},
     }
@@ -91,7 +122,12 @@ def _components(root, references: list[str], perturbation: list[dict], reference
     component apply to its replacement, which is what it would become if accepted.
     Changes aimed at components the test does not use are ignored.
     """
-    components = [records.read_ref(root, "components", reference) for reference in references]
+    # A test's stored run pins every component of its model, also those its observable did not depend on, and
+    # those may be versions behind. A proposed change can make them matter: a swap that reads something only the
+    # latest version of another component writes. What a change would give is asked of the model as it now stands,
+    # which is what the test is re-run against if the change is accepted.
+    components = [records.read(root, "components", reference.rpartition("@v")[0]) if changes
+                  else records.read_ref(root, "components", reference) for reference in references]
     by_id = {component["id"]: component for component in components}
     for change in changes:
         if "replace" in change and change["replace"] in by_id:
@@ -262,6 +298,17 @@ def _setting_key(setting: dict) -> list:
     return [setting["component"], setting["parameter"], float(setting["factor"]), *late]
 
 
+def _in_order(settings: list[dict]) -> list[list]:
+    """The keys of an arm's settings in a fixed order.
+
+    One parameter may be both set and multiplied in one arm, as when it is held at a value through the history and
+    scaled after it. The two keys then differ where one has "=" and the other a number, which do not compare, so
+    text is put before numbers. Keys that compared before are in the order they had.
+    """
+    keys = [_setting_key(setting) for setting in settings]
+    return sorted(keys, key=lambda key: [(0, part, 0.0) if isinstance(part, str) else (1, "", part) for part in key])
+
+
 def identity(claim_id: str, spec: dict) -> str:
     """What makes two tests the same test: everything that determines the result.
 
@@ -277,9 +324,9 @@ def identity(claim_id: str, spec: dict) -> str:
     return json.dumps({
         "claim": claim_id,
         "model": sorted(spec["model"]),
-        "perturbation": sorted(_setting_key(m) for m in conditions.get("perturbation") or []),
+        "perturbation": _in_order(conditions.get("perturbation") or []),
         # Left out when there is none, so tests written before arms could differ keep their identity.
-        **({"reference": sorted(_setting_key(m) for m in conditions["reference"])} if conditions.get("reference") else {}),
+        **({"reference": _in_order(conditions["reference"])} if conditions.get("reference") else {}),
         **({"reference_duration": number(conditions["reference_duration_days"])}
            if conditions.get("reference_duration_days") is not None else {}),
         "duration": number(conditions.get("duration_days")),

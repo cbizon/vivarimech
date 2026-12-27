@@ -1,0 +1,213 @@
+id: test-490f053cfb
+version: 1
+compares:
+  claim: claim-348bed29d5@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 9.5
+    duration_days: 56.0
+    interval_days: 1.4
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: weanling Sprague-Dawley rats fed AIN-93G diets with 1x, 4x, 9.5x, 18.5x, 38x or 110x iron for 8 weeks (7 weeks for 110x), as summarised in one row of a review table. The full text was not read, so which groups count as "higher Fe intakes", the diet copper content and the size of the fall are unknown.
+
+    Mapping:
+    - Perturbed arm: diet_Fe x9.5, one of the study's middle-to-high groups. Reference arm: the model as written, standing for the 1x diet.
+    - Duration: 56 days, the study's 8 weeks.
+    - Observable: Cu_hepatocyte, read by direction only.
+
+    Why 9.5x and not a higher group. The iron store is human-scale (time constant 1000 days) and iron absorption is open-loop:
+    - Fe_store(56 d) = 1000*m - 1000*(m - 1)*exp(-0.056), with m the diet multiple.
+    - m = 9.5: 9500 - 8500*0.9455 = 1463 mg, so Fe_status is 1.46 and Cu_uptake_iron_factor = 1 + 1.0*(1 - 1.46) = 0.54 at day 56, falling roughly linearly from 1.
+    - m = 18.5 gives a factor of about 0.05 at day 56. m = 38 and m = 110 give a negative factor, that is negative copper uptake, before the run ends. At steady state any multiple above 2 does the same.
+    - 9.5x is therefore the highest study dose that keeps the factor well inside 0 to 1 for the whole run. The test is read at the study's duration, not at steady state as the iron-deficiency tests were.
+
+    Hand estimate, not run: uptake drive falls to about 0.54 by day 56, averaging about 0.77 over the run. The mucosal block and status-regulated uptake compensate in part, so absorption falls by less than that. Liver copper turns over in weeks, so Cu_hepatocyte should fall by something like 5 to 20%.
+
+    What is lost:
+    - Species and age: growing weanling rats against an adult human model. Growth, and the 40% lower body weight at 110x, are not represented.
+    - Spleen copper: no pool, so half of the claim is untested.
+    - Mechanism: the model has no luminal iron-copper competition, no hepcidin, no iron loading of the liver and no direct effect of iron on hepatic copper handling. Its only route is the status factor on enterocyte uptake.
+    - Iron kinetics: a rat loads iron far faster than this human-scale store, and regulated absorption would blunt the loading. The model's iron status at day 56 is an artefact of those two simplifications taken together, not a prediction of rat iron status.
+    - Dose-response: only one dose is run, so "at higher intakes" is reduced to one group against control.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298513321312727
+  perturbed: 9.616301297839476
+  ratio: 0.93375626149248
+  direction: unchanged
+observed:
+  statement: In weanling Sprague–Dawley rats fed graded high-iron AIN-93G diets, hepatic and splenic copper
+    decreased at higher iron intakes.
+  supports: null
+  passage: 'Table 2 (Animal studies of high dietary or oral iron exposure and associated copper-related
+    and physiological outcomes.) :: AIN-93G diets containing 1×, 4×, 9.5×, 18.5×, 38×, or 110× Fe [122]
+    :: Rodent Model = Weanling Sprague–Dawley rats; Exposure Period = 7 wk for 110× Fe; 8 wk for all other
+    groups; BW/Growth = Final BW ↓ ~40% with 110× Fe; Hb/Hematology = Hb and Hct ↓ with 110× Fe; Fe/Mineral
+    Status = Tissue Fe ↑ dose-dependently; hepatic and splenic Cu ↓ at higher Fe intakes; Copper (Cu)-Related
+    Assessment = Serum ceruloplasmin activity; hepatic, splenic, renal, and bone Cu; Main Interpretation
+    = The severity of impaired growth, anemia, and Cu-homeostasis disturbances increased with dietary
+    Fe concentration.'
+  span: hepatic and splenic Cu ↓ at higher Fe intakes
+  expected: decreased
+  reading: '"hepatic and splenic Cu ↓ at higher Fe intakes" is read as liver copper being lower in a high-iron
+    group than in the 1x control group. Only the hepatic part is tested, since the model has no spleen
+    copper. The claim gives no numbers, so only direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-model-organism-param-copper-hepatic-systemic-k-cp-load
+- assume-bridge-worker-high-iron-rat-diet-as-diet-fe-multiple-at-study-duration
+- assume-bridge-worker-iron-factor-extrapolated-above-healthy-iron-status
+- assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+- assume-struct-worker-iron-status-signal-2
+- assume-struct-worker-iron-status-signal-3
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+run:
+  timestamp: '2026-12-26T20:05:06+00:00'
+  code_version:
+    commit: 4bb6e3e5a2ea12fbfabfe31c4de2e419fb3a9996
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-348bed29d5
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: weanling Sprague-Dawley rats fed AIN-93G diets with 1x, 4x, 9.5x, 18.5x, 38x or 110x iron for 8 weeks (7 weeks for 110x), as summarised in one row of a review table. The full text was not read, so which groups count as "higher Fe intakes", the diet copper content and the size of the fall are unknown.
+
+        Mapping:
+        - Perturbed arm: diet_Fe x9.5, one of the study's middle-to-high groups. Reference arm: the model as written, standing for the 1x diet.
+        - Duration: 56 days, the study's 8 weeks.
+        - Observable: Cu_hepatocyte, read by direction only.
+
+        Why 9.5x and not a higher group. The iron store is human-scale (time constant 1000 days) and iron absorption is open-loop:
+        - Fe_store(56 d) = 1000*m - 1000*(m - 1)*exp(-0.056), with m the diet multiple.
+        - m = 9.5: 9500 - 8500*0.9455 = 1463 mg, so Fe_status is 1.46 and Cu_uptake_iron_factor = 1 + 1.0*(1 - 1.46) = 0.54 at day 56, falling roughly linearly from 1.
+        - m = 18.5 gives a factor of about 0.05 at day 56. m = 38 and m = 110 give a negative factor, that is negative copper uptake, before the run ends. At steady state any multiple above 2 does the same.
+        - 9.5x is therefore the highest study dose that keeps the factor well inside 0 to 1 for the whole run. The test is read at the study's duration, not at steady state as the iron-deficiency tests were.
+
+        Hand estimate, not run: uptake drive falls to about 0.54 by day 56, averaging about 0.77 over the run. The mucosal block and status-regulated uptake compensate in part, so absorption falls by less than that. Liver copper turns over in weeks, so Cu_hepatocyte should fall by something like 5 to 20%.
+
+        What is lost:
+        - Species and age: growing weanling rats against an adult human model. Growth, and the 40% lower body weight at 110x, are not represented.
+        - Spleen copper: no pool, so half of the claim is untested.
+        - Mechanism: the model has no luminal iron-copper competition, no hepcidin, no iron loading of the liver and no direct effect of iron on hepatic copper handling. Its only route is the status factor on enterocyte uptake.
+        - Iron kinetics: a rat loads iron far faster than this human-scale store, and regulated absorption would blunt the loading. The model's iron status at day 56 is an artefact of those two simplifications taken together, not a prediction of rat iron status.
+        - Dose-response: only one dose is run, so "at higher intakes" is reduced to one group against control.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 9.5
+        duration_days: 56.0
+        interval_days: 1.4
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: decreased
+        tolerance: 0.1
+        reading: '"hepatic and splenic Cu ↓ at higher Fe intakes" is read as liver copper being lower
+          in a high-iron group than in the 1x control group. Only the hepatic part is tested, since the
+          model has no spleen copper. The claim gives no numbers, so only direction is compared.'
+      could_have_disagreed: |-
+        Hardly. If Cu_uptake_iron_factor follows its stated linear form above Fe_status = 1, more dietary iron lowers copper uptake, absorption and then liver copper by construction. Nothing in the model could push liver copper the other way. Agreement would restate that extrapolation and is not evidence for a mechanism.
+
+        The test could fail in two ways:
+        - The factor is clamped at 1 above healthy iron status in the code. The description does not say this, but it would give "unchanged".
+        - The fall over 56 days is too small to register, because the human-scale iron store loads slowly and the mucosal block and status-regulated uptake compensate.
+
+        Either failure would be about the iron component's range and clock, which it already declares unfit for iron overload. Neither would be about copper biology.
+      assumptions:
+      - assume-bridge-model-organism-param-copper-hepatic-systemic-k-cp-load
+      - assume-bridge-worker-high-iron-rat-diet-as-diet-fe-multiple-at-study-duration
+      - assume-bridge-worker-iron-factor-extrapolated-above-healthy-iron-status
+      - assume-struct-worker-iron-scaled-uptake-intestinal-absorption
+      - assume-struct-worker-iron-status-signal-2
+      - assume-struct-worker-iron-status-signal-3
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+    claim: claim-348bed29d5@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Hardly. If Cu_uptake_iron_factor follows its stated linear form above Fe_status = 1, more dietary iron lowers copper uptake, absorption and then liver copper by construction. Nothing in the model could push liver copper the other way. Agreement would restate that extrapolation and is not evidence for a mechanism.
+
+  The test could fail in two ways:
+  - The factor is clamped at 1 above healthy iron status in the code. The description does not say this, but it would give "unchanged".
+  - The fall over 56 days is too small to register, because the human-scale iron store loads slowly and the mucosal block and status-regulated uptake compensate.
+
+  Either failure would be about the iron component's range and clock, which it already declares unfit for iron overload. Neither would be about copper biology.

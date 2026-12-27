@@ -1,0 +1,175 @@
+id: test-ed68eb57aa
+version: 1
+compares:
+  claim: claim-ed82617f17@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-iron-status-signal
+      parameter: diet_Fe
+      factor: 0.2
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: IN_VITRO
+  mapping: |-
+    Source: human hepatoma cells (HepG2/Hep3B) carrying a luciferase reporter driven by the ceruloplasmin promoter, made iron deficient or hypoxic, compared with untreated cells (PMID:10777486). Only the abstract sentence was available. How iron deficiency was produced (presumably a chelator), its severity, the exposure time and the reporter construct are not known.
+
+    Simulation:
+    - Iron deficiency in the cells is mapped as whole-body iron deficiency: diet_Fe x0.2 in copper-iron-status-signal, compared with the model as written.
+      - The factor 0.2 is my choice; the paper's conditions were not read, so it gives no degree of deficiency to carry over.
+      - The iron store has a 1000-day time constant, so the run is 3650 days. By then Fe_status is about 0.2 + 0.8 x exp(-3.65) = 0.22, close to its settled value of 0.2. The cell experiment lasted hours to days; that time course cannot be carried over.
+    - Reporter activity is read as J_CP_transcription, the rate of transcription of the CP gene in hepatocytes. A promoter-driven reporter measures promoter activity, which this flux stands for. At steady state CP_mRNA would give the same ratio.
+    - Comparison is by direction only. The 5-10-fold figure belongs to a degree of cellular iron deprivation that cannot be converted to a dietary factor, so no ratio bound is set.
+
+    What is lost:
+    - Hypoxia. The claim says "iron deficiency or hypoxia"; only the iron arm is tested.
+    - The cell-line setting. A hepatoma cell with a chelator in the medium is treated as a hepatocyte in an iron-deficient adult man. Systemic signals present in a person and absent in a dish, and the reverse, are ignored.
+    - HIF-1 and the hypoxia-responsive element, which the passage names as the mechanism. They have no counterpart in the model.
+    - A reporter construct is not the endogenous gene; message stability and chromatin context are not represented either way.
+
+    What the model will do: iron status reaches copper only through Cu_uptake_iron_factor on gut uptake. CP transcription reads interleukin-6 and oestrogen exposure only, and does not read hepatocyte copper. So J_CP_transcription should come out exactly unchanged. Not run.
+prediction:
+  observable: J_CP_transcription
+  healthy: 1.4
+  perturbed: 1.4
+  ratio: 1.0
+  direction: unchanged
+observed:
+  statement: In human hepatoma cells (HepG2/Hep3B), iron deficiency or hypoxia increased ceruloplasmin
+    promoter-driven luciferase reporter activity by 5-10-fold compared with untreated cells.
+  supports: null
+  passage: Iron deficiency or hypoxia increased luciferase activity by 5-10-fold compared with untreated
+    cells. Examination of the sequence showed three pairs of consensus hypoxia-responsive elements (HREs).
+    Deletion and mutation analysis showed that a single HRE was necessary and sufficient for gene activation.
+  span: Iron deficiency or hypoxia increased luciferase activity by 5-10-fold compared with untreated
+    cells.
+  expected: increased
+  reading: '"Iron deficiency ... increased luciferase activity by 5-10-fold compared with untreated cells"
+    is read as: transcription from the ceruloplasmin promoter is higher in the iron-deficient arm than
+    in the untreated arm. The 5-10-fold size is not used, because the degree of iron deprivation in the
+    cells cannot be converted to the model''s dietary iron factor. "Or hypoxia" is not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-cell-iron-deprivation-as-body-iron-deficiency-cp-reporter
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-worker-iron-status-signal-2
+- assume-struct-worker-iron-status-signal-4
+- assume-struct-worker-iron-status-signal-6
+run:
+  timestamp: '2026-12-26T20:47:24+00:00'
+  code_version:
+    commit: 08bea3031a8ee916823783472e2c0b3131a71715
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-ed82617f17
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: human hepatoma cells (HepG2/Hep3B) carrying a luciferase reporter driven by the ceruloplasmin promoter, made iron deficient or hypoxic, compared with untreated cells (PMID:10777486). Only the abstract sentence was available. How iron deficiency was produced (presumably a chelator), its severity, the exposure time and the reporter construct are not known.
+
+        Simulation:
+        - Iron deficiency in the cells is mapped as whole-body iron deficiency: diet_Fe x0.2 in copper-iron-status-signal, compared with the model as written.
+          - The factor 0.2 is my choice; the paper's conditions were not read, so it gives no degree of deficiency to carry over.
+          - The iron store has a 1000-day time constant, so the run is 3650 days. By then Fe_status is about 0.2 + 0.8 x exp(-3.65) = 0.22, close to its settled value of 0.2. The cell experiment lasted hours to days; that time course cannot be carried over.
+        - Reporter activity is read as J_CP_transcription, the rate of transcription of the CP gene in hepatocytes. A promoter-driven reporter measures promoter activity, which this flux stands for. At steady state CP_mRNA would give the same ratio.
+        - Comparison is by direction only. The 5-10-fold figure belongs to a degree of cellular iron deprivation that cannot be converted to a dietary factor, so no ratio bound is set.
+
+        What is lost:
+        - Hypoxia. The claim says "iron deficiency or hypoxia"; only the iron arm is tested.
+        - The cell-line setting. A hepatoma cell with a chelator in the medium is treated as a hepatocyte in an iron-deficient adult man. Systemic signals present in a person and absent in a dish, and the reverse, are ignored.
+        - HIF-1 and the hypoxia-responsive element, which the passage names as the mechanism. They have no counterpart in the model.
+        - A reporter construct is not the endogenous gene; message stability and chromatin context are not represented either way.
+
+        What the model will do: iron status reaches copper only through Cu_uptake_iron_factor on gut uptake. CP transcription reads interleukin-6 and oestrogen exposure only, and does not read hepatocyte copper. So J_CP_transcription should come out exactly unchanged. Not run.
+      conditions:
+        perturbation:
+        - component: copper-iron-status-signal
+          parameter: diet_Fe
+          factor: 0.2
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_CP_transcription
+        expected: increased
+        tolerance: 0.1
+        reading: '"Iron deficiency ... increased luciferase activity by 5-10-fold compared with untreated
+          cells" is read as: transcription from the ceruloplasmin promoter is higher in the iron-deficient
+          arm than in the untreated arm. The 5-10-fold size is not used, because the degree of iron deprivation
+          in the cells cannot be converted to the model''s dietary iron factor. "Or hypoxia" is not tested.'
+      could_have_disagreed: 'Yes, and by its wiring it will. No route leads from Fe_status to J_CP_transcription:
+        iron acts only on enterocyte copper uptake, and CP transcription reads only interleukin-6 and
+        oestrogen. The model should return a ratio of exactly 1 against an expected increase. It could
+        not have agreed, so the result is known before the run and is not a measurement of anything. It
+        records a missing link (iron status or HIF-1 to CP transcription). The weight of that misfit is
+        limited: the evidence is a reporter in hepatoma cells, known from an abstract sentence only, and
+        its mapping to a whole-body dietary deficiency is an assumption.'
+      assumptions:
+      - assume-bridge-worker-bridge-cell-iron-deprivation-as-body-iron-deficiency-cp-reporter
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-worker-iron-status-signal-2
+      - assume-struct-worker-iron-status-signal-4
+      - assume-struct-worker-iron-status-signal-6
+    claim: claim-ed82617f17@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and by its wiring it will. No route leads from Fe_status to J_CP_transcription:
+  iron acts only on enterocyte copper uptake, and CP transcription reads only interleukin-6 and oestrogen.
+  The model should return a ratio of exactly 1 against an expected increase. It could not have agreed,
+  so the result is known before the run and is not a measurement of anything. It records a missing link
+  (iron status or HIF-1 to CP transcription). The weight of that misfit is limited: the evidence is a
+  reporter in hepatoma cells, known from an abstract sentence only, and its mapping to a whole-body dietary
+  deficiency is an assumption.'

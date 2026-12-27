@@ -1,0 +1,231 @@
+id: test-b43dd55160
+version: 1
+compares:
+  claim: claim-b3fb503f3e@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 50.0
+    - component: copper-oestrogen-status
+      parameter: oral_oestrogen_dose
+      value: 0.0
+      after_history: true
+    duration_days: 10.0
+    interval_days: 0.25
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    history_days: 21.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: women taking ethinyl oestradiol alone, with serum caeruloplasmin measured during treatment and 10 days after the last tablet (PMID:7194172). Only one sentence of the abstract was available. The dose, the length of treatment, the number of women, the assay and the comparison (each woman's own pre-treatment value or a control group) are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1).
+    - Perturbed arm: oral_oestrogen_dose is set to 50 microgram a day through a history of 21 days, then set to 0 when the history ends (after_history). This stands for the last tablet. It is read 10 days later (duration_days = 10), as the claim states.
+    - Reference arm: the same woman with no oral oestrogen, read at the same time. This stands for the untreated or pre-treatment level against which "elevated" is judged.
+    - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it, by direction only. The claim gives no numbers.
+
+    Choices that are mine, not the paper's:
+    - 50 microgram a day. It is a dose the oestrogen response was fitted at (ceruloplasmin up 115% to 123%), and a plausible dose for ethinyl oestradiol alone in a study of this date. The real dose is not known.
+    - 21 days, one cycle of tablets. It is about 3.4 half-lives of copper on ceruloplasmin (6.1 days), so ceruloplasmin is near its treated level when the tablets stop. The real length of treatment is not known.
+
+    Hand estimate, not run, taking the dose response as 1 + oestrogen_Cp_max x dose/(K_oestrogen + dose):
+    - Synthesis on 50 microgram is 1 + 2.5 x 50/110 = about 2.1 times.
+    - After 21 days ceruloplasmin is about 2.0 times the untreated woman's.
+    - After stopping, the excess decays at 0.1136 per day, so after 10 days about exp(-1.136) = 0.32 of it is left.
+    - That puts ceruloplasmin at about 1.3 times the reference, slightly more given the 12-hour message half-life.
+
+    What is lost:
+    - Sex hormone binding globulin, the other protein in the claim, is not in the model.
+    - Ethinyl oestradiol kinetics. The dose stops acting at the moment it is set to 0; the drug's own elimination over about a day is not represented.
+    - Any suppression of the woman's own oestradiol by the tablets, and its recovery afterwards. The model keeps a woman's oestradiol fixed.
+    - Whether the assay was immunochemical or oxidase. Cp_serum is the protein; the copper-free share is about 5%, so the choice matters little here.
+    - The small rise in plasma volume on the pill, which the component says it does not have.
+prediction:
+  observable: Cp_serum
+  healthy: 34.275612651341106
+  perturbed: 35.55709809237487
+  ratio: 1.0373876742647699
+  direction: unchanged
+observed:
+  statement: In women taking ethinyl oestradiol alone, levels of both sex hormone binding globulin and
+    caeruloplasmin were still elevated 10 days after the last tablet.
+  supports: null
+  passage: In women taking ethinyl oestradiol alone, there was a rapid increase in the levels of both
+    proteins, and even 10 days after the last tablet the levels were still elevated.
+  span: even 10 days after the last tablet the levels were still elevated
+  expected: increased
+  reading: '"even 10 days after the last tablet the levels were still elevated" is read as: serum caeruloplasmin
+    10 days after stopping ethinyl oestradiol is higher than in the same woman untreated. Only the caeruloplasmin
+    half of "both proteins" is tested; sex hormone binding globulin is not in the model.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-ethinyl-oestradiol-alone-as-50-microgram-for-21-days-then-stopped
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:43:05+00:00'
+  code_version:
+    commit: 82934b83304b20f89a456c275295beee94835f10
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-b3fb503f3e
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: women taking ethinyl oestradiol alone, with serum caeruloplasmin measured during treatment and 10 days after the last tablet (PMID:7194172). Only one sentence of the abstract was available. The dose, the length of treatment, the number of women, the assay and the comparison (each woman's own pre-treatment value or a control group) are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1).
+        - Perturbed arm: oral_oestrogen_dose is set to 50 microgram a day through a history of 21 days, then set to 0 when the history ends (after_history). This stands for the last tablet. It is read 10 days later (duration_days = 10), as the claim states.
+        - Reference arm: the same woman with no oral oestrogen, read at the same time. This stands for the untreated or pre-treatment level against which "elevated" is judged.
+        - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it, by direction only. The claim gives no numbers.
+
+        Choices that are mine, not the paper's:
+        - 50 microgram a day. It is a dose the oestrogen response was fitted at (ceruloplasmin up 115% to 123%), and a plausible dose for ethinyl oestradiol alone in a study of this date. The real dose is not known.
+        - 21 days, one cycle of tablets. It is about 3.4 half-lives of copper on ceruloplasmin (6.1 days), so ceruloplasmin is near its treated level when the tablets stop. The real length of treatment is not known.
+
+        Hand estimate, not run, taking the dose response as 1 + oestrogen_Cp_max x dose/(K_oestrogen + dose):
+        - Synthesis on 50 microgram is 1 + 2.5 x 50/110 = about 2.1 times.
+        - After 21 days ceruloplasmin is about 2.0 times the untreated woman's.
+        - After stopping, the excess decays at 0.1136 per day, so after 10 days about exp(-1.136) = 0.32 of it is left.
+        - That puts ceruloplasmin at about 1.3 times the reference, slightly more given the 12-hour message half-life.
+
+        What is lost:
+        - Sex hormone binding globulin, the other protein in the claim, is not in the model.
+        - Ethinyl oestradiol kinetics. The dose stops acting at the moment it is set to 0; the drug's own elimination over about a day is not represented.
+        - Any suppression of the woman's own oestradiol by the tablets, and its recovery afterwards. The model keeps a woman's oestradiol fixed.
+        - Whether the assay was immunochemical or oxidase. Cp_serum is the protein; the copper-free share is about 5%, so the choice matters little here.
+        - The small rise in plasma volume on the pill, which the component says it does not have.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 50.0
+        - component: copper-oestrogen-status
+          parameter: oral_oestrogen_dose
+          value: 0.0
+          after_history: true
+        duration_days: 10.0
+        interval_days: 0.25
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        history_days: 21.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"even 10 days after the last tablet the levels were still elevated" is read as: serum
+          caeruloplasmin 10 days after stopping ethinyl oestradiol is higher than in the same woman untreated.
+          Only the caeruloplasmin half of "both proteins" is tested; sex hormone binding globulin is not
+          in the model.'
+      could_have_disagreed: Only weakly. In the model, ceruloplasmin rises on oral oestrogen by construction
+        and then falls back by first-order decay, so it is above the untreated level at any finite time
+        after stopping. Whether that counts as "increased" depends only on how much of the excess is left
+        at 10 days. With the 6.1-day half-life, which was taken from labelled ceruloplasmin in healthy
+        adults and not from this paper, about a third of the excess remains, roughly 1.3 times the reference
+        by hand estimate. The test would fail only if ceruloplasmin turnover in the model were several
+        times faster, or the oestrogen response much smaller, so that the remainder fell inside the tolerance
+        for "unchanged". Agreement shows that a 6-day half-life is slow enough to leave a visible excess
+        at 10 days. It does not test the size of the excess, because the claim gives no numbers, and the
+        dose and treatment length are assumed.
+      assumptions:
+      - assume-bridge-worker-bridge-ethinyl-oestradiol-alone-as-50-microgram-for-21-days-then-stopped
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-b3fb503f3e@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Only weakly. In the model, ceruloplasmin rises on oral oestrogen by construction
+  and then falls back by first-order decay, so it is above the untreated level at any finite time after
+  stopping. Whether that counts as "increased" depends only on how much of the excess is left at 10 days.
+  With the 6.1-day half-life, which was taken from labelled ceruloplasmin in healthy adults and not from
+  this paper, about a third of the excess remains, roughly 1.3 times the reference by hand estimate. The
+  test would fail only if ceruloplasmin turnover in the model were several times faster, or the oestrogen
+  response much smaller, so that the remainder fell inside the tolerance for "unchanged". Agreement shows
+  that a 6-day half-life is slow enough to leave a visible excess at 10 days. It does not test the size
+  of the excess, because the claim gives no numbers, and the dose and treatment length are assumed.

@@ -1,0 +1,212 @@
+id: test-addf4511ff
+version: 1
+compares:
+  claim: claim-5b588d2df3@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+      after_history: true
+    duration_days: 252.0
+    interval_days: 6.3
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+      after_history: true
+    history_days: 365.0
+    reference_duration_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy pregnant women in Aragon, Spain, with serum copper measured at several points through gestation (PMID:18039497). Only one sentence of the abstract was read. Sample size, the gestational ages sampled, the assay, supplement use and inflammation status are all unknown.
+
+    Simulation:
+    - Both arms are a woman (female = 1, a plain setting) given a 365-day history so that she settles at her non-pregnant steady state before pregnancy starts. Without this the run would begin from the man's state.
+    - At the end of the history, pregnant = 1 is switched on in both arms (after_history). This stands for conception.
+    - The two arms have the same settings and are the same woman read at two times. The perturbed arm is read 252 days after conception, about 36 weeks after conception or 38 weeks of gestation counted from the last period: late pregnancy. The reference arm (reference_duration_days) is read 30 days after conception, about 6 weeks of gestation: the earliest time a pregnant woman is plausibly sampled. Both times are my choices, because the paper's sampling weeks were not read.
+    - Observable: Cu_serum (microgram/dL), serum total copper.
+
+    What is lost:
+    - Pregnancy is one fixed state switched on at once. Its size comes from general-knowledge figures for pregnancy as a whole, not from this cohort. The model has no week-by-week course, and no placental oestrogen rising with gestation (oral_oestrogen_dose stays 0).
+    - plasma_volume_factor jumps to 1.45 at conception. In a real woman plasma volume grows over the second trimester. So the model dilutes serum copper at once, then recovers it as ceruloplasmin builds up.
+    - By hand, not run: ceruloplasmin copper turns over at 0.1136 per day, so by day 30 about 97% of the step has happened. The slower pools (deep tissue, 0.0863 per day; the hepatocyte store) should settle within about two months. So the model is likely to give a late-to-early ratio near 1, perhaps slightly above it. The paper says the rise happened mostly in the first 3 to 4 months, which is slower than the model's clock.
+    - Differences between women, diet, supplements and inflammation are not represented.
+prediction:
+  observable: Cu_serum
+  healthy: 155.4460513930546
+  perturbed: 160.24729157625217
+  ratio: 1.0308868584320443
+  direction: unchanged
+observed:
+  statement: In pregnant women (Aragon, Spain), serum copper concentrations increased over the course
+    of gestation.
+  supports: null
+  passage: Serum Zn and Se levels decreased over gestation, while serum Cu concentrations increased; in
+    all cases the variation occurred mostly in the first 3 or 4 months, with mean levels then remaining
+    fairly stable until the end of pregnancy.
+  span: while serum Cu concentrations increased
+  expected: increased
+  reading: '"serum Cu concentrations increased" over gestation is read as serum total copper late in pregnancy
+    (252 days after conception) being higher than in the same woman early in pregnancy (30 days after
+    conception). The rest of the passage says the change came mostly in the first 3 to 4 months, but that
+    is not part of this claim, and the abstract gives no numbers, so only the direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-pregnancy-as-step-at-conception
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T18:39:10+00:00'
+  code_version:
+    commit: 5e7566bbbfeb7ccc64ffb605d6e66ed60e3b7046
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-5b588d2df3
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy pregnant women in Aragon, Spain, with serum copper measured at several points through gestation (PMID:18039497). Only one sentence of the abstract was read. Sample size, the gestational ages sampled, the assay, supplement use and inflammation status are all unknown.
+
+        Simulation:
+        - Both arms are a woman (female = 1, a plain setting) given a 365-day history so that she settles at her non-pregnant steady state before pregnancy starts. Without this the run would begin from the man's state.
+        - At the end of the history, pregnant = 1 is switched on in both arms (after_history). This stands for conception.
+        - The two arms have the same settings and are the same woman read at two times. The perturbed arm is read 252 days after conception, about 36 weeks after conception or 38 weeks of gestation counted from the last period: late pregnancy. The reference arm (reference_duration_days) is read 30 days after conception, about 6 weeks of gestation: the earliest time a pregnant woman is plausibly sampled. Both times are my choices, because the paper's sampling weeks were not read.
+        - Observable: Cu_serum (microgram/dL), serum total copper.
+
+        What is lost:
+        - Pregnancy is one fixed state switched on at once. Its size comes from general-knowledge figures for pregnancy as a whole, not from this cohort. The model has no week-by-week course, and no placental oestrogen rising with gestation (oral_oestrogen_dose stays 0).
+        - plasma_volume_factor jumps to 1.45 at conception. In a real woman plasma volume grows over the second trimester. So the model dilutes serum copper at once, then recovers it as ceruloplasmin builds up.
+        - By hand, not run: ceruloplasmin copper turns over at 0.1136 per day, so by day 30 about 97% of the step has happened. The slower pools (deep tissue, 0.0863 per day; the hepatocyte store) should settle within about two months. So the model is likely to give a late-to-early ratio near 1, perhaps slightly above it. The paper says the rise happened mostly in the first 3 to 4 months, which is slower than the model's clock.
+        - Differences between women, diet, supplements and inflammation are not represented.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+          after_history: true
+        duration_days: 252.0
+        interval_days: 6.3
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+          after_history: true
+        history_days: 365.0
+        reference_duration_days: 30.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"serum Cu concentrations increased" over gestation is read as serum total copper late
+          in pregnancy (252 days after conception) being higher than in the same woman early in pregnancy
+          (30 days after conception). The rest of the passage says the change came mostly in the first
+          3 to 4 months, but that is not part of this claim, and the abstract gives no numbers, so only
+          the direction is tested.'
+      could_have_disagreed: 'Yes, and it probably will, or will only just agree. The model''s pregnancy
+        is a step with one clock: ceruloplasmin copper turns over with a half-life of about 6 days. By
+        day 30 the model should be almost at its pregnant plateau, so the late-to-early ratio should be
+        close to 1. An "unchanged" or marginal result would point to a real structural gap: the model
+        has no gradual course of pregnancy and no oestrogen rising with gestation. It would not be a parameter
+        problem, and retuning Cp_synthesis_pregnancy or V_plasma_pregnancy would not fix it. The result
+        also depends heavily on the early reading time. Reading at a few days after conception would give
+        an increase almost by construction, so that choice was avoided. Comparing with a non-pregnant
+        woman would also be an easy agreement, since the x2.5 synthesis setting builds the rise in, so
+        that comparison was avoided too.'
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-step-at-conception
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-5b588d2df3@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably will, or will only just agree. The model''s pregnancy is a
+  step with one clock: ceruloplasmin copper turns over with a half-life of about 6 days. By day 30 the
+  model should be almost at its pregnant plateau, so the late-to-early ratio should be close to 1. An
+  "unchanged" or marginal result would point to a real structural gap: the model has no gradual course
+  of pregnancy and no oestrogen rising with gestation. It would not be a parameter problem, and retuning
+  Cp_synthesis_pregnancy or V_plasma_pregnancy would not fix it. The result also depends heavily on the
+  early reading time. Reading at a few days after conception would give an increase almost by construction,
+  so that choice was avoided. Comparing with a non-pregnant woman would also be an easy agreement, since
+  the x2.5 synthesis setting builds the rise in, so that comparison was avoided too.'

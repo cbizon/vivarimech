@@ -1,0 +1,204 @@
+id: test-2ca50db2fb
+version: 1
+compares:
+  claim: claim-d32cc9836a@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 266.0
+    interval_days: 6.65
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    reference_duration_days: 120.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: pregnant women followed across gestation, serum Cu measured (PMID:18039497). Only the abstract was read. Sample size, sampling months, assay, supplement use and whether months are counted from the last menstrual period or from conception are not known.
+
+    Simulation:
+    - Both arms are the same woman, female = 1 and pregnant = 1 from the start of the run, with identical settings. This is a claim about the same pregnancy at two times, so the arms differ only in when they are read.
+    - Perturbed arm read at 266 days, about term counted from conception (280 days from the last period, less 14).
+    - Reference arm read at 120 days (reference_duration_days), about 4 months, the end of the window in which the paper says most of the change occurs.
+    - Observable: Cu_serum, serum total copper in microgram/dL. It reads plasma copper mass over a plasma volume that the pregnancy setting raises 1.45-fold.
+
+    What is lost:
+    - Zn and Se are not in the model at serum level, so two of the three metals in the claim are dropped.
+    - Pregnancy is a step at day 0: ceruloplasmin synthesis x2.5 and plasma volume x1.45 from the first instant. Both are general-knowledge figures for pregnancy as a whole (no source checked). The real progressive rise in oestrogen and the progressive plasma volume expansion, which continues into the third trimester, are not represented. The month-by-month shape the paper describes therefore cannot be reproduced. Only whether serum copper has settled by month 4 is examined.
+    - Whether 'months' in the paper start from the last period or from conception is unknown. A shift of two weeks makes no difference to a model that has settled within weeks.
+    - No numbers are given in the passage, so only a direction (unchanged) is used.
+prediction:
+  observable: Cu_serum
+  healthy: 160.0817474705318
+  perturbed: 160.2471146114057
+  ratio: 1.0010330168397514
+  direction: unchanged
+observed:
+  statement: In pregnant women, the changes in serum Zn, Se and Cu occurred mostly in the first 3 or 4
+    months of gestation, after which mean levels remained fairly stable until the end of pregnancy.
+  supports: null
+  passage: Serum Zn and Se levels decreased over gestation, while serum Cu concentrations increased; in
+    all cases the variation occurred mostly in the first 3 or 4 months, with mean levels then remaining
+    fairly stable until the end of pregnancy.
+  span: in all cases the variation occurred mostly in the first 3 or 4 months, with mean levels then remaining
+    fairly stable until the end of pregnancy
+  expected: unchanged
+  reading: '''with mean levels then remaining fairly stable until the end of pregnancy'', following ''the
+    variation occurred mostly in the first 3 or 4 months'', read as serum copper at term (day 266) unchanged
+    against serum copper at about 4 months (day 120) of the same pregnancy. The Zn and Se parts and the
+    timing of the early change are not read.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-pregnancy-as-constant-state
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T17:46:30+00:00'
+  code_version:
+    commit: 755ab18ba3d33596307cf5284422103946c2e088
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-d32cc9836a
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: pregnant women followed across gestation, serum Cu measured (PMID:18039497). Only the abstract was read. Sample size, sampling months, assay, supplement use and whether months are counted from the last menstrual period or from conception are not known.
+
+        Simulation:
+        - Both arms are the same woman, female = 1 and pregnant = 1 from the start of the run, with identical settings. This is a claim about the same pregnancy at two times, so the arms differ only in when they are read.
+        - Perturbed arm read at 266 days, about term counted from conception (280 days from the last period, less 14).
+        - Reference arm read at 120 days (reference_duration_days), about 4 months, the end of the window in which the paper says most of the change occurs.
+        - Observable: Cu_serum, serum total copper in microgram/dL. It reads plasma copper mass over a plasma volume that the pregnancy setting raises 1.45-fold.
+
+        What is lost:
+        - Zn and Se are not in the model at serum level, so two of the three metals in the claim are dropped.
+        - Pregnancy is a step at day 0: ceruloplasmin synthesis x2.5 and plasma volume x1.45 from the first instant. Both are general-knowledge figures for pregnancy as a whole (no source checked). The real progressive rise in oestrogen and the progressive plasma volume expansion, which continues into the third trimester, are not represented. The month-by-month shape the paper describes therefore cannot be reproduced. Only whether serum copper has settled by month 4 is examined.
+        - Whether 'months' in the paper start from the last period or from conception is unknown. A shift of two weeks makes no difference to a model that has settled within weeks.
+        - No numbers are given in the passage, so only a direction (unchanged) is used.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 266.0
+        interval_days: 6.65
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        reference_duration_days: 120.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '''with mean levels then remaining fairly stable until the end of pregnancy'', following
+          ''the variation occurred mostly in the first 3 or 4 months'', read as serum copper at term (day
+          266) unchanged against serum copper at about 4 months (day 120) of the same pregnancy. The Zn
+          and Se parts and the timing of the early change are not read.'
+      could_have_disagreed: 'Barely. In the model, pregnancy is a constant input switched on at day 0.
+        Serum copper then settles on the clocks of the model''s pools: a 6.1-day half-life for copper
+        on ceruloplasmin, about 0.42 per day for the liver store and about 0.086 per day for deep tissue,
+        all days to weeks. By day 120 every transient should be gone, so ''unchanged'' between day 120
+        and day 266 follows from the step input and these time constants, not from any representation
+        of gestation. The test could fail only if a slow process kept serum copper drifting past day 120,
+        or if the run''s tolerance for ''unchanged'' is stricter than the paper''s ''fairly stable''.
+        Agreement would show only that the model settles within four months. It is not evidence about
+        how copper changes in pregnancy. A real test needs pregnancy written as a time course of oestrogen
+        and plasma volume.'
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-constant-state
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-d32cc9836a@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Barely. In the model, pregnancy is a constant input switched on at day 0. Serum
+  copper then settles on the clocks of the model''s pools: a 6.1-day half-life for copper on ceruloplasmin,
+  about 0.42 per day for the liver store and about 0.086 per day for deep tissue, all days to weeks. By
+  day 120 every transient should be gone, so ''unchanged'' between day 120 and day 266 follows from the
+  step input and these time constants, not from any representation of gestation. The test could fail only
+  if a slow process kept serum copper drifting past day 120, or if the run''s tolerance for ''unchanged''
+  is stricter than the paper''s ''fairly stable''. Agreement would show only that the model settles within
+  four months. It is not evidence about how copper changes in pregnancy. A real test needs pregnancy written
+  as a time course of oestrogen and plasma volume.'

@@ -1,0 +1,210 @@
+id: test-3b7c37dbde
+version: 1
+compares:
+  claim: claim-5a85152c25@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 300.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1.0
+      after_history: true
+    duration_days: 4.0
+    interval_days: 0.1
+    reference:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 300.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1.0
+      after_history: true
+    history_days: 1.0
+    reference_duration_days: 0.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: dogs after surgical trauma (PMID:2464844). Only the abstract was read, so the type of operation, the sampling days, the number of dogs and the ceruloplasmin assay are not known.
+
+    Simulation:
+    - Surgery is a one-day pulse of interleukin-6. Both arms have IL6_relative = 300 (copper-oestrogen-status) through a history of 1 day. At the end of the history, IL6_relative returns to 1 (after_history). The factor of 300 is the component's own example pulse, from interleukin-6 peaking a few hundred times above rest after major human surgery (PMID:11248174). The 1-day length comes from the paper's own sentence: canine C-reactive protein peaked 24 hours after surgery. In the model, C-reactive protein peaks at the end of the pulse.
+    - Both arms have the same settings; it is the same animal at two times. The perturbed arm is read 4 days after the pulse ends, which is day 5 after surgery, the middle of the paper's day 4 to 6 window. The reference arm is read 0 days after the pulse ends, which is day 1 after surgery, when C-reactive protein peaks.
+    - Observable: Cp_serum, ceruloplasmin protein in mg/dL.
+
+    What is lost:
+    - Species. The model is human. Its ceruloplasmin message clock comes from the hamster, and its protein clocks (holo half-life 6.1 days, apo half-life about 5 hours) come from humans. Dog ceruloplasmin kinetics are assumed to be the same.
+    - The interleukin-6 time course after surgery is not measured here. A square one-day pulse is a guess at its shape and size. The model has no interleukin-6 pool, and no interleukin-1 or TNF.
+    - The canine assay is not known. If it measured oxidase activity, Cp_holo_serum would be the closer reading. The apo share is small and the direction should be the same.
+    - Haptoglobin and seromucoid are not represented.
+    - A peak needs a rise before day 4 to 6 and a fall after it. Only the rise from day 1 to day 5 is tested. Whether the model's ceruloplasmin falls again by day 10 is a separate comparison that this test does not make.
+prediction:
+  observable: Cp_serum
+  healthy: 30.18355089947091
+  perturbed: 31.225953939986965
+  ratio: 1.0345354674798826
+  direction: unchanged
+observed:
+  statement: In dogs after surgical trauma, ceruloplasmin, haptoglobin and seromucoid levels peak on the
+    fourth to sixth days after surgery.
+  supports: null
+  passage: Canine C-reactive protein peaked 24 hours after surgery and peak levels of ceruloplasmin, haptoglobin
+    and seromucoid were detected on the fourth to sixth days.
+  span: peak levels of ceruloplasmin, haptoglobin and seromucoid were detected on the fourth to sixth
+    days
+  expected: increased
+  reading: '''Canine C-reactive protein peaked 24 hours after surgery and peak levels of ceruloplasmin
+    ... were detected on the fourth to sixth days'' is read as: serum ceruloplasmin on day 5 after surgery
+    (perturbed arm) is higher than on day 1, when C-reactive protein peaks (reference arm). The ''peak''
+    itself, a fall after day 6, is not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-surgical-trauma-in-dog-as-one-day-interleukin-6-pulse
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T18:38:07+00:00'
+  code_version:
+    commit: f2572ad3d6e6476f937e1bba233ac958a846813a
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-5a85152c25
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: dogs after surgical trauma (PMID:2464844). Only the abstract was read, so the type of operation, the sampling days, the number of dogs and the ceruloplasmin assay are not known.
+
+        Simulation:
+        - Surgery is a one-day pulse of interleukin-6. Both arms have IL6_relative = 300 (copper-oestrogen-status) through a history of 1 day. At the end of the history, IL6_relative returns to 1 (after_history). The factor of 300 is the component's own example pulse, from interleukin-6 peaking a few hundred times above rest after major human surgery (PMID:11248174). The 1-day length comes from the paper's own sentence: canine C-reactive protein peaked 24 hours after surgery. In the model, C-reactive protein peaks at the end of the pulse.
+        - Both arms have the same settings; it is the same animal at two times. The perturbed arm is read 4 days after the pulse ends, which is day 5 after surgery, the middle of the paper's day 4 to 6 window. The reference arm is read 0 days after the pulse ends, which is day 1 after surgery, when C-reactive protein peaks.
+        - Observable: Cp_serum, ceruloplasmin protein in mg/dL.
+
+        What is lost:
+        - Species. The model is human. Its ceruloplasmin message clock comes from the hamster, and its protein clocks (holo half-life 6.1 days, apo half-life about 5 hours) come from humans. Dog ceruloplasmin kinetics are assumed to be the same.
+        - The interleukin-6 time course after surgery is not measured here. A square one-day pulse is a guess at its shape and size. The model has no interleukin-6 pool, and no interleukin-1 or TNF.
+        - The canine assay is not known. If it measured oxidase activity, Cp_holo_serum would be the closer reading. The apo share is small and the direction should be the same.
+        - Haptoglobin and seromucoid are not represented.
+        - A peak needs a rise before day 4 to 6 and a fall after it. Only the rise from day 1 to day 5 is tested. Whether the model's ceruloplasmin falls again by day 10 is a separate comparison that this test does not make.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 300.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 1.0
+          after_history: true
+        duration_days: 4.0
+        interval_days: 0.1
+        reference:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 300.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 1.0
+          after_history: true
+        history_days: 1.0
+        reference_duration_days: 0.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '''Canine C-reactive protein peaked 24 hours after surgery and peak levels of ceruloplasmin
+          ... were detected on the fourth to sixth days'' is read as: serum ceruloplasmin on day 5 after
+          surgery (perturbed arm) is higher than on day 1, when C-reactive protein peaks (reference arm).
+          The ''peak'' itself, a fall after day 6, is not tested.'
+      could_have_disagreed: 'Only weakly. In principle the model could fail: if plasma ceruloplasmin followed
+        its message closely, it would be back near baseline by day 5 and lower than on day 1. It does
+        not follow closely here. Message turns over in about 12 hours, and copper-loaded ceruloplasmin
+        has a 6.1-day half-life, so the plasma protein keeps building while synthesis is raised and falls
+        only slowly afterwards. The component was written with this pattern in view: its description cites
+        C-reactive protein being back at baseline after an operation while ceruloplasmin is still raised.
+        So agreement largely restates the two clocks that were built in. It says nothing about dog ceruloplasmin
+        kinetics, about haptoglobin or seromucoid, or about whether day 4 to 6 is really the maximum rather
+        than a point on a longer rise. The result also depends on the assumed one-day pulse shape. A longer
+        interleukin-6 signal would move the model''s peak later and would not reverse this direction.'
+      assumptions:
+      - assume-bridge-worker-surgical-trauma-in-dog-as-one-day-interleukin-6-pulse
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-5a85152c25@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only weakly. In principle the model could fail: if plasma ceruloplasmin followed
+  its message closely, it would be back near baseline by day 5 and lower than on day 1. It does not follow
+  closely here. Message turns over in about 12 hours, and copper-loaded ceruloplasmin has a 6.1-day half-life,
+  so the plasma protein keeps building while synthesis is raised and falls only slowly afterwards. The
+  component was written with this pattern in view: its description cites C-reactive protein being back
+  at baseline after an operation while ceruloplasmin is still raised. So agreement largely restates the
+  two clocks that were built in. It says nothing about dog ceruloplasmin kinetics, about haptoglobin or
+  seromucoid, or about whether day 4 to 6 is really the maximum rather than a point on a longer rise.
+  The result also depends on the assumed one-day pulse shape. A longer interleukin-6 signal would move
+  the model''s peak later and would not reverse this direction.'

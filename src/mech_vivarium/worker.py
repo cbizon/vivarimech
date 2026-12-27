@@ -26,6 +26,7 @@ overwritten: every change is a new version with its regression report, and every
 step leaves a ``work`` record.
 """
 
+import threading
 import datetime
 import hashlib
 import json
@@ -35,7 +36,7 @@ import tempfile
 import urllib.error
 from pathlib import Path
 
-from mech_vivarium import compare, composite, definitions, llm, passages, pubmed, records
+from mech_vivarium import compare, composite, definitions, literature, llm, passages, pubmed, records
 from mech_vivarium.changes import accept, sync_parameter_assumptions
 from mech_vivarium.queue import queue
 from mech_vivarium.regression import regress
@@ -315,14 +316,17 @@ exactly; it is checked against the text and dropped if it does not match. At mos
 paper does not state the conditions, return an empty list and say so in note."""
 
 
-def source_details(claim: dict, ask=llm.ask) -> tuple[list[str], list[dict]]:
+def source_details(claim: dict, ask=llm.ask, root=None) -> tuple[list[str], list[dict]]:
     """Lines from the claim's paper stating the conditions of what it measured, where the full text
-    is open access. Returns the lines (verbatim-checked) and usage."""
+    is open access or has been added to the reading cache of the library at ``root``. Returns the
+    lines (verbatim-checked) and usage."""
     reference = claim["source"].get("reference", "")
     if not reference.startswith("PMID:"):
         return [], []
-    pmcid = pubmed.pmc_id(reference.removeprefix("PMID:"))
-    text = pubmed.fulltext(pmcid) if pmcid else None
+    text = literature.kept_fulltext(root, reference) if root is not None else None
+    if not text:
+        pmcid = pubmed.pmc_id(reference.removeprefix("PMID:"))
+        text = pubmed.fulltext(pmcid) if pmcid else None
     if not text:
         return [], []
     answer, used = ask(SYSTEM, DETAILS_TASK + "\n\n" + _dump(claim={"statement": claim["statement"], "span": claim.get("span")})
@@ -582,6 +586,16 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
     if unknown:
         raise ValueError(f"new_parameters names parameters the model does not have: {unknown}")
 
+    # A setting of the base that the alternative no longer has, with the setting that stands in its place.
+    replaced_settings = proposal.get("replaced_settings") or []
+    base_parameters = {p["name"] for p in base["parameters"]}
+    bad = [entry for entry in replaced_settings
+           if entry["parameter"] not in base_parameters or entry["parameter"] in ids["parameters"]
+           or entry["by"] not in ids["parameters"] or not float(entry["factor"]) > 0 or not entry.get("why")]
+    if bad:
+        raise ValueError(f"replaced_settings must name a parameter of {base['id']} that the proposed model lacks, the "
+                         f"parameter that replaces it, a positive factor and why: {bad}")
+
     directory = records.record_path(root, "components", alt_id, 1).parent
     directory.mkdir(parents=True)
     (directory / "v1.ant").write_text(text)
@@ -599,6 +613,7 @@ def build_alternative(root, model: list[str], base: dict, assumption: dict, prop
         "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
         "parameters": [*kept, *[{**p, "basis": f"Written {by}. {p['basis']}"} for p in added]],
         "evidence": [], "created": datetime.date.today().isoformat(),
+        **({"replaced_settings": replaced_settings} if replaced_settings else {}),
     }
     written = records.append(root, "components", component)
 
@@ -1278,7 +1293,9 @@ def apply_resolution(root, test: dict, evaluated: list[dict], choice: int, reaso
     if choice >= len(evaluated) or (choice >= 0 and "invalid" in evaluated[choice]):
         raise ValueError(f"choice {choice} is not a usable candidate")
     actions = []
-    for entry in evaluated:
+    # The chosen one last: accepting a change moves the test's result, and the other candidates are explanations of
+    # the disagreement as it stands, which the check on a resolution reads from the test.
+    for entry in sorted(evaluated, key=lambda entry: entry.get("index") == choice):
         if "invalid" in entry:
             actions.append({"rejected": "candidate", "index": entry["index"], "why": entry["invalid"]})
             continue
@@ -1609,27 +1626,105 @@ def next_item(root, kinds=None, model_id: str | None = None) -> dict | None:
                  and (model_id is None or belongs(root, item, model_id))), None)
 
 
-def pending(root) -> list[dict]:
-    """The queue, in order, without the items already worked in their current state."""
+def pending(root, again_declined: bool = False) -> list[dict]:
+    """The queue, in order, without the items already worked in their current state.
+
+    With ``again_declined``, an item whose only outcome so far is that a model's safeguards declined it counts as not
+    yet worked. That is for asking it of a different model, at the request of the person running the worker.
+    """
     # An item that failed because a source could not be reached was not done and may be taken again.
-    targets = {(work["item"]["kind"], work["item"]["target"]) for work in records.latest(root, "work")
-               if not work.get("error", "").startswith("Unavailable:")}
+    undone = ("Unavailable:", "Declined") if again_declined else ("Unavailable:",)
+    worked = [work["item"] for work in records.latest(root, "work") if not work.get("error", "").startswith(undone)]
+    targets = {(item["kind"], item["target"]) for item in worked if item["kind"] != "conflict"}
 
     def same_conflict_as_before(item) -> bool:
-        # Accepting any change re-runs the tests that depend on it, which gives a conflict's test a
-        # new version even when the model gives the same number. That is not a new conflict.
-        test_id = item["target"].rpartition("@v")[0]
-        now = records.read_ref(root, "tests", item["target"])["prediction"]
-        for kind, target in targets:
-            if kind == "conflict" and target.rpartition("@v")[0] == test_id:
-                then = records.read_ref(root, "tests", target)["prediction"]
-                if then and now and all(abs(then[k] - now[k]) <= 1e-6 * max(abs(now[k]), 1e-12) for k in ("healthy", "perturbed")):
+        # A conflict was worked for what the model then gave. A test keeps its version when the model changes, and
+        # before that it was given a new version even when the number was the same; either way the conflict is the
+        # same one only if the prediction is. Older work records did not note the prediction: for those it is the
+        # result stored in the test version they name.
+        test_id, now = item["target"].rpartition("@v")[0], item["prediction"]
+        for earlier in worked:
+            if earlier["kind"] == "conflict" and earlier["target"].rpartition("@v")[0] == test_id:
+                then = earlier.get("prediction") or records.read_ref(root, "tests", earlier["target"], as_stored=True)["prediction"]
+                if then and all(abs(then[k] - now[k]) <= 1e-6 * max(abs(now[k]), 1e-12) for k in ("healthy", "perturbed")):
                     return True
         return False
 
     # An alternative is listed only while its comparison is out of date, so it is always work.
-    return [item for item in queue(root) if ((item["kind"], item["target"]) not in targets or item["kind"] == "alternative")
-            and not (item["kind"] == "conflict" and same_conflict_as_before(item))]
+    return [item for item in queue(root)
+            if (not same_conflict_as_before(item) if item["kind"] == "conflict"
+                else (item["kind"], item["target"]) not in targets or item["kind"] == "alternative")]
+
+
+ASKED_AHEAD = ("claim", "passage")  # kinds whose questions only read the library, so several can be asked at once
+
+
+def _decide(root, item: dict, model: list[str], ask) -> tuple[dict, list, list[dict]]:
+    """What the model says about one claim or passage: the decision, the lines read from the paper, and usage."""
+    if item["kind"] == "passage":
+        decision, used = decide_split(root, records.read_ref(root, "passages", item["target"]), ask=ask)
+        return decision, [], [used]
+    claim = records.read_ref(root, "claims", item["target"])
+    details, usage = [], []
+    if re.search(r"\d", claim.get("span") or claim["statement"]):  # a claim with a number: read its conditions
+        details, usage = source_details(claim, ask=ask, root=root)
+    decision, used = decide_claim(root, claim, model, ask=ask, details=details)
+    return decision, details, [*usage, used]
+
+
+def ask_ahead(root, items: list[dict], model, ask=llm.ask, parallel: int = 8) -> dict:
+    """Ask the questions of several claims or passages at once, and keep the answers for when each is done.
+
+    Deciding what a claim says about the model takes most of a minute and only reads the library; writing the result
+    takes a second and must be done one at a time. So the questions go out together and the items are then done in
+    order with the answers already in hand. Each answer was given on the library as it stood when the lot was asked:
+    a claim does not see the tests written for the others asked with it. A question that was declined, or not
+    answered, is kept as that, and is not asked a second time.
+    """
+    ids = current_model(root, model)
+    # Only the waiting for an answer overlaps. Putting a question together reads the library and loads models, and
+    # the simulation library is not safe to load from two threads at once: it crashed the process.
+    one_at_a_time = threading.Lock()
+
+    def think(item):
+        heard = []
+
+        def listening(system, prompt, schema, **options):
+            one_at_a_time.release()
+            try:
+                answer = ask(system, prompt, schema, **options)
+            except (urllib.error.URLError, llm.Unanswered, llm.Declined) as problem:
+                heard.append(problem)
+                raise
+            finally:
+                one_at_a_time.acquire()
+            heard.append(answer)
+            return answer
+
+        with one_at_a_time:
+            try:
+                _decide(root, item, ids, listening)
+            except (KeyError, ValueError, urllib.error.URLError, llm.Unanswered, llm.Declined):
+                pass  # doing the item meets the same problem, from the kept answers, and records it
+        return heard
+
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max(1, parallel)) as pool:
+        return {(item["kind"], item["target"]): heard for item, heard in zip(items, pool.map(think, items))}
+
+
+def answering_from(heard: list, ask=llm.ask):
+    """An ``ask`` that gives the answers kept by ``ask_ahead``, in the order they were asked, and then asks afresh."""
+    kept = list(heard)
+
+    def answer(system, prompt, schema, **options):
+        if not kept:
+            return ask(system, prompt, schema, **options)
+        result = kept.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+    return answer
 
 
 def do_item(root, item: dict, model, ask=llm.ask) -> dict:
@@ -1644,20 +1739,15 @@ def do_item(root, item: dict, model, ask=llm.ask) -> dict:
 
     try:
         if item["kind"] == "passage":
-            passage = records.read_ref(root, "passages", item["target"])
-            decision = call(decide_split, root, passage)
+            decision, _, used = _decide(root, item, model, ask)
+            usage.extend(used)
             notes = decision["note"]
-            actions = passages.apply_split(root, passage, decision)
+            actions = passages.apply_split(root, records.read_ref(root, "passages", item["target"]), decision)
         elif item["kind"] == "claim":
-            claim = records.read_ref(root, "claims", item["target"])
-            details = []
-            if re.search(r"\d", claim.get("span") or claim["statement"]):  # a claim with a number: read its conditions
-                details, used = source_details(claim, ask=ask)
-                usage.extend(used)
-            decision, used = decide_claim(root, claim, model, ask=ask, details=details)
-            usage.append(used)
+            decision, details, used = _decide(root, item, model, ask)
+            usage.extend(used)
             notes = decision["reason"]
-            actions = apply_claim_decision(root, claim, decision, model, details)
+            actions = apply_claim_decision(root, records.read_ref(root, "claims", item["target"]), decision, model, details)
         elif item["kind"] == "widen":
             actions, notes, used = work_widen(root, original_model, ask)
             usage.extend(used)
@@ -1728,24 +1818,38 @@ def commit_work(root, work: dict):
 
 
 def work(root, model: list[str], items: int, max_usd: float | None = None, commit: bool = False, ask=llm.ask,
-         kinds=None, only=None):
+         kinds=None, only=None, parallel: int = 1, again_declined: bool = False):
     """Do up to ``items`` queue items, stopping early at the spending limit or an empty queue.
 
     ``kinds`` restricts the work to some kinds of item; the order within them is still the queue's.
     ``only`` restricts it to items with these targets, as when the claims waiting on one need are
     asked again after something was built for it.
+    ``parallel`` above 1 takes claims and passages that many at a time: their questions are asked together and
+    the queue is looked up once for the lot, where it was looked up before every item. Items of other kinds change
+    what the queue holds, so they are still taken one at a time from a fresh queue.
+    ``again_declined`` takes up items that a model's safeguards declined before (see ``pending``).
     """
-    spent, tried = 0.0, set()
-    for _ in range(items):
-        item = next((i for i in pending(root) if (not kinds or i["kind"] in kinds)
-                     and (only is None or i["target"] in only)
-                     and (not isinstance(model, str) or belongs(root, i, model))
-                     and (i["kind"], i["target"]) not in tried), None)
-        if item is None or (max_usd is not None and spent >= max_usd):
+    spent, tried, done = 0.0, set(), 0
+
+    def eligible():
+        return [i for i in pending(root, again_declined) if (not kinds or i["kind"] in kinds)
+                and (only is None or i["target"] in only)
+                and (not isinstance(model, str) or belongs(root, i, model))
+                and (i["kind"], i["target"]) not in tried]
+
+    while done < items and (max_usd is None or spent < max_usd):
+        waiting = eligible()
+        if not waiting:
             break
-        tried.add((item["kind"], item["target"]))  # never the same item twice in one run, whatever happened to it
-        record = do_item(root, item, model, ask)
-        spent += record["llm"]["cost_usd"]
-        if commit:
-            commit_work(root, record)
-        yield record
+        batch = waiting[:1]
+        if parallel > 1 and waiting[0]["kind"] in ASKED_AHEAD:
+            batch = [i for i in waiting[:min(parallel, items - done)] if i["kind"] in ASKED_AHEAD]
+        heard = ask_ahead(root, batch, model, ask, parallel) if len(batch) > 1 else {}
+        for item in batch:
+            tried.add((item["kind"], item["target"]))  # never the same item twice in one run, whatever happened to it
+            record = do_item(root, item, model, answering_from(heard.get((item["kind"], item["target"]), []), ask))
+            spent += record["llm"]["cost_usd"]
+            done += 1
+            if commit:
+                commit_work(root, record)
+            yield record

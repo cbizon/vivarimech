@@ -1,0 +1,184 @@
+id: test-ea508f0818
+version: 1
+compares:
+  claim: claim-f1f845418d@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 12.5
+    duration_days: 90.0
+    interval_days: 2.25
+  source_context:
+    cell_types:
+    - id: CL:0000584
+      label: enterocyte
+    anatomy:
+    - id: UBERON:0002108
+      label: small intestine
+    genes:
+    - id: hgnc:869
+      label: ATP7A
+    species: null
+    model: copper
+    evidence_source: OTHER
+  mapping: |-
+    Source: a review-style sentence in a paper on zinc therapy in Alzheimer's disease (PMID:32784855), citing its reference 45. The full text was not read, so the subjects, the zinc salt, the dosing schedule, the treatment duration and how balance was measured are not known.
+
+    Simulation:
+    - Zinc dose. The model's diet_Zn is 10 mg/day. The midpoint of 100-150 mg/day is 125 mg/day; 125 / 10 = 12.5, so diet_Zn x12.5 in copper-intestinal-zinc-absorption. This reads 125 mg/day as total zinc intake; with the supplement added to the diet it would be 13.5. The range 100-150 is x10 to x15.
+    - Comparison arm: the model as written, a healthy adult man on 1.2 mg copper and 10 mg zinc a day, at steady state, so its copper balance is zero.
+    - Duration: 90 days. My choice; the claim gives none. The zinc signal behind metallothionein has a half-time of 11 days, and liver copper (about 10 mg at about 0.6 mg/day throughput) turns over in a few weeks, so by 90 days a sustained negative balance should show as lower liver copper.
+    - Observable: Cu_hepatocyte. A negative copper balance means losses exceed intake, so body copper falls. The reference arm is steady, so lower liver copper in the zinc arm at 90 days is the accumulated negative balance.
+
+    What is lost:
+    - The balance itself. The model has no output for intake minus faecal and urinary copper; J_fecal_gut does not include biliary copper. Only the consequence in one pool is read. Peripheral and deep tissue copper are not read.
+    - A negative balance is transient in the model: as liver copper falls, biliary excretion falls and balance returns to zero at a lower body copper. The test reads the fall, not the balance at day 90.
+    - The zinc component's stated context excludes high zinc supplementation. Its uptake is linear, so enterocyte zinc rises 12.5-fold in proportion to intake, with no saturation of zinc absorption. Real fractional zinc absorption falls at high doses.
+    - Copper secreted into the gut in saliva and digestive juices (about 0.8 mg/day), which metallothionein would also trap, and reabsorption of biliary copper are not in the model. These are part of how zinc produces a negative balance in patients, and without them the model can only lower absorption of dietary copper.
+    - The subjects behind the cited reference are probably Wilson disease patients; a healthy man is used because the claim names no disease.
+prediction:
+  observable: Cu_hepatocyte
+  healthy: 10.298512968588424
+  perturbed: 4.948096451533659
+  ratio: 0.4804670797255766
+  direction: decreased
+observed:
+  statement: Zinc at 100–150 mg/day, through intestinal metallothionein induction, results in a negative
+    copper balance.
+  supports: null
+  passage: Zinc’s mechanism of action at dosage of 100–150 mg/day involves the induction of intestinal
+    cell MT, which blocks copper absorption from the intestinal tract and results in a negative copper
+    balance [45].
+  span: results in a negative copper balance
+  expected: decreased
+  reading: '"results in a negative copper balance" is read as body copper falling on zinc: hepatocyte
+    copper after 90 days at 125 mg zinc a day is lower than in the untreated model, which is in balance.
+    "through intestinal metallothionein induction" is the route the model uses and is not tested separately
+    here.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-negative-copper-balance-as-falling-liver-copper
+- assume-bridge-worker-bridge-zinc-dose-as-diet-zn-multiple
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-worker-intestinal-zinc-absorption-1
+run:
+  timestamp: '2026-12-26T20:34:09+00:00'
+  code_version:
+    commit: 4e43ed6a50c4cf211684de2b8eba5424510ac544
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-f1f845418d
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: a review-style sentence in a paper on zinc therapy in Alzheimer's disease (PMID:32784855), citing its reference 45. The full text was not read, so the subjects, the zinc salt, the dosing schedule, the treatment duration and how balance was measured are not known.
+
+        Simulation:
+        - Zinc dose. The model's diet_Zn is 10 mg/day. The midpoint of 100-150 mg/day is 125 mg/day; 125 / 10 = 12.5, so diet_Zn x12.5 in copper-intestinal-zinc-absorption. This reads 125 mg/day as total zinc intake; with the supplement added to the diet it would be 13.5. The range 100-150 is x10 to x15.
+        - Comparison arm: the model as written, a healthy adult man on 1.2 mg copper and 10 mg zinc a day, at steady state, so its copper balance is zero.
+        - Duration: 90 days. My choice; the claim gives none. The zinc signal behind metallothionein has a half-time of 11 days, and liver copper (about 10 mg at about 0.6 mg/day throughput) turns over in a few weeks, so by 90 days a sustained negative balance should show as lower liver copper.
+        - Observable: Cu_hepatocyte. A negative copper balance means losses exceed intake, so body copper falls. The reference arm is steady, so lower liver copper in the zinc arm at 90 days is the accumulated negative balance.
+
+        What is lost:
+        - The balance itself. The model has no output for intake minus faecal and urinary copper; J_fecal_gut does not include biliary copper. Only the consequence in one pool is read. Peripheral and deep tissue copper are not read.
+        - A negative balance is transient in the model: as liver copper falls, biliary excretion falls and balance returns to zero at a lower body copper. The test reads the fall, not the balance at day 90.
+        - The zinc component's stated context excludes high zinc supplementation. Its uptake is linear, so enterocyte zinc rises 12.5-fold in proportion to intake, with no saturation of zinc absorption. Real fractional zinc absorption falls at high doses.
+        - Copper secreted into the gut in saliva and digestive juices (about 0.8 mg/day), which metallothionein would also trap, and reabsorption of biliary copper are not in the model. These are part of how zinc produces a negative balance in patients, and without them the model can only lower absorption of dietary copper.
+        - The subjects behind the cited reference are probably Wilson disease patients; a healthy man is used because the claim names no disease.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          factor: 12.5
+        duration_days: 90.0
+        interval_days: 2.25
+      comparison:
+        kind: direction
+        observable: Cu_hepatocyte
+        expected: decreased
+        tolerance: 0.1
+        reading: '"results in a negative copper balance" is read as body copper falling on zinc: hepatocyte
+          copper after 90 days at 125 mg zinc a day is lower than in the untreated model, which is in
+          balance. "through intestinal metallothionein induction" is the route the model uses and is not
+          tested separately here.'
+      could_have_disagreed: Hardly. The enterocyte metallothionein pathway was written so that high zinc
+        raises metallothionein and traps copper, and was fitted to the fall in 64Cu absorption on zinc.
+        Once absorption falls, mass balance forces liver copper down. The test could fail only if the
+        wiring from diet_Zn through Zn_enterocyte and Zn_status to metallothionein did not work at this
+        dose, or if the compensations (uptake rising as enterocyte and plasma copper fall) cancelled the
+        block completely, which their form does not allow. Agreement mostly restates the structure. The
+        size of the fall is not tested, because the claim gives no number.
+      assumptions:
+      - assume-bridge-worker-bridge-negative-copper-balance-as-falling-liver-copper
+      - assume-bridge-worker-bridge-zinc-dose-as-diet-zn-multiple
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-worker-intestinal-zinc-absorption-1
+    claim: claim-f1f845418d@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. The enterocyte metallothionein pathway was written so that high zinc raises
+  metallothionein and traps copper, and was fitted to the fall in 64Cu absorption on zinc. Once absorption
+  falls, mass balance forces liver copper down. The test could fail only if the wiring from diet_Zn through
+  Zn_enterocyte and Zn_status to metallothionein did not work at this dose, or if the compensations (uptake
+  rising as enterocyte and plasma copper fall) cancelled the block completely, which their form does not
+  allow. Agreement mostly restates the structure. The size of the fall is not tested, because the claim
+  gives no number.

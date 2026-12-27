@@ -1,0 +1,179 @@
+id: test-2d75f91ddb
+version: 1
+compares:
+  claim: claim-125895ea43@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1.0
+      after_history: true
+    duration_days: 0.5
+    interval_days: 0.0125
+    history_days: 0.5
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: rats given interleukin-1, with ceruloplasmin synthesis measured by [3H]leucine pulse labelling and immunoprecipitation (PMID:3258371). Only one sentence of the abstract was available. The IL-1 dose, route, the rats' sex and diet, and how close to basal "returned" means are not known.
+
+    Simulation:
+    - The model has no interleukin-1. Its only inflammatory input is IL6_relative in copper-oestrogen-status, so IL-1 is put in as a square pulse of interleukin-6 at the liver.
+    - Pulse length: 0.5 day. The passage says synthesis peaked 12 h after IL-1. In the model ceruloplasmin message rises for as long as the stimulus is on and falls from the moment it stops, so a peak at 12 h means the stimulus ends at 12 h. history_days = 0.5 with IL6_relative raised; at the end of the history IL6_relative is set back to 1 (after_history).
+    - Pulse height: IL6_relative x100. This is a choice. The paper gives nothing to convert an IL-1 dose into interleukin-6. 100 is inside the "few hundred times" the component cites for major surgery.
+    - duration_days = 0.5, so the reading is 24 h after the start of the pulse, the claim's 24 h after IL-1.
+    - Reference arm: the model as written, with no stimulus, read at the same time. It stands for the basal rate.
+    - Observable: Cp_synthesis_factor. Pulse-labelled, immunoprecipitated ceruloplasmin is newly made protein, with or without copper, which is what this factor scales.
+
+    Hand estimate, not run, and the exact form of the transcription term is not in the material: if x100 interleukin-6 raises steady transcription by about 0.115 x ln(100) = 0.53, message reaches about 1 + 0.53 x (1 - exp(-1.4 x 0.5)) = 1.27 at 12 h and falls to about 1 + 0.27 x exp(-0.7) = 1.13 at 24 h. Half of the peak excess would remain, so the model probably reads as still raised.
+
+    What is lost:
+    - Species and clock. The model is an adult human; k_CP_mRNA comes from hamster liver, where message was back to control by 72 h, not 24 h. Rat acute-phase kinetics are not represented.
+    - The real course of the stimulus. Interleukin-6 after an IL-1 injection probably rises and falls within a few hours, and IL-1 and glucocorticoids may act on the ceruloplasmin gene directly. A shorter pulse (say 6 h) would leave a smaller excess at 24 h, about 5% by the same arithmetic, but would put the model's peak at 6 h, against the passage.
+    - Any control of synthesis after the message (translation, secretion). In the model synthesis follows message with no further delay.
+    - The paper's copper-deficient rats are another claim and are not set here.
+prediction:
+  observable: Cp_synthesis_factor
+  healthy: 1.0
+  perturbed: 1.132394218061583
+  ratio: 1.132394218061583
+  direction: increased
+observed:
+  statement: In rats given interleukin-1, the rate of ceruloplasmin synthesis returns to basal levels
+    by 24 hours after IL-1.
+  supports: null
+  passage: The rates of ceruloplasmin synthesis, as measured by pulse labeling with [3H]leucine and immunoprecipitation,
+    peaked 12 h after IL-1 and returned to basal rates by 24 h.
+  span: returned to basal rates by 24 h
+  expected: unchanged
+  reading: '"returned to basal rates by 24 h" is read as: 24 h after the stimulus begins, ceruloplasmin
+    synthesis in the stimulated arm is no different from the unstimulated arm. The claim gives no number
+    for how close to basal, so only the direction is used.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-il1-injection-as-il6-square-pulse
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:34:45+00:00'
+  code_version:
+    commit: 9f7574fbbd3374fad613ccff5983073fd90106bf
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-125895ea43
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: rats given interleukin-1, with ceruloplasmin synthesis measured by [3H]leucine pulse labelling and immunoprecipitation (PMID:3258371). Only one sentence of the abstract was available. The IL-1 dose, route, the rats' sex and diet, and how close to basal "returned" means are not known.
+
+        Simulation:
+        - The model has no interleukin-1. Its only inflammatory input is IL6_relative in copper-oestrogen-status, so IL-1 is put in as a square pulse of interleukin-6 at the liver.
+        - Pulse length: 0.5 day. The passage says synthesis peaked 12 h after IL-1. In the model ceruloplasmin message rises for as long as the stimulus is on and falls from the moment it stops, so a peak at 12 h means the stimulus ends at 12 h. history_days = 0.5 with IL6_relative raised; at the end of the history IL6_relative is set back to 1 (after_history).
+        - Pulse height: IL6_relative x100. This is a choice. The paper gives nothing to convert an IL-1 dose into interleukin-6. 100 is inside the "few hundred times" the component cites for major surgery.
+        - duration_days = 0.5, so the reading is 24 h after the start of the pulse, the claim's 24 h after IL-1.
+        - Reference arm: the model as written, with no stimulus, read at the same time. It stands for the basal rate.
+        - Observable: Cp_synthesis_factor. Pulse-labelled, immunoprecipitated ceruloplasmin is newly made protein, with or without copper, which is what this factor scales.
+
+        Hand estimate, not run, and the exact form of the transcription term is not in the material: if x100 interleukin-6 raises steady transcription by about 0.115 x ln(100) = 0.53, message reaches about 1 + 0.53 x (1 - exp(-1.4 x 0.5)) = 1.27 at 12 h and falls to about 1 + 0.27 x exp(-0.7) = 1.13 at 24 h. Half of the peak excess would remain, so the model probably reads as still raised.
+
+        What is lost:
+        - Species and clock. The model is an adult human; k_CP_mRNA comes from hamster liver, where message was back to control by 72 h, not 24 h. Rat acute-phase kinetics are not represented.
+        - The real course of the stimulus. Interleukin-6 after an IL-1 injection probably rises and falls within a few hours, and IL-1 and glucocorticoids may act on the ceruloplasmin gene directly. A shorter pulse (say 6 h) would leave a smaller excess at 24 h, about 5% by the same arithmetic, but would put the model's peak at 6 h, against the passage.
+        - Any control of synthesis after the message (translation, secretion). In the model synthesis follows message with no further delay.
+        - The paper's copper-deficient rats are another claim and are not set here.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 1.0
+          after_history: true
+        duration_days: 0.5
+        interval_days: 0.0125
+        history_days: 0.5
+      comparison:
+        kind: direction
+        observable: Cp_synthesis_factor
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"returned to basal rates by 24 h" is read as: 24 h after the stimulus begins, ceruloplasmin
+          synthesis in the stimulated arm is no different from the unstimulated arm. The claim gives no
+          number for how close to basal, so only the direction is used.'
+      could_have_disagreed: 'Yes, and it probably does. With a 12-hour message half-life, the model keeps
+        about half of the peak excess 12 hours after the stimulus ends. By hand that is roughly 13% above
+        basal at 24 h, which should read as increased, not unchanged. The outcome depends on two choices
+        made here, not by the paper: the height of the pulse (x100) and its length (12 h). A short or
+        weak pulse would leave an excess small enough to pass as unchanged, so a pass under such a mapping
+        would say little. Under the mapping used, agreement would need a message half-life well under
+        12 hours. A disagreement points at k_CP_mRNA (a hamster value) or at the square-pulse mapping.
+        It should not be resolved by shortening the pulse until the test passes.'
+      assumptions:
+      - assume-bridge-worker-bridge-il1-injection-as-il6-square-pulse
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-125895ea43@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it probably does. With a 12-hour message half-life, the model keeps about
+  half of the peak excess 12 hours after the stimulus ends. By hand that is roughly 13% above basal at
+  24 h, which should read as increased, not unchanged. The outcome depends on two choices made here, not
+  by the paper: the height of the pulse (x100) and its length (12 h). A short or weak pulse would leave
+  an excess small enough to pass as unchanged, so a pass under such a mapping would say little. Under
+  the mapping used, agreement would need a message half-life well under 12 hours. A disagreement points
+  at k_CP_mRNA (a hamster value) or at the square-pulse mapping. It should not be resolved by shortening
+  the pulse until the test passes.'

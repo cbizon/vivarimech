@@ -1,0 +1,168 @@
+id: test-36e7ea8fbe
+version: 1
+compares:
+  claim: claim-fbf3d8c5aa@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 7.0
+    interval_days: 0.175
+    reference:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    reference_duration_days: 1.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: marmosets given recombinant IL-6 long-term at 25 microgram/kg (PMID:7512839). Only one sentence of the abstract was available. The route, the dosing interval, the total length of dosing, which acute-phase proteins were measured and the sampling times after the first week are not known.
+
+    Simulation:
+    - Both arms are the model as written (adult man) with IL6_relative in copper-oestrogen-status multiplied by 100 from time 0. The same run is read at two times: 7 days (the arm the claim is about) and 1 day (the reference, the passage's "within 24 hours").
+    - The factor of 100 is my choice. A dose of 25 microgram/kg cannot be converted to IL-6 at the liver relative to a resting man; the model has no IL-6 dose or kinetics. By the component's own scale, 100 corresponds to a C-reactive protein of about 50 mg/L, a frank acute-phase response. With CRP_IL6_exponent at 1, the shape of the time course hardly depends on the factor.
+    - Repeated injections are represented as a constant raised IL-6 level. Peaks and troughs between doses are lost.
+    - Observable: CRP_serum. The passage says "acute-phase protein" without naming one; C-reactive protein is the model's direct acute-phase readout. If the paper measured a slower protein, the model's timing for that protein would differ: ceruloplasmin, with a 6.1-day half-life, would still be rising at one week in the model.
+
+    What is lost:
+    - Species. The components are human; marmoset protein half-lives and which proteins respond to IL-6 in marmosets are not represented.
+    - "Reached a maximum" may mean a peak followed by a decline despite continued dosing (tolerance, antibodies to the human protein). The model has no desensitisation, so it can only rise to a plateau. Only the rise from day 1 to day 7 is tested, not what happens afterwards.
+    - The words "at 25 micrograms/kg" may mean the maximum was dose-dependent. No dose comparison is made.
+prediction:
+  observable: CRP_serum
+  healthy: 23.292252204577157
+  perturbed: 49.86157780700571
+  ratio: 2.140693710898743
+  direction: increased
+observed:
+  statement: In marmosets given IL-6 at 25 micrograms/kg, the acute-phase protein response reached its
+    maximum after 1 week of IL-6 administration.
+  supports: null
+  passage: An acute-phase protein response was observed within 24 hours after the first IL-6 administration
+    and reached a maximum after 1 week of IL-6 administration at 25 micrograms/kg.
+  span: reached a maximum after 1 week of IL-6 administration at 25 micrograms/kg
+  expected: increased
+  reading: '"observed within 24 hours after the first IL-6 administration and reached a maximum after
+    1 week" is read as: the response at 1 week of continued IL-6 is larger than the response at 24 hours.
+    The same run is read at day 7 (perturbed) and at day 1 (reference). Whether the response then held
+    or fell is not tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-repeated-il6-dosing-as-constant-il6-relative
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T20:51:05+00:00'
+  code_version:
+    commit: aa019f2ff9f29cecbb60ae4946987d766a80e217
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v9
+  inputs:
+    spec:
+      claim: claim-fbf3d8c5aa
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: marmosets given recombinant IL-6 long-term at 25 microgram/kg (PMID:7512839). Only one sentence of the abstract was available. The route, the dosing interval, the total length of dosing, which acute-phase proteins were measured and the sampling times after the first week are not known.
+
+        Simulation:
+        - Both arms are the model as written (adult man) with IL6_relative in copper-oestrogen-status multiplied by 100 from time 0. The same run is read at two times: 7 days (the arm the claim is about) and 1 day (the reference, the passage's "within 24 hours").
+        - The factor of 100 is my choice. A dose of 25 microgram/kg cannot be converted to IL-6 at the liver relative to a resting man; the model has no IL-6 dose or kinetics. By the component's own scale, 100 corresponds to a C-reactive protein of about 50 mg/L, a frank acute-phase response. With CRP_IL6_exponent at 1, the shape of the time course hardly depends on the factor.
+        - Repeated injections are represented as a constant raised IL-6 level. Peaks and troughs between doses are lost.
+        - Observable: CRP_serum. The passage says "acute-phase protein" without naming one; C-reactive protein is the model's direct acute-phase readout. If the paper measured a slower protein, the model's timing for that protein would differ: ceruloplasmin, with a 6.1-day half-life, would still be rising at one week in the model.
+
+        What is lost:
+        - Species. The components are human; marmoset protein half-lives and which proteins respond to IL-6 in marmosets are not represented.
+        - "Reached a maximum" may mean a peak followed by a decline despite continued dosing (tolerance, antibodies to the human protein). The model has no desensitisation, so it can only rise to a plateau. Only the rise from day 1 to day 7 is tested, not what happens afterwards.
+        - The words "at 25 micrograms/kg" may mean the maximum was dose-dependent. No dose comparison is made.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 7.0
+        interval_days: 0.175
+        reference:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        reference_duration_days: 1.0
+      comparison:
+        kind: direction
+        observable: CRP_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"observed within 24 hours after the first IL-6 administration and reached a maximum
+          after 1 week" is read as: the response at 1 week of continued IL-6 is larger than the response
+          at 24 hours. The same run is read at day 7 (perturbed) and at day 1 (reference). Whether the
+          response then held or fell is not tested.'
+      could_have_disagreed: Only weakly. The model would fail if serum C-reactive protein were already
+        at its plateau one day after IL-6 rises, which would need message and plasma clocks of a few hours.
+        With the 19-hour plasma half-life and 4-hour message half-life taken from human studies, the model
+        should be at roughly half its rise at day 1 and at plateau by about day 4 or 5, so agreement is
+        expected (not run). Agreement says the clocks are not much too fast; it does not show that the
+        maximum falls at one week and not at three days, and the model could not have shown a decline
+        after the peak.
+      assumptions:
+      - assume-bridge-worker-bridge-repeated-il6-dosing-as-constant-il6-relative
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-fbf3d8c5aa@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Only weakly. The model would fail if serum C-reactive protein were already at its
+  plateau one day after IL-6 rises, which would need message and plasma clocks of a few hours. With the
+  19-hour plasma half-life and 4-hour message half-life taken from human studies, the model should be
+  at roughly half its rise at day 1 and at plateau by about day 4 or 5, so agreement is expected (not
+  run). Agreement says the clocks are not much too fast; it does not show that the maximum falls at one
+  week and not at three days, and the model could not have shown a decline after the peak.

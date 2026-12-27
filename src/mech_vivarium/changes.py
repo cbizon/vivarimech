@@ -10,7 +10,8 @@ Accepting is three steps, recorded together as one ``changes`` record:
    stop applying to the component, the ones it brings start applying, and parameter
    assumptions are brought in line with the new model.
 3. Reconcile. Tests that depend on a replaced version are stale. Each is re-run from its
-   stored spec against the new versions and stored as the next version of that test.
+   stored spec against the new versions. The test record does not change: its result under
+   the present components is derived and kept beside the records (``records.current``).
 
 Nothing is deleted. The old component version, its model file and the old test
 versions stay, so any earlier state can be rebuilt and re-run.
@@ -21,9 +22,11 @@ import hashlib
 import math
 import re
 
+import yaml
+
 from mech_vivarium import compare, composite, definitions, records
-from mech_vivarium.regression import _describe, proposal_changes, regress
-from mech_vivarium.runner import execute_many, inputs_for, run_metadata, run_test
+from mech_vivarium.regression import _describe, _judged, proposal_changes, regress
+from mech_vivarium.runner import execute_many, inputs_for, run_metadata
 
 
 def _today() -> str:
@@ -119,6 +122,8 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
         name=alternative["name"], description=alternative["description"], inputs=alternative["inputs"],
         outputs=alternative["outputs"], parameters=alternative["parameters"],
         evidence=[*(base.get("evidence") or []), f"{note} Model taken from {records.ref(alternative)}."],
+        # Settings that earlier structures took and this one, or one before it, replaced: stored tests still use them.
+        replaced_settings=[*(base.get("replaced_settings") or []), *(alternative.get("replaced_settings") or [])],
     )
     # The alternative's fluxes are now the base's; their definitions come with them.
     described = definitions.fluxes_of(root, alternative["id"])
@@ -144,28 +149,46 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
 
 
 def stale_tests(root) -> list[dict]:
-    """Stored tests that depend on a component version that is no longer the latest."""
-    components = records.latest(root, "components")
-    latest = {component["id"]: records.ref(component) for component in components}
-    # An alternative that was adopted or rejected is finished with. Marking it so writes a new
-    # version of it, which must not make the runs against it look out of date.
-    retired = {component["id"] for component in components if component.get("adopted_as")}
-    return [test for test in records.latest(root, "tests")
-            if any(latest[reference.rpartition("@v")[0]] != reference and reference.rpartition("@v")[0] not in retired
-                   for reference in test["run"]["depends_on"])]
+    """Tests whose result has not been derived for the components as they now are."""
+    return [test for test in records.latest(root, "tests", include_superseded=True, as_stored=True)
+            if not records.up_to_date(root, test["run"]["depends_on"]) and not records.is_history(root, test)
+            and records.derived_result(root, test) is None]
 
 
 def reconcile(root) -> list[dict]:
-    """Re-run every stale test against the latest versions, as its next version."""
+    """Derive the result of every stale test under the latest versions.
+
+    The test record is not touched: what a test is has not changed, only what the model gives for it. The result is
+    kept beside the records, one per test, in place of the one before.
+    """
     reconciled = []
     stale = stale_tests(root)
-    # Compute every run first, in parallel; then write the records one at a time.
-    results = execute_many(root, [(inputs_for(root, test["run"]["inputs"]["spec"])[1], ()) for test in stale])
-    for test, result in zip(stale, results):
-        rerun = run_test(root, test["run"]["inputs"]["spec"], result)
-        reconciled.append({"before": records.ref(test), "after": records.ref(rerun),
-                           "outcome_before": test["outcome"], "outcome_after": rerun["outcome"]})
+    memo = {}
+    prepared = [inputs_for(root, test["run"]["inputs"]["spec"], memo) for test in stale]
+    # Compute every run first, in parallel; then write the results one at a time.
+    results = execute_many(root, [(inputs, ()) for _, inputs in prepared])
+    for test, (components, inputs), result in zip(stale, prepared, results):
+        before = _last_outcome(root, test)
+        comparison = test["run"]["inputs"]["spec"].get("comparison")
+        records.write_result(root, test, result["prediction"], result["outcome"], {
+            **run_metadata(),
+            "depends_on": composite.depends_on(components, comparison["observable"]) if comparison else [],
+            "inputs": inputs,
+        })
+        # "before" and "after" name the same test: its record stays as it is while its result moves.
+        reconciled.append({"before": records.ref(test), "after": records.ref(test),
+                           "outcome_before": before, "outcome_after": result["outcome"]})
     return reconciled
+
+
+def _last_outcome(root, test: dict) -> str:
+    """The outcome a test had before its result went stale: its last derived result, or the one it was written with."""
+    path = records.result_path(root, test["id"])
+    if path.exists():
+        kept = yaml.safe_load(path.read_text())
+        if kept["test"] == records.ref(test):
+            return kept["outcome"]
+    return test["outcome"]
 
 
 def _fresh_regression(root, proposal: dict) -> dict | None:
@@ -180,10 +203,18 @@ def _fresh_regression(root, proposal: dict) -> dict | None:
     report = records.read(root, "regressions", proposal["id"])
     if report["proposal"] != proposal:
         return None
-    latest = {records.ref(test) for test in records.latest(root, "tests")}
+    tests = {records.ref(test): test for test in records.latest(root, "tests")}
     covered = {entry["test"] for entry in report["tests"]} | set(report["not_dependent"])
     same_components = report["changes"] == [_describe(root, change) for change in proposal_changes(proposal)]
-    return report if covered == latest and same_components else None
+    if covered != tests.keys() or not same_components:
+        return None
+    # A test keeps its version when another change moves its result, so the report must also start from the results
+    # the tests have now.
+    for entry in report["tests"]:
+        now, then = _judged(tests[entry["test"]], tests[entry["test"]]), entry["before"]["value"]
+        if (now is None) != (then is None) or (now is not None and not math.isclose(now, then, rel_tol=1e-9, abs_tol=1e-12)):
+            return None
+    return report
 
 
 def accept(root, proposal: dict) -> dict:

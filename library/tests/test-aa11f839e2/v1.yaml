@@ -1,0 +1,171 @@
+id: test-aa11f839e2
+version: 1
+compares:
+  claim: claim-2b664ae277@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 7.0
+    interval_days: 0.175
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: an abstract on thermal injury in humans (PMID:3788837). The full text was not read, so no study conditions are available: no burn size, timing of samples, assay or inflammatory markers. The claim is the authors' stated expectation from general knowledge, not their data.
+
+    Simulation:
+    - Reference arm: the model as written, a healthy adult man with little inflammation (IL6_relative = 1).
+    - Perturbed arm: IL6_relative x100 in copper-oestrogen-status, held from the start of the run. "Stress" is read as an acute-phase response, which reaches copper in the model only through interleukin-6. The factor 100 is my choice, not the paper's. The parameter notes say interleukin-6 and C-reactive protein peak a few hundred times above resting after major surgery, and that a C-reactive protein in mg/L is interleukin-6 at twice that number; x100 then corresponds to a C-reactive protein of about 50 mg/L.
+    - duration_days = 7, my choice, standing for "poststress". Message half-life is 12 hours and the half-life of copper on ceruloplasmin is 6.1 days, so at 7 days ceruloplasmin has moved about half way to its new level. By hand, not run: 0.115 x ln(100) is about 0.53, so synthesis settles near 1.5 times and Cp_serum at 7 days would be roughly 1.2 to 1.3 times the reference.
+    - Observable: Cp_serum, ceruloplasmin protein by immunoassay. The assay used in the paper is not known.
+
+    What is lost:
+    - Interleukin-6 is held constant; a real response peaks and decays over days.
+    - Everything else about injury: loss of plasma protein through burn wounds and into tissue, fluid resuscitation and dilution, urinary copper loss, changed intake. The component description lists plasma proteins leaving the circulation as not built. These are the likely reasons the paper found ceruloplasmin depressed, and none is in this test.
+    - No direction-only reading can be tied to a number, since the claim gives none.
+prediction:
+  observable: Cp_serum
+  healthy: 30.367890704996437
+  perturbed: 38.631769777981276
+  ratio: 1.2721255537061447
+  direction: increased
+observed:
+  statement: Ceruloplasmin is a positive acute-phase reactant after stress (poststress), so it would be
+    expected to rise, not fall, after injury such as burns.
+  supports: null
+  passage: Serum ceruloplasmin was also depressed, an unexpected finding because this protein is a positive
+    acute-phase reactant poststress.
+  span: this protein is a positive acute-phase reactant poststress
+  expected: increased
+  reading: '"this protein is a positive acute-phase reactant poststress" is read as: serum ceruloplasmin
+    is higher with an acute-phase stimulus than without one.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-stress-as-sustained-interleukin-6
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:54:56+00:00'
+  code_version:
+    commit: e9e47352045961c6023a1e7decf3ad3247eed2a3
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-2b664ae277
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: an abstract on thermal injury in humans (PMID:3788837). The full text was not read, so no study conditions are available: no burn size, timing of samples, assay or inflammatory markers. The claim is the authors' stated expectation from general knowledge, not their data.
+
+        Simulation:
+        - Reference arm: the model as written, a healthy adult man with little inflammation (IL6_relative = 1).
+        - Perturbed arm: IL6_relative x100 in copper-oestrogen-status, held from the start of the run. "Stress" is read as an acute-phase response, which reaches copper in the model only through interleukin-6. The factor 100 is my choice, not the paper's. The parameter notes say interleukin-6 and C-reactive protein peak a few hundred times above resting after major surgery, and that a C-reactive protein in mg/L is interleukin-6 at twice that number; x100 then corresponds to a C-reactive protein of about 50 mg/L.
+        - duration_days = 7, my choice, standing for "poststress". Message half-life is 12 hours and the half-life of copper on ceruloplasmin is 6.1 days, so at 7 days ceruloplasmin has moved about half way to its new level. By hand, not run: 0.115 x ln(100) is about 0.53, so synthesis settles near 1.5 times and Cp_serum at 7 days would be roughly 1.2 to 1.3 times the reference.
+        - Observable: Cp_serum, ceruloplasmin protein by immunoassay. The assay used in the paper is not known.
+
+        What is lost:
+        - Interleukin-6 is held constant; a real response peaks and decays over days.
+        - Everything else about injury: loss of plasma protein through burn wounds and into tissue, fluid resuscitation and dilution, urinary copper loss, changed intake. The component description lists plasma proteins leaving the circulation as not built. These are the likely reasons the paper found ceruloplasmin depressed, and none is in this test.
+        - No direction-only reading can be tied to a number, since the claim gives none.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 7.0
+        interval_days: 0.175
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"this protein is a positive acute-phase reactant poststress" is read as: serum ceruloplasmin
+          is higher with an acute-phase stimulus than without one.'
+      could_have_disagreed: Hardly. The acute-phase pathway was written so that interleukin-6 raises ceruloplasmin
+        transcription, with a positive coefficient fitted to serum copper by C-reactive protein in NHANES
+        men. Cp_serum counts protein with and without copper, so more synthesis raises it whether or not
+        copper loading keeps up. A rise is therefore the structure restated, and agreement is not evidence
+        for it. The test could fail only through a wiring fault, or if 7 days were too short for the rise
+        to register, which the hand estimate (about 1.2 to 1.3 times) says it is not. The test cannot
+        bear on the paper's actual observation of depressed ceruloplasmin after burns.
+      assumptions:
+      - assume-bridge-worker-bridge-stress-as-sustained-interleukin-6
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-2b664ae277@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. The acute-phase pathway was written so that interleukin-6 raises ceruloplasmin
+  transcription, with a positive coefficient fitted to serum copper by C-reactive protein in NHANES men.
+  Cp_serum counts protein with and without copper, so more synthesis raises it whether or not copper loading
+  keeps up. A rise is therefore the structure restated, and agreement is not evidence for it. The test
+  could fail only through a wiring fault, or if 7 days were too short for the rise to register, which
+  the hand estimate (about 1.2 to 1.3 times) says it is not. The test cannot bear on the paper's actual
+  observation of depressed ceruloplasmin after burns.

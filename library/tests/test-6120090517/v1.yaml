@@ -1,0 +1,173 @@
+id: test-6120090517
+version: 1
+compares:
+  claim: claim-aa9c0a6efa@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 200.0
+    duration_days: 7.0
+    interval_days: 0.175
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: 11 patients after elective knee arthroplasty (PMID:18037540), with plasma copper followed after surgery. Only the abstract sentence was read. Sampling times, the patients' sex and age, baseline and peak C-reactive protein, and fluids given are not known.
+
+    Simulation:
+    - Perturbed arm: IL6_relative in copper-oestrogen-status x200, held from the start of the run. The model starts at its healthy steady state, which stands for the pre-operative sample. Reference arm: the model as written, read at the same time. In the source this is the same patient before and after surgery; the unperturbed model does not change over the run, so it stands in for the baseline.
+    - Why 200: the parameter's basis says a C-reactive protein in mg/L is interleukin-6 at twice that number, and that after major surgery interleukin-6 and C-reactive protein peak a few hundred times above resting values. x200 corresponds to a C-reactive protein of about 100 mg/L against the reference 0.5 mg/L. The paper's own values were not available, so the factor is my choice.
+    - duration_days = 7. The paper's sampling times are not known; a week is chosen as a typical end of post-operative follow-up and is about one half-life of copper on ceruloplasmin (6.1 days), long enough for a rise to show.
+    - Observable: Cu_serum, serum total copper in microgram/dL. Plasma and serum copper are taken as the same.
+
+    What is lost:
+    - The transient fall. The model has no loss of plasma protein from the circulation and no haemodilution after surgery, so it cannot produce an early fall. This half of the proposition is not tested.
+    - The time course of interleukin-6. In patients it peaks within about a day and falls over several days; the model takes one constant factor, so a step held for 7 days overstates the total stimulus. The size of the model's rise therefore depends on the factor and duration chosen and should not be compared with the passage's "CI=12-43%".
+    - "CI=12-43%" is probably the confidence interval of the percentage rise, but the passage does not say at what time or against what, so it is not used as a bound.
+    - The patients are likely older and of both sexes; the model is an adult man. Blood loss, transfusion, anaesthesia and changes in intake around surgery are not represented.
+prediction:
+  observable: Cu_serum
+  healthy: 96.12778604313549
+  perturbed: 122.95936556825802
+  ratio: 1.2791240767064205
+  direction: increased
+observed:
+  statement: In humans (11 patients after elective knee arthroplasty, an acute inflammatory response),
+    copper concentrations fell transiently and then increased significantly.
+  supports: null
+  passage: 'Copper concentrations fell transiently and then increased significantly: CI=12-43%.'
+  span: Copper concentrations fell transiently and then increased significantly
+  expected: increased
+  reading: '"then increased significantly" is read as serum copper a week after surgery being higher than
+    before surgery. "Fell transiently" is not tested, because the model has no mechanism for it. "CI=12-43%"
+    in the passage is not used as a bound, because its time point and exact meaning are not given.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-bridge-elective-surgery-as-il6-step
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T21:03:38+00:00'
+  code_version:
+    commit: 0dfdaaf5a95db959c1ba5e60dbcbf966ecf8a111
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-aa9c0a6efa
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: 11 patients after elective knee arthroplasty (PMID:18037540), with plasma copper followed after surgery. Only the abstract sentence was read. Sampling times, the patients' sex and age, baseline and peak C-reactive protein, and fluids given are not known.
+
+        Simulation:
+        - Perturbed arm: IL6_relative in copper-oestrogen-status x200, held from the start of the run. The model starts at its healthy steady state, which stands for the pre-operative sample. Reference arm: the model as written, read at the same time. In the source this is the same patient before and after surgery; the unperturbed model does not change over the run, so it stands in for the baseline.
+        - Why 200: the parameter's basis says a C-reactive protein in mg/L is interleukin-6 at twice that number, and that after major surgery interleukin-6 and C-reactive protein peak a few hundred times above resting values. x200 corresponds to a C-reactive protein of about 100 mg/L against the reference 0.5 mg/L. The paper's own values were not available, so the factor is my choice.
+        - duration_days = 7. The paper's sampling times are not known; a week is chosen as a typical end of post-operative follow-up and is about one half-life of copper on ceruloplasmin (6.1 days), long enough for a rise to show.
+        - Observable: Cu_serum, serum total copper in microgram/dL. Plasma and serum copper are taken as the same.
+
+        What is lost:
+        - The transient fall. The model has no loss of plasma protein from the circulation and no haemodilution after surgery, so it cannot produce an early fall. This half of the proposition is not tested.
+        - The time course of interleukin-6. In patients it peaks within about a day and falls over several days; the model takes one constant factor, so a step held for 7 days overstates the total stimulus. The size of the model's rise therefore depends on the factor and duration chosen and should not be compared with the passage's "CI=12-43%".
+        - "CI=12-43%" is probably the confidence interval of the percentage rise, but the passage does not say at what time or against what, so it is not used as a bound.
+        - The patients are likely older and of both sexes; the model is an adult man. Blood loss, transfusion, anaesthesia and changes in intake around surgery are not represented.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 200.0
+        duration_days: 7.0
+        interval_days: 0.175
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"then increased significantly" is read as serum copper a week after surgery being higher
+          than before surgery. "Fell transiently" is not tested, because the model has no mechanism for
+          it. "CI=12-43%" in the passage is not used as a bound, because its time point and exact meaning
+          are not given.'
+      could_have_disagreed: Hardly. Raising IL6_relative raises ceruloplasmin transcription by construction,
+        which raises copper loading onto ceruloplasmin and so serum copper; nothing in the model opposes
+        this over a week. Agreement in direction restates how the acute-phase pathway was built and is
+        weak evidence. The model would fail the other half of the proposition, the early fall, which it
+        cannot produce and which is not tested here. A sharper test would bound the size of the rise at
+        the paper's own sampling times and measured C-reactive protein, once the full text is read; by
+        hand the model's rise at 7 days is about 30%, but that depends on the chosen factor and duration.
+      assumptions:
+      - assume-bridge-worker-bridge-elective-surgery-as-il6-step
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-aa9c0a6efa@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. Raising IL6_relative raises ceruloplasmin transcription by construction,
+  which raises copper loading onto ceruloplasmin and so serum copper; nothing in the model opposes this
+  over a week. Agreement in direction restates how the acute-phase pathway was built and is weak evidence.
+  The model would fail the other half of the proposition, the early fall, which it cannot produce and
+  which is not tested here. A sharper test would bound the size of the rise at the paper's own sampling
+  times and measured C-reactive protein, once the full text is read; by hand the model's rise at 7 days
+  is about 30%, but that depends on the chosen factor and duration.

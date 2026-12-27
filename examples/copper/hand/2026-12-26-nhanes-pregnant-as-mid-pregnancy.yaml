@@ -1,0 +1,126 @@
+# The NHANES test of pregnant women, re-mapped to mid-pregnancy.
+# Decided by hand on 2026-12-26. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-nhanes-pregnant-as-mid-pregnancy
+  claim: The pregnant women aged 20 to 44 in NHANES 2011-2016 are the model woman at week 22 of gestation, with interleukin-6 at the level that gives the
+    group's median C-reactive protein once the placenta's oestradiol has had its effect on it.
+  alternative: The 55 women were not spread evenly over pregnancy, and serum copper is not linear in the week, so the mean of the group is not the value
+    at the middle week. Or the rise of C-reactive protein in pregnancy is inflammation after all, and interleukin-6 should be higher.
+  standing: Unexamined. NHANES records the month of pregnancy for part of the sample; serum copper by month would test it.
+claims:
+- claim: claim-b394254a7d
+  replaces: test-3aa8049b87
+  spec:
+    assumptions:
+    - assume-bridge-hand-crp-gives-interleukin-6
+    - assume-bridge-hand-group-median-crp
+    - assume-bridge-hand-nhanes-pregnant-as-mid-pregnancy
+    - assume-bridge-worker-pregnancy-as-plasma-volume-expansion
+    - assume-data-nhanes-unweighted
+    - assume-struct-hand-plasma-concentrations-2
+    - assume-struct-hand-plasma-concentrations-3
+    comparison:
+      arm: perturbed
+      high: 297
+      kind: value_range
+      low: 115.8
+      observable: Cu_serum
+      reading: 'The words read were "among pregnant women ... serum copper had ... 2.5th to 97.5th percentile 115.8 to 297.0 microgram/dL". The perturbed
+        (pregnant) arm''s Cu_serum should fall inside the central 95% of the reported distribution. The wide band is used, not the mean (211.2) or the interquartile
+        range (177.9 to 249.4), because a single deterministic model stands for one typical individual. No unit conversion is needed: Cu_serum is already
+        in microgram/dL. The hand estimate is 66.6 microgram/dL, so the test is expected to disagree.'
+    conditions:
+      duration_days: 154
+      interval_days: 3.85
+      perturbation:
+      - component: copper-oestrogen-status
+        parameter: pregnant
+        value: 1.0
+      - component: copper-oestrogen-status
+        parameter: female
+        value: 1.0
+      - component: copper-oestrogen-status
+        parameter: IL6_relative
+        value: 2.8
+      reference:
+      - component: copper-oestrogen-status
+        parameter: female
+        value: 1.0
+      - component: copper-oestrogen-status
+        parameter: IL6_relative
+        value: 4.0
+    could_have_disagreed: Yes. The pregnancy factor comes from general knowledge, not from this value.
+    mapping: 'Source: the NHANES 2011-2016 per-person files, unweighted, for pregnant women aged 20 to 44 (n=55). Pregnancy stage, gestational age and body
+      size are not given. The pregnant group is mapped to the healthy adult human model with V_plasma in copper-plasma-concentrations multiplied by 1.45.
+      Nothing else is changed. The 1.45 (about a 45% plasma volume expansion by late pregnancy) comes from general knowledge. It is not in the material,
+      and no source was checked. The healthy arm is the unperturbed model (V_plasma = 3 L).
+
+
+      Units: the claim is in microgram/dL, the same units as Cu_serum, so no conversion is needed. Hand estimate, not run: the healthy arm gives 2.8970
+      mg / 3 L = 96.6 microgram/dL. The perturbed arm gives 2.8970 mg / (3 × 1.45 = 4.35 L) = 0.666 mg/L = 66.6 microgram/dL.
+
+
+      Duration: 280 days, about the length of a pregnancy. V_plasma only divides the plasma masses and feeds nothing back, so the duration does not change
+      the result.
+
+
+      What is lost:
+
+      - The model has no estrogen, no hormonal regulation of ceruloplasmin synthesis or secretion, no placenta, no fetus and no change in copper intake
+      or absorption during pregnancy.
+
+      - It has no variation between people. The claim describes a distribution, and the model is one deterministic individual.
+
+      - The model is labelled a generic adult, not specifically a woman aged 20 to 44.
+
+      - The non-pregnant figures in the same passage are a separate claim.
+
+
+      Re-mapped by hand on 2026-12-23, twice. First the women were given a factor on ceruloplasmin synthesis in the perturbed arm. Now sex is a setting
+      of the person: both arms are a woman (female = 1), and the compared arm is also pregnant (pregnant = 1), which raises ceruloplasmin synthesis to 2.5
+      times a man''s and plasma volume by 1.45, both in the model, from general knowledge. The reference arm is a woman on the model''s default diet. The
+      value is read from the compared arm. A woman''s ceruloplasmin synthesis, 1.4 times a man''s, is a parameter of the model that was fitted to the NHANES
+      mean for women.
+
+
+      Inflammation, added by hand on 2026-12-23:
+
+      - The person''s C-reactive protein is set to the group''s median in NHANES 2015-2016 (pregnant women aged 20 to 44, median 4.9 mg/L), in place of
+      the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+
+      - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+
+
+      Inflammation as interleukin-6, changed by hand on 2026-12-26:
+
+      - C-reactive protein is no longer something the model is given. It is made by the liver in response to interleukin-6, as ceruloplasmin is, so the
+      person is given the interleukin-6 that would hold the group''s median C-reactive protein: 2 mg/L as 4 and 4.9 mg/L as 9.8 times the interleukin-6
+      of a man with little inflammation, whose C-reactive protein is 0.5 mg/L.
+
+      - This takes steady-state C-reactive protein to be proportional to interleukin-6, and the group to take no oral oestrogen, which raises C-reactive
+      protein about three-fold on its own (assume-bridge-hand-crp-gives-interleukin-6).
+
+
+      Pregnancy as a course of weeks, changed by hand on 2026-12-26:
+
+      - The pregnant women are run to week 22 (154 days), where they were run to term. The survey sampled women at every stage of pregnancy and does not
+      give the week, so the middle is taken.
+
+      - Interleukin-6 is set to 2.8 times, where it was 9.8. The placenta''s oestradiol now raises C-reactive protein on its own, to about 1.77 mg/L at
+      week 22 with interleukin-6 at 1, so 2.8 times is what holds the group''s median of 4.9 mg/L. Reading all of that C-reactive protein as inflammation
+      counted the oestradiol twice (assume-bridge-hand-nhanes-pregnant-as-mid-pregnancy).
+
+      '
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations

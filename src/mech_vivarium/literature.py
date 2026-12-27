@@ -20,6 +20,9 @@ How a passage bears on its target:
 - ``differs``: the passage reports something else. Every such citation belongs to a difference.
 - ``context``: bears on it without settling it either way: another species, an indirect measure.
 """
+import unicodedata
+import shutil
+import subprocess
 import datetime
 import fcntl
 import hashlib
@@ -115,6 +118,109 @@ def paper(root, pmid: str, where: str = "abstract") -> dict:
     if not found["text"]:
         raise LookupError(f"PMID:{pmid} has no {'abstract in PubMed' if where == 'abstract' else 'open full text in PubMed Central'}")
     return found
+
+
+def _title(root, pmid: str) -> str:
+    """A paper's title in PubMed, also for the older papers that have no abstract there."""
+    kept = _cache(root) / f"{pmid}.abstract.json"
+    if kept.exists():
+        return json.loads(kept.read_text())["title"]
+    articles = _politely(root, lambda: pubmed.fetch([pmid]))
+    if not articles:
+        raise LookupError(f"PubMed has no article {pmid}")
+    return _store(root, pmid, "abstract", {"title": articles[0]["title"], "text": articles[0]["abstract"]})["title"]
+
+
+def add_from_bibliography(root, bibliography: Path, papers: Path) -> list[dict]:
+    """Keep the full text of every paper in a BibTeX file whose PDF is found under ``papers``.
+
+    This is for a reference manager that exports a label as a ``.bib`` file and keeps PDFs in a synced folder, named
+    ``<First author> et al. <year> - <title>.pdf``. An entry gives its PMID if it has one; otherwise PubMed is asked
+    for the paper by its title. Each file still has to pass the title check of ``add_fulltext``. Returns one line per
+    entry saying what was kept or why not.
+    """
+    done = []
+    # File names as the file system gives them can spell an accented letter in two code points; compare in one form.
+    on_disk = [(unicodedata.normalize("NFC", file.name), file) for file in Path(papers).rglob("*.pdf")]
+    for entry in re.split(r"\n(?=@)", Path(bibliography).read_text()):
+        title = _bib_field(entry, "title")
+        if not title:
+            continue
+        author, year = (_bib_field(entry, "author") or "").split(",")[0].strip(), _bib_field(entry, "year")
+        line = {"title": title, "author": author, "year": year}
+        pmid = _bib_field(entry, "pmid")
+        if not pmid:
+            # The whole title first, then the part before a colon: PubMed does not match some long titles. The first
+            # author and the year tell the paper from its errata and from comments on it.
+            found = []
+            # Last, its longer words one by one: a title with a slash, a bracket or a comma is not found as a phrase.
+            by_word = " AND ".join(f"{word}[Title]" for word in re.findall(r"[A-Za-z][A-Za-z0-9]{4,}", title)[:7])
+            for wording in dict.fromkeys((f"{title}[Title]", f"{title.split(':')[0]}[Title]", by_word)):
+                query = f"{wording} AND {author}[Author] AND {year}[Date - Publication]"
+                found = _politely(root, lambda: pubmed.search(query, 3))["pmids"]
+                if len(found) == 1:
+                    break
+            if len(found) != 1:
+                done.append({**line, "left": f"PubMed gives {len(found)} papers with this title, first author and year"})
+                continue
+            pmid = found[0]
+        start = unicodedata.normalize("NFC", author)
+        words = set(re.findall(r"[a-z]{5,}", title.lower()))
+        files = sorted(file for name, file in on_disk if name.startswith(start) and f" {year} - " in name
+                       and len(words & set(re.findall(r"[a-z]{5,}", name.lower()))) >= min(3, len(words)))
+        if len(files) != 1:
+            done.append({**line, "pmid": pmid, "left": f"{len(files)} PDFs match under {papers}"})
+            continue
+        try:
+            kept = add_fulltext(root, pmid, files[0])
+        except ValueError as problem:
+            done.append({**line, "pmid": pmid, "left": str(problem)})
+            continue
+        done.append({**line, "pmid": pmid, "words": len(kept["text"].split()), "file": files[0].name})
+    return done
+
+
+def _bib_field(entry: str, name: str) -> str | None:
+    """The value of one field of a BibTeX entry, with its line breaks and quoting removed."""
+    found = re.search(rf'^\s*{name}\s*=\s*(.*?),?\s*$(?=\n\s*\w+\s*=|\n\}})', entry, re.S | re.M | re.I)
+    if not found:
+        return None
+    # Braces protect capitals in BibTeX ("{C}-reactive"); they are not part of the text.
+    return " ".join(found.group(1).split()).strip('"').replace("{", "").replace("}", "").replace("\\%", "%").replace("\\&", "&")
+
+
+def kept_fulltext(root, pmid: str) -> str | None:
+    """A paper's full text if it is already kept, whether fetched or added from a file; nothing is fetched."""
+    kept = _cache(root) / f"{str(pmid).removeprefix('PMID:')}.fulltext.json"
+    return (json.loads(kept.read_text())["text"] or None) if kept.exists() else None
+
+
+def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
+    """Keep a paper's full text from a file someone obtained: a PDF or plain text.
+
+    Most papers have no open full text, and a quote can then only be checked against the abstract. A file added here
+    is read and cited exactly as an open full text is. A PDF is turned into text with ``pdftotext``. As a guard
+    against a file kept under the wrong number, most of the words of the paper's title in PubMed must appear in the
+    text; ``sure`` skips that, for a scan whose title page did not come through.
+    """
+    pmid, file = str(pmid).removeprefix("PMID:"), Path(file)
+    title = _title(root, pmid)
+    if file.suffix.lower() == ".pdf":
+        if shutil.which("pdftotext") is None:
+            raise RuntimeError("reading a PDF needs pdftotext (poppler); it is not installed")
+        text = subprocess.run(["pdftotext", str(file), "-"], check=True, capture_output=True, text=True).stdout
+    else:
+        text = file.read_text()
+    text = "\n".join(line.rstrip() for line in text.replace("\x0c", "\n").split("\n"))
+    if len(text.split()) < 300:
+        raise ValueError(f"{file.name} gives only {len(text.split())} words of text; a scanned PDF needs text recognition first")
+    words = [word for word in re.findall(r"[a-z]{4,}", title.lower())]
+    squashed = re.sub(r"[^a-z]", "", text.lower())
+    found = [word for word in words if word in squashed]
+    if not sure and words and len(found) < 0.6 * len(words):
+        raise ValueError(f"{file.name} does not look like PMID:{pmid} ({title!r}): only {len(found)} of {len(words)} title "
+                         "words are in it")
+    return _store(root, pmid, "fulltext", {"title": title, "text": text, "pmcid": None, "added_from": file.name})
 
 
 def matching_lines(text: str, pattern: str, around: int = 0) -> list[str]:

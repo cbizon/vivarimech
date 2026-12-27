@@ -1,0 +1,222 @@
+id: test-978c9441bd
+version: 1
+compares:
+  claim: claim-52d0ef1649@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 0.75
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 3.5
+      after_history: true
+    duration_days: 90.0
+    interval_days: 2.25
+    reference:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      factor: 0.75
+    history_days: 365.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    anatomy:
+    - id: UBERON:0002107
+      label: liver
+    - id: UBERON:0001969
+      label: blood plasma
+    genes:
+    - id: hgnc:870
+      label: ATP7B
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy adult volunteers, PMID:12572679. Only the abstract sentence was read, so the number of subjects, their sex, the form of the copper (water, capsule, salt), the ceruloplasmin assay and the criterion behind "no significant change" are not known.
+
+    Intake arithmetic:
+    - The passage equates 0.9 mg/day with about 15 microgram/kg/day, which implies a body weight of 60 kg.
+    - Habitual intake: 0.9 mg/day against the model's diet_Cu of 1.2 mg/day, so a factor of 0.9 / 1.2 = 0.75.
+    - Extra copper: 50 to 60 microgram/kg/day, taken at the midpoint, 55 x 60 kg = 3.3 mg/day.
+    - Total intake on supplement: 0.9 + 3.3 = 4.2 mg/day, a factor of 4.2 / 1.2 = 3.5.
+
+    Simulation:
+    - Both arms are held at diet_Cu x0.75 for a history of 365 days, so the liver and deep tissue pools settle at the habitual intake.
+    - Perturbed arm: diet_Cu x3.5 from the end of the history (after_history), read at 90 days ("three months").
+    - Reference arm: stays at diet_Cu x0.75 and is read at the same time. This stands for the volunteers before supplementation, or an unsupplemented group; the abstract does not say which the ANOVA compared.
+    - Observable: Cp_serum, ceruloplasmin protein in mg/dL as an immunoassay measures it. If the paper measured oxidase activity, Cp_holo_serum would be the closer reading.
+
+    What is lost:
+    - The second regimen, "up to 150 microgram/kg/day for two months" (up to 9 mg/day extra, about 9.9 mg/day total, x8.25, 60 days), is not run. "Up to" leaves the dose undefined, and one test holds one comparison. It is the harder regimen for the model, and a separate test of it would say more.
+    - The model is a 70 kg man with 3 L of plasma. The 60 kg weight is used only to turn the dose per kg into mg/day. Both arms share the rest, so it largely cancels.
+    - Supplemental copper is treated as dietary copper spread evenly over the day. A bolus in water or a capsule may be absorbed differently.
+    - The component's stated range for intestinal absorption is intake near 1 mg/day. 4.2 mg/day is outside it, though inside the 0.8 to 7.5 mg/day over which its uptake block was fitted.
+    - "No significant change" is a statistical statement about a group of unknown size. The model gives one deterministic ratio, so a small rise in the model has to be judged against a tolerance the paper does not supply.
+prediction:
+  observable: Cp_serum
+  healthy: 30.131077476631937
+  perturbed: 30.897285266058883
+  ratio: 1.0254291533391455
+  direction: unchanged
+observed:
+  statement: In healthy adult human volunteers with a habitual copper intake of about 0.9 mg/day, extra
+    copper of 50-60 microg/kg/day for three months or up to 150 microg/kg/day for two months caused no
+    significant change in serum ceruloplasmin.
+  supports: null
+  passage: In adult healthy volunteers that had an estimated daily intake of 0.9 mg Cu/day (approximately
+    15 microg/kg/d), exposure to additional 50-60 microg of copper/kg/day for three months or up to 150
+    microg/kg/d for two months resulted in no significant changes of SOD activity in erythrocytes, of
+    copper concentration (in serum, erythrocytes and mononuclear cells) and of serum ceruloplasmin (ANOVA).
+  span: of serum ceruloplasmin (ANOVA)
+  expected: unchanged
+  reading: '"exposure to additional 50-60 microg of copper/kg/day for three months ... resulted in no
+    significant changes ... of serum ceruloplasmin (ANOVA)" is read as: Cp_serum after 90 days at 4.2
+    mg/day is unchanged against the same person kept at 0.9 mg/day.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+- assume-bridge-worker-bridge-copper-supplement-as-dietary-intake
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T20:25:22+00:00'
+  code_version:
+    commit: 7c4019f15180679bc090488646570dd25f24da00
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-52d0ef1649
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy adult volunteers, PMID:12572679. Only the abstract sentence was read, so the number of subjects, their sex, the form of the copper (water, capsule, salt), the ceruloplasmin assay and the criterion behind "no significant change" are not known.
+
+        Intake arithmetic:
+        - The passage equates 0.9 mg/day with about 15 microgram/kg/day, which implies a body weight of 60 kg.
+        - Habitual intake: 0.9 mg/day against the model's diet_Cu of 1.2 mg/day, so a factor of 0.9 / 1.2 = 0.75.
+        - Extra copper: 50 to 60 microgram/kg/day, taken at the midpoint, 55 x 60 kg = 3.3 mg/day.
+        - Total intake on supplement: 0.9 + 3.3 = 4.2 mg/day, a factor of 4.2 / 1.2 = 3.5.
+
+        Simulation:
+        - Both arms are held at diet_Cu x0.75 for a history of 365 days, so the liver and deep tissue pools settle at the habitual intake.
+        - Perturbed arm: diet_Cu x3.5 from the end of the history (after_history), read at 90 days ("three months").
+        - Reference arm: stays at diet_Cu x0.75 and is read at the same time. This stands for the volunteers before supplementation, or an unsupplemented group; the abstract does not say which the ANOVA compared.
+        - Observable: Cp_serum, ceruloplasmin protein in mg/dL as an immunoassay measures it. If the paper measured oxidase activity, Cp_holo_serum would be the closer reading.
+
+        What is lost:
+        - The second regimen, "up to 150 microgram/kg/day for two months" (up to 9 mg/day extra, about 9.9 mg/day total, x8.25, 60 days), is not run. "Up to" leaves the dose undefined, and one test holds one comparison. It is the harder regimen for the model, and a separate test of it would say more.
+        - The model is a 70 kg man with 3 L of plasma. The 60 kg weight is used only to turn the dose per kg into mg/day. Both arms share the rest, so it largely cancels.
+        - Supplemental copper is treated as dietary copper spread evenly over the day. A bolus in water or a capsule may be absorbed differently.
+        - The component's stated range for intestinal absorption is intake near 1 mg/day. 4.2 mg/day is outside it, though inside the 0.8 to 7.5 mg/day over which its uptake block was fitted.
+        - "No significant change" is a statistical statement about a group of unknown size. The model gives one deterministic ratio, so a small rise in the model has to be judged against a tolerance the paper does not supply.
+      conditions:
+        perturbation:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 0.75
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 3.5
+          after_history: true
+        duration_days: 90.0
+        interval_days: 2.25
+        reference:
+        - component: copper-intestinal-absorption
+          parameter: diet_Cu
+          factor: 0.75
+        history_days: 365.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"exposure to additional 50-60 microg of copper/kg/day for three months ... resulted
+          in no significant changes ... of serum ceruloplasmin (ANOVA)" is read as: Cp_serum after 90
+          days at 4.2 mg/day is unchanged against the same person kept at 0.9 mg/day.'
+      could_have_disagreed: |-
+        Only weakly. In the model more intake means more absorbed copper and more hepatocyte copper, and ceruloplasmin loading rises with hepatocyte copper, so Cp_serum moves up, not exactly flat. But loading is cooperative (K_Cp_load 4 mg, steepness 3) and by hand is already about 94% of its ceiling at healthy liver copper, so loaded ceruloplasmin can rise by only about 6%. Protein synthesis does not depend on copper. Absorption is also damped at high intake by the uptake block.
+
+        K_Cp_load and its steepness were chosen so that loading stays within 8% across the NHANES thirds of intake, and an earlier structure in which any rise in liver copper raised Cp_serum was replaced after a misfit of this kind (assume-hypothesis-8319f43b29-1). So the model was shaped toward this result, and agreement here is confirmation of a fitted property more than new evidence.
+
+        It could still fail if the test's tolerance for "unchanged" is tighter than the few-percent rise the model gives. Starting from 0.9 mg/day the baseline sits slightly below the healthy state, which leaves a little more room for a rise. None of this has been run.
+      assumptions:
+      - assume-bridge-human-clinical-struct-worker-apo-cp-limited-loading-hepatic-systemic
+      - assume-bridge-worker-bridge-copper-supplement-as-dietary-intake
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-52d0ef1649@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Only weakly. In the model more intake means more absorbed copper and more hepatocyte copper, and ceruloplasmin loading rises with hepatocyte copper, so Cp_serum moves up, not exactly flat. But loading is cooperative (K_Cp_load 4 mg, steepness 3) and by hand is already about 94% of its ceiling at healthy liver copper, so loaded ceruloplasmin can rise by only about 6%. Protein synthesis does not depend on copper. Absorption is also damped at high intake by the uptake block.
+
+  K_Cp_load and its steepness were chosen so that loading stays within 8% across the NHANES thirds of intake, and an earlier structure in which any rise in liver copper raised Cp_serum was replaced after a misfit of this kind (assume-hypothesis-8319f43b29-1). So the model was shaped toward this result, and agreement here is confirmation of a fitted property more than new evidence.
+
+  It could still fail if the test's tolerance for "unchanged" is tighter than the few-percent rise the model gives. Starting from 0.9 mg/day the baseline sits slightly below the healthy state, which leaves a little more room for a rise. None of this has been run.

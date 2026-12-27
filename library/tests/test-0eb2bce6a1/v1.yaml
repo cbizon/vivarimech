@@ -1,0 +1,212 @@
+id: test-0eb2bce6a1
+version: 1
+compares:
+  claim: claim-e0477c0df0@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 1.0
+      after_history: true
+    duration_days: 4.0
+    interval_days: 0.1
+    reference:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 1.0
+      after_history: true
+    history_days: 1.0
+    reference_duration_days: 2.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: Syrian hamsters given turpentine to induce inflammation (PMID:3360784). Only the abstract sentence was read; dose, route, sampling times, the ceruloplasmin assay and the length of the study are not known.
+
+    Simulation:
+    - Turpentine inflammation is mapped as a pulse of interleukin-6 at the liver: IL6_relative x100 for a history of 1 day, then set back to x1 (after_history). The 1-day width is chosen from the passage's own mRNA course (2-fold by 12 h, maximal by 24 h, back to control within 72 h). With k_CP_mRNA = 1.4 per day, a 1-day pulse puts the model's CP_mRNA peak at 24 h and leaves about 2 to 3% of the excess at 72 h. A pulse much longer than a day would keep message raised past 72 h, against the passage.
+    - The x100 size is my choice; the passage gives no interleukin-6 or C-reactive protein value. It will probably not reproduce a 2-fold rise in message, since the model's ceruloplasmin response to interleukin-6 is shallow (0.115 per natural-log unit). The comparison is of timing within one run, and the size of the pulse should scale the rise without moving its peak much.
+    - Time is counted from induction = start of history. 120 h after induction is 4 days after the history ends (duration_days = 4). 72 h after induction is 2 days after it ends (reference_duration_days = 2). Both arms have the same settings; the same animal is read at two times.
+    - Observable: Cp_serum, ceruloplasmin protein in serum. Whether the paper measured protein or oxidase activity is not known.
+    - "Reached maximal levels by 120 h" is tested as: serum ceruloplasmin at 120 h is higher than at 72 h, i.e. it is still rising after message has returned to control. 72 h is chosen because it is the time the passage names for message being back at control; the paper's actual serum sampling times are not known.
+
+    What is lost:
+    - Species and clock. The model is an adult man, with ceruloplasmin copper half-life 6.1 days and apo-ceruloplasmin cleared in hours. The hamster's ceruloplasmin half-life is not known here and is likely shorter. Hours in the hamster are carried over as the same hours in the model.
+    - Turpentine causes a sterile abscess with its own course of cytokines; other mediators (interleukin-1, glucocorticoids) and any change in plasma volume or protein clearance are not represented. Nothing delays translation or secretion after message appears, so the 36 h lag the passage reports for serum has no counterpart.
+    - Hand estimate, not run: the pulse adds about half a day's worth of extra synthesis to a pool worth about 9 days of synthesis, so Cp_serum rises about 5%, peaks around 60 to 72 h, and by 120 h has fallen back by about 1% of its value. The model is therefore likely to give 'unchanged' or slightly 'decreased', not 'increased'.
+prediction:
+  observable: Cp_serum
+  healthy: 33.91328486013664
+  perturbed: 36.36288114837643
+  ratio: 1.072231171304764
+  direction: unchanged
+observed:
+  statement: In turpentine-induced inflammation in Syrian hamsters, serum ceruloplasmin reached maximal
+    levels by 120 h after induction.
+  supports: null
+  passage: Hepatic ceruloplasmin mRNA content increased 2-fold within 12 h following induction, reached
+    maximum values by 24 h, and returned to control within 72 h. In contrast, serum ceruloplasmin concentration
+    did not increase until 36 h, reached maximal levels by 120 h, and remained elevated for the course
+    of the study.
+  span: reached maximal levels by 120 h
+  expected: increased
+  reading: '"reached maximal levels by 120 h", set against message that "returned to control within 72
+    h": read as serum ceruloplasmin being higher at 120 h after induction (perturbed arm) than at 72 h
+    (reference arm, same settings read earlier). This takes ''by 120 h'' to mean the maximum was first
+    reached at about 120 h. If it only means ''at some time no later than 120 h'', a peak at 72 h would
+    also satisfy the words and this test is stricter than the claim.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-hamster-acute-phase-hours-on-human-clock
+- assume-bridge-worker-bridge-turpentine-inflammation-as-one-day-il6-pulse
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:47:12+00:00'
+  code_version:
+    commit: 8b4689fa4a2809e96d7bf4d8dc7f2eba55752e59
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-e0477c0df0
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: Syrian hamsters given turpentine to induce inflammation (PMID:3360784). Only the abstract sentence was read; dose, route, sampling times, the ceruloplasmin assay and the length of the study are not known.
+
+        Simulation:
+        - Turpentine inflammation is mapped as a pulse of interleukin-6 at the liver: IL6_relative x100 for a history of 1 day, then set back to x1 (after_history). The 1-day width is chosen from the passage's own mRNA course (2-fold by 12 h, maximal by 24 h, back to control within 72 h). With k_CP_mRNA = 1.4 per day, a 1-day pulse puts the model's CP_mRNA peak at 24 h and leaves about 2 to 3% of the excess at 72 h. A pulse much longer than a day would keep message raised past 72 h, against the passage.
+        - The x100 size is my choice; the passage gives no interleukin-6 or C-reactive protein value. It will probably not reproduce a 2-fold rise in message, since the model's ceruloplasmin response to interleukin-6 is shallow (0.115 per natural-log unit). The comparison is of timing within one run, and the size of the pulse should scale the rise without moving its peak much.
+        - Time is counted from induction = start of history. 120 h after induction is 4 days after the history ends (duration_days = 4). 72 h after induction is 2 days after it ends (reference_duration_days = 2). Both arms have the same settings; the same animal is read at two times.
+        - Observable: Cp_serum, ceruloplasmin protein in serum. Whether the paper measured protein or oxidase activity is not known.
+        - "Reached maximal levels by 120 h" is tested as: serum ceruloplasmin at 120 h is higher than at 72 h, i.e. it is still rising after message has returned to control. 72 h is chosen because it is the time the passage names for message being back at control; the paper's actual serum sampling times are not known.
+
+        What is lost:
+        - Species and clock. The model is an adult man, with ceruloplasmin copper half-life 6.1 days and apo-ceruloplasmin cleared in hours. The hamster's ceruloplasmin half-life is not known here and is likely shorter. Hours in the hamster are carried over as the same hours in the model.
+        - Turpentine causes a sterile abscess with its own course of cytokines; other mediators (interleukin-1, glucocorticoids) and any change in plasma volume or protein clearance are not represented. Nothing delays translation or secretion after message appears, so the 36 h lag the passage reports for serum has no counterpart.
+        - Hand estimate, not run: the pulse adds about half a day's worth of extra synthesis to a pool worth about 9 days of synthesis, so Cp_serum rises about 5%, peaks around 60 to 72 h, and by 120 h has fallen back by about 1% of its value. The model is therefore likely to give 'unchanged' or slightly 'decreased', not 'increased'.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 1.0
+          after_history: true
+        duration_days: 4.0
+        interval_days: 0.1
+        reference:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 1.0
+          after_history: true
+        history_days: 1.0
+        reference_duration_days: 2.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"reached maximal levels by 120 h", set against message that "returned to control within
+          72 h": read as serum ceruloplasmin being higher at 120 h after induction (perturbed arm) than
+          at 72 h (reference arm, same settings read earlier). This takes ''by 120 h'' to mean the maximum
+          was first reached at about 120 h. If it only means ''at some time no later than 120 h'', a peak
+          at 72 h would also satisfy the words and this test is stricter than the claim.'
+      could_have_disagreed: 'Yes. The serum time course was not used to build the model; only the mRNA
+        course from this paper set k_CP_mRNA. Whether Cp_serum is still rising between 72 h and 120 h
+        depends on the structure (no delay between message and secreted protein, first-order clearance),
+        so the result is not fixed by the mapping. By hand the model peaks near 60 to 72 h and is flat
+        or slightly lower at 120 h, so a disagreement is the likelier outcome. If it disagrees, the causes
+        to separate are: a missing lag between message and serum protein (the passage reports none before
+        36 h), a stimulus on synthesis that outlasts the message, the human clock applied to a hamster,
+        and my strict reading of ''by''. The expected difference is small (about 1% of Cp_serum), so the
+        outcome may turn on the tolerance used for ''unchanged''.'
+      assumptions:
+      - assume-bridge-worker-bridge-hamster-acute-phase-hours-on-human-clock
+      - assume-bridge-worker-bridge-turpentine-inflammation-as-one-day-il6-pulse
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-e0477c0df0@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes. The serum time course was not used to build the model; only the mRNA course
+  from this paper set k_CP_mRNA. Whether Cp_serum is still rising between 72 h and 120 h depends on the
+  structure (no delay between message and secreted protein, first-order clearance), so the result is not
+  fixed by the mapping. By hand the model peaks near 60 to 72 h and is flat or slightly lower at 120 h,
+  so a disagreement is the likelier outcome. If it disagrees, the causes to separate are: a missing lag
+  between message and serum protein (the passage reports none before 36 h), a stimulus on synthesis that
+  outlasts the message, the human clock applied to a hamster, and my strict reading of ''by''. The expected
+  difference is small (about 1% of Cp_serum), so the outcome may turn on the tolerance used for ''unchanged''.'

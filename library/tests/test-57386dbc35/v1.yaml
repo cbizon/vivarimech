@@ -1,0 +1,208 @@
+id: test-57386dbc35
+version: 1
+compares:
+  claim: claim-82230df491@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: oestradiol_woman
+      factor: 0.07
+      after_history: true
+    duration_days: 60.0
+    interval_days: 1.5
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    history_days: 180.0
+  source_context:
+    species: null
+    model: copper
+    evidence_source: MODEL_ORGANISM
+  mapping: |-
+    Source: sheep, ovariectomised, with liver copper and ceruloplasmin compared before and after or against intact animals (PMID:6265997). Only one sentence of the abstract was available. Breed, age, diet, time from surgery to sampling, the ceruloplasmin assay and the size of the fall are not known.
+
+    Simulation:
+    - Both arms are a female (female = 1), run for a history of 180 days so that ceruloplasmin and liver copper have settled on the female state. The 180 days is a choice.
+    - Perturbed arm: when the history ends, oestradiol_woman is multiplied by 0.07, standing for removal of the ovaries. Reference arm: the intact female.
+    - The factor 0.07 is not from the paper. It is 26/370, the ratio of the postmenopausal ceiling (below 26 pmol/L) to the cycle average (about 370 pmol/L) given in the basis of oestradiol_woman. It is a stand-in for loss of ovarian oestradiol.
+    - duration_days = 60 after the ovariectomy, about ten half-lives of copper on ceruloplasmin (6.1 days), so the new level has been reached. The paper's interval is not known.
+    - Observable: Cp_serum, serum ceruloplasmin protein. The paper's assay is not known. A 1981 sheep study may well have measured oxidase activity, which would be Cp_holo_serum. Both should move the same way here.
+
+    Hand estimate, not run:
+    - Intact female: oestrogen exposure 0.1/0.19 = 0.53 microgram/day, response 1 + 2.5 x 0.53/(60 + 0.53) = 1.022.
+    - After ovariectomy: 0.007/0.19 = 0.037 microgram/day, response 1.0015.
+    - Ratio about 0.98, a fall of about 2%. Whether that counts as "decreased" depends on the direction threshold.
+
+    What is lost:
+    - Species. The model is an adult human, with human oestradiol levels and a response curve fitted to women on oral ethinyl oestradiol and in pregnancy. Sheep are seasonal breeders with much lower circulating oestradiol and a ruminant copper metabolism (high liver copper, different biliary handling). None of this is represented.
+    - Ovariectomy also removes progesterone and ovarian androgens. Only oestradiol is changed. The passage says oestrogen, not progesterone, prevented the fall, which supports reading the effect as oestradiol's.
+    - The female factor Cp_synthesis_female (1.169) is left in place in both arms. The model gives it no mechanism. If part of it is ovarian in origin, the model understates the fall.
+    - The fall in liver copper in the same sentence is a separate claim. Any change in liver copper not caused by ceruloplasmin synthesis does not feed back to ceruloplasmin here.
+    - The surgery itself (acute-phase response) is not represented.
+prediction:
+  observable: Cp_serum
+  healthy: 36.113266390045126
+  perturbed: 35.40244811238725
+  ratio: 0.9803169763161103
+  direction: unchanged
+observed:
+  statement: In sheep, ovariectomy decreases ceruloplasmin.
+  supports: null
+  passage: After ovariectomy there was a decrease in liver copper and ceruloplasmin which was prevented
+    by treatment with oestrogens but not with progesterone.
+  span: After ovariectomy there was a decrease in liver copper and ceruloplasmin
+  expected: decreased
+  reading: '"After ovariectomy there was a decrease in ... ceruloplasmin" is read as serum ceruloplasmin
+    lower in the ovariectomised female than in the intact female. The passage gives no size, so only the
+    direction is tested.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-bridge-ovariectomy-as-low-oestradiol
+- assume-bridge-worker-bridge-sheep-ceruloplasmin-as-human-female
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:59:38+00:00'
+  code_version:
+    commit: 110ff9d454a3af96c965db0c497c4151a1f6dd44
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-82230df491
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: sheep, ovariectomised, with liver copper and ceruloplasmin compared before and after or against intact animals (PMID:6265997). Only one sentence of the abstract was available. Breed, age, diet, time from surgery to sampling, the ceruloplasmin assay and the size of the fall are not known.
+
+        Simulation:
+        - Both arms are a female (female = 1), run for a history of 180 days so that ceruloplasmin and liver copper have settled on the female state. The 180 days is a choice.
+        - Perturbed arm: when the history ends, oestradiol_woman is multiplied by 0.07, standing for removal of the ovaries. Reference arm: the intact female.
+        - The factor 0.07 is not from the paper. It is 26/370, the ratio of the postmenopausal ceiling (below 26 pmol/L) to the cycle average (about 370 pmol/L) given in the basis of oestradiol_woman. It is a stand-in for loss of ovarian oestradiol.
+        - duration_days = 60 after the ovariectomy, about ten half-lives of copper on ceruloplasmin (6.1 days), so the new level has been reached. The paper's interval is not known.
+        - Observable: Cp_serum, serum ceruloplasmin protein. The paper's assay is not known. A 1981 sheep study may well have measured oxidase activity, which would be Cp_holo_serum. Both should move the same way here.
+
+        Hand estimate, not run:
+        - Intact female: oestrogen exposure 0.1/0.19 = 0.53 microgram/day, response 1 + 2.5 x 0.53/(60 + 0.53) = 1.022.
+        - After ovariectomy: 0.007/0.19 = 0.037 microgram/day, response 1.0015.
+        - Ratio about 0.98, a fall of about 2%. Whether that counts as "decreased" depends on the direction threshold.
+
+        What is lost:
+        - Species. The model is an adult human, with human oestradiol levels and a response curve fitted to women on oral ethinyl oestradiol and in pregnancy. Sheep are seasonal breeders with much lower circulating oestradiol and a ruminant copper metabolism (high liver copper, different biliary handling). None of this is represented.
+        - Ovariectomy also removes progesterone and ovarian androgens. Only oestradiol is changed. The passage says oestrogen, not progesterone, prevented the fall, which supports reading the effect as oestradiol's.
+        - The female factor Cp_synthesis_female (1.169) is left in place in both arms. The model gives it no mechanism. If part of it is ovarian in origin, the model understates the fall.
+        - The fall in liver copper in the same sentence is a separate claim. Any change in liver copper not caused by ceruloplasmin synthesis does not feed back to ceruloplasmin here.
+        - The surgery itself (acute-phase response) is not represented.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: oestradiol_woman
+          factor: 0.07
+          after_history: true
+        duration_days: 60.0
+        interval_days: 1.5
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        history_days: 180.0
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: decreased
+        tolerance: 0.1
+        reading: '"After ovariectomy there was a decrease in ... ceruloplasmin" is read as serum ceruloplasmin
+          lower in the ovariectomised female than in the intact female. The passage gives no size, so
+          only the direction is tested.'
+      could_have_disagreed: Yes. The model can only move ceruloplasmin down when oestradiol_woman is lowered,
+        so it cannot give an increase. But it was built so that a woman's own oestradiol accounts for
+        about 2% of ceruloplasmin synthesis, and its description records that ceruloplasmin does not fall
+        at the menopause. By hand the fall is about 2%. If the direction test needs more than that to
+        count as a decrease, the model returns unchanged and disagrees with the claim. A disagreement
+        would point at the unexplained female factor (Cp_synthesis_female, 1.169) or at the species difference,
+        not at a parameter to retune. If a 2% fall does count as decreased, agreement shows only the sign
+        of a coupling that was built in, and little is learned.
+      assumptions:
+      - assume-bridge-worker-bridge-ovariectomy-as-low-oestradiol
+      - assume-bridge-worker-bridge-sheep-ceruloplasmin-as-human-female
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-gestation-oestradiol-at-the-liver-plasma-volume-in-time-oestrogen-status
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-82230df491@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Yes. The model can only move ceruloplasmin down when oestradiol_woman is lowered,
+  so it cannot give an increase. But it was built so that a woman's own oestradiol accounts for about
+  2% of ceruloplasmin synthesis, and its description records that ceruloplasmin does not fall at the menopause.
+  By hand the fall is about 2%. If the direction test needs more than that to count as a decrease, the
+  model returns unchanged and disagrees with the claim. A disagreement would point at the unexplained
+  female factor (Cp_synthesis_female, 1.169) or at the species difference, not at a parameter to retune.
+  If a 2% fall does count as decreased, agreement shows only the sign of a coupling that was built in,
+  and little is learned.

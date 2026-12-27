@@ -1,0 +1,183 @@
+id: test-9f1ddd026f
+version: 1
+compares:
+  claim: claim-ac923adddf@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 70.0
+    interval_days: 1.75
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy women whose plasma volume was measured in the follicular phase before conception and again at 12 menstrual weeks (PMID:11339913). Only one sentence of the abstract was read. The number of women, the measurement method (for example indicator dilution) and how body size was handled are not known.
+
+    Simulation:
+    - Reference arm: a non-pregnant woman (female = 1). This stands for the follicular-phase measurement before conception. The model has no menstrual cycle, so the cycle phase is lost.
+    - Perturbed arm: the same woman, pregnant (female = 1, pregnant = 1).
+    - Duration 70 days. Twelve menstrual weeks is 84 days from the last menstrual period. Conception comes about 14 days after that, so the pregnancy has run about 70 days (84 − 14). The choice makes no difference: plasma_volume_factor is computed directly from the pregnant setting and has no time course. It is 1.45 from the first instant of pregnancy to the last.
+    - Observable: plasma_volume_factor. In this model the female setting does not change plasma volume, so the non-pregnant woman's factor is 1 and the ratio between arms equals the pregnant arm's factor.
+
+    What is lost:
+    - Pregnancy is one fixed state. V_plasma_pregnancy = 1.45 comes from general knowledge of the rise over a whole pregnancy (40 to 50%, no source checked). There is no week-by-week course, so the model cannot tell the first trimester from term.
+    - Plasma volume is not a pool with its own dynamics. It is a multiplier set by a switch. This test therefore checks one hand-set number against a measured first-trimester value. It does not test any mechanism.
+    - Differences between women, cycle phase, and body size or weight gain are not represented.
+prediction:
+  observable: plasma_volume_factor
+  healthy: 1.0
+  perturbed: 1.45
+  ratio: 1.45
+observed:
+  statement: In healthy women in early pregnancy, plasma volume at 12 menstrual weeks is expanded by approximately
+    14% (mean ± SD 14% ± 12%) relative to follicular phase measurements taken before conception.
+  supports: null
+  passage: By 12 menstrual weeks, plasma volume has expanded by approximately 14% +/- 12% (mean +/- SD)
+    over follicular phase measurements.
+  span: By 12 menstrual weeks, plasma volume has expanded by approximately 14% +/- 12% (mean +/- SD) over
+    follicular phase measurements.
+  expected:
+    low: 1.02
+    high: 1.26
+  reading: '"plasma volume at 12 menstrual weeks is expanded by approximately 14% (mean ± SD 14% ± 12%)
+    relative to follicular phase measurements taken before conception" is read as the ratio of pregnant
+    to non-pregnant plasma volume. The mean is 1.14. The bounds are the mean ± 1 SD (1.14 ± 0.12, giving
+    1.02 to 1.26), taken as the range for a typical woman. The SD describes how much women differ from
+    each other. It is not the uncertainty of the mean, and the sample size needed to give a standard error
+    is not in the material. The bounds are therefore generous for a group mean.'
+method:
+  kind: ratio_range
+  low: 1.02
+  high: 1.26
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run, against a range. A
+    value sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-worker-pregnancy-plasma-volume-step-against-own-prepregnancy
+run:
+  timestamp: '2026-12-26T17:30:37+00:00'
+  code_version:
+    commit: d4a003f50d3f8d1dde428409a7aa9ca0963c835b
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v5
+  inputs:
+    spec:
+      claim: claim-ac923adddf
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy women whose plasma volume was measured in the follicular phase before conception and again at 12 menstrual weeks (PMID:11339913). Only one sentence of the abstract was read. The number of women, the measurement method (for example indicator dilution) and how body size was handled are not known.
+
+        Simulation:
+        - Reference arm: a non-pregnant woman (female = 1). This stands for the follicular-phase measurement before conception. The model has no menstrual cycle, so the cycle phase is lost.
+        - Perturbed arm: the same woman, pregnant (female = 1, pregnant = 1).
+        - Duration 70 days. Twelve menstrual weeks is 84 days from the last menstrual period. Conception comes about 14 days after that, so the pregnancy has run about 70 days (84 − 14). The choice makes no difference: plasma_volume_factor is computed directly from the pregnant setting and has no time course. It is 1.45 from the first instant of pregnancy to the last.
+        - Observable: plasma_volume_factor. In this model the female setting does not change plasma volume, so the non-pregnant woman's factor is 1 and the ratio between arms equals the pregnant arm's factor.
+
+        What is lost:
+        - Pregnancy is one fixed state. V_plasma_pregnancy = 1.45 comes from general knowledge of the rise over a whole pregnancy (40 to 50%, no source checked). There is no week-by-week course, so the model cannot tell the first trimester from term.
+        - Plasma volume is not a pool with its own dynamics. It is a multiplier set by a switch. This test therefore checks one hand-set number against a measured first-trimester value. It does not test any mechanism.
+        - Differences between women, cycle phase, and body size or weight gain are not represented.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 70.0
+        interval_days: 1.75
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: ratio_range
+        observable: plasma_volume_factor
+        low: 1.02
+        high: 1.26
+        reading: '"plasma volume at 12 menstrual weeks is expanded by approximately 14% (mean ± SD 14%
+          ± 12%) relative to follicular phase measurements taken before conception" is read as the ratio
+          of pregnant to non-pregnant plasma volume. The mean is 1.14. The bounds are the mean ± 1 SD
+          (1.14 ± 0.12, giving 1.02 to 1.26), taken as the range for a typical woman. The SD describes
+          how much women differ from each other. It is not the uncertainty of the mean, and the sample
+          size needed to give a standard error is not in the material. The bounds are therefore generous
+          for a group mean.'
+      could_have_disagreed: 'Yes, and it is expected to disagree. By construction the model gives plasma_volume_factor
+        = 1.45 at every point in pregnancy, a ratio of 1.45. That is outside 1.02 to 1.26 and about 27%
+        above the reported mean of 1.14. The conflict is structural: pregnancy is a single fixed state
+        with no time course. Lowering V_plasma_pregnancy to about 1.14 would hide the problem. The measured
+        first-trimester value would then stand in for the whole pregnancy, which the parameter''s own
+        basis (40 to 50% overall) says is wrong for late pregnancy. The conflict should be left open until
+        pregnancy has a course by gestational week. Even then, agreement would show only that a hand-set
+        number matches. Plasma volume here is a multiplier, not a mechanism.'
+      assumptions:
+      - assume-bridge-worker-pregnancy-plasma-volume-step-against-own-prepregnancy
+    claim: claim-ac923adddf@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Yes, and it is expected to disagree. By construction the model gives plasma_volume_factor
+  = 1.45 at every point in pregnancy, a ratio of 1.45. That is outside 1.02 to 1.26 and about 27% above
+  the reported mean of 1.14. The conflict is structural: pregnancy is a single fixed state with no time
+  course. Lowering V_plasma_pregnancy to about 1.14 would hide the problem. The measured first-trimester
+  value would then stand in for the whole pregnancy, which the parameter''s own basis (40 to 50% overall)
+  says is wrong for late pregnancy. The conflict should be left open until pregnancy has a course by gestational
+  week. Even then, agreement would show only that a hand-set number matches. Plasma volume here is a multiplier,
+  not a mechanism.'

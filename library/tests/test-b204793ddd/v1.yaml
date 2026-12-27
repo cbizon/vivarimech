@@ -1,0 +1,222 @@
+id: test-b204793ddd
+version: 1
+compares:
+  claim: claim-814dd1119b@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 0.0
+      after_history: true
+    duration_days: 365.0
+    interval_days: 9.125
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 0.0
+      after_history: true
+    history_days: 280.0
+    reference_duration_days: 84.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy South African women followed from term through the first year after childbirth (PMID:3704870). Only the abstract was read. The sampling times after 12 weeks, the number of women, whether they breastfed, whether they used contraception, and the copper assay are not known.
+
+    Simulation:
+    - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) through a history of 280 days. This stands for a 40-week gestation. The 280 days is my choice; the abstract gives no gestational age, though "at term" supports it.
+    - At the end of the history, pregnant is set to 0 (after_history) in both arms. This stands for delivery.
+    - Perturbed arm: read 365 days after delivery, the end of the first year.
+    - Reference arm: same settings, read 84 days after delivery (reference_duration_days = 84), the 12-week sample.
+    - Observable: Cu_serum, serum total copper in microgram/dL.
+    - The claim says copper "remained constant at all the other sampling periods". The intermediate sampling times are not known, so the test compares only the 12-week point with the 52-week point. A sampling point before 12 weeks, if there was one, is not covered.
+
+    What is lost:
+    - Pregnancy is one fixed state (ceruloplasmin synthesis x2.5, plasma volume x1.45) with no week-by-week course.
+    - The postpartum woman is the model's non-pregnant woman. Lactation, the return of menstrual cycles, any hormonal contraception (no oral_oestrogen_dose is set), postpartum inflammation and blood loss at delivery are not represented.
+    - When pregnant is set to 0, plasma volume drops back to normal at once. By 84 days this no longer matters.
+    - Population: South African women. The model's female setting is fitted to NHANES US women.
+prediction:
+  observable: Cu_serum
+  healthy: 113.64863019591779
+  perturbed: 113.38640335625792
+  ratio: 0.9976926528792488
+  direction: unchanged
+observed:
+  statement: In healthy South African women followed after childbirth, mean maternal serum copper stayed
+    constant at all sampling periods other than the fall between delivery and 12 weeks.
+  supports: null
+  passage: The mean maternal serum copper levels decreased from 217.73 +/- 64.34 micrograms/100 ml at
+    delivery to 141.65 +/- 45.60 micrograms/100 ml at 12 weeks (P less than 0.05); they remained constant
+    at all the other sampling periods.
+  span: they remained constant at all the other sampling periods
+  expected: unchanged
+  reading: '"they remained constant at all the other sampling periods" is read as serum copper at 52 weeks
+    after delivery being unchanged from serum copper at 12 weeks, in the same woman. The fall from delivery
+    to 12 weeks is a separate claim.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-postpartum-woman-as-non-pregnant-female
+- assume-hypothesis-92149d252c-1
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T18:51:58+00:00'
+  code_version:
+    commit: bab8d8267af985725ca54244064b5e1f3b446755
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-814dd1119b
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy South African women followed from term through the first year after childbirth (PMID:3704870). Only the abstract was read. The sampling times after 12 weeks, the number of women, whether they breastfed, whether they used contraception, and the copper assay are not known.
+
+        Simulation:
+        - Both arms are a woman (female = 1) who is pregnant (pregnant = 1) through a history of 280 days. This stands for a 40-week gestation. The 280 days is my choice; the abstract gives no gestational age, though "at term" supports it.
+        - At the end of the history, pregnant is set to 0 (after_history) in both arms. This stands for delivery.
+        - Perturbed arm: read 365 days after delivery, the end of the first year.
+        - Reference arm: same settings, read 84 days after delivery (reference_duration_days = 84), the 12-week sample.
+        - Observable: Cu_serum, serum total copper in microgram/dL.
+        - The claim says copper "remained constant at all the other sampling periods". The intermediate sampling times are not known, so the test compares only the 12-week point with the 52-week point. A sampling point before 12 weeks, if there was one, is not covered.
+
+        What is lost:
+        - Pregnancy is one fixed state (ceruloplasmin synthesis x2.5, plasma volume x1.45) with no week-by-week course.
+        - The postpartum woman is the model's non-pregnant woman. Lactation, the return of menstrual cycles, any hormonal contraception (no oral_oestrogen_dose is set), postpartum inflammation and blood loss at delivery are not represented.
+        - When pregnant is set to 0, plasma volume drops back to normal at once. By 84 days this no longer matters.
+        - Population: South African women. The model's female setting is fitted to NHANES US women.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 0.0
+          after_history: true
+        duration_days: 365.0
+        interval_days: 9.125
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 0.0
+          after_history: true
+        history_days: 280.0
+        reference_duration_days: 84.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: unchanged
+        tolerance: 0.1
+        reading: '"they remained constant at all the other sampling periods" is read as serum copper at
+          52 weeks after delivery being unchanged from serum copper at 12 weeks, in the same woman. The
+          fall from delivery to 12 weeks is a separate claim.'
+      could_have_disagreed: 'Almost not. In the model, ending a pregnancy is a step change in a constant
+        setting. The slowest pool relevant to serum copper is copper on ceruloplasmin, with a half-life
+        of 6.1 days. Deep tissue copper has a half-life of about 8 days, and the hepatocyte store returns
+        at 0.42 per day. All of these have settled long before 84 days, which is more than 13 ceruloplasmin
+        half-lives. Nothing in the model changes between 12 and 52 weeks after delivery: it has no lactation,
+        no return of cycles, no contraception and no postpartum course. So "unchanged" follows from the
+        structure, and agreement tells us only that the model has no slow postpartum process. That absence
+        is itself unexamined. A real change after 12 weeks, for example on starting a combined pill or
+        on weaning, could not appear in this run.'
+      assumptions:
+      - assume-bridge-worker-postpartum-woman-as-non-pregnant-female
+      - assume-hypothesis-92149d252c-1
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-814dd1119b@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Almost not. In the model, ending a pregnancy is a step change in a constant setting.
+  The slowest pool relevant to serum copper is copper on ceruloplasmin, with a half-life of 6.1 days.
+  Deep tissue copper has a half-life of about 8 days, and the hepatocyte store returns at 0.42 per day.
+  All of these have settled long before 84 days, which is more than 13 ceruloplasmin half-lives. Nothing
+  in the model changes between 12 and 52 weeks after delivery: it has no lactation, no return of cycles,
+  no contraception and no postpartum course. So "unchanged" follows from the structure, and agreement
+  tells us only that the model has no slow postpartum process. That absence is itself unexamined. A real
+  change after 12 weeks, for example on starting a combined pill or on weaning, could not appear in this
+  run.'

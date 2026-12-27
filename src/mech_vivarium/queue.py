@@ -60,7 +60,11 @@ def queue(root) -> list[dict]:
 
     for conflict in conflicts(root):
         if conflict["open"]:
+            prediction = records.read_ref(root, "tests", conflict["test"])["prediction"]
             items.append({"category": 1, "kind": "conflict", "target": conflict["test"], "score": 1,
+                          # what the model gave when this was listed: a test keeps its version when the model
+                          # changes, so this is what tells a conflict already worked from one that has moved
+                          "prediction": {arm: prediction[arm] for arm in ("healthy", "perturbed")},
                           "why": f"Disagrees with {conflict['claim']}; {len(conflict['resolutions'])} resolutions "
                                  "proposed, none that settles it."
                                  + (f" Cause identified: {', '.join(conflict['cause'])}; no fix available yet."

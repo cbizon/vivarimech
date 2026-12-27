@@ -1,0 +1,193 @@
+id: test-b021d06f1c
+version: 1
+compares:
+  claim: claim-113498fbfa@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 200.0
+    interval_days: 5.0
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy Finnish women, sampled in each trimester and compared with nonpregnant women. The abstract was read; the full text was not. Group sizes, ages, contraceptive use and assay are unknown.
+
+    Simulation: both arms are an adult woman (female = 1).
+    - Reference arm: female = 1 only.
+    - Perturbed arm: female = 1 and pregnant = 1, held for 200 days.
+
+    Why 200 days. Ceruloplasmin copper has a half-life of about 6 days, so by 200 days the plasma pools have settled. 200 days falls in the late 2nd to early 3rd trimester. The model has no week-by-week course of pregnancy: the pregnancy setting is a constant step. So the three trimesters cannot be separated, and one reading stands for "during pregnancy".
+
+    Units. The reported means are 1.48, 1.91 and 2.20 mg/L. 1 mg/L = 100 microgram/dL, so these are 148, 191 and 220 microgram/dL in the model's units. The nonpregnant value is not in the quoted span, so no ratio can be formed. The rising trend across trimesters cannot be tested. The model woman's serum copper is itself a fit to NHANES and may differ from the Finnish nonpregnant group. For these reasons only the direction is tested.
+
+    What is lost:
+    - The trimester time course.
+    - Gestational changes other than ceruloplasmin synthesis and plasma volume, such as placental and fetal copper uptake and changes in absorption or bile.
+    - The postpartum value, which is a separate claim.
+prediction:
+  observable: Cu_serum
+  healthy: 113.38263122137356
+  perturbed: 160.22747068588674
+  ratio: 1.4131571031638093
+  direction: increased
+observed:
+  statement: In healthy Finnish women, serum copper during pregnancy is significantly higher than in nonpregnant
+    women, at about 1.48 mg/l in the 1st trimester, 1.91 mg/l in the 2nd and 2.20 mg/l in the 3rd. The
+    passage says "it" and does not name the analyte. Serum copper is taken from the paper's title and
+    the copper model.
+  supports: null
+  passage: During pregnancy it was significantly higher (1.48 +/- 0.31, 1.91 +/- 0.25 and 2.20 +/- 0.36
+    mg/l during the 1st, 2nd and 3rd trimesters, respectively) and 5 weeks postpartum it was still higher
+    (1.09 +/- 0.17 mg/l) than in the nonpregnant women.
+  span: During pregnancy it was significantly higher (1.48 +/- 0.31, 1.91 +/- 0.25 and 2.20 +/- 0.36 mg/l
+    during the 1st, 2nd and 3rd trimesters, respectively)
+  expected: increased
+  reading: '"During pregnancy it was significantly higher ... than in the nonpregnant women", with "it"
+    read as serum copper (from the title). This is read as Cu_serum in a pregnant woman being higher than
+    in a nonpregnant woman. The trimester means (1.48, 1.91 and 2.20 mg/L, which are 148, 191 and 220
+    microgram/dL) are not used as bounds. The nonpregnant value they would be compared with is not given,
+    and the model has no trimester time course.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-pregnancy-as-constant-setting
+- assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+- assume-struct-hand-plasma-concentrations-2
+run:
+  timestamp: '2026-12-26T16:22:16+00:00'
+  code_version:
+    commit: 181acbe8ef07d6cdc19ea55eb9ec6f69c2844239
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-113498fbfa
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy Finnish women, sampled in each trimester and compared with nonpregnant women. The abstract was read; the full text was not. Group sizes, ages, contraceptive use and assay are unknown.
+
+        Simulation: both arms are an adult woman (female = 1).
+        - Reference arm: female = 1 only.
+        - Perturbed arm: female = 1 and pregnant = 1, held for 200 days.
+
+        Why 200 days. Ceruloplasmin copper has a half-life of about 6 days, so by 200 days the plasma pools have settled. 200 days falls in the late 2nd to early 3rd trimester. The model has no week-by-week course of pregnancy: the pregnancy setting is a constant step. So the three trimesters cannot be separated, and one reading stands for "during pregnancy".
+
+        Units. The reported means are 1.48, 1.91 and 2.20 mg/L. 1 mg/L = 100 microgram/dL, so these are 148, 191 and 220 microgram/dL in the model's units. The nonpregnant value is not in the quoted span, so no ratio can be formed. The rising trend across trimesters cannot be tested. The model woman's serum copper is itself a fit to NHANES and may differ from the Finnish nonpregnant group. For these reasons only the direction is tested.
+
+        What is lost:
+        - The trimester time course.
+        - Gestational changes other than ceruloplasmin synthesis and plasma volume, such as placental and fetal copper uptake and changes in absorption or bile.
+        - The postpartum value, which is a separate claim.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-oestrogen-status
+          parameter: pregnant
+          value: 1.0
+        duration_days: 200.0
+        interval_days: 5.0
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: direction
+        observable: Cu_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"During pregnancy it was significantly higher ... than in the nonpregnant women", with
+          "it" read as serum copper (from the title). This is read as Cu_serum in a pregnant woman being
+          higher than in a nonpregnant woman. The trimester means (1.48, 1.91 and 2.20 mg/L, which are
+          148, 191 and 220 microgram/dL) are not used as bounds. The nonpregnant value they would be compared
+          with is not given, and the model has no trimester time course.'
+      could_have_disagreed: |-
+        Yes, partly. Pregnancy multiplies ceruloplasmin synthesis by 2.5, and this also scales the capacity to load copper onto it. It also multiplies plasma volume by 1.45, which dilutes the result. Serum copper rises only if the ceruloplasmin-bound copper mass grows more than 1.45-fold. Loading depends cooperatively on hepatocyte copper and may be limited by copper supply, so the result could have been flat or a fall.
+
+        However, the 2.5 synthesis factor comes from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy. That figure was chosen with this kind of rise in mind, and no source was checked for it. Agreement therefore mostly confirms that the hand-set factors are consistent with each other. It is weak evidence for any mechanism.
+      assumptions:
+      - assume-bridge-worker-pregnancy-as-constant-setting
+      - assume-struct-hand-ceruloplasmin-loaded-cooperatively-hepatic-systemic
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+      - assume-struct-hand-plasma-concentrations-2
+    claim: claim-113498fbfa@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, partly. Pregnancy multiplies ceruloplasmin synthesis by 2.5, and this also scales the capacity to load copper onto it. It also multiplies plasma volume by 1.45, which dilutes the result. Serum copper rises only if the ceruloplasmin-bound copper mass grows more than 1.45-fold. Loading depends cooperatively on hepatocyte copper and may be limited by copper supply, so the result could have been flat or a fall.
+
+  However, the 2.5 synthesis factor comes from general knowledge that ceruloplasmin rises two- to three-fold in pregnancy. That figure was chosen with this kind of rise in mind, and no source was checked for it. Agreement therefore mostly confirms that the hand-set factors are consistent with each other. It is weak evidence for any mechanism.

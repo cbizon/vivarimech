@@ -1,0 +1,56 @@
+id: work-20261226T152803Z-e223139025a2
+version: 1
+item:
+  category: 5
+  kind: gap
+  target: test-a9be5a9a82@v19
+  score: 0
+  why: Decided by hand.
+fingerprint: e223139025a2
+actions:
+- wrote: test
+  ref: test-1c4b38d636@v1
+  outcome: agrees
+notes: |
+  Decided by hand. Setting: US men aged 20 and over, NHANES 2011-2016, unweighted. This is the highest third of zinc intake from one 24-hour recall (food and beverages), n=779. It is mapped onto the healthy adult human model at steady state.
+
+  Zinc intake: the group median is 18.33 mg/day and the model default diet_Zn is 10 mg/day. The factor is 18.33 / 10 = 1.833 on diet_Zn in copper-intestinal-zinc-absorption. The healthy arm stays at 10 mg/day and is not used in the comparison. Only the perturbed arm's value is read.
+
+  Duration: 365 days, long enough for the enterocyte, plasma and hepatocyte pools to settle. The hepatocyte pool turns over on a timescale of weeks. The survey is cross-sectional and reflects habitual intake, so reading at steady state is the matching choice.
+
+  Units: the claim gives microgram/dL, the same units as Cu_serum, so no conversion is needed. Cu_serum is Cu_plasma_total / V_plasma (3 L), and serum is treated as plasma.
+
+  What is lost:
+  - Copper intake. The material gives none for this group, so diet_Cu stays at the 1.2 mg/day default. People who eat more zinc probably also eat more copper, and the model does not represent that.
+  - Iron intake. It stays at the default.
+  - Sex, body size and plasma volume differences, and variation between people. One deterministic model stands for the typical man in the group.
+  - One-day recall noise, which mixes the thirds together.
+  - Survey weighting.
+
+  Hand estimate, not run:
+  - Zn_enterocyte scales linearly with intake: 0.694 × 1.833 ≈ 1.27 mg.
+  - The zinc export factor becomes (5 + 0.694) / (5 + 1.27) ≈ 0.91.
+  - Copper export falls by about 9%, partly offset by the mucosal block. Serum copper should drop a few percent below the healthy 96.6 microgram/dL, to roughly 92–95.
+
+  Inflammation, added by hand on 2026-12-23:
+  - The person's C-reactive protein is set to the group's median in NHANES 2015-2016 (men aged 20 and over, median 1.6 mg/L), in place of the 0.5 mg/L of the model as written, which is a man with little inflammation. Ceruloplasmin synthesis rises with it.
+  - C-reactive protein was measured only in 2015-2016; that median stands for 2011-2016, and for every third of intake (assume-bridge-hand-group-median-crp).
+
+  Inflammation as interleukin-6, changed by hand on 2026-12-26:
+  - C-reactive protein is no longer something the model is given. It is made by the liver in response to interleukin-6, as ceruloplasmin is, so the person is given the interleukin-6 that would hold the group's median C-reactive protein: 1.6 mg/L as 3.2 times the interleukin-6 of a man with little inflammation, whose C-reactive protein is 0.5 mg/L.
+  - This takes steady-state C-reactive protein to be proportional to interleukin-6, and the group to take no oral oestrogen, which raises C-reactive protein about three-fold on its own (assume-bridge-hand-crp-gives-interleukin-6).
+llm:
+  calls: 0
+  cost_usd: 0
+  models: []
+run:
+  timestamp: '2026-12-26T15:28:03+00:00'
+  code_version:
+    commit: 6bec19cd02f3ca38e0950823e86c51df7257a474
+    dirty: true
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1

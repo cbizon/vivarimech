@@ -1,0 +1,182 @@
+id: test-fe8989af7c
+version: 1
+compares:
+  claim: claim-a9d1a23f78@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      factor: 100.0
+    duration_days: 5.0
+    interval_days: 0.125
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: surgical patients with serum acute-phase proteins measured after operation (PMID:1086592). Only one sentence of the abstract was available. The type of surgery, the patients, the sampling days, the assay and the size of the rise are not known.
+
+    Simulation:
+    - Surgery is mapped as a rise in interleukin-6 reaching the liver: IL6_relative x100 in copper-oestrogen-status, held for the whole run, compared with the model as written (a healthy man). The paper compares patients before and after surgery; the unperturbed model stands for the pre-operative sample.
+    - The factor of 100 is my choice. The only guide in the material is the basis of CRP_IL6_exponent, which says interleukin-6 peaks a few hundred times above resting after major surgery (PMID:11248174). 100 is a round figure below that peak, standing for an average over the days after operation.
+    - duration_days = 5, also my choice. The passage says only that these proteins rise after C-reactive protein does. With copper on ceruloplasmin turning over at 0.1136 per day, five days is long enough for a rise to show.
+    - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it. The assay in the paper is not known; "quantitation" in the title is read as a protein measurement.
+
+    Rough expectation by hand, not run: ln(100) x 0.115 is about 0.53, so ceruloplasmin transcription is about 1.5 times normal, and serum ceruloplasmin about 1.2 times normal at day 5.
+
+    What is lost:
+    - Three of the four proteins. Agreement says nothing about alpha-1 acid glycoprotein, alpha-1 antitrypsin or haptoglobin.
+    - The shape of the stimulus. Real interleukin-6 peaks within about a day and falls; here it is a constant step, which overstates exposure late in the run.
+    - Haemodilution, blood loss and plasma proteins leaving the circulation after surgery, which the component's description lists as not modelled. These lower ceruloplasmin in the first day or two.
+    - The ordering against C-reactive protein ("subsequent to") is a separate claim and is not tested here.
+    - Patients of either sex and any age are represented by the model's healthy adult man.
+prediction:
+  observable: Cp_serum
+  healthy: 30.367899535543685
+  perturbed: 36.77010476293005
+  ratio: 1.2108214702137365
+  direction: increased
+observed:
+  statement: In human surgical patients, serum levels of the acute-phase proteins alpha-1 acid glycoprotein,
+    ceruloplasmin, alpha-1 antitrypsin and haptoglobin increase in response to surgical procedures.
+  supports: null
+  passage: Serum levels of other "acute-phase proteins," such as alpha-1 acid glycoprotein, ceruloplasmin,
+    alpha-1 antitrypsin, and haptoglobin, were found to increase in response to surgical procedures, but
+    subsequent to the increase in C-reactive protein.
+  span: Serum levels of other "acute-phase proteins," such as alpha-1 acid glycoprotein, ceruloplasmin,
+    alpha-1 antitrypsin, and haptoglobin, were found to increase in response to surgical procedures
+  expected: increased
+  reading: '"Serum levels of ... ceruloplasmin ... were found to increase in response to surgical procedures"
+    is read as serum ceruloplasmin protein higher after surgery than before. The other three proteins
+    named have no observable in the model. No size is given, so only the direction is compared.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-surgery-as-sustained-interleukin-6-rise
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+- assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T20:42:29+00:00'
+  code_version:
+    commit: 7798339cd9201818ba34a186a072a9b820a29abe
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-plasma-concentrations@v3
+  inputs:
+    spec:
+      claim: claim-a9d1a23f78
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: surgical patients with serum acute-phase proteins measured after operation (PMID:1086592). Only one sentence of the abstract was available. The type of surgery, the patients, the sampling days, the assay and the size of the rise are not known.
+
+        Simulation:
+        - Surgery is mapped as a rise in interleukin-6 reaching the liver: IL6_relative x100 in copper-oestrogen-status, held for the whole run, compared with the model as written (a healthy man). The paper compares patients before and after surgery; the unperturbed model stands for the pre-operative sample.
+        - The factor of 100 is my choice. The only guide in the material is the basis of CRP_IL6_exponent, which says interleukin-6 peaks a few hundred times above resting after major surgery (PMID:11248174). 100 is a round figure below that peak, standing for an average over the days after operation.
+        - duration_days = 5, also my choice. The passage says only that these proteins rise after C-reactive protein does. With copper on ceruloplasmin turning over at 0.1136 per day, five days is long enough for a rise to show.
+        - Observable: Cp_serum, ceruloplasmin protein as an immunoassay measures it. The assay in the paper is not known; "quantitation" in the title is read as a protein measurement.
+
+        Rough expectation by hand, not run: ln(100) x 0.115 is about 0.53, so ceruloplasmin transcription is about 1.5 times normal, and serum ceruloplasmin about 1.2 times normal at day 5.
+
+        What is lost:
+        - Three of the four proteins. Agreement says nothing about alpha-1 acid glycoprotein, alpha-1 antitrypsin or haptoglobin.
+        - The shape of the stimulus. Real interleukin-6 peaks within about a day and falls; here it is a constant step, which overstates exposure late in the run.
+        - Haemodilution, blood loss and plasma proteins leaving the circulation after surgery, which the component's description lists as not modelled. These lower ceruloplasmin in the first day or two.
+        - The ordering against C-reactive protein ("subsequent to") is a separate claim and is not tested here.
+        - Patients of either sex and any age are represented by the model's healthy adult man.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          factor: 100.0
+        duration_days: 5.0
+        interval_days: 0.125
+      comparison:
+        kind: direction
+        observable: Cp_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '"Serum levels of ... ceruloplasmin ... were found to increase in response to surgical
+          procedures" is read as serum ceruloplasmin protein higher after surgery than before. The other
+          three proteins named have no observable in the model. No size is given, so only the direction
+          is compared.'
+      could_have_disagreed: Hardly. The model raises ceruloplasmin transcription with interleukin-6 by
+        construction, and Cp_serum counts the protein with or without copper, so a shortage of copper
+        to load could not hide the rise. Nothing modelled pulls ceruloplasmin down after surgery, since
+        dilution and protein loss are left out. Once surgery is mapped as raised interleukin-6, the direction
+        is fixed. Agreement shows only that the wiring is in place; it is not evidence for the size or
+        timing of the response, and not for the other three proteins.
+      assumptions:
+      - assume-bridge-worker-surgery-as-sustained-interleukin-6-rise
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+      - assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+      - assume-struct-hand-ceruloplasmin-protein-with-and-without-copper-hepatic-systemic
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-a9d1a23f78@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: Hardly. The model raises ceruloplasmin transcription with interleukin-6 by construction,
+  and Cp_serum counts the protein with or without copper, so a shortage of copper to load could not hide
+  the rise. Nothing modelled pulls ceruloplasmin down after surgery, since dilution and protein loss are
+  left out. Once surgery is mapped as raised interleukin-6, the direction is fixed. Agreement shows only
+  that the wiring is in place; it is not evidence for the size or timing of the response, and not for
+  the other three proteins.

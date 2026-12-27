@@ -1,0 +1,212 @@
+id: test-fd612c263b
+version: 1
+compares:
+  claim: claim-888f8e345f@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    duration_days: 9125.0
+    interval_days: 30.0
+    reference:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  source_context:
+    cell_types:
+    - id: CL:0000182
+      label: hepatocyte
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: one patient, a 25-year-old woman homozygous for ATP7B c.2930C>T p.(Thr977Met), presenting with fulminant hepatic failure; liver copper 2119 mcg/g against a laboratory range of 10-35 mcg/g (PMID:35103209).
+
+    Simulation:
+    - Perturbed arm: a woman (female = 1) with ATP7B_germline in copper-gene-function x0.02, the library's current stand-in for Wilson disease, held for 25 years x 365 = 9125 days. The defect is inherited, so it is set once, body-wide.
+    - Reference arm: a woman (female = 1) with normal ATP7B, same duration. The comparison is a value range on the perturbed arm, so the reference arm serves only as a check that the healthy value (about 23.7 microgram/g dry weight for the model as written) sits inside the paper's 10-35 range.
+    - Observable: Cu_liver_dry, microgram/g dry weight. mcg/g is the same unit as microgram/g, so no conversion is needed. The paper does not say "dry weight" in the passage; the 10-35 range is that of a dry-weight assay, and it is read as such.
+    - Band: 2119 / 2 = 1060 to 2119 x 2 = 4238 microgram/g. The two-fold width is my choice, not the paper's; it allows for one biopsy from one patient (sampling variation within a cirrhotic liver, assay error).
+
+    What is lost:
+    - The residual function of p.Thr977Met is not given. 2% is a figure chosen to match cohort means, not this variant. A patient presenting with fulminant failure at 25 may lie at one end of the range.
+    - The patient's life from birth is run as 25 years of an adult model; growth and childhood intake are not represented.
+    - Fulminant hepatic failure itself (massive necrosis, haemolysis, copper release) is represented only through the model's copper-driven hepatocyte loss. Cu_liver_dry divides hepatocyte copper by a fixed 1500 g liver at a fixed dry fraction of 0.29, so loss of hepatocytes or scarring changes the model's value in a way a biopsy of surviving tissue would not show.
+    - Treatment status before the biopsy is not stated in the conditions given and none is set. The tissue was presumably the explant; that is not stated either.
+    - Diet is left at the model's 1.2 mg/day.
+  source_details:
+  - A 25-year-old female with no prior medical history presented with jaundice and fatigue with laboratory
+    studies demonstrating marked hyperbilirubinemia and coagulopathy.
+  - 'Quantitative hepatic copper content was 2119 mcg/g (range: 10−35 mcg/g). Recipient genetic testing
+    revealed c.2930C>T p. (Thr977Met) variant in homozygosity in the ATP7B gene. Donor was noted to be
+    heterozygous for the mutation.'
+prediction:
+  observable: Cu_liver_dry
+  healthy: 23.674741774641063
+  perturbed: 373.1348880853275
+  ratio: 15.760885235293538
+observed:
+  statement: In a patient with Wilson disease presenting with fulminant hepatic failure (a 25-year-old
+    woman), quantitative hepatic copper content was 2119 mcg/g, far above the reference range of 10–35
+    mcg/g.
+  supports: null
+  passage: 'Quantitative hepatic copper content was 2119 mcg/g (range: 10−35 mcg/g).'
+  span: 'Quantitative hepatic copper content was 2119 mcg/g (range: 10−35 mcg/g).'
+  expected:
+    low: 1060
+    high: 4238
+  reading: '"Quantitative hepatic copper content was 2119 mcg/g" is read as liver copper of 2119 microgram/g
+    dry weight in the Wilson arm. Units are already those of Cu_liver_dry. The band is two-fold either
+    side of the single value: 2119/2 = 1060, 2119 x 2 = 4238. "(range: 10-35 mcg/g)" is the laboratory''s
+    normal range and is used only as a check on the healthy arm, not as the tested bound.'
+method:
+  kind: value_range
+  arm: perturbed
+  low: 1060
+  high: 4238
+  description: Value of one arm at the end of the run, in the component's units, against a range. A value
+    sitting on a bound, to the solver's precision, has not cleared it.
+outcome: disagrees_unresolved
+assumptions:
+- assume-bridge-human-clinical-struct-cp-loading-linear
+- assume-bridge-worker-bridge-hepatic-copper-mcg-per-g-as-dry-weight-single-biopsy
+- assume-bridge-worker-bridge-thr977met-homozygote-as-2pct-atp7b
+- assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+- assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+- assume-struct-hand-gene-function-1
+- assume-struct-hand-gene-function-2
+- assume-struct-hand-tissue-concentrations-1
+run:
+  timestamp: '2026-12-26T20:16:39+00:00'
+  code_version:
+    commit: 79ff573cc39857f28b2004f593d24d872fd78ecc
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v9
+  - copper-tissue-concentrations@v1
+  inputs:
+    spec:
+      claim: claim-888f8e345f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: one patient, a 25-year-old woman homozygous for ATP7B c.2930C>T p.(Thr977Met), presenting with fulminant hepatic failure; liver copper 2119 mcg/g against a laboratory range of 10-35 mcg/g (PMID:35103209).
+
+        Simulation:
+        - Perturbed arm: a woman (female = 1) with ATP7B_germline in copper-gene-function x0.02, the library's current stand-in for Wilson disease, held for 25 years x 365 = 9125 days. The defect is inherited, so it is set once, body-wide.
+        - Reference arm: a woman (female = 1) with normal ATP7B, same duration. The comparison is a value range on the perturbed arm, so the reference arm serves only as a check that the healthy value (about 23.7 microgram/g dry weight for the model as written) sits inside the paper's 10-35 range.
+        - Observable: Cu_liver_dry, microgram/g dry weight. mcg/g is the same unit as microgram/g, so no conversion is needed. The paper does not say "dry weight" in the passage; the 10-35 range is that of a dry-weight assay, and it is read as such.
+        - Band: 2119 / 2 = 1060 to 2119 x 2 = 4238 microgram/g. The two-fold width is my choice, not the paper's; it allows for one biopsy from one patient (sampling variation within a cirrhotic liver, assay error).
+
+        What is lost:
+        - The residual function of p.Thr977Met is not given. 2% is a figure chosen to match cohort means, not this variant. A patient presenting with fulminant failure at 25 may lie at one end of the range.
+        - The patient's life from birth is run as 25 years of an adult model; growth and childhood intake are not represented.
+        - Fulminant hepatic failure itself (massive necrosis, haemolysis, copper release) is represented only through the model's copper-driven hepatocyte loss. Cu_liver_dry divides hepatocyte copper by a fixed 1500 g liver at a fixed dry fraction of 0.29, so loss of hepatocytes or scarring changes the model's value in a way a biopsy of surviving tissue would not show.
+        - Treatment status before the biopsy is not stated in the conditions given and none is set. The tissue was presumably the explant; that is not stated either.
+        - Diet is left at the model's 1.2 mg/day.
+      source_details:
+      - A 25-year-old female with no prior medical history presented with jaundice and fatigue with laboratory
+        studies demonstrating marked hyperbilirubinemia and coagulopathy.
+      - 'Quantitative hepatic copper content was 2119 mcg/g (range: 10−35 mcg/g). Recipient genetic testing
+        revealed c.2930C>T p. (Thr977Met) variant in homozygosity in the ATP7B gene. Donor was noted to
+        be heterozygous for the mutation.'
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        - component: copper-gene-function
+          parameter: ATP7B_germline
+          factor: 0.02
+        duration_days: 9125.0
+        interval_days: 30.0
+        reference:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+      comparison:
+        kind: value_range
+        observable: Cu_liver_dry
+        arm: perturbed
+        low: 1060
+        high: 4238
+        reading: '"Quantitative hepatic copper content was 2119 mcg/g" is read as liver copper of 2119
+          microgram/g dry weight in the Wilson arm. Units are already those of Cu_liver_dry. The band
+          is two-fold either side of the single value: 2119/2 = 1060, 2119 x 2 = 4238. "(range: 10-35
+          mcg/g)" is the laboratory''s normal range and is used only as a check on the healthy arm, not
+          as the tested bound.'
+      could_have_disagreed: |-
+        Yes, and it probably will. Earlier records put the model's Wilson liver at about 16 times normal with 2% ATP7B function, which is roughly 16 x 23.7 = 380 microgram/g dry weight, well below 1060. MT_capacity of 400 mg per liver (about 920 microgram/g) may also limit how much the model's store holds. Not run here.
+
+        A miss would not be clean evidence against the structure. It is one patient with an unknown residual function, measured at fulminant failure, against a setting chosen to match cohort means. It would show that the 2% stand-in and the present storage and injury terms do not reach the liver copper of a severe case. Whether lower ATP7B function reaches it should be checked before any parameter is changed. A direction-only reading (raised above 35) would pass at any ATP7B loss and would teach nothing, which is why it was not used.
+      assumptions:
+      - assume-bridge-human-clinical-struct-cp-loading-linear
+      - assume-bridge-worker-bridge-hepatic-copper-mcg-per-g-as-dry-weight-single-biopsy
+      - assume-bridge-worker-bridge-thr977met-homozygote-as-2pct-atp7b
+      - assume-struct-hand-atp7b-trafficking-to-bile-and-induced-metallothionein-hepatic-systemic
+      - assume-struct-hand-ctr1-dependent-hepatic-uptake-hepatic-systemic
+      - assume-struct-hand-gene-function-1
+      - assume-struct-hand-gene-function-2
+      - assume-struct-hand-tissue-concentrations-1
+    claim: claim-888f8e345f@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v9
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Yes, and it probably will. Earlier records put the model's Wilson liver at about 16 times normal with 2% ATP7B function, which is roughly 16 x 23.7 = 380 microgram/g dry weight, well below 1060. MT_capacity of 400 mg per liver (about 920 microgram/g) may also limit how much the model's store holds. Not run here.
+
+  A miss would not be clean evidence against the structure. It is one patient with an unknown residual function, measured at fulminant failure, against a setting chosen to match cohort means. It would show that the 2% stand-in and the present storage and injury terms do not reach the liver copper of a severe case. Whether lower ATP7B function reaches it should be checked before any parameter is changed. A direction-only reading (raised above 35) would pass at any ATP7B loss and would teach nothing, which is why it was not used.

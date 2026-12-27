@@ -1,0 +1,175 @@
+id: test-5b7173f3b0
+version: 1
+compares:
+  claim: claim-b839e2e03f@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 300.0
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1.0
+      after_history: true
+    duration_days: 4.5
+    interval_days: 0.1125
+    history_days: 1.5
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: patients undergoing coronary artery bypass grafting (PMID:12440608). Only one sentence of the abstract is available ('CRP and vitamin B12 were elevated at 6 days but not 6 weeks after the operation'), and the full text was not read. So the patients' number, age, sex, baseline CRP, the type of surgery (on or off pump), drugs, and the comparison group are all unknown. I take the comparison to be with the patients before surgery. The reference arm is the model as written, a healthy adult man with little inflammation (IL6_relative 1, CRP 0.5 mg/L), and it stands for that pre-operative state.
+
+    Simulation:
+    - Perturbed arm: IL6_relative is set to 300 for a history of 1.5 days, standing for the operation and the first post-operative day. When the history ends it is set back to 1 (after_history). duration_days 4.5 then puts the reading at 6 days after the start of the operation.
+    - The 300-fold rise comes from the component's own basis: after major surgery interleukin-6 peaks near 470 pg/mL, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174). The 1.5-day length copies the example run in the component description and has no source for cardiac surgery.
+    - Reference arm: no settings. It runs the same 6 days in total (history plus duration).
+
+    Hand estimate, not run: the component says a pulse like this gives CRP 99 mg/L at its end and 16 mg/L three days later. Another 1.5 days of clearance at 0.8755 per day gives roughly 16 × e^(−1.31) ≈ 4 mg/L, about 8 times the reference.
+
+    What is lost:
+    - A real interleukin-6 course is not a square pulse. After cardiac surgery it falls over days and may have a long tail, and cardiopulmonary bypass is a stimulus of its own.
+    - Interleukin-1, TNF, blood loss, haemodilution, transfusion and drugs (statins, steroids, heparin) are not represented.
+    - The patients have coronary disease and probably a raised baseline CRP. Some may be women. The model is a healthy man.
+    - Only the direction is compared. The abstract gives no numbers.
+prediction:
+  observable: CRP_serum
+  healthy: 0.5
+  perturbed: 3.221733763490367
+  ratio: 6.443467526980734
+  direction: increased
+observed:
+  statement: In patients undergoing coronary artery bypass grafting, serum CRP was elevated 6 days after
+    the operation.
+  supports: null
+  passage: CRP and vitamin B12 were elevated at 6 days but not 6 weeks after the operation.
+  span: CRP and vitamin B12 were elevated at 6 days
+  expected: increased
+  reading: '''CRP ... [was] elevated at 6 days ... after the operation'' is read as serum CRP 6 days after
+    the start of surgery being higher in the perturbed arm than in the unperturbed reference, which stands
+    for the patients before surgery.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-surgery-as-interleukin-6-pulse
+- assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+run:
+  timestamp: '2026-12-26T17:36:41+00:00'
+  code_version:
+    commit: 19c46a1df5ea1ce412b55d7ed1f2348dbec00d57
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-ceruloplasmin-gene@v1
+  - copper-oestrogen-status@v5
+  inputs:
+    spec:
+      claim: claim-b839e2e03f
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: patients undergoing coronary artery bypass grafting (PMID:12440608). Only one sentence of the abstract is available ('CRP and vitamin B12 were elevated at 6 days but not 6 weeks after the operation'), and the full text was not read. So the patients' number, age, sex, baseline CRP, the type of surgery (on or off pump), drugs, and the comparison group are all unknown. I take the comparison to be with the patients before surgery. The reference arm is the model as written, a healthy adult man with little inflammation (IL6_relative 1, CRP 0.5 mg/L), and it stands for that pre-operative state.
+
+        Simulation:
+        - Perturbed arm: IL6_relative is set to 300 for a history of 1.5 days, standing for the operation and the first post-operative day. When the history ends it is set back to 1 (after_history). duration_days 4.5 then puts the reading at 6 days after the start of the operation.
+        - The 300-fold rise comes from the component's own basis: after major surgery interleukin-6 peaks near 470 pg/mL, a few hundred times a resting 1 to 2 pg/mL (PMID:11248174). The 1.5-day length copies the example run in the component description and has no source for cardiac surgery.
+        - Reference arm: no settings. It runs the same 6 days in total (history plus duration).
+
+        Hand estimate, not run: the component says a pulse like this gives CRP 99 mg/L at its end and 16 mg/L three days later. Another 1.5 days of clearance at 0.8755 per day gives roughly 16 × e^(−1.31) ≈ 4 mg/L, about 8 times the reference.
+
+        What is lost:
+        - A real interleukin-6 course is not a square pulse. After cardiac surgery it falls over days and may have a long tail, and cardiopulmonary bypass is a stimulus of its own.
+        - Interleukin-1, TNF, blood loss, haemodilution, transfusion and drugs (statins, steroids, heparin) are not represented.
+        - The patients have coronary disease and probably a raised baseline CRP. Some may be women. The model is a healthy man.
+        - Only the direction is compared. The abstract gives no numbers.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 300.0
+        - component: copper-oestrogen-status
+          parameter: IL6_relative
+          value: 1.0
+          after_history: true
+        duration_days: 4.5
+        interval_days: 0.1125
+        history_days: 1.5
+      comparison:
+        kind: direction
+        observable: CRP_serum
+        expected: increased
+        tolerance: 0.1
+        reading: '''CRP ... [was] elevated at 6 days ... after the operation'' is read as serum CRP 6
+          days after the start of surgery being higher in the perturbed arm than in the unperturbed reference,
+          which stands for the patients before surgery.'
+      could_have_disagreed: 'Only partly. After the interleukin-6 pulse ends, CRP falls on its own clocks:
+        message at 4 per day and plasma at 0.8755 per day. So in principle CRP could be back near baseline
+        by day 6. With the pulse chosen here (300-fold for 1.5 days), my hand estimate is CRP about 8
+        times baseline at day 6. A pulse of about 50-fold or less, or a shorter one, would leave CRP near
+        baseline. So whether the model agrees rests largely on an input the paper does not give. If the
+        rise had been held for the whole 6 days, the model could not have disagreed at all. Agreement
+        here mainly shows that a 19-hour CRP half-life, after a post-surgical-sized interleukin-6 rise,
+        leaves CRP raised 4.5 days later. The companion claim (CRP no longer raised at 6 weeks) is a separate
+        claim, and the model will pass it easily.'
+      assumptions:
+      - assume-bridge-worker-surgery-as-interleukin-6-pulse
+      - assume-struct-hand-acute-phase-pathway-from-interleukin-6-oestrogen-status
+    claim: claim-b839e2e03f@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: 'Only partly. After the interleukin-6 pulse ends, CRP falls on its own clocks: message
+  at 4 per day and plasma at 0.8755 per day. So in principle CRP could be back near baseline by day 6.
+  With the pulse chosen here (300-fold for 1.5 days), my hand estimate is CRP about 8 times baseline at
+  day 6. A pulse of about 50-fold or less, or a shorter one, would leave CRP near baseline. So whether
+  the model agrees rests largely on an input the paper does not give. If the rise had been held for the
+  whole 6 days, the model could not have disagreed at all. Agreement here mainly shows that a 19-hour
+  CRP half-life, after a post-surgical-sized interleukin-6 rise, leaves CRP raised 4.5 days later. The
+  companion claim (CRP no longer raised at 6 weeks) is a separate claim, and the model will pass it easily.'

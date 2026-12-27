@@ -1,0 +1,157 @@
+id: test-e4697acc6a
+version: 1
+compares:
+  claim: claim-15980105ae@v1
+  model:
+  - copper-intestinal-absorption@v14
+  - copper-hepatic-systemic@v24
+  - copper-iron-status-signal@v2
+  - copper-intestinal-zinc-absorption@v6
+  - copper-brain-copper@v4
+  - copper-plasma-concentrations@v3
+  - copper-gene-function@v1
+  - copper-chelation@v1
+  - copper-oestrogen-status@v5
+  - copper-tissue-concentrations@v1
+  - copper-ceruloplasmin-gene@v1
+  - copper-ferroxidase-activity@v1
+context:
+  conditions:
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    duration_days: 3650.0
+    interval_days: 30.0
+  source_context:
+    species:
+      id: NCBITaxon:9606
+      label: Homo sapiens
+    model: copper
+    evidence_source: HUMAN_CLINICAL
+  mapping: |-
+    Source: healthy men and women aged 60-83, from the abstract of PMID:1329483. The full text was not read, so the method, copper intake, group sizes and the women's hormone use are unknown.
+    - Women in this age group are the model with female = 1 (copper-oestrogen-status). Men are the model as written. The reference arm is left empty because the comparison is with a man.
+    - No oral oestrogen is set. Most women aged 60-83 are past menopause, and hormone therapy is not reported in the material.
+    - Both arms keep the model's diet_Cu of 1.2 mg/day. In reality women usually eat less copper than men, and that is lost here.
+    - The run lasts 3650 days so that the liver and plasma pools reach steady state with the higher ceruloplasmin synthesis. J_absorbed is read at the end.
+    - J_absorbed is net copper exported to portal blood. Because both arms have the same intake, its ratio is also the ratio of fractional absorption (the paper reports percent absorbed, 64% and 71% in the younger groups).
+    What is lost:
+    - Age. The model has no age term. The female setting (Cp_synthesis_female 1.19) was fitted to NHANES women of all ages, not to postmenopausal women.
+    - Body size, plasma volume and intake differences between the sexes.
+    - Whatever isotope method the study used. A steady-state flux stands in for absorption of a dose.
+prediction:
+  observable: J_absorbed
+  healthy: 0.5999999978348501
+  perturbed: 0.5999999978447983
+  ratio: 1.0000000000165803
+  direction: unchanged
+observed:
+  statement: In humans aged 60-83 years, copper absorption does not differ between men and women.
+  supports: null
+  passage: Copper absorption was greater in women (71%) than in men (64%) aged 20-59 y (P = 0.02), but
+    did not differ in men and women aged 60-83 y.
+  span: but did not differ in men and women aged 60-83 y
+  expected: unchanged
+  reading: '''did not differ in men and women aged 60-83 y'' is read as J_absorbed being unchanged in
+    a woman (female = 1) compared with the model man, at the same copper intake.'
+method:
+  kind: direction_vs_healthy_arm
+  tolerance: 0.1
+  description: Ratio of the perturbed arm to the healthy arm at the end of the run. Beyond 1 +/- tolerance
+    is increased or decreased; within it is unchanged.
+outcome: agrees
+assumptions:
+- assume-bridge-worker-older-women-as-female-setting
+- assume-hypothesis-6f9c8eed30-2
+- assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+- assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+- assume-struct-hand-oestrogen-status-2
+run:
+  timestamp: '2026-12-26T16:27:00+00:00'
+  code_version:
+    commit: 86a9bfe1407bc62ffccde6f49b3fc10f00e925f9
+    dirty: false
+  python: 3.12.11
+  packages:
+    libroadrunner: 2.10.0
+    antimony: 3.2.0
+    process-bigraph: 1.9.1
+    bigraph-schema: 1.8.1
+  depends_on:
+  - copper-brain-copper@v4
+  - copper-ceruloplasmin-gene@v1
+  - copper-chelation@v1
+  - copper-gene-function@v1
+  - copper-hepatic-systemic@v24
+  - copper-intestinal-absorption@v14
+  - copper-intestinal-zinc-absorption@v6
+  - copper-iron-status-signal@v2
+  - copper-oestrogen-status@v5
+  inputs:
+    spec:
+      claim: claim-15980105ae
+      model:
+      - copper-intestinal-absorption
+      - copper-hepatic-systemic
+      - copper-iron-status-signal
+      - copper-intestinal-zinc-absorption
+      - copper-brain-copper
+      - copper-plasma-concentrations
+      - copper-gene-function
+      - copper-chelation
+      - copper-oestrogen-status
+      - copper-tissue-concentrations
+      - copper-ceruloplasmin-gene
+      - copper-ferroxidase-activity
+      mapping: |-
+        Source: healthy men and women aged 60-83, from the abstract of PMID:1329483. The full text was not read, so the method, copper intake, group sizes and the women's hormone use are unknown.
+        - Women in this age group are the model with female = 1 (copper-oestrogen-status). Men are the model as written. The reference arm is left empty because the comparison is with a man.
+        - No oral oestrogen is set. Most women aged 60-83 are past menopause, and hormone therapy is not reported in the material.
+        - Both arms keep the model's diet_Cu of 1.2 mg/day. In reality women usually eat less copper than men, and that is lost here.
+        - The run lasts 3650 days so that the liver and plasma pools reach steady state with the higher ceruloplasmin synthesis. J_absorbed is read at the end.
+        - J_absorbed is net copper exported to portal blood. Because both arms have the same intake, its ratio is also the ratio of fractional absorption (the paper reports percent absorbed, 64% and 71% in the younger groups).
+        What is lost:
+        - Age. The model has no age term. The female setting (Cp_synthesis_female 1.19) was fitted to NHANES women of all ages, not to postmenopausal women.
+        - Body size, plasma volume and intake differences between the sexes.
+        - Whatever isotope method the study used. A steady-state flux stands in for absorption of a dose.
+      conditions:
+        perturbation:
+        - component: copper-oestrogen-status
+          parameter: female
+          value: 1.0
+        duration_days: 3650.0
+        interval_days: 30.0
+      comparison:
+        kind: direction
+        observable: J_absorbed
+        expected: unchanged
+        tolerance: 0.1
+        reading: '''did not differ in men and women aged 60-83 y'' is read as J_absorbed being unchanged
+          in a woman (female = 1) compared with the model man, at the same copper intake.'
+      could_have_disagreed: |-
+        Barely. The intestinal component has no sex term. The only route from the female switch to absorption is indirect: higher ceruloplasmin synthesis may move Cu_plasma_NCC slightly, and the status-regulated uptake term picks that up. That effect is expected to be small, so 'unchanged' is close to built in.
+        The same structure would also give 'no difference' for men and women aged 20-59, which the same passage contradicts (71% against 64%). So agreement here comes from the model having no sex effect on absorption at any age, not from it capturing anything about older adults. Agreement teaches little. The informative test from this passage is the younger-age claim, which the model would be expected to fail.
+      assumptions:
+      - assume-bridge-worker-older-women-as-female-setting
+      - assume-hypothesis-6f9c8eed30-2
+      - assume-struct-hand-chelation-and-oestrogen-inputs-hepatic-systemic
+      - assume-struct-hand-enterocyte-metallothionein-pathway-intestinal-absorption
+      - assume-struct-hand-oestrogen-status-2
+    claim: claim-15980105ae@v1
+    components:
+    - copper-intestinal-absorption@v14
+    - copper-hepatic-systemic@v24
+    - copper-iron-status-signal@v2
+    - copper-intestinal-zinc-absorption@v6
+    - copper-brain-copper@v4
+    - copper-plasma-concentrations@v3
+    - copper-gene-function@v1
+    - copper-chelation@v1
+    - copper-oestrogen-status@v5
+    - copper-tissue-concentrations@v1
+    - copper-ceruloplasmin-gene@v1
+    - copper-ferroxidase-activity@v1
+could_have_disagreed: |-
+  Barely. The intestinal component has no sex term. The only route from the female switch to absorption is indirect: higher ceruloplasmin synthesis may move Cu_plasma_NCC slightly, and the status-regulated uptake term picks that up. That effect is expected to be small, so 'unchanged' is close to built in.
+  The same structure would also give 'no difference' for men and women aged 20-59, which the same passage contradicts (71% against 64%). So agreement here comes from the model having no sex effect on absorption at any age, not from it capturing anything about older adults. Agreement teaches little. The informative test from this passage is the younger-age claim, which the model would be expected to fail.
