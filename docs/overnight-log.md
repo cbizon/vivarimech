@@ -1148,3 +1148,38 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   with accented letters as the file system spells them, and titles with punctuation that PubMed
   does not find as a phrase (now tried word by word).
 - The 43 newly added papers have not been read yet.
+
+## Forty-three papers read in full (2026-12-27)
+
+- The readers were asked for on Opus, dropping to Sonnet on failure. All eight batches were
+  stopped by safeguards on Opus at the first message and again on Sonnet before any paper was
+  read. They were then run on Fable at the owner's word, and all eight completed.
+- 270 citations and 56 differences recorded, every quote checked against the full text.
+- **What the full texts corrected in what had been taken from abstracts:**
+  - Ceruloplasmin's 6.1-day half-life is the terminal slope of a two-pool curve with about 30%
+    of the protein outside plasma; the plasma pool's own rate is 0.178 per day. The model applied
+    6.1 days to a plasma-only pool. The four "controls" were patients taking copper sulfate.
+  - The marmoset "maximum after one week" was the first sample taken.
+  - A cell study cited for cytokines raising ceruloplasmin message did not measure the message.
+  - Control absorption in the Menkes study is 56%, borrowed from another paper, not 46%.
+  - Retention in the first six days on a low-copper diet is -0.538 mg a day; the abstract's
+    -0.316 is one subject.
+  - Brain cytochrome c oxidase in deficiency is at 38% of control, not 59%.
+  - The pill in the dose-response basis was taken 21 days in 28; its ceruloplasmin was enzyme
+    activity.
+- **Checked through the simulator** (the readers' own comparisons were by hand):
+  - Share of intake exported to blood at 0.38, 0.66, 1.6, 2.49 and 7.8 mg a day: model 1.09,
+    0.75, 0.41, 0.30, 0.14; measured true absorption 0.77, 0.73, 0.40, 0.66, 0.29. The model
+    absorbs more copper than is eaten at the lowest intake, and half what is measured at the
+    highest.
+  - Share of an infused labelled dose in stool within 12 days at the same intakes: model 0.23,
+    0.24, 0.25, 0.26, 0.28; measured 0.12, 0.26, 0.27, 0.34, 0.46. The body regulates copper
+    mostly by how much it excretes; the model does it mostly by how much it takes up.
+  - Plasma label after an intravenous dose: the model reaches a tenth of the dose at about 60
+    minutes; measured about 22.
+  - Urinary copper 12 to 26 microgram a day across intakes; measured 9 to 26. Serum copper and
+    ceruloplasmin nearly flat with intake, as measured.
+- **Confirmed as built:** the sex difference of 1.19; ceruloplasmin by trimester; C-reactive
+  protein clearance; the 50 microgram pill; Menkes absorption of 11 to 13%; biliary excretion
+  in the copper-loaded rat; liver metallothionein turnover.
+- No model value was changed in this round.
