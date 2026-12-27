@@ -1139,3 +1139,12 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   2 declined. Many were untestable because the quoted sentence did not name its analyte and the
   worker read conditions only from open-access text. It now also reads full texts that were added.
 - `docs/papers-wanted.bib` holds the other 60 wanted papers for import into a reference manager.
+
+## Full texts collected (2026-12-26)
+
+- 66 papers were labelled in the reference manager from the wanted list. 49 had a PDF and are in
+  the reading cache; 17 could not be obtained. `docs/papers-in-hand.md` lists both.
+- Reading a label's bib file needed three fixes: braces that protect capitals in titles, names
+  with accented letters as the file system spells them, and titles with punctuation that PubMed
+  does not find as a phrase (now tried word by word).
+- The 43 newly added papers have not been read yet.

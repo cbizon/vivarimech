@@ -20,7 +20,7 @@ How a passage bears on its target:
 - ``differs``: the passage reports something else. Every such citation belongs to a difference.
 - ``context``: bears on it without settling it either way: another species, an indirect measure.
 """
-import glob
+import unicodedata
 import shutil
 import subprocess
 import datetime
@@ -140,6 +140,8 @@ def add_from_bibliography(root, bibliography: Path, papers: Path) -> list[dict]:
     entry saying what was kept or why not.
     """
     done = []
+    # File names as the file system gives them can spell an accented letter in two code points; compare in one form.
+    on_disk = [(unicodedata.normalize("NFC", file.name), file) for file in Path(papers).rglob("*.pdf")]
     for entry in re.split(r"\n(?=@)", Path(bibliography).read_text()):
         title = _bib_field(entry, "title")
         if not title:
@@ -151,8 +153,10 @@ def add_from_bibliography(root, bibliography: Path, papers: Path) -> list[dict]:
             # The whole title first, then the part before a colon: PubMed does not match some long titles. The first
             # author and the year tell the paper from its errata and from comments on it.
             found = []
-            for wording in dict.fromkeys((title, title.split(":")[0])):
-                query = f"{wording}[Title] AND {author}[Author] AND {year}[Date - Publication]"
+            # Last, its longer words one by one: a title with a slash, a bracket or a comma is not found as a phrase.
+            by_word = " AND ".join(f"{word}[Title]" for word in re.findall(r"[A-Za-z][A-Za-z0-9]{4,}", title)[:7])
+            for wording in dict.fromkeys((f"{title}[Title]", f"{title.split(':')[0]}[Title]", by_word)):
+                query = f"{wording} AND {author}[Author] AND {year}[Date - Publication]"
                 found = _politely(root, lambda: pubmed.search(query, 3))["pmids"]
                 if len(found) == 1:
                     break
@@ -160,9 +164,10 @@ def add_from_bibliography(root, bibliography: Path, papers: Path) -> list[dict]:
                 done.append({**line, "left": f"PubMed gives {len(found)} papers with this title, first author and year"})
                 continue
             pmid = found[0]
-        files = sorted(Path(papers).rglob(f"{glob.escape(author)}*{year} - *.pdf"))
+        start = unicodedata.normalize("NFC", author)
         words = set(re.findall(r"[a-z]{5,}", title.lower()))
-        files = [file for file in files if len(words & set(re.findall(r"[a-z]{5,}", file.stem.lower()))) >= min(3, len(words))]
+        files = sorted(file for name, file in on_disk if name.startswith(start) and f" {year} - " in name
+                       and len(words & set(re.findall(r"[a-z]{5,}", name.lower()))) >= min(3, len(words)))
         if len(files) != 1:
             done.append({**line, "pmid": pmid, "left": f"{len(files)} PDFs match under {papers}"})
             continue
@@ -180,7 +185,8 @@ def _bib_field(entry: str, name: str) -> str | None:
     found = re.search(rf'^\s*{name}\s*=\s*(.*?),?\s*$(?=\n\s*\w+\s*=|\n\}})', entry, re.S | re.M | re.I)
     if not found:
         return None
-    return " ".join(found.group(1).split()).strip('"{}').replace("\\%", "%")
+    # Braces protect capitals in BibTeX ("{C}-reactive"); they are not part of the text.
+    return " ".join(found.group(1).split()).strip('"').replace("{", "").replace("}", "").replace("\\%", "%").replace("\\&", "&")
 
 
 def kept_fulltext(root, pmid: str) -> str | None:
