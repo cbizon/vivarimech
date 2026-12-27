@@ -1360,3 +1360,33 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   from 18 studies. `docs/papers-wanted-tracer.md` lists the classic human radiocopper papers,
   none of which has an abstract or open text, and the supplement that lists the 18.
 - **Standing:** ceruloplasmin outside plasma is adopted. The fast phase is unchanged.
+
+## Tracer time courses as data, and what they force (2026-12-27)
+
+- **Eight tracer papers read in full** (Opus refused; done on Fable): 95 citations, 20 differences,
+  and 78 time courses written out as data in `examples/copper/data/tracer-time-courses.yaml`.
+  Only the 2023 PET study gives real curves: blood, liver, muscle, fat and nine other organs at
+  seven times from 10 seconds to 20 hours, in controls, carriers and patients. The classic papers
+  give one to three points a quantity; their curves are in figures.
+- **The targets used until now were partly wrong.** Tissue was taken to hold about half the dose
+  at one hour. In the PET table muscle, fat and marrow hold about 69% at 10 minutes and 31% at 90
+  minutes, then stay near 27 to 31% to 20 hours: a space that fills and empties with plasma
+  within minutes, and a held share of about 30%.
+- **Labelled copper that has entered the liver does not come back to plasma off ceruloplasmin.**
+  At 40 hours 1.5% of plasma label is off ceruloplasmin (the model has 8%). In patients, who make
+  no labelled ceruloplasmin, blood label falls to 1.4% of the dose while the liver climbs to 65%.
+  The 2026 fit could estimate a return only in patients and set it to zero in everyone else. The
+  PET rate the model took for the return, 14.4 a day, is six to nine times lower in patients and
+  carriers, which reads as exit by ATP7B to bile and ceruloplasmin, not return to plasma.
+- **The arithmetic that follows.** The liver clears plasma copper off ceruloplasmin at about 58
+  times the pool a day. With no return, what the liver takes must equal what it sends out as bile
+  and ceruloplasmin, about 1.1 mg a day, so the pool it clears is about 0.02 mg. That is the size
+  both published human models arrive at. The model has 0.159 mg, set to the exchangeable-copper
+  assay, and the reading round found that assay disputed: said to read high by taking copper from
+  ceruloplasmin, and the only candidate for a slowly exchanging share is copper on
+  alpha-2-macroglobulin.
+- **Also in the data:** in rats without ATP7B, before liver injury, plasma copper off
+  ceruloplasmin is half of normal. That fits a pool fed partly by copper released when
+  ceruloplasmin is broken down, which those animals do not have.
+- **Not built yet.** Making the fast pool 0.02 mg changes what the model means by
+  non-ceruloplasmin copper, and urine, brain uptake and the Wilson disease tests all read it.
