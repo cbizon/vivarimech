@@ -176,7 +176,7 @@ def add_from_bibliography(root, bibliography: Path, papers: Path) -> list[dict]:
         except ValueError as problem:
             done.append({**line, "pmid": pmid, "left": str(problem)})
             continue
-        done.append({**line, "pmid": pmid, "words": len(kept["text"].split()), "file": files[0].name})
+        done.append({**line, "pmid": pmid, "words": len(kept["text"].split()), "file": files[0].name if kept["added_from"] else None})
     return done
 
 
@@ -204,6 +204,13 @@ def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
     text; ``sure`` skips that, for a scan whose title page did not come through.
     """
     pmid, file = str(pmid).removeprefix("PMID:"), Path(file)
+    kept = _cache(root) / f"{pmid}.fulltext.json"
+    if kept.exists():
+        have = json.loads(kept.read_text())
+        if have.get("text") and have.get("pmcid"):
+            # The open text is rendered from the publisher's own markup, with its tables whole. Text taken out of a
+            # PDF is rougher, and quotes already checked against the open text would no longer be found in it.
+            return {**have, "added_from": None}
     title = _title(root, pmid)
     if file.suffix.lower() == ".pdf":
         if shutil.which("pdftotext") is None:

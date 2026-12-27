@@ -2176,6 +2176,11 @@ def test_a_full_text_someone_obtained_is_kept_and_checked_against_the_title(tmp_
     kept = literature.add_fulltext(root, "PMID:111", right)
     assert kept["added_from"] == "right.txt"
     assert "fell to a tenth within two days" in literature.paper(root, "111", "fulltext")["text"]
+    # An open full text is not replaced by text taken out of a file.
+    (cache / "222.abstract.json").write_text(json.dumps({"title": "Biliary copper excretion in the cholestatic rat", "text": "An abstract."}))
+    (cache / "222.fulltext.json").write_text(json.dumps({"title": "x", "text": "The open text with its tables whole.", "pmcid": "PMC1"}))
+    assert literature.add_fulltext(root, "222", right)["added_from"] is None
+    assert literature.paper(root, "222", "fulltext")["text"] == "The open text with its tables whole."
     short = tmp_path / "short.txt"
     short.write_text("Biliary copper excretion in the cholestatic rat")
     with pytest.raises(ValueError, match="only 7 words"):
