@@ -1148,3 +1148,107 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   with accented letters as the file system spells them, and titles with punctuation that PubMed
   does not find as a phrase (now tried word by word).
 - The 43 newly added papers have not been read yet.
+
+## Forty-three papers read in full (2026-12-27)
+
+- The readers were asked for on Opus, dropping to Sonnet on failure. All eight batches were
+  stopped by safeguards on Opus at the first message and again on Sonnet before any paper was
+  read. They were then run on Fable at the owner's word, and all eight completed.
+- 270 citations and 56 differences recorded, every quote checked against the full text.
+- **What the full texts corrected in what had been taken from abstracts:**
+  - Ceruloplasmin's 6.1-day half-life is the terminal slope of a two-pool curve with about 30%
+    of the protein outside plasma; the plasma pool's own rate is 0.178 per day. The model applied
+    6.1 days to a plasma-only pool. The four "controls" were patients taking copper sulfate.
+  - The marmoset "maximum after one week" was the first sample taken.
+  - A cell study cited for cytokines raising ceruloplasmin message did not measure the message.
+  - Control absorption in the Menkes study is 56%, borrowed from another paper, not 46%.
+  - Retention in the first six days on a low-copper diet is -0.538 mg a day; the abstract's
+    -0.316 is one subject.
+  - Brain cytochrome c oxidase in deficiency is at 38% of control, not 59%.
+  - The pill in the dose-response basis was taken 21 days in 28; its ceruloplasmin was enzyme
+    activity.
+- **Checked through the simulator** (the readers' own comparisons were by hand):
+  - Share of intake exported to blood at 0.38, 0.66, 1.6, 2.49 and 7.8 mg a day: model 1.09,
+    0.75, 0.41, 0.30, 0.14; measured true absorption 0.77, 0.73, 0.40, 0.66, 0.29. The model
+    absorbs more copper than is eaten at the lowest intake, and half what is measured at the
+    highest.
+  - Share of an infused labelled dose in stool within 12 days at the same intakes: model 0.23,
+    0.24, 0.25, 0.26, 0.28; measured 0.12, 0.26, 0.27, 0.34, 0.46. The body regulates copper
+    mostly by how much it excretes; the model does it mostly by how much it takes up.
+  - Plasma label after an intravenous dose: the model reaches a tenth of the dose at about 60
+    minutes; measured about 22.
+  - Urinary copper 12 to 26 microgram a day across intakes; measured 9 to 26. Serum copper and
+    ceruloplasmin nearly flat with intake, as measured.
+- **Confirmed as built:** the sex difference of 1.19; ceruloplasmin by trimester; C-reactive
+  protein clearance; the 50 microgram pill; Menkes absorption of 11 to 13%; biliary excretion
+  in the copper-loaded rat; liver metallothionein turnover.
+- No model value was changed in this round.
+
+## Regulation moved from uptake to excretion (2026-12-27)
+
+- **What was wrong.** The model held copper steady by turning gut uptake down as intake rose.
+  The mucosal block had been fitted to apparent absorption, which counts copper that was
+  absorbed and excreted again as never absorbed. Against true absorption the model was right
+  near the usual intake and wrong at both ends, and at 0.38 mg a day it absorbed more than was
+  eaten. An infused dose appeared in stool at the same rate whatever the intake.
+- **Four numbers changed together, no new structure:**
+  - the block's steepness 2 to 1 and its floor 0.2 to 2.82, so the uptake fraction cannot pass
+    0.78;
+  - biliary excretion's steepness in liver copper 2 to 3, with its half-way point moved to
+    25.4 mg so that the healthy state and the copper-loaded rat (16-fold bile at 23-fold liver
+    copper) both stay;
+  - the cut in uptake by plasma copper weakened ten-fold;
+  - the export that does not need ATP7A refitted from 0.14 to 0.07.
+- **What it gives.**
+
+  | Intake, mg a day | Exported share of intake | measured | Infused dose in stool in 12 days | measured |
+  |---|---|---|---|---|
+  | 0.38 | 0.61 | 0.77 | 0.18 | 0.12 |
+  | 0.66 | 0.56 | 0.73 | 0.21 | 0.26 |
+  | 1.6 | 0.47 | 0.40 | 0.27 | 0.27 |
+  | 2.49 | 0.41 | 0.66 | 0.30 | 0.34 |
+  | 7.8 | 0.28 | 0.29 | 0.40 | 0.46 |
+
+  The studies disagree with each other on absorption (one has 0.66 at 2.49 mg a day, another
+  0.40 at 1.6); the model sits between them. Serum copper stays within 91 to 103 microgram/dL.
+- **What was tried and not taken.**
+  - Steepness 4 for bile fitted the infused dose best (0.17 to 0.43) but with the block change
+    alone turned 25 tests: Menkes serum copper stopped falling and the Wilson liver held half
+    the copper.
+  - The cause was mostly the cut in uptake by plasma copper, which with a weak block took up to
+    half off absorption in Wilson disease. Switched off it turned 13 tests; weakened ten-fold, 5.
+    Nothing read supports the term at all; it is kept at a tenth and a difference is open on it.
+- **Regression of what was adopted:** 440 unchanged, 3 newly agreeing, 4 newly disagreeing: two
+  cholestasis tests at 1.10 against a threshold of 1.10, mild Menkes serum copper, and a test
+  that sets apparent absorption against the model's true absorption. The last needs a quantity
+  the model does not write: the share of a fed dose not recovered in stool.
+- Wilson disease is where it was: liver 16.6 times, ceruloplasmin 4.9 mg/dL, serum copper 0.41,
+  urinary copper 308 microgram a day. Absorption without ATP7A is 0.11 to 0.13 of intake.
+- **Still open from the full texts:** ceruloplasmin's turnover and the pool outside plasma;
+  plasma clearance of an injected dose three times too slow; the brain's cytochrome c oxidase
+  constant; the power relating C-reactive protein to interleukin-6; a flat third trimester; what
+  the liver store is; Wilson liver copper with no dependence on age.
+
+## Smaller corrections from the full texts (2026-12-27)
+
+- **Ceruloplasmin turnover.** 0.178 per day for the plasma pool, where 0.1136 (6.1 days) had
+  been applied to it; 6.1 days is the terminal slope with about 30% of the protein outside
+  plasma. Loading and protein synthesis raised in step, so the pool and the copper-free form
+  keep their size; copper onto ceruloplasmin is 0.49 mg a day (measured 0.43 to 0.55).
+  Regression 445 unchanged, 1 newly agreeing (a half-life of 2.3 to 5.1 days), 1 newly
+  disagreeing (a half-life of 5.5 days taken from another model). Both can hold only with a
+  pool of ceruloplasmin outside plasma, which is not built.
+- **Brain cytochrome c oxidase.** Half-loading constant 2 to 10 mg: the abstract had been
+  misread, and two rat studies have the enzyme falling nearly in step with brain copper. 447
+  unchanged; no stored test reaches it.
+- **C-reactive protein.** Message turnover 4 to 5.5 per day; oral oestrogen's largest rise 5.76
+  to 5.37. 447 unchanged. The power relating it to interleukin-6 stays at 1: the evidence is
+  mixed (1.3 in one regression, about 1 from surgery peaks, levelling off at high doses).
+- **Records corrected.** Ten citations made from abstracts were appended with what the full text
+  says and a note of what had been wrong. The biliary-excretion assumption was reworded to the
+  form the component has.
+- **Not done, and why.** Plasma clearance of an injected dose (a refit of the liver's fast
+  exchange, not one number). A flat third trimester (needs a different curve for oestradiol by
+  week, a structural change). The liver store's identity and metallothionein capacity (touches
+  the injury chain, which is being left alone). Healthy C-reactive protein of 0.8 against 0.5
+  (0.5 is the low-inflammation man by definition).
