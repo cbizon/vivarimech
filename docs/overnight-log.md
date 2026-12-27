@@ -1252,3 +1252,34 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   week, a structural change). The liver store's identity and metallothionein capacity (touches
   the injury chain, which is being left alone). Healthy C-reactive protein of 0.8 against 0.5
   (0.5 is the low-inflammation man by definition).
+
+## Tracer kinetics, first part (2026-12-27)
+
+- **A mistake caught first.** A check of the plasma label ratio at 48 over 2 hours asked for a
+  3,650-day history in 30-day steps. That is not a whole number of steps, so the dose was given
+  20 days before the readings began, and the model appeared to have the ratio near 1 in Wilson
+  disease and carriers. Three documents said so for a few hours. Run properly it is 0.76 in
+  health, 0.57 in carriers (0.63 reported) and 0.05 in Wilson disease (0.12). A run now refuses
+  a history that does not end on a step. No stored test had one.
+- **Where the model stood against human tracer values** (blood and liver by PET, in controls):
+  liver 0.28, 0.43, 0.48, 0.47 of the dose at 10 minutes, 90 minutes, 6 and 20 hours (measured
+  0.25, 0.42, 0.45, 0.39); at 20 hours 0.51 in carriers and 0.68 in patients (0.53, 0.65). Plasma
+  0.41, 0.10, 0.067 at 10 minutes, 90 minutes and 20 hours (0.20, 0.043, 0.040): about twice too
+  high.
+- **Ceruloplasmin outside plasma, adopted.** Three tenths of the protein is outside plasma,
+  leaving at 0.364 and returning at 0.85 a day, broken down from plasma only at 0.178 a day.
+  The terminal half-life comes out at 5.8 days (6.1 measured) with the plasma rate unchanged.
+  Regression 446 unchanged, 1 newly agreeing: the two half-life tests that contradicted each
+  other both agree. Plasma label at 20 hours 0.058.
+- **The fast phase, not fixed, and why.** Fitting the tissue rates with the liver's PET constants
+  held brings plasma to a tenth of the dose at 22 minutes, as measured, but leaves liver at 0.29
+  at 90 minutes against 0.42 and tissue at 0.65 at one hour against 0.50. Freeing the liver's
+  constants fits better and puts them a tenth of what PET measured. No set of rates fits plasma,
+  liver and tissue together: tissue takes half the dose in 10 minutes and then stops while liver
+  goes on gaining. That needs two forms of plasma copper outside ceruloplasmin, the injected,
+  loosely bound form that spreads into tissue within minutes, and copper on carriers that goes to
+  the liver. The diagnosis is written onto the four differences it concerns.
+- **What ATP7B function restores, read from the model** (ten years at each level): liver copper
+  16.6, 8.6, 4.3, 3.1, 1.6 times normal at 2, 5, 10, 15 and 40% of function; ceruloplasmin 5.3,
+  9.6, 14.5, 17.9, 25.8 mg/dL; urinary copper 308, 158, 78, 56, 28 microgram a day. Raising a
+  patient from 2% to 15% brings liver copper from 170 to 41 mg in a year; to 40%, to 17 mg.
