@@ -1283,3 +1283,28 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   16.6, 8.6, 4.3, 3.1, 1.6 times normal at 2, 5, 10, 15 and 40% of function; ceruloplasmin 5.3,
   9.6, 14.5, 17.9, 25.8 mg/dL; urinary copper 308, 158, 78, 56, 28 microgram a day. Raising a
   patient from 2% to 15% brings liver copper from 170 to 41 mg in a year; to 40%, to 17 mg.
+
+## Tracer kinetics, the fast phase: built four ways, none adopted (2026-12-27)
+
+- **Tissue fluid between plasma and tissue cells**, with the PET muscle constants as they are:
+  fixes the first ten minutes (tissue 0.58 of the dose against 0.52 measured, plasma 0.23 against
+  0.20) and leaves plasma at 90 minutes at 0.084 against 0.043.
+- **The same with the tissue rates fitted:** plasma right, liver at 90 minutes 0.28 against 0.42.
+- **The same with the liver's exchange freed:** fits everything, by making the liver's fast pool
+  nine times what PET measured. Not believed.
+- **The 2026 model's fitted constants in the present structure.** Its table has deep tissue
+  uptake at 42.9 a day (here 12) and no return of copper from the hepatocyte to plasma in people
+  without Wilson disease (here 14.4 a day). With no return, the tracer fits well: plasma 0.042
+  and 0.048 at 90 minutes and 20 hours (0.043, 0.040), liver 0.26, 0.41, 0.46, 0.43 (0.25, 0.42,
+  0.45, 0.39), 0.30 of the dose in stool by 12 days (0.27). But plasma copper off ceruloplasmin
+  then falls from 0.159 mg to 0.008 mg, a twentieth of what is measured as exchangeable copper.
+- **The contradiction.** Three things cannot all hold in one pool: 0.16 mg of plasma copper off
+  ceruloplasmin; an injected dose leaving it with a half-time of minutes; and none of that dose
+  coming back from the liver in the first hours. Holding the first two needs about 9 mg a day
+  returning to plasma, which here comes from the small hepatocyte pool the tracer has just
+  entered, so the label returns with it. Either the return comes from a large pool that takes
+  days to label, or the pool the tracer mixes with is much smaller than the measured exchangeable
+  copper. The two published human models take the second way and end with 0.02 mg, which their
+  own authors set against measurement.
+- Nothing adopted. A reading round on what carries plasma copper off ceruloplasmin, how fast it
+  exchanges and where it comes from is the next step.
