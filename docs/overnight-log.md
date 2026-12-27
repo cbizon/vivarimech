@@ -1308,3 +1308,34 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   own authors set against measurement.
 - Nothing adopted. A reading round on what carries plasma copper off ceruloplasmin, how fast it
   exchanges and where it comes from is the next step.
+
+## Tracer kinetics: what carries plasma copper, and the return from the liver's store (2026-12-27)
+
+- **Reading round** (Opus refused; done on Fable): 43 citations, 3 differences. The classic human
+  radiocopper papers have no abstract or open text and could not be quoted.
+- **What it settles.** The 0.16 mg of plasma copper off ceruloplasmin is real and a tracer mixes
+  with all of it: nearly all is on albumin, small histidine complexes are 1 to 2% and exchange
+  with albumin copper in one to two minutes, and added isotope exchanges completely with the
+  measured pool. So the two published human models' 0.02 mg pool is not supported. The inflow
+  that sustains the pool has to come from something large and slowly labelled: tissue, and the
+  bulk of liver copper.
+- **Also found.** In two strains of rat without ATP7B, before any liver injury, plasma copper off
+  ceruloplasmin is half of normal despite a loaded liver. The model returns copper from the
+  hepatocyte at the same rate with or without ATP7B.
+- **Tried: return to plasma from the hepatocyte's store** in place of its small exchangeable pool,
+  with the flux unchanged. With deep tissue uptake as it is (12 a day): plasma label at 90
+  minutes 0.065 (0.043 measured) and at 20 hours 0.042 (0.040), but liver holds 0.70 of the dose
+  at 6 hours against 0.45. With deep tissue uptake at the 2026 model's fitted 42.9 a day, which
+  also brings body copper from 36 to about 93 mg (reviews give about 100): plasma 0.043 at 90
+  minutes, liver 0.26, 0.42, 0.49, 0.40 at the four PET times (0.25, 0.42, 0.45, 0.39), tissue
+  0.55 at one hour (0.50). All good. But only 0.12 of the dose is in stool by 12 days (0.27
+  measured) and label on ceruloplasmin at two days is 0.027 (about 0.04).
+- **How fast the store mixes with the exchangeable pool makes no difference** to any of these.
+- **Why the stool figures may not be a fair target.** The doses that gave 27% and 32% in stool
+  were 0.34 to 0.5 mg, two to three times the plasma pool they entered, and the model's bile
+  rises with the cube of liver copper. A dose of that size should be excreted faster than a true
+  trace. The model's label carries no copper, so it cannot show this. The PET doses were true
+  traces.
+- **Not adopted.** The combination that fits the PET values would turn the stored tests of
+  infused-dose excretion, which were fitted two days ago at the massless-label values. The next
+  step is to let a labelled dose carry its mass, then adopt the two changes together.
