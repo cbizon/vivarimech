@@ -1562,3 +1562,35 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
     tested oestrogen in Wilson disease directly (1957, 1961) have no abstract.
 - **Papers wanted** for these checks are in their own list, `docs/papers-wanted-predictions.md`,
   with a bib file: 25 papers and one not in PubMed.
+
+## Pull requests with checks and a reviewer (2026-12-28)
+
+- **Step 2 of the plan, built.** `docs/building.md` is the builder's guide.
+  - A `checks` workflow runs on every pull request: the test suite, replay of every stored test,
+    and which tests changed outcome against the base branch. Reconcile and replay each cost about
+    7 CPU-minutes, so about 2 minutes each on a GitHub runner. It has not run on GitHub yet.
+  - `mech outcomes` and `mech outcome-diff` give the regression of a branch as a whole.
+  - `mech review-packet` gives a reviewer the records a branch adds and the model text it changes,
+    without the log, commit messages or the pull request's description.
+  - A reviewer agent (`.claude/agents/model-reviewer.md`), advisory, on Fable.
+  - Builders are partitioned by component.
+- **First trial: the reviewer on PR 17 (the two-form liver), after the fact.** It reproduced every
+  main number in the description by running the model, found the model text sound, and returned
+  12 findings on the records around it. The review is in `docs/reviews/pr-17.md`. The ones that
+  are plainly right:
+  - Eleven older `supports` citations on the liver were left stating values the model no longer
+    has (k_hep_out 14.4, the tissue rates, "one pool").
+  - The description cites 1.5% of plasma label off ceruloplasmin at 40 hours as a reason; the
+    change made that figure slightly worse (7.9% to 10.1%) and did not say so.
+  - `k_hep_out` is called "not free", but most of what fixes it is the brain's uptake rate, which
+    has no source.
+  - The assumption says the fast form does not rise in Wilson disease; in the whole model it
+    rises 1.6 times, through the brain's return.
+  - Two new `supports` citations do not meet the relation, and two urine citations call a 1 mg
+    dose "the same quantity" as a trace dose.
+  - The one newly disagreeing test has no resolution recorded.
+- **What the trial changed in the packet:** each record shown once against the base; one model
+  diff per component; citations marked new or changed; older citations on a changed component
+  listed so staleness can be seen; tests that changed outcome included.
+- **Not done:** none of the 12 findings is fixed yet. The `checks` job is not yet a required
+  check and no merge queue is on; both are repository settings.

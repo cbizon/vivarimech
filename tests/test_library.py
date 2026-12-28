@@ -2250,3 +2250,44 @@ def test_a_prediction_can_be_cited(root):
     predictions.record(root, "copper", predicting(root), "hand")
     citation, _ = literature.cite(root, finding(target={"kind": "predictions", "id": "prediction-wilson-liver"}, relation="supports"), None, "reader", read_paper)
     assert citation["target"] == {"kind": "predictions", "id": "prediction-wilson-liver"}
+
+
+# --- pull requests: outcomes against a base, and what a reviewer is given ----
+
+from mech_vivarium import review as pull_requests
+
+
+def test_outcomes_of_a_branch_are_compared_with_its_base(root):
+    wilson = run_test(root, spec("wilson-hepatic-copper"))
+    base = pull_requests.outcomes(root)
+    assert base[wilson["id"]]["outcome"] == wilson["outcome"] and base[wilson["id"]]["observable"] == "Cu_hepatocyte"
+    head = {**base, wilson["id"]: {**base[wilson["id"]], "outcome": "disagrees_unresolved", "ratio": 1.0}, "test-new": {**base[wilson["id"]], "outcome": "agrees"}}
+    diff = pull_requests.outcome_diff(base, head)
+    assert [c["test"] for c in diff["newly_disagreeing"]] == [wilson["id"]] and diff["newly_agreeing"] == []
+    assert diff["added"] == ["test-new"] and diff["removed"] == []
+    assert diff["counts"]["head"] == {"tests": len(base) + 1, "agree": diff["counts"]["base"]["agree"]}
+    text = pull_requests.diff_markdown(diff, head)
+    assert "Newly disagreeing" in text and wilson["id"] in text and "test-new" in text
+
+
+def test_a_reviewer_is_given_the_records_and_not_the_builders_account(tmp_path):
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
+    git("init", "-q", "-b", "main")
+    component = tmp_path / "library" / "components" / "c"
+    component.mkdir(parents=True)
+    (tmp_path / "docs").mkdir()
+    record = {"id": "c", "version": 1, "name": "C", "description": "First.", "inputs": [], "outputs": [{"name": "x"}],
+              "parameters": [{"name": "k", "units": "1/day", "basis": "A guess."}]}
+    (component / "v1.yaml").write_text(yaml.safe_dump(record))
+    (component / "v1.ant").write_text("model c()\n  k = 1;\nend\n")
+    git("add", "-A"); git("commit", "-q", "-m", "base")
+    git("checkout", "-q", "-b", "work")
+    (component / "v2.yaml").write_text(yaml.safe_dump({**record, "version": 2, "description": "Second: k from a paper.",
+                                                       "parameters": [{"name": "k", "units": "1/day", "basis": "2 per day (PMID:1)."}]}))
+    (component / "v2.ant").write_text("model c()\n  k = 2;\nend\n")
+    (tmp_path / "docs" / "overnight-log.md").write_text("I chose 2 because the fit looked better.\n")
+    git("add", "-A"); git("commit", "-q", "-m", "why I did it: the secret reasoning")
+    packet = pull_requests.packet(tmp_path, "main", "work")
+    assert "-  k = 1;" in packet and "+  k = 2;" in packet and "2 per day (PMID:1)." in packet and "Second: k from a paper." in packet
+    assert "fit looked better" not in packet and "secret reasoning" not in packet
