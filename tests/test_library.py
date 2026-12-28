@@ -2328,3 +2328,19 @@ def test_two_parameters_that_differ_only_in_case_do_not_share_an_assumption(root
     records.append(root, "assumptions", assumption(id=plain, kind="parameter", parameter={"component": HEPATIC, "name": "k_demo", "value": 1.0, "units": "1/day"}))
     assert parameter_assumption_id(root, component, "k_demo") == plain
     assert parameter_assumption_id(root, component, "K_demo") == plain + "-capital"
+
+
+def test_a_run_without_a_history_takes_its_last_step(root):
+    """Steps that should add up to the run's length can overshoot it by a rounding error, and a process takes a step only
+    if it ends by the end of the run. The run is asked for a sliver more than its length, so the last step is taken."""
+    components = [records.read(root, "components", INTESTINE), records.read(root, "components", HEPATIC)]
+    interval = 10 / 1440 / 24
+    arms = composite.run(root, components, perturbation=WILSON, duration=24 * interval, interval=interval)
+    # One step short would leave the processes at 23 intervals: read the time each has reached.
+    document = composite.build_document(root, components, WILSON, (), interval, ())
+    whole = composite.Composite({"state": document}, core=composite.make_core())
+    whole.run(24 * interval + interval * composite.SLACK)
+    assert whole.state["perturbed"]["observables"]["Cu_hepatocyte"] == arms["perturbed"]["Cu_hepatocyte"]
+    short = composite.Composite({"state": composite.build_document(root, components, WILSON, (), interval, ())}, core=composite.make_core())
+    short.run(23 * interval + interval * composite.SLACK)
+    assert short.state["perturbed"]["observables"]["Cu_hepatocyte"] != arms["perturbed"]["Cu_hepatocyte"]

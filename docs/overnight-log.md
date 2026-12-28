@@ -1718,3 +1718,31 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   dose was a bolus and should be tried again.
 - **Also in this change:** the three comments in the model text that disagreed with the
   corrected record are fixed.
+
+## The reviewer on the bolus change (2026-12-28)
+
+- **Its verdict:** the change itself is sound and every number reproduces; eight findings on what
+  it left behind, posted on pull request 22. Liver component is now v36 with v35's model text.
+- **The one I got wrong in substance.** I wrote that the tissue-rate refit "gains almost nothing".
+  Against the PET study alone it is the closer at all four blood points and at the liver at 20
+  hours, and the farther only at the liver at 6 hours. The rates were kept because the refit takes
+  the liver at 6 hours below both studies that measured it and out of a stored test's band. That
+  is a judgement, and the record now says so, with the point-by-point comparison and what the fit
+  was fitted to. On PET alone the refit would be the better choice.
+- **Stale again.** Four older citations quoted values the bolus changed (blood 41% at 10 minutes,
+  a tenth of the dose at 60 minutes). Restated: two now support the model. The `k_tissue_in`
+  basis still described the fit made with the slow dose.
+- **Dropped by the adoption.** A new alternative's description replaces the old one, so v35 lost
+  v34's statement of what the two-form model rests on that is not measured. It is carried into
+  v36. This will happen at every adoption unless the tooling carries such text forward.
+- **A fault in the runner, outside this change.** A run without a history could leave out its
+  last step when the steps overshot the run's length by a rounding error; the reviewer got 0.243
+  where 0.234 was right. Runs with a history already allowed for it. Fixed; every stored test
+  still reproduces and no outcome moved.
+- **No stored test reads the model before an hour after a dose**, so the regression cannot see
+  the 10-minute values at all. Said in the record. The PET table's early points should become
+  tests.
+- **A slip of mine, again.** While checking that the new test fails without the fix, I reverted
+  the fix itself with a checkout, since it was not yet committed. Reapplied at once. Twice today
+  I have lost or nearly lost uncommitted work to my own cleanup; I should commit before
+  experimenting on a file.
