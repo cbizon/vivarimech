@@ -291,8 +291,11 @@ def main(argv=None):
     elif args.command == "lit":
         from mech_vivarium import literature
         if args.action == "search":
-            for found in literature.search(root, args.what, args.limit):
+            results = literature.search(root, args.what, args.limit)
+            for found in results:
                 print(f"{found['pmid']}  {found['year']}  {found['journal']}  {'' if found['has_abstract'] else '[no abstract] '}{found['title']}")
+            if not results:
+                print("no papers found; PubMed needs every term to match, so try fewer words")
         elif args.action == "add-bib":
             if not args.papers:
                 parser.error("lit add-bib needs --papers")

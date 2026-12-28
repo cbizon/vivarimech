@@ -96,88 +96,152 @@ def _changed_fields(old: dict | None, new: dict, skip=("version", "created", "ru
     return {key: value for key, value in new.items() if key not in skip and (old is None or old.get(key) != value)}
 
 
+def _versions_at(repo: Path, ref: str, directory: str) -> list[int]:
+    """The version numbers a record directory holds at a commit."""
+    done = subprocess.run(["git", "-C", str(repo), "ls-tree", "--name-only", f"{ref}:{directory}"], capture_output=True, text=True)
+    names = done.stdout.split() if done.returncode == 0 else []
+    return sorted({int(Path(name).stem[1:]) for name in names if name.endswith(".yaml")})
+
+
 def packet(repo, base: str, head: str = "HEAD", library: str = "library") -> str:
     """What a reviewer is given for the changes between ``base`` and ``head``: records added and model text changed.
 
-    ``base`` is taken at the point the branch left it (the merge base), so later work on the base does not show.
+    ``base`` is taken at the point the branch left it (the merge base), so later work on the base does not show. A
+    record that gained several versions on the branch is shown once, as it ends up, against what the base had.
     """
     repo = Path(repo)
     fork = _git(repo, "merge-base", base, head).strip()
-    added = [line.split("\t", 1) for line in _git(repo, "diff", "--name-status", "--diff-filter=AM", fork, head).splitlines()]
-    paths = sorted(path for _, path in added)
+    touched = sorted({line.split("\t", 1)[1] for line in _git(repo, "diff", "--name-status", "--diff-filter=AM", fork, head).splitlines()})
     out = ["# Review packet", "", f"Changes between `{base}` (at {fork[:9]}) and `{head}`. Records and model text only: the log, commit messages "
-           "and the pull request's description are left out on purpose.", ""]
+           "and the pull request's description are left out on purpose. Each record is shown once, as the branch leaves it, against what the "
+           "base had.", ""]
 
-    def read(path):
-        return yaml.safe_load(_show(repo, head, path))
+    def load(ref, path):
+        text = _show(repo, ref, path)
+        return yaml.safe_load(text) if text else None
+
+    def changed(kind):
+        """(id, version at the base or None, version at the head) for each record of a kind the branch touched."""
+        ids = sorted({Path(path).parent.name for path in touched if path.startswith(f"{library}/{kind}/") and path.endswith(".yaml")})
+        found = []
+        for record_id in ids:
+            directory = f"{library}/{kind}/{record_id}"
+            before, after = _versions_at(repo, fork, directory), _versions_at(repo, head, directory)
+            found.append((record_id, before[-1] if before else None, after[-1]))
+        return found
 
     def section(title, entries):
         if entries:
             out.extend([f"## {title}", "", *entries])
 
-    proposals = [f"### `{p}`\n\n```yaml\n{_show(repo, head, p).strip()}\n```\n" for p in paths if PROPOSALS in p and p.endswith(".yaml")]
-    section("Proposals", proposals)
+    section("Proposals", [f"### `{p}`\n\n```yaml\n{_show(repo, head, p).strip()}\n```\n" for p in touched if PROPOSALS in p and p.endswith(".yaml")])
 
-    models = []
-    for path in (p for p in paths if p.startswith(f"{library}/components/") and p.endswith(".ant")):
-        before = _show(repo, fork, _previous(path)) if _previous(path) else None
-        if before is None:  # the first version of an alternative: show it against what it is an alternative to, if anything
-            models.append(f"### `{path}` (new)\n\n```\n{_show(repo, head, path).strip()}\n```\n")
+    components = changed("components")
+    adopted_text = {_show(repo, head, f"{library}/components/{i}/v{after}.ant") for i, before, after in components if before is not None}
+    models, records_shown, model_changed = [], [], []
+    for record_id, before, after in components:
+        directory = f"{library}/components/{record_id}"
+        new = load(head, f"{directory}/v{after}.yaml")
+        text = _show(repo, head, f"{directory}/v{after}.ant")
+        old = load(fork, f"{directory}/v{before}.yaml") if before else None
+        if before is None:
+            # A new component, usually an alternative written on the branch. If it was adopted its text is the adopted
+            # version's, which is shown as a diff; it is not printed again.
+            same = text in adopted_text
+            records_shown.append(f"### {record_id} v{after} (new" + (f", alternative to {new['alternative_to']}" if new.get("alternative_to") else "") + ")\n\n"
+                                 + ("Its model text is the adopted version's, shown above as a diff.\n" if same else "")
+                                 + "Description:\n\n> " + new["description"].replace("\n", "\n> ") + "\n")
+            if text and not same:
+                models.append(f"### `{directory}/v{after}.ant` (new)\n\n```\n{text.strip()}\n```\n")
             continue
-        lines = difflib.unified_diff(before.splitlines(), _show(repo, head, path).splitlines(), _previous(path), path, lineterm="", n=2)
-        models.append(f"### `{path}`\n\n```diff\n" + "\n".join(lines) + "\n```\n")
-    section("Model text changed", models)
-
-    components = []
-    for path in (p for p in paths if p.startswith(f"{library}/components/") and p.endswith(".yaml")):
-        new = read(path)
-        old_text = _show(repo, fork, _previous(path)) if _previous(path) else None
-        old = yaml.safe_load(old_text) if old_text else None
-        was = {p["name"]: p for p in (old or {}).get("parameters", [])}
+        old_text = _show(repo, fork, f"{directory}/v{before}.ant")
+        if text != old_text:
+            model_changed.append(record_id)
+            lines = difflib.unified_diff((old_text or "").splitlines(), (text or "").splitlines(), f"{record_id} v{before}", f"{record_id} v{after}", lineterm="", n=2)
+            models.append(f"### {record_id}: v{before} to v{after}\n\n```diff\n" + "\n".join(lines) + "\n```\n")
+        was = {p["name"]: p for p in old.get("parameters", [])}
         moved = [p for p in new.get("parameters", []) if was.get(p["name"]) != p]
-        entry = [f"### {new['id']} v{new['version']}", "", "Description:", "", "> " + new["description"].replace("\n", "\n> "), ""]
+        gone = sorted(set(was) - {p["name"] for p in new.get("parameters", [])})
+        entry = [f"### {record_id}: v{before} to v{after}", "", "Description:", "", "> " + new["description"].replace("\n", "\n> "), ""]
         if moved:
             entry += ["Parameters added or given a new basis:", ""] + [f"- `{p['name']}` ({p.get('units')}): {p.get('basis')}" for p in moved] + [""]
+        if gone:
+            entry += [f"Parameters removed: {', '.join(gone)}", ""]
         for port in ("inputs", "outputs"):
-            had = {p["name"] for p in (old or {}).get(port, [])}
+            had = {p["name"] for p in old.get(port, [])}
             fresh = [p["name"] for p in new.get(port, []) if p["name"] not in had]
-            if fresh and old is not None:
+            if fresh:
                 entry += [f"New {port}: {', '.join(fresh)}", ""]
-        components.append("\n".join(entry))
-    section("Component records", components)
+        records_shown.append("\n".join(entry))
+    section("Model text changed", models)
+    section("Component records", records_shown)
 
-    def plain(prefix, title, fields):
+    tests = []
+    for record_id, before, after in changed("regressions"):
+        regression = load(head, f"{library}/regressions/{record_id}/v{after}.yaml")
+        moved = [t for t in regression.get("tests", []) if t.get("status") not in (None, "unchanged")]
+        def side(result):
+            if not isinstance(result, dict):
+                return str(result)
+            value = result.get("ratio") if result.get("ratio") is not None else result.get("value")
+            return f"{result.get('outcome')}" + (f" ({value:.3g})" if isinstance(value, (int, float)) else "")
+        summary = regression.get("summary") or {}
+        counts = ", ".join(f"{summary[key]} {key.replace('_', ' ')}" for key in ("unchanged", "newly_agreeing", "newly_disagreeing") if key in summary)
+        tests.append(f"### {record_id}\n\n- {counts}\n" + "".join(
+            f"- {t.get('status')}: {t.get('test')} reads {t.get('observable')}, expected {t.get('expected')}: {side(t.get('before'))} -> {side(t.get('after'))}\n" for t in moved))
+    section("Tests that changed outcome under each proposal", tests)
+
+    def plain(kind, title, fields):
         entries = []
-        for path in (p for p in paths if p.startswith(f"{library}/{prefix}/")):
-            new = read(path)
-            old_text = _show(repo, fork, _previous(path)) if _previous(path) else None
-            shown = _changed_fields(yaml.safe_load(old_text) if old_text else None, new)
+        for record_id, before, after in changed(kind):
+            new, old = load(head, f"{library}/{kind}/{record_id}/v{after}.yaml"), (load(fork, f"{library}/{kind}/{record_id}/v{before}.yaml") if before else None)
+            shown = _changed_fields(old, new)
             body = {key: shown[key] for key in fields if key in shown}
             if body:
-                entries.append(f"### {new['id']} v{new['version']}\n\n```yaml\n{yaml.safe_dump(body, sort_keys=False, allow_unicode=True, width=120).strip()}\n```\n")
+                entries.append(f"### {record_id} v{after} ({'new' if before is None else f'was v{before}; fields that changed'})\n\n"
+                               f"```yaml\n{yaml.safe_dump(body, sort_keys=False, allow_unicode=True, width=120).strip()}\n```\n")
         section(title, entries)
 
-    structural = [p for p in paths if p.startswith(f"{library}/assumptions/") and "/assume-param-" not in p]
     entries = []
-    for path in structural:
-        new = read(path)
-        entries.append(f"### {new['id']} v{new['version']}\n\n- Claim: {new['claim']}\n- If it is wrong: {new['alternative']}\n- Standing: {new['standing']}\n")
+    for record_id, before, after in changed("assumptions"):
+        if record_id.startswith("assume-param-"):
+            continue
+        new = load(head, f"{library}/assumptions/{record_id}/v{after}.yaml")
+        entries.append(f"### {record_id} v{after}\n\n- Claim: {new['claim']}\n- If it is wrong: {new['alternative']}\n- Standing: {new['standing']}\n")
     section("Assumptions (parameter assumptions are with their components)", entries)
 
-    citations = []
-    for path in (p for p in paths if p.startswith(f"{library}/citations/")):
-        c = read(path)
+    def cited(c):
         passage_id, _, version = c["passage"].rpartition("@v")
-        passage = yaml.safe_load(_show(repo, head, f"{library}/passages/{passage_id}/v{version}.yaml"))
+        passage = load(head, f"{library}/passages/{passage_id}/v{version}.yaml")
         target = c["target"]
         where = f"{target['kind']}/{target['id']}" + (f"#{target['part']}" if target.get("part") else "")
+        return where, passage
+
+    citations = []
+    new_ids = set()
+    for record_id, before, after in changed("citations"):
+        c = load(head, f"{library}/citations/{record_id}/v{after}.yaml")
+        new_ids.add(record_id)
+        where, passage = cited(c)
         citations.append("\n".join([
-            f"### {c['id']}: {c['relation']} {where}", "", f"- Source: {passage['source'].get('reference')}  {passage['source'].get('title', '')}",
-            f"- Quote: \"{passage['text']}\"", f"- Says: {c['says']}",
+            f"### {record_id} v{after} ({'new' if before is None else 'changed'}): {c['relation']} {where}", "",
+            f"- Source: {passage['source'].get('reference')}  {passage['source'].get('title', '')}", f"- Quote: \"{passage['text']}\"", f"- Says: {c['says']}",
             *[f"- {label}: {c[key]}" for label, key in (("Source value", "source_value"), ("Model value", "model_value"), ("How compared", "comparable"),
                                                          ("Studied in", "organism"), ("Evidence", "evidence_source")) if c.get(key)], ""]))
-    section("Citations", citations)
+    section("Citations added or changed on this branch", citations)
+
+    # Citations that were there before and state what the model has: a change to the model text can leave them stale.
+    standing = []
+    if model_changed:
+        listed = _git(repo, "ls-tree", "--name-only", f"{head}:{library}/citations").split()
+        for record_id in listed:
+            if record_id in new_ids:
+                continue
+            directory = f"{library}/citations/{record_id}"
+            c = load(head, f"{directory}/v{_versions_at(repo, head, directory)[-1]}.yaml")
+            if c["target"].get("kind") == "components" and c["target"].get("id") in model_changed and c.get("model_value"):
+                standing.append(f"- {record_id}: {c['relation']} {c['target'].get('part') or 'the component'} of {c['target']['id']}. Model value as recorded: {c['model_value']}")
+    section("Citations already on the components whose model text changed (not touched by this branch; check that what they say of the model still holds)", standing + [""] if standing else [])
     plain("differences", "Differences from the literature", ("target", "kind", "model", "literature", "size", "reconcile", "standing", "explanation"))
     plain("predictions", "Predictions", ("statement", "kind", "runs", "readings", "standing", "rests_on", "literature", "test"))
-    plain("changes", "Adoptions recorded", ("proposal", "new_versions", "regression"))
     return "\n".join(out) + "\n"
