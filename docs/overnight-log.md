@@ -1447,3 +1447,27 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   - Off ceruloplasmin, plasma label at 40 hours is 10% of plasma label against 1.5% measured.
 - **Records.** 18 differences restated, 10 of them marked changed; 8 citations on the new parts.
   `n_hep_out` and `chelator_mobilisation` are fitted, not measured, and say so.
+
+## Carriers and label on ceruloplasmin: two causes tried, neither adopted (2026-12-27)
+
+- **The misfit, pinned down.** In 21 carriers plasma label at 24 and 48 hours is 0.49 and 0.63 of
+  its 2-hour value (PMID 29418065). The model has 0.98 and 1.02. Against the 5 PET carriers it is
+  not off: blood at 20 hours over 90 minutes is 0.83 measured and 0.77 here. The two sources do
+  not agree with each other, and the larger one is known here only from its abstract.
+- **Separate ATP7B factors for loading and bile were considered and dropped.** A carrier has one
+  normal allele that does both jobs; the published fit's two factors are rate constants in its own
+  pools. One gene dose is kept.
+- **Less reserve in ceruloplasmin loading** (`K_ATP7B_Cp` 0.6 for 0.19): ratios 0.89 and 0.94.
+  Carrier ceruloplasmin falls to 0.75 of normal and Wilson disease ceruloplasmin to 4.1 mg/dL
+  (5.7 reported). The library has no measured carrier ceruloplasmin to set the reserve by.
+- **Biliary export less steep in hepatocyte copper** (`n_bile` 1.3 for 3), so that a carrier's
+  hepatocyte copper rises further and dilutes the label: ratios 0.78 and 0.82. Carrier liver
+  copper 2.2 times healthy, urinary copper 45 microgram a day (carriers usually stay under 40),
+  and label in stool on a high intake 0.22 of the dose against 0.46 measured.
+- **What neither gives is the shape.** Carriers' label is still rising by a quarter between 24
+  and 48 hours. Here nearly all of it is on ceruloplasmin by 20 hours, loaded in the first hours
+  from a small pool holding two fifths of the dose. That is a question of when label reaches
+  ceruloplasmin, in everyone, not of how much ATP7B a carrier has.
+- **Standing:** no change to the model. The difference record carries the numbers. Wanted: the
+  full text of PMID 29418065 (curves, and values for two normal alleles), and a measured
+  distribution of ceruloplasmin in carriers.
