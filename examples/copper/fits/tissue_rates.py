@@ -16,10 +16,16 @@ can, and a fit that includes them trades every later point for a small gain ther
 the same weight, to show what that does.
 
 --with-other-studies adds two measurements from other studies of healthy people, each as one more point: the liver at
-6 hours and the time for plasma label to fall to a tenth.
+6 hours and the time for plasma label to fall to a tenth. --with-tenth-only and --with-liver-only add one of them.
 
-The rates are not sharply fixed by these data: starts end in different places with nearly the same misfit. What the
-data fix is the ratio of the two fast rates and the uptake into deep tissue.
+What the runs show, so that a reader need not rerun them to know:
+- on the PET points alone the best found is near 176, 91 and 57, but the starts do not all reach it (the optimiser
+  stalls in a shallow valley), and only k_deep_in is tightly fixed;
+- the time to a tenth is what decides the adopted rates: with it alone added the fit goes to about 150, 53 and 57, and
+  with the second study's liver value alone added it stays near the PET-only answer. That measurement is from three
+  normal adults, and its paper does not say whether "initial" means the dose (PMID:5548560);
+- with the 2-minute points included the fit reaches them (blood 0.405 against 0.425) at about 650 and 396, and pays
+  with the liver at 10 minutes.
 
 The fit is started from several places and the best is kept; the starts and where each ends are printed.
 """
@@ -76,8 +82,10 @@ def misfits(log_rates, with_two_minutes, with_other_studies=False):
     out += [math.log(c[t]["gut"] / v) for t, v in GUT.items()]
     if with_two_minutes:
         out += [math.log(c[2][k] / v) for k, v in TWO_MINUTES.items()]
-    if with_other_studies:
-        out += [math.log(c[360]["liver"] / OTHER_LIVER_6H), math.log(c[TENTH_AT_MINUTES]["blood"] / 0.10)]
+    if with_other_studies in (True, "liver"):
+        out.append(math.log(c[360]["liver"] / OTHER_LIVER_6H))
+    if with_other_studies in (True, "tenth"):
+        out.append(math.log(c[TENTH_AT_MINUTES]["blood"] / 0.10))
     return out
 
 
@@ -101,10 +109,11 @@ def show(name, rates):
 
 
 if __name__ == "__main__":
-    with_two, with_other = "--with-two-minutes" in sys.argv, "--with-other-studies" in sys.argv
+    with_two = "--with-two-minutes" in sys.argv
+    with_other = True if "--with-other-studies" in sys.argv else "tenth" if "--with-tenth-only" in sys.argv else "liver" if "--with-liver-only" in sys.argv else False
     component = records.read(ROOT, "components", COMPONENT)
     now = [composite.parameter_value(ROOT, component, name) for name in ("k_tissue_in", "k_tissue_out", "k_deep_in")]
     show(f"as in {records.ref(component)}", now)
-    print(f"fitting {'with' if with_two else 'without'} the 2-minute points" + (", with the two measurements from other studies" if with_other else ""))
+    print(f"fitting {'with' if with_two else 'without'} the 2-minute points" + {True: ", with the two measurements from other studies", "tenth": ", with the time to a tenth", "liver": ", with the second study's liver at 6 hours", False: ""}[with_other])
     cost, best, _ = fit(with_two, with_other)
     show("fitted", best)
