@@ -118,6 +118,12 @@ def main(argv=None):
     cmd.add_argument("findings", type=Path)
     cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"], help="who found them: a person, the worker, or a literature reader")
     cmd.add_argument("--check", action="store_true", help="only say what would be turned away; write nothing")
+    cmd = commands.add_parser("predict", help="record predictions of a model from a file, working out each reading now")
+    cmd.add_argument("predictions", type=Path)
+    cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"])
+    cmd = commands.add_parser("predictions", help="list a model's predictions; with --check, work each out again and say which have moved")
+    cmd.add_argument("--model", required=True)
+    cmd.add_argument("--check", action="store_true", help="work each reading out again under the model as it is now")
     cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
     cmd.add_argument("--model", required=True)
     cmd = commands.add_parser("name-proteins", help="record which proteins carry out the fluxes of components; describes the model, does not change it")
@@ -293,6 +299,28 @@ def main(argv=None):
             print(found["title"])
             lines = literature.matching_lines(found["text"], args.grep, args.around) if args.grep else found["text"].split("\n")
             print("\n".join(lines))
+    elif args.command == "predict":
+        from mech_vivarium import predictions
+        given = yaml.safe_load(args.predictions.read_text())
+        for prediction in given["predictions"]:
+            written = predictions.record(root, given["model"], prediction, args.by)
+            print(f"  {records.ref(written)}  {written['standing']}")
+            for reading in written["readings"]:
+                print(f"      {reading['name']}: {reading['predicted']:.4g} {reading['units']}")
+    elif args.command == "predictions":
+        from mech_vivarium import predictions
+        moved = 0
+        for prediction in records.latest(root, "predictions"):
+            if prediction["model"] != args.model:
+                continue
+            print(f"{records.ref(prediction)}  [{prediction['kind']}, {prediction['standing']}]  {prediction['statement']}")
+            if args.check:
+                for reading in predictions.current(root, prediction):
+                    moved += reading["moved"]
+                    print(f"      {'MOVED ' if reading['moved'] else ''}{reading['name']}: {reading['predicted']:.4g} when written, "
+                          f"{reading['now']:.4g} now ({reading['units']})")
+        if args.check:
+            print(f"{moved} readings have moved")
     elif args.command == "cite":
         from mech_vivarium import literature
         if args.check:

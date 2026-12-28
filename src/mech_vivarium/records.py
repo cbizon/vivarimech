@@ -104,6 +104,12 @@ FIELDS = {
         {"id", "version", "proposal", "tests", "not_dependent", "summary", "run"},
         {"change", "changes"},  # "change" is the single-change form written before proposals took a list
     ),
+    # What the model says about something not yet compared with data: the runs that produce it, what is read from
+    # them and what it came to when written, what it rests on, and whether anyone has measured it. See predictions.py.
+    "predictions": (
+        {"id", "version", "statement", "kind", "model", "runs", "readings", "standing", "rests_on", "test", "written_by", "created"},
+        {"literature", "citations", "explanation", "note"},
+    ),
 }
 
 ASSUMPTION_KINDS = {"data", "bridging", "parameter", "structural"}

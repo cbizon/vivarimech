@@ -36,7 +36,7 @@ from mech_vivarium import composite, passages, pubmed, records
 from mech_vivarium.roadrunner_process import model_ids
 
 RELATIONS = ("basis", "supports", "differs", "context")
-TARGET_KINDS = ("components", "assumptions", "resolutions", "changes")
+TARGET_KINDS = ("components", "assumptions", "resolutions", "changes", "predictions")
 PARTS = ("parameter", "pool", "flux", "input", "output")
 DIFFERENCE_KINDS = ("value", "structure", "missing")
 STANDINGS = ("open", "explained", "changed")

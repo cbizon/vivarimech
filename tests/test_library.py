@@ -2193,3 +2193,60 @@ def test_a_history_that_does_not_end_on_a_step_is_refused(root):
     with pytest.raises(ValueError, match="not a whole number"):
         composite.run(root, components, duration=1.0, interval=0.1, history=(3650, 30.0))
     composite.run(root, components, duration=1.0, interval=0.1, history=(3600, 30.0))
+
+
+# --- predictions -----------------------------------------------------------
+
+from mech_vivarium import predictions
+
+
+def predicting(root, **overrides):
+    """A library with a model record, and a prediction about Wilson disease in it."""
+    if not records.versions(root, "models", "copper"):
+        records.append(root, "models", {"id": "copper", "name": "Copper", "components": [INTESTINE, HEPATIC], "created": "2026-12-28"})
+    return {"id": "prediction-wilson-liver", "statement": "With ATP7B at a twentieth, liver copper is several times normal.", "kind": "perturbation",
+            "runs": [{"name": "wilson", "perturbation": WILSON, "duration_days": 3650.0, "interval_days": 10.0}],
+            "readings": [{"name": "liver copper over healthy", "units": "ratio", "run": "wilson", "observable": "Cu_hepatocyte",
+                          "over": {"run": "wilson", "arm": "healthy", "observable": "Cu_hepatocyte"}}],
+            "standing": "open", "rests_on": [], "test": "Measure liver copper.", **overrides}
+
+
+def test_a_prediction_is_stored_with_what_the_model_gave(root):
+    written = predictions.record(root, "copper", predicting(root), "hand")
+    result = composite.run(root, [records.read(root, "components", c) for c in (INTESTINE, HEPATIC)], perturbation=WILSON, duration=3650.0, interval=10.0)
+    assert written["readings"][0]["predicted"] == pytest.approx(result["perturbed"]["Cu_hepatocyte"] / result["healthy"]["Cu_hepatocyte"])
+    assert written["readings"][0]["predicted"] > 2 and written["model"] == "copper" and written["version"] == 1
+    assert [r["moved"] for r in predictions.current(root, written)] == [False]
+    # the literature catching up with it is the next version of the same record
+    again = predictions.record(root, "copper", predicting(root, standing="known", literature="Measured in patients."), "reader")
+    assert again["version"] == 2 and again["standing"] == "known"
+
+
+def test_a_prediction_that_the_model_no_longer_makes_is_found(root):
+    written = predictions.record(root, "copper", predicting(root), "hand")
+    stale = records.append(root, "predictions", {**{k: v for k, v in written.items() if k != "version"},
+                                                 "readings": [{**written["readings"][0], "predicted": 1.0}]})
+    assert [r["moved"] for r in predictions.current(root, stale)] == [True]
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"kind": "guess"}, "kind must be"),
+    ({"standing": "true"}, "standing must be"),
+    ({"kind": "assumption"}, "names what it rests on"),
+    ({"rests_on": ["assumptions/assume-none"]}, "assume-none"),
+    ({"runs": []}, "distinct names"),
+    ({"readings": []}, "at least one"),
+    ({"readings": [{"name": "x", "units": "mg", "run": "other", "observable": "Cu_hepatocyte"}]}, "names a run"),
+    ({"readings": [{"name": "x", "units": "mg", "run": "wilson", "observable": "no_such"}]}, "writes no"),
+    ({"guess": 1}, "unknown"),
+])
+def test_a_prediction_that_cannot_be_worked_out_is_not_written(root, change, message):
+    with pytest.raises((ValueError, KeyError, FileNotFoundError), match=message):
+        predictions.record(root, "copper", predicting(root, **change), "hand")
+    assert not records.versions(root, "predictions", "prediction-wilson-liver")
+
+
+def test_a_prediction_can_be_cited(root):
+    predictions.record(root, "copper", predicting(root), "hand")
+    citation, _ = literature.cite(root, finding(target={"kind": "predictions", "id": "prediction-wilson-liver"}, relation="supports"), None, "reader", read_paper)
+    assert citation["target"] == {"kind": "predictions", "id": "prediction-wilson-liver"}
