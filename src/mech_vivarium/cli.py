@@ -280,13 +280,14 @@ def main(argv=None):
             if not args.papers:
                 parser.error("lit add-bib needs --papers")
             for line in literature.add_from_bibliography(root, Path(args.what), args.papers):
-                said = f"{line['words']} words kept" if "words" in line else f"LEFT: {line['left']}"
+                said = (f"{line['words']} words kept" if line.get("file") else "open full text already kept") if "words" in line else f"LEFT: {line['left']}"
                 print(f"PMID:{line.get('pmid', '?')}  {line['author']} {line['year']}  {said}  {line['title'][:70]}")
         elif args.action == "add":
             if not args.file:
                 parser.error("lit add needs --file")
             kept = literature.add_fulltext(root, args.what, args.file, args.sure)
-            print(f"PMID:{args.what.removeprefix('PMID:')}  {len(kept['text'].split())} words kept from {kept['added_from']}  {kept['title']}")
+            source = f"kept from {kept['added_from']}" if kept["added_from"] else "in the open full text already kept; the file was not used"
+            print(f"PMID:{args.what.removeprefix('PMID:')}  {len(kept['text'].split())} words {source}  {kept['title']}")
         else:
             found = literature.paper(root, args.what, "fulltext" if args.full else "abstract")
             print(found["title"])

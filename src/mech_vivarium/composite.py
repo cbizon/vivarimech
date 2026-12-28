@@ -232,6 +232,11 @@ def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0
         composite.run(duration)
         return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
     days, coarse = history
+    if abs(days / coarse - round(days / coarse)) > SLACK:
+        # The processes step in whole intervals. A history that is not a whole number of them ends between two
+        # steps, and what is held back for the end of the history would be applied at the last step before it:
+        # a dose given up to one interval early, with nothing to show for it.
+        raise ValueError(f"a history of {days} days is not a whole number of its {coarse}-day intervals")
     document = build_document(root, components, [s for s in perturbation if not s.get("after_history")], change, coarse,
                               [s for s in reference if not s.get("after_history")])
     composite = Composite({"state": document}, core=make_core())

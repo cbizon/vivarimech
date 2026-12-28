@@ -1,0 +1,405 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-hepatic-systemic
+name: plasma copper outside ceruloplasmin in two forms
+differs_by: assume-struct-hand-ceruloplasmin-outside-plasma-hepatic-systemic
+reason: 'Same as copper-hepatic-systemic v31 except for plasma copper outside ceruloplasmin and what the hepatocyte gives back.
+
+  - Plasma copper outside ceruloplasmin is in two forms. The fast form, 0.009 mg, is what an injected dose joins; the liver and tissues take it up within
+  minutes. The slow form, 0.150 mg, is supplied by the hepatocyte. Together they are the 0.159 mg an assay reports, and Cu_plasma_NCC is still that sum.
+
+  - The hepatocyte no longer returns copper to its fast pool. It exports 0.052 mg a day to the slow form in health, which is what urine and the brain take
+  from it. The export rises with the 1.5 power of exchangeable hepatocyte copper.
+
+  - Urine and the brain take copper from the two forms in proportion to their size. The brain''s draw is charged as a rate on the copper present now (the
+  brain component''s barrier_uptake_rate, 0.25 per day), not as the amount the brain worked out one step earlier: the slow form is refilled slowly, and
+  a fixed amount charged for a 30-day step overdraws it.
+
+  - A chelator raises the hepatocyte''s export as well as urinary clearance: by 0.1 of the rise in clearance, so 3.9 times for a 30-fold rise in clearance.
+  Without it a chelator could take only what the hepatocyte gave up unasked, and liver copper in treated Wilson disease stayed where it is untreated. Before,
+  the large two-way exchange between hepatocyte and plasma did this without being stated.
+
+  - Tissue rates are reset against the PET curves: 150 and 55 per day for the fast tissue pool, 48 per day into deep tissue.
+
+  WHAT DOES NOT CHANGE. Assayed plasma copper, ceruloplasmin, liver copper (10.24 against 10.30 mg), bile, urine, deep tissue copper, and the liver''s PET
+  constants (305, 778 and 184 per day).
+
+  WHY. With one pool of 0.159 mg cleared by the liver at 58 per day net, about 9 mg of copper a day had to come back out of the hepatocyte, and it came
+  back labelled. That is not what is seen. Forty hours after a dose 1.5% of plasma label is off ceruloplasmin (PMID:16695870); in Wilson disease, where
+  no label returns on ceruloplasmin, blood holds 1.4% of the dose at 20 hours (PMID:37886434); and the 2026 model, fitted to 19 tracer studies, sets the
+  return to zero outside Wilson disease (PMID:41251113). With no return the copper that the liver clears at that rate can only be about 0.01 mg. The rest
+  of what the assay finds turns over slowly.
+
+  The slow form cannot be fed from the fast form: urine and the brain take 0.055 mg a day from it, and that much passing through 0.009 mg would carry about
+  a tenth of a dose into the slow form, where blood holds 4% in all at 20 hours. Fed from the hepatocyte it takes up under 1%.
+
+  WHAT IT GIVES. In healthy people by PET (PMID:37886434), as fraction of dose at 10 min, 90 min, 6 h and 20 h: blood 0.31, 0.051, 0.042, 0.052 (measured
+  0.21, 0.043, 0.036, 0.040; the model before 0.41, 0.097, 0.074, 0.058); liver 0.23, 0.42, 0.45, 0.42 (measured 0.25, 0.42, 0.45, 0.39; before 0.28, 0.43,
+  0.48, 0.47). Label in urine over 3 days 0.24% (measured 0.2%, PMID:13271562). Label taken by the brain at 20 hours 0.32% (measured 0.36%, PMID:37886434).
+  In Wilson disease, with ATP7B at 2%, liver copper is 13 times healthy, urinary copper 19 times and assayed non-ceruloplasmin copper 5.6 times, where they
+  were 16.6, 19.4 and 5.6.
+
+  ON A CHELATOR. With ATP7B at 2% for ten years and a chelator then started, urinary copper is 1.9 mg a day in the first week, 1.5 at a month and 0.54 on
+  maintenance; liver copper falls from 13 to 2.8 times healthy over about a year and stays there; assayed non-ceruloplasmin copper returns to the healthy
+  amount. Before, a chelator from the start held liver copper at 1.3 times healthy and urinary copper at 0.58 mg a day throughout. A healthy person on the
+  chelator excretes 0.18 mg a day, where it was 0.34.
+
+  WHAT IT STILL DOES NOT HAVE. In Wilson disease the liver holds 0.52 of the dose at 20 hours against 0.65 measured (before 0.67), and blood 0.7% against
+  1.4%: tissue label comes back to the liver over hours in patients and the deep tissue pool here gives back over weeks. In healthy people blood holds 0.31
+  of the dose at 10 minutes against 0.21: tissue rates that bring it down take the liver at 6 hours below the 0.45 and 0.47 that two studies find, so the
+  rates are set between the two. Liver label in carriers at 20 hours is 0.45 against 0.53. Tissue holds about half the dose from 10 minutes on, where PET
+  finds 0.35 in the organs it measures and does not account for 0.15. What the slow form is chemically is not settled; the candidates are copper on alpha-2-macroglobulin
+  and tightly held copper on albumin, and part of it may be an artefact of how non-ceruloplasmin copper is calculated.'
+new_inputs:
+- barrier_uptake_rate
+new_outputs:
+- name: Cu_plasma_fast
+  units: mg
+  description: Plasma copper outside ceruloplasmin that the liver and tissues take up within minutes
+- name: Cu_plasma_slow
+  units: mg
+  description: Plasma copper outside ceruloplasmin that the hepatocyte supplies and that leaves over days
+- name: label_plasma_fast
+  units: fraction of dose
+  description: Label in the fast form of plasma copper outside ceruloplasmin
+- name: label_plasma_slow
+  units: fraction of dose
+  description: Label in the slow form of plasma copper outside ceruloplasmin
+- name: label_to_brain
+  units: fraction of dose
+  description: Label taken up by the brain barrier so far
+- name: J_urinary_fast
+  units: mg/day
+  description: Urinary copper drawn from the fast form of plasma copper.
+- name: J_urinary_slow
+  units: mg/day
+  description: Urinary copper drawn from the slow form of plasma copper.
+- name: J_brain_draw_fast
+  units: mg/day
+  description: Copper taken by the brain barrier from the fast form of plasma copper.
+- name: J_brain_draw_slow
+  units: mg/day
+  description: Copper taken by the brain barrier from the slow form of plasma copper.
+- name: J_label_urinary_fast
+  units: fraction of dose per day
+  description: Label passing into urine from the fast form.
+- name: J_label_urinary_slow
+  units: fraction of dose per day
+  description: Label passing into urine from the slow form.
+- name: J_label_brain_draw_fast
+  units: fraction of dose per day
+  description: Label taken by the brain barrier from the fast form.
+- name: J_label_brain_draw_slow
+  units: fraction of dose per day
+  description: Label taken by the brain barrier from the slow form.
+new_parameters:
+- name: k_hep_out
+  units: 1/day
+  basis: 'Not free: 0.069 per day, so that in health the hepatocyte exports to the slow form of plasma copper what urine and the brain take from it, 0.052
+    mg a day. It was 14.4 per day, PET''s k4 read as a return to plasma; that return is not seen in plasma (PMID:16695870) and the 2026 model sets it to
+    zero outside Wilson disease (PMID:41251113).'
+- name: n_hep_out
+  units: dimensionless
+  basis: '0.5: the export per unit of exchangeable copper rises with the square root of that copper. Not measured. Chosen among 0, 0.5, 1 and 2 by what
+    it gives in Wilson disease with ATP7B at 2%: liver copper 24, 13, 7.5 and 3.8 times healthy, where patients have about 5 to 25 times; with 0 two thirds
+    of the hepatocytes are lost within ten years. Label in blood 20 hours after a dose with ATP7B at 5% is 0.3%, 0.7%, 1.1% and 1.9% of the dose against
+    1.4% measured (PMID:37886434), which would favour 1.'
+- name: chelator_mobilisation
+  units: dimensionless
+  basis: '0.1: the hepatocyte''s export rises by a tenth of the rise in urinary clearance under a chelator. Not measured. Set so that a copper-loaded liver
+    gives about 2 mg of urinary copper a day when a chelator is started and about 0.5 mg on maintenance, which is the range reported for penicillamine in
+    Wilson disease; that range is quoted from memory of clinical guidance and has not been checked against a source here.'
+- name: k_tissue_in
+  units: 1/day
+  basis: 150 per day, set with k_tissue_out and k_deep_in against blood and liver 64Cu by PET in healthy people at 10 minutes to 20 hours, and label in
+    the gut, stool and urine (PMID:37886434, PMID:13271562). A least-squares fit to the PET study alone gives 250, 122 and 57.5 per day, with blood at 10
+    minutes nearer (0.26 against 0.21) and the liver at 6 hours at 0.42, below the 0.47 of a second study (PMID:32556736); the values here are between that
+    fit and the earlier ones (91.8 and 29.7).
+- name: k_tissue_out
+  units: 1/day
+  basis: 55 per day, set with k_tissue_in (PMID:37886434).
+- name: k_deep_in
+  units: 1/day
+  basis: 48 per day, set with k_tissue_in (PMID:37886434). The 2026 model has 42.9 per day for its slow peripheral pool (PMID:41251113).
+- name: k_deep_out
+  units: 1/day
+  basis: 'Not free: 0.019 per day, so that deep tissue holds the 22.1 mg it held before.'
+changes_in_health:
+  J_hepatic_uptake: 'The liver takes copper from the fast form only: 2.7 mg a day where it was 48. The fractional rate, 305 per day, is the same.'
+  J_hepatic_release: 'As for uptake: 2.7 mg a day where it was 48.'
+  hepatic_copper_loss_rate: 0.37 per day where it was 4.8, because the liver's fast pool passes 2.7 mg a day and not 48.
+  Cu_liver_fast: '0.0035 mg where it was 0.062: it is in step with the fast form of plasma copper, which is 0.009 mg.'
+  Cu_tissue: 0.024 mg where it was 0.49, for the same reason.
+  J_hep_in: '0.64 mg a day where it was 11.5: what bile and export take, with nothing coming back.'
+  J_hep_out: 0.052 mg a day to the slow form of plasma copper, where 10.9 returned to the liver's fast pool.
+  J_tissue_uptake: '1.3 mg a day where it was 14.6: the same kind of exchange with a smaller pool.'
+  J_tissue_return: As for tissue uptake.
+  J_deep_uptake: 0.43 mg a day where it was 1.9; deep tissue copper is the same.
+  J_deep_return: As for deep uptake.
+fluxes:
+- reaction: hep_out
+  readable_as: J_hep_out
+  label: exported by hepatocytes
+  meaning: Exchangeable hepatocyte copper leaving for plasma on carriers other than ceruloplasmin. It rises as hepatocyte copper rises.
+  from: exchangeable hepatocyte copper
+  to: the slow form of plasma copper outside ceruloplasmin
+  units: mg/day
+  measured_as: Not measured directly in health. In Wilson disease, label in blood a day after a dose, when none returns on ceruloplasmin.
+- reaction: urine
+  readable_as: J_urinary_fast
+  label: excreted in urine, from the fast form
+  meaning: 'Plasma copper filtered by the kidney and lost in urine: the share drawn from the fast form.'
+  from: the fast form of plasma copper outside ceruloplasmin
+  to: urine
+  units: mg/day
+  measured_as: Label in urine in the hours after an intravenous dose.
+  leaves_body: copper
+- reaction: urine_slow
+  readable_as: J_urinary_slow
+  label: excreted in urine, from the slow form
+  meaning: 'Plasma copper filtered by the kidney and lost in urine: the share drawn from the slow form, which is most of it.'
+  from: the slow form of plasma copper outside ceruloplasmin
+  to: urine
+  units: mg/day
+  measured_as: Copper in a 24-hour urine collection, less the small share from the fast form.
+  leaves_body: copper
+- reaction: brain_draw
+  readable_as: J_brain_draw_fast
+  label: taken by the brain, from the fast form
+  meaning: 'Copper leaving plasma into the cells of the blood-brain and blood-CSF barriers: the share drawn from the fast form.'
+  from: the fast form of plasma copper outside ceruloplasmin
+  to: the brain component
+  units: mg/day
+  measured_as: Brain uptake of an intravenous copper tracer over the first hours.
+- reaction: brain_draw_slow
+  readable_as: J_brain_draw_slow
+  label: taken by the brain, from the slow form
+  meaning: 'Copper leaving plasma into the cells of the blood-brain and blood-CSF barriers: the share drawn from the slow form.'
+  from: the slow form of plasma copper outside ceruloplasmin
+  to: the brain component
+  units: mg/day
+  measured_as: 'Not measured directly: the brain component''s barrier uptake less the share from the fast form.'
+- reaction: label_to_urine
+  readable_as: J_label_urinary_fast
+  label: label excreted in urine, from the fast form
+  meaning: Labelled copper passing into urine from the fast form.
+  from: label in the fast form
+  to: label in urine
+  units: fraction of dose per day
+  measured_as: Label in urine in the hours after an intravenous dose.
+- reaction: label_to_urine_slow
+  readable_as: J_label_urinary_slow
+  label: label excreted in urine, from the slow form
+  meaning: Labelled copper passing into urine from the slow form.
+  from: label in the slow form
+  to: label in urine
+  units: fraction of dose per day
+  measured_as: Label in urine a day or more after a dose.
+- reaction: label_brain_draw
+  readable_as: J_label_brain_draw_fast
+  label: label taken by the brain, from the fast form
+  meaning: Labelled copper taken up by the brain barrier from the fast form.
+  from: label in the fast form
+  to: label taken by the brain
+  units: fraction of dose per day
+  measured_as: Brain 64Cu by PET in the first hours.
+- reaction: label_brain_draw_slow
+  readable_as: J_label_brain_draw_slow
+  label: label taken by the brain, from the slow form
+  meaning: Labelled copper taken up by the brain barrier from the slow form.
+  from: label in the slow form
+  to: label taken by the brain
+  units: fraction of dose per day
+  measured_as: Brain 64Cu by PET a day after a dose.
+- reaction: label_hep_out
+  readable_as: J_label_hep_out
+  label: label exported by hepatocytes
+  meaning: Labelled copper leaving hepatocytes for the slow form of plasma copper.
+  from: label in exchangeable hepatocyte copper
+  to: label in the slow form
+  units: fraction of dose per day
+  measured_as: Label in plasma off ceruloplasmin a day or more after a dose.
+assumption:
+  claim: Plasma copper outside ceruloplasmin is a small pool that the liver and tissues clear within minutes and a larger one, about 94% of it, that the
+    hepatocyte supplies and that leaves over days by urine and the brain. The hepatocyte does not return copper to plasma in a form the liver takes straight
+    back; what it exports rises with its copper. Urine and the brain draw on both forms in proportion. A chelator raises the hepatocyte's export.
+  alternative: One pool, all of it cleared by the liver at the rate PET measures, with the hepatocyte returning about 9 mg a day to keep it filled. Or a
+    slow form fed from the fast one, or from the breakdown of ceruloplasmin. Or no slow form at all, the excess being an artefact of calculating non-ceruloplasmin
+    copper from immunological ceruloplasmin.
+  standing: The one-pool form puts several times too much label back in plasma. The slow form fed from the fast form does the same. The split, the feeding
+    from the hepatocyte and the steepness of export in Wilson disease are fitted to tracer curves, not measured; the chemical identity of the slow form
+    is open, and the fast form does not rise in Wilson disease here, which leaves peripheral tissue copper unchanged in it.
+model: "// Plasma, liver and peripheral-tissue copper handling with a labelled dose followed through it. Plasma copper outside\n// ceruloplasmin is in two\
+  \ forms: a small one that the liver and tissues clear within minutes, and a larger one that\n// the hepatocyte supplies and that urine and the brain draw\
+  \ down over days. Hepatocyte copper is an\n// exchangeable pool and a deep store, reading body-wide ATP7B function. Amounts in mg, time in days.\n// Ceruloplasmin\
+  \ loading is cooperative in hepatocyte copper, and biliary excretion saturates, with a\n// maximum proportional to ATP7B function.\nmodel copper_hepatic_systemic_hepatocyte_pathway()\n\
+  \  compartment plasma = 1;\n  compartment hepatocyte = 1;\n  species Cu_plasma_fast in plasma; Cu_plasma_fast = 0.00894518;     // copper outside ceruloplasmin\
+  \ that the liver and tissues take up within minutes; what an injected dose joins\n  species Cu_plasma_slow in plasma; Cu_plasma_slow = 0.14995544;   \
+  \  // copper outside ceruloplasmin held on carriers that give it up over days\n  Cu_plasma_NCC := Cu_plasma_fast + Cu_plasma_slow;     // non-ceruloplasmin-bound\
+  \ plasma copper, as an assay reports it\n  species Cu_plasma_Cp in plasma; Cu_plasma_Cp = 2.72492934;       // ceruloplasmin-bound, healthy steady state\n\
+  \  species Cu_Cp_outside in tissue; Cu_Cp_outside = 1.16782686;     // ceruloplasmin copper outside plasma, in tissue fluid and lymph\n  species Cp_apo_plasma\
+  \ in plasma; Cp_apo_plasma = 0.14483288;    // ceruloplasmin protein in plasma without copper, as the copper it could carry, mg\n  compartment tissue\
+  \ = 1;\n  species Cu_liver_fast in hepatocyte; Cu_liver_fast = 0.00345975;      // copper in the liver's blood spaces and at the cell surface, exchanging\
+  \ with plasma within minutes\n  species Cu_hep_exchange in hepatocyte; Cu_hep_exchange = 0.75567599;  // hepatocyte copper that exchanges with the fast\
+  \ pool within hours; bile and ceruloplasmin draw on it\n  species ATP7B_at_bile in hepatocyte; ATP7B_at_bile = 0.06216628;   // share of ATP7B at lysosomes\
+  \ and the bile side, the rest being at the trans-Golgi\n  species MT_hepatocyte in hepatocyte; MT_hepatocyte = 1.00000000;        // metallothionein protein\
+  \ in hepatocytes, relative to healthy\n  species Cu_hep_store in hepatocyte; Cu_hep_store = 9.48052230;        // hepatocyte copper held in a deep store\n\
+  \  species Cu_tissue in tissue; Cu_tissue = 0.02439596;                 // copper in peripheral tissue that exchanges with plasma within hours\n  species\
+  \ Cu_tissue_deep in tissue; Cu_tissue_deep = 22.09510423;       // copper in peripheral tissue that exchanges with plasma over weeks\n  Cu_hepatocyte\
+  \ := Cu_liver_fast + Cu_hep_exchange + Cu_hep_store;   // all liver copper\n  species bile_acids_serum in plasma; bile_acids_serum = 1.0;  // serum bile\
+  \ acids relative to normal\n  species hepatocyte_mass in hepatocyte; hepatocyte_mass = 1.0;  // viable hepatocytes relative to a normal liver\n  species\
+  \ liver_fibrosis in hepatocyte; liver_fibrosis = 0.0;    // share of the liver that is scar\n\n  J_absorbed = 0.6;          // input: copper entering\
+  \ portal blood, mg/day\n  J_barrier_uptake = 0.03972515614070299;  // input from copper-brain-copper: copper taken from plasma by brain barrier cells,\
+  \ mg/day, as the brain worked it out one step earlier; not charged here\n  barrier_uptake_rate = 0.25;  // input from copper-brain-copper: fraction of\
+  \ plasma copper outside ceruloplasmin taken by brain barrier cells each day; charged here against the copper present now\n  J_barrier_return = 0.007945031228140598;\
+  \ // input from copper-brain-copper: copper returned to plasma by barrier cells, mg/day\n  J_brain_efflux = 0.031780124912562394;   // input from copper-brain-copper:\
+  \ copper leaving the brain, mg/day\n  ATP7B_function = 1.0;      // input from copper-gene-function: body-wide ATP7B function; 1 is normal\n  k_hepatic_uptake\
+  \ = 305.0;  // the fast form of plasma copper -> the liver's fast pool, /day\n  CTR1_function = 1.0;  // input from copper-gene-function: body-wide CTR1\
+  \ function; 1 is normal\n  CTR1_hepatic_uptake_dependence = 0.5;  // share of hepatic copper uptake that depends on CTR1 (guess)\n  k_release = 778.0;\
+  \        // the liver's fast pool -> the fast form of plasma copper, /day\n  k_hep_in = 184.0;           // the liver's fast pool -> exchangeable hepatocyte\
+  \ copper, /day\n  k_hep_out = 0.06945358087440232;         // exchangeable hepatocyte copper -> the slow form of plasma copper, at healthy hepatocyte\
+  \ copper, /day; not free: what urine and the brain take from the slow form in health\n  n_hep_out = 0.5;          // how steeply that return rises as\
+  \ exchangeable hepatocyte copper rises above healthy\n  chelator_mobilisation = 0.1;  // rise in that export under a chelator, per unit rise in urinary\
+  \ clearance: a chelator draws copper out of hepatocytes as well as clearing it from plasma\n  hep_out_without_ATP7B = 1.0;  // that export with no ATP7B\
+  \ function, relative to normal\n  k_store = 5.26;           // exchangeable hepatocyte copper -> deep store, /day\n  k_unstore = 0.41926548;     // deep\
+  \ store -> exchangeable hepatocyte copper, /day\n  f_exchange_healthy = 0.0733771979;  // share of hepatocyte copper that is exchangeable in health\n\
+  \  k_tissue_in = 150.0;        // the fast form of plasma copper -> peripheral tissue, /day\n  k_tissue_out = 55.0;       // peripheral tissue -> the\
+  \ fast form of plasma copper, /day\n  k_deep_in = 48.0;          // the fast form of plasma copper -> deep peripheral tissue, /day\n  k_deep_out = 0.019432760018334987;\
+  \       // deep peripheral tissue -> the fast form of plasma copper, /day\n  k_urine = 0.1;             // urinary loss of plasma copper outside ceruloplasmin,\
+  \ both forms together, /day\n  K_albumin_Cu = 1.0;  // added with the gene dial\n  Cu_NCC_healthy = 0.15890062456281195;  // added with the gene dial\n\
+  \  urinary_clearance_factor = 1.0;  // input from copper-chelation: urinary clearance of plasma copper relative to untreated; 1 with no chelator\n  k_bile\
+  \ = 0.057;            // scale of biliary copper excretion by the hepatocyte, /day\n  bile_flow = 1.0;           // setting: bile flow relative to normal;\
+  \ lowered in cholestasis\n  K_bile_flow = 0.3;         // bile flow below which copper excretion falls away\n  n_bile_flow = 2;           // how sharply\
+  \ it falls away\n  k_bile_acid_turnover = 2.0;  // how fast serum bile acids come to a new level, /day\n  bile_acid_escape = 0.05;   // bile acids leaving\
+  \ by urine and other routes, relative to what leaves in bile in health\n  bile_capacity = 164.840859;  // sets the size of biliary excretion: with k_bile\
+  \ it is the most the liver can excrete, all its ATP7B at the bile side, mg\n  COMMD1_function = 1.0;     // function of COMMD1, which copper-driven biliary\
+  \ excretion needs; 1 is normal\n  n_bile = 3.0;                // steepness with which ATP7B moves to the bile side as hepatocyte copper rises\n  k_ATP7B_traffic\
+  \ = 12;      // rate at which ATP7B's position follows hepatocyte copper, /day\n  k_MT_hep_turnover = 1;     // breakdown of hepatocyte metallothionein,\
+  \ /day\n  MT_hep_gain = 1.13;        // how strongly hepatocyte copper raises metallothionein\n  K_bile = 25.446701442885324;               // copper\
+  \ per hepatocyte at which half of ATP7B is at the bile side, mg\n  Cu_hep_ref = 10.00008063;  // healthy hepatocyte copper; makes bile equal k_bile*ATP7B_activity*Cu_hepatocyte\
+  \ in health, mg\n  Vmax_Cp_load = 0.5134579225352112;   // most copper that can be loaded into ceruloplasmin in a day, mg/day\n  Cp_protein_synthesis\
+  \ = 0.9629859427999999;  // ceruloplasmin protein made in a day, as the copper it could carry if fully loaded, mg/day\n  k_Cp_apo_clearance = 3.3;   //\
+  \ clearance of ceruloplasmin without copper from plasma, /day\n  Cp_synthesis_factor = 1.0;  // input from copper-oestrogen-status: ceruloplasmin synthesis\
+  \ relative to an adult man; 1 in men\n  K_Cp_load = 4;             // hepatocyte copper at half-maximal loading, mg\n  K_ATP7B_Cp = 0.19;         // ATP7B\
+  \ function at which ceruloplasmin loading is half of what unlimited ATP7B would give\n  // Loading has reserve in ATP7B: half the ATP7B loads nearly as\
+  \ much. Written so that it is 1 with normal ATP7B.\n  ATP7B_for_Cp := ATP7B_activity * ATP7B_function * (K_ATP7B_Cp + 1) / (K_ATP7B_Cp + ATP7B_activity\
+  \ * ATP7B_function);\n  n_Cp_load = 3;             // steepness of loading in hepatocyte copper; ceruloplasmin needs all six of its coppers\n  k_Cp_turnover\
+  \ = 0.178;     // breakdown of plasma ceruloplasmin with its copper; the copper returns to the hepatocyte, /day\n  k_Cp_escape = 0.3642857142857143; \
+  \  // plasma ceruloplasmin leaving for tissue fluid, /day\n  k_Cp_return = 0.85;   // ceruloplasmin returning from tissue fluid to plasma, /day\n  ATP7B_activity\
+  \ = 1.0;      // local ATP7B function in hepatocytes, relative; 1 is normal\n\n  absorb: -> Cu_liver_fast; J_absorbed;\n  hepatic_uptake: Cu_plasma_fast\
+  \ -> Cu_liver_fast; k_hepatic_uptake * hepatocyte_mass * (1 - CTR1_hepatic_uptake_dependence * (1 - CTR1_function)) * Cu_plasma_fast;\n  release: Cu_liver_fast\
+  \ -> Cu_plasma_fast; k_release * Cu_liver_fast;\n  hep_in: Cu_liver_fast -> Cu_hep_exchange; k_hep_in * Cu_liver_fast;\n  hep_out: Cu_hep_exchange ->\
+  \ Cu_plasma_slow; k_hep_out * (Cu_available_per_cell / Cu_hep_healthy)^n_hep_out * (1 + chelator_mobilisation * (urinary_clearance_factor - 1)) * (hep_out_without_ATP7B\
+  \ + (1 - hep_out_without_ATP7B) * ATP7B_activity * ATP7B_function) * Cu_hep_exchange;\n  store: Cu_hep_exchange -> Cu_hep_store; k_store * MT_hepatocyte\
+  \ * Cu_hep_exchange;\n  unstore: Cu_hep_store -> Cu_hep_exchange; k_unstore * Cu_hep_store;\n  tissue_uptake: Cu_plasma_fast -> Cu_tissue; k_tissue_in\
+  \ * Cu_plasma_fast;\n  tissue_return: Cu_tissue -> Cu_plasma_fast; k_tissue_out * Cu_tissue;\n  deep_uptake: Cu_plasma_fast -> Cu_tissue_deep; k_deep_in\
+  \ * Cu_plasma_fast;\n  deep_return: Cu_tissue_deep -> Cu_plasma_fast; k_deep_out * Cu_tissue_deep;\n  // Bile and ceruloplasmin draw on the exchangeable\
+  \ pool. It is written in whole-liver units, so that K_bile and\n  // K_Cp_load keep their meaning: at steady state the exchangeable pool is a fixed share\
+  \ of hepatocyte copper.\n  Cu_hep_available := Cu_hep_exchange / f_exchange_healthy;\n  Cu_available_per_cell := Cu_hep_available / hepatocyte_mass;\n\
+  \  // ATP7B sits at the trans-Golgi when copper is low and moves to lysosomes and the bile side as it rises. Its position\n  // follows hepatocyte copper\
+  \ within about two hours.\n  ATP7B_bile_target := Cu_available_per_cell^n_bile / (K_bile^n_bile + Cu_available_per_cell^n_bile);\n  ATP7B_to_bile: ->\
+  \ ATP7B_at_bile; k_ATP7B_traffic * ATP7B_bile_target;\n  ATP7B_from_bile: ATP7B_at_bile -> ; k_ATP7B_traffic * ATP7B_at_bile;\n  // Copper raises hepatocyte\
+  \ metallothionein (through MTF1), and with it how much copper the store takes.\n  MT_hep_target := (1 + MT_hep_gain * Cu_available_per_cell / Cu_hep_healthy)\
+  \ / (1 + MT_hep_gain);\n  MT_hep_synthesis: -> MT_hepatocyte; k_MT_hep_turnover * MT_hep_target;\n  MT_hep_breakdown: MT_hepatocyte -> ; k_MT_hep_turnover\
+  \ * MT_hepatocyte;\n  J_ATP7B_to_bile := k_ATP7B_traffic * ATP7B_bile_target;\n  J_ATP7B_from_bile := k_ATP7B_traffic * ATP7B_at_bile;\n  J_MT_hep_synthesis\
+  \ := k_MT_hep_turnover * MT_hep_target;\n  J_MT_hep_breakdown := k_MT_hep_turnover * MT_hepatocyte;\n  // Urine and the brain take copper from both forms,\
+  \ in proportion to how much of each there is.\n  urine: Cu_plasma_fast -> ; J_urinary * Cu_plasma_fast / Cu_plasma_NCC;\n  urine_slow: Cu_plasma_slow\
+  \ -> ; J_urinary * Cu_plasma_slow / Cu_plasma_NCC;\n  J_urinary_fast := J_urinary * Cu_plasma_fast / Cu_plasma_NCC;\n  J_urinary_slow := J_urinary * Cu_plasma_slow\
+  \ / Cu_plasma_NCC;\n  // Copper leaves in bile at the rate the hepatocyte sets, whatever the bile flow, until flow is well under half; then it falls away.\n\
+  \  bile_copper_passage := (1 + K_bile_flow^n_bile_flow) * bile_flow^n_bile_flow / (K_bile_flow^n_bile_flow + bile_flow^n_bile_flow);\n  bile: Cu_hep_exchange\
+  \ -> ; k_bile * bile_capacity * hepatocyte_mass * ATP7B_activity * ATP7B_function * COMMD1_function * ATP7B_at_bile * bile_copper_passage;\n  // Bile\
+  \ acids are made at a steady rate and leave in bile. When bile does not flow they back up into the blood.\n  bile_acid_synthesis: -> bile_acids_serum;\
+  \ k_bile_acid_turnover * (1 + bile_acid_escape);\n  bile_acid_exit: bile_acids_serum -> ; k_bile_acid_turnover * (bile_flow + bile_acid_escape) * bile_acids_serum;\n\
+  \  J_bile_acid_synthesis := k_bile_acid_turnover * (1 + bile_acid_escape);\n  J_bile_acid_exit := k_bile_acid_turnover * (bile_flow + bile_acid_escape)\
+  \ * bile_acids_serum;\n  Cp_load: Cu_hep_exchange -> Cu_plasma_Cp; Vmax_Cp_load * hepatocyte_mass * Cp_synthesis_factor * ATP7B_for_Cp * Cu_available_per_cell^n_Cp_load\
+  \ / (K_Cp_load^n_Cp_load + Cu_available_per_cell^n_Cp_load);\n  Cp_turnover: Cu_plasma_Cp -> Cu_hep_exchange; k_Cp_turnover * Cu_plasma_Cp;\n  // About\
+  \ three tenths of the body's ceruloplasmin is outside plasma and exchanges with it within a day or two.\n  Cp_escape: Cu_plasma_Cp -> Cu_Cp_outside; k_Cp_escape\
+  \ * Cu_plasma_Cp;\n  Cp_return: Cu_Cp_outside -> Cu_plasma_Cp; k_Cp_return * Cu_Cp_outside;\n  J_Cp_escape := k_Cp_escape * Cu_plasma_Cp;\n  J_Cp_return\
+  \ := k_Cp_return * Cu_Cp_outside;\n  // Ceruloplasmin protein is made whether or not copper is there. What ATP7B loads leaves as ceruloplasmin with copper\n\
+  \  // (Cp_load, above); the rest leaves without, and is cleared within hours.\n  Cp_protein_made := Cp_protein_synthesis * hepatocyte_mass * Cp_synthesis_factor;\n\
+  \  Cp_apo_secretion: -> Cp_apo_plasma; Cp_protein_made - J_Cp_load;\n  Cp_apo_clearance: Cp_apo_plasma -> ; k_Cp_apo_clearance * Cp_apo_plasma;\n  J_Cp_apo_secretion\
+  \ := Cp_protein_made - J_Cp_load;\n  J_Cp_apo_clearance := k_Cp_apo_clearance * Cp_apo_plasma;\n  Cp_loaded_share := J_Cp_load / Cp_protein_made;\n\n\
+  \  // Liver injury from copper. Copper per hepatocyte above the healthy level kills hepatocytes; the dead release their\n  // copper into plasma; lost\
+  \ hepatocytes regrow into space that is not scar; part of each loss becomes scar.\n  Cu_hep_healthy = 10.298512557765973;  // healthy hepatocyte copper;\
+  \ toxicity counts only above this, mg\n  MT_capacity = 400;       // copper that metallothionein can hold, per unit of hepatocyte mass, mg\n  Kd_MT =\
+  \ 5;               // unbuffered copper at which metallothionein is half full, mg\n  K_oxidative = 20;        // unbuffered copper above healthy that\
+  \ doubles oxidative stress, mg\n  injury_margin = 1.01;    // unbuffered copper counts as excess from this multiple of its healthy level\n  K_damage =\
+  \ 2;            // excess oxidative stress at which copper-driven death is half its maximum\n  k_Cu_death = 0.02;       // maximal copper-driven hepatocyte\
+  \ death, /day\n  k_regeneration = 0.05;   // regeneration of hepatocytes into free space, /day\n  f_scar = 0.05;           // share of copper-driven hepatocyte\
+  \ loss that becomes scar\n  k_scar_resolution = 0.0005;  // resolution of scar, /day\n  k_turnover = 0.005;      // normal hepatocyte turnover, /day;\
+  \ sets how much ALT a given death rate gives\n  ALT_healthy = 25;        // serum ALT with normal turnover only, U/L\n  // The brain's copper comes out\
+  \ of both forms of plasma copper, at the rate the brain component gives, and goes back to the fast form.\n  brain_draw: Cu_plasma_fast -> ; barrier_uptake_rate\
+  \ * Cu_plasma_fast;\n  brain_draw_slow: Cu_plasma_slow -> ; barrier_uptake_rate * Cu_plasma_slow;\n  J_brain_draw_fast := barrier_uptake_rate * Cu_plasma_fast;\n\
+  \  J_brain_draw_slow := barrier_uptake_rate * Cu_plasma_slow;\n  brain_return: -> Cu_plasma_fast; J_barrier_return + J_brain_efflux;\n  J_brain_return\
+  \ := J_barrier_return + J_brain_efflux;\n\n  Cu_per_cell := Cu_hepatocyte / hepatocyte_mass;\n  // Metallothionein binds copper tightly up to its capacity;\
+  \ what it cannot hold is unbuffered.\n  // (Written in the form that does not subtract two nearly equal numbers; the plain form is noisy near health.)\n\
+  \  Cu_hepatocyte_free := 2 * Kd_MT * Cu_per_cell / ((MT_capacity + Kd_MT - Cu_per_cell) + sqrt((MT_capacity + Kd_MT - Cu_per_cell)^2 + 4 * Kd_MT * Cu_per_cell));\n\
+  \  Cu_free_healthy := 2 * Kd_MT * Cu_hep_healthy / ((MT_capacity + Kd_MT - Cu_hep_healthy) + sqrt((MT_capacity + Kd_MT - Cu_hep_healthy)^2 + 4 * Kd_MT\
+  \ * Cu_hep_healthy));\n  Cu_hepatocyte_MT := Cu_per_cell - Cu_hepatocyte_free;\n  // Unbuffered copper is what reaches mitochondria; their copper load\
+  \ drives oxidative stress; oxidative stress kills.\n  mitochondrial_Cu := Cu_hepatocyte_free / Cu_free_healthy;\n  // Excess is counted from 1% above\
+  \ the healthy level. With the switch exactly at the healthy value, the smallest wobble\n  // in a healthy run flips it back and forth and the solver stalls.\n\
+  \  oxidative_stress := 1 + piecewise(Cu_hepatocyte_free - injury_margin * Cu_free_healthy, Cu_hepatocyte_free > injury_margin * Cu_free_healthy, 0) /\
+  \ K_oxidative;\n  hepatocyte_loss_rate := k_Cu_death * (oxidative_stress - 1) / (K_damage + oxidative_stress - 1);\n  copper_death: hepatocyte_mass ->\
+  \ ; hepatocyte_loss_rate * hepatocyte_mass;\n  injury_release: Cu_hep_exchange -> Cu_plasma_fast; hepatocyte_loss_rate * Cu_hep_exchange;\n  injury_release_store:\
+  \ Cu_hep_store -> Cu_plasma_fast; hepatocyte_loss_rate * Cu_hep_store;\n  regeneration: -> hepatocyte_mass; k_regeneration * hepatocyte_mass * piecewise(1\
+  \ - liver_fibrosis - hepatocyte_mass, 1 - liver_fibrosis - hepatocyte_mass > 0, 0);\n  scarring: -> liver_fibrosis; f_scar * hepatocyte_loss_rate * hepatocyte_mass\
+  \ * (1 - liver_fibrosis);\n  scar_resolution: liver_fibrosis -> ; k_scar_resolution * liver_fibrosis;\n  ALT_serum := ALT_healthy * (1 + hepatocyte_loss_rate\
+  \ * hepatocyte_mass / k_turnover);\n  Cu_plasma_total := Cu_plasma_NCC + Cu_plasma_Cp;\n  J_biliary := k_bile * bile_capacity * hepatocyte_mass * ATP7B_activity\
+  \ * ATP7B_function * COMMD1_function * ATP7B_at_bile * bile_copper_passage;\n  J_urinary := k_urine * (Cu_plasma_NCC / (K_albumin_Cu + Cu_plasma_NCC))\
+  \ * ((K_albumin_Cu + Cu_NCC_healthy) / Cu_NCC_healthy) * urinary_clearance_factor * Cu_plasma_NCC;\n\n  // Fluxes made readable, so that a test can be\
+  \ made of each.\n  J_hepatic_uptake := k_hepatic_uptake*hepatocyte_mass*(1-CTR1_hepatic_uptake_dependence*(1-CTR1_function))*Cu_plasma_fast;\n  J_hepatic_release\
+  \ := k_release*Cu_liver_fast;\n  J_hep_in := k_hep_in*Cu_liver_fast;\n  J_hep_out := k_hep_out * (Cu_available_per_cell / Cu_hep_healthy)^n_hep_out *\
+  \ (1 + chelator_mobilisation * (urinary_clearance_factor - 1)) * (hep_out_without_ATP7B + (1 - hep_out_without_ATP7B) * ATP7B_activity * ATP7B_function)\
+  \ * Cu_hep_exchange;\n  J_store := k_store*MT_hepatocyte*Cu_hep_exchange;\n  J_unstore := k_unstore*Cu_hep_store;\n  J_tissue_uptake := k_tissue_in*Cu_plasma_fast;\n\
+  \  J_tissue_return := k_tissue_out*Cu_tissue;\n  J_deep_uptake := k_deep_in*Cu_plasma_fast;\n  J_deep_return := k_deep_out*Cu_tissue_deep;\n  J_injury_release_store\
+  \ := hepatocyte_loss_rate*Cu_hep_store;\n  J_Cp_load := Vmax_Cp_load * hepatocyte_mass * Cp_synthesis_factor * ATP7B_for_Cp *Cu_available_per_cell^n_Cp_load/(K_Cp_load^n_Cp_load+Cu_available_per_cell^n_Cp_load);\n\
+  \  J_Cp_turnover := k_Cp_turnover*Cu_plasma_Cp;\n  J_hepatocyte_death := hepatocyte_loss_rate*hepatocyte_mass;\n  J_injury_release := hepatocyte_loss_rate*Cu_hep_exchange;\n\
+  \  J_hepatocyte_regeneration := k_regeneration*hepatocyte_mass*piecewise(1-liver_fibrosis-hepatocyte_mass,1-liver_fibrosis-hepatocyte_mass>0,0);\n  J_scarring\
+  \ := f_scar*hepatocyte_loss_rate*hepatocyte_mass*(1-liver_fibrosis);\n  J_scar_resolution := k_scar_resolution*liver_fibrosis;\n\n  // A dose of labelled\
+  \ copper, as a fraction of the dose. The label is a trace: it adds no copper and moves with the\n  // same fractional rates as the copper already there.\
+  \ With tracer_iv at 0 and no label absorbed, nothing happens.\n  species label_iv_dose in plasma; label_iv_dose = 1;          // the intravenous dose,\
+  \ not yet injected\n  species label_plasma_fast in plasma; label_plasma_fast = 0;    // label in the fast form of plasma copper outside ceruloplasmin\n\
+  \  species label_plasma_slow in plasma; label_plasma_slow = 0;    // label in the slow form\n  label_plasma_NCC := label_plasma_fast + label_plasma_slow;\
+  \    // label in plasma not bound to ceruloplasmin\n  species label_plasma_Cp in plasma; label_plasma_Cp = 0;      // label in plasma ceruloplasmin\n\
+  \  species label_Cp_outside in tissue; label_Cp_outside = 0;    // label in ceruloplasmin outside plasma\n  species label_liver_fast in hepatocyte; label_liver_fast\
+  \ = 0;      // label in the liver's fast pool\n  species label_hep_exchange in hepatocyte; label_hep_exchange = 0;  // label in exchangeable hepatocyte\
+  \ copper\n  species label_hep_store in hepatocyte; label_hep_store = 0;        // label in the deep hepatocyte store\n  species label_tissue in tissue;\
+  \ label_tissue = 0;                  // label in peripheral tissue\n  species label_tissue_deep in tissue; label_tissue_deep = 0;        // label in deep\
+  \ peripheral tissue\n  label_hepatocyte := label_liver_fast + label_hep_exchange + label_hep_store;   // label in the liver\n  species label_bile in hepatocyte;\
+  \ label_bile = 0;            // label excreted in bile so far\n  species label_urine in plasma; label_urine = 0;              // label excreted in urine\
+  \ so far\n  species label_to_brain in plasma; label_to_brain = 0;        // label taken up by the brain barrier so far\n  tracer_iv = 0;           //\
+  \ setting: 1 gives one intravenous dose of labelled copper at the start, 0 gives none\n  k_inject = 500;          // rate at which the intravenous dose\
+  \ enters plasma, /day\n  label_floor = 1e-9;      // below this fraction of the dose, what is left of the dose empties more slowly (numerical)\n  J_label_absorbed\
+  \ = 0;    // input from copper-intestinal-absorption: labelled copper entering portal blood, fraction of dose/day\n\n  label_inject: label_iv_dose ->\
+  \ label_plasma_fast; tracer_iv * k_inject * label_iv_dose * abs(label_iv_dose) / (abs(label_iv_dose) + label_floor);\n  label_absorb: -> label_liver_fast;\
+  \ J_label_absorbed;\n  label_hepatic_uptake: label_plasma_fast -> label_liver_fast; k_hepatic_uptake * hepatocyte_mass * (1 - CTR1_hepatic_uptake_dependence\
+  \ * (1 - CTR1_function)) * label_plasma_fast;\n  label_release: label_liver_fast -> label_plasma_fast; k_release * label_liver_fast;\n  label_hep_in:\
+  \ label_liver_fast -> label_hep_exchange; k_hep_in * label_liver_fast;\n  label_hep_out: label_hep_exchange -> label_plasma_slow; k_hep_out * (Cu_available_per_cell\
+  \ / Cu_hep_healthy)^n_hep_out * (1 + chelator_mobilisation * (urinary_clearance_factor - 1)) * (hep_out_without_ATP7B + (1 - hep_out_without_ATP7B) *\
+  \ ATP7B_activity * ATP7B_function) * label_hep_exchange;\n  label_injury: label_hep_exchange -> label_plasma_fast; hepatocyte_loss_rate * label_hep_exchange;\n\
+  \  label_store: label_hep_exchange -> label_hep_store; k_store * MT_hepatocyte * label_hep_exchange;\n  label_unstore: label_hep_store -> label_hep_exchange;\
+  \ k_unstore * label_hep_store;\n  label_injury_store: label_hep_store -> label_plasma_fast; hepatocyte_loss_rate * label_hep_store;\n  label_tissue_uptake:\
+  \ label_plasma_fast -> label_tissue; k_tissue_in * label_plasma_fast;\n  label_tissue_return: label_tissue -> label_plasma_fast; k_tissue_out * label_tissue;\n\
+  \  label_deep_uptake: label_plasma_fast -> label_tissue_deep; k_deep_in * label_plasma_fast;\n  label_deep_return: label_tissue_deep -> label_plasma_fast;\
+  \ k_deep_out * label_tissue_deep;\n  label_to_urine: label_plasma_fast -> label_urine; J_urinary / Cu_plasma_NCC * label_plasma_fast;\n  label_to_urine_slow:\
+  \ label_plasma_slow -> label_urine; J_urinary / Cu_plasma_NCC * label_plasma_slow;\n  J_label_urinary_fast := J_urinary / Cu_plasma_NCC * label_plasma_fast;\n\
+  \  J_label_urinary_slow := J_urinary / Cu_plasma_NCC * label_plasma_slow;\n  label_to_bile: label_hep_exchange -> label_bile; J_biliary / Cu_hep_exchange\
+  \ * label_hep_exchange;\n  label_Cp_load: label_hep_exchange -> label_plasma_Cp; J_Cp_load / Cu_hep_exchange * label_hep_exchange;\n  label_Cp_turnover:\
+  \ label_plasma_Cp -> label_hep_exchange; k_Cp_turnover * label_plasma_Cp;\n  label_Cp_escape: label_plasma_Cp -> label_Cp_outside; k_Cp_escape * label_plasma_Cp;\n\
+  \  label_Cp_return: label_Cp_outside -> label_plasma_Cp; k_Cp_return * label_Cp_outside;\n  J_label_Cp_escape := k_Cp_escape * label_plasma_Cp;\n  J_label_Cp_return\
+  \ := k_Cp_return * label_Cp_outside;\n  label_brain_draw: label_plasma_fast -> label_to_brain; barrier_uptake_rate * label_plasma_fast;\n  label_brain_draw_slow:\
+  \ label_plasma_slow -> label_to_brain; barrier_uptake_rate * label_plasma_slow;\n  J_label_brain_draw_fast := barrier_uptake_rate * label_plasma_fast;\n\
+  \  J_label_brain_draw_slow := barrier_uptake_rate * label_plasma_slow;\n\n  label_plasma := label_plasma_NCC + label_plasma_Cp;\n  // Rates a tracer study\
+  \ reports, which hold for unlabelled copper too.\n  hepatic_copper_loss_rate := hepatocyte_loss_rate + (J_hepatic_release + J_hep_out + J_biliary + J_Cp_load)\
+  \ / Cu_hepatocyte;\n  // What PET reports as the liver's clearance K: uptake into the fast pool times the share that goes on into hepatocytes.\n  plasma_NCC_hepatic_clearance_rate\
+  \ := J_hepatic_uptake / Cu_plasma_fast * k_hep_in / (k_release + k_hep_in);\n  Cp_copper_half_life := ln(2) / k_Cp_turnover;\n  // The slope a labelled-ceruloplasmin\
+  \ study sees after the first days, when both pools fall together.\n  Cp_terminal_half_life := ln(2) / (((k_Cp_turnover + k_Cp_escape + k_Cp_return) -\
+  \ sqrt((k_Cp_turnover + k_Cp_escape + k_Cp_return)^2 - 4 * k_Cp_turnover * k_Cp_return)) / 2);\n  J_label_injected := tracer_iv * k_inject * label_iv_dose\
+  \ * abs(label_iv_dose) / (abs(label_iv_dose) + label_floor);\n  J_label_hepatic_uptake := k_hepatic_uptake * hepatocyte_mass * (1 - CTR1_hepatic_uptake_dependence\
+  \ * (1 - CTR1_function)) * label_plasma_fast;\n  J_label_release := k_release * label_liver_fast;\n  J_label_hep_in := k_hep_in * label_liver_fast;\n\
+  \  J_label_hep_out := k_hep_out * (Cu_available_per_cell / Cu_hep_healthy)^n_hep_out * (1 + chelator_mobilisation * (urinary_clearance_factor - 1)) *\
+  \ (hep_out_without_ATP7B + (1 - hep_out_without_ATP7B) * ATP7B_activity * ATP7B_function) * label_hep_exchange;\n  J_label_injury := hepatocyte_loss_rate\
+  \ * label_hep_exchange;\n  J_label_store := k_store * MT_hepatocyte * label_hep_exchange;\n  J_label_unstore := k_unstore * label_hep_store;\n  J_label_injury_store\
+  \ := hepatocyte_loss_rate * label_hep_store;\n  J_label_tissue_uptake := k_tissue_in * label_plasma_fast;\n  J_label_tissue_return := k_tissue_out * label_tissue;\n\
+  \  J_label_deep_uptake := k_deep_in * label_plasma_fast;\n  J_label_deep_return := k_deep_out * label_tissue_deep;\n  J_label_urinary := J_urinary / Cu_plasma_NCC\
+  \ * label_plasma_NCC;\n  J_label_biliary := J_biliary / Cu_hep_exchange * label_hep_exchange;\n  J_label_Cp_load := J_Cp_load / Cu_hep_exchange * label_hep_exchange;\n\
+  \  J_label_Cp_turnover := k_Cp_turnover * label_plasma_Cp;\n  J_label_brain_draw := barrier_uptake_rate * label_plasma_NCC;\nend\n"
