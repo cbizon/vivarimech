@@ -1563,6 +1563,41 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **Papers wanted** for these checks are in their own list, `docs/papers-wanted-predictions.md`,
   with a bib file: 25 papers and one not in PubMed.
 
+## Predictions re-read against ten full texts (2026-12-28)
+
+- **Ten of the 25 papers asked for** came through the Paperpile label with readable text. Five
+  readers re-checked the seven predictions they bear on (Opus refused all five; Fable did them).
+- **Standing of the 25 now:** 1 known, 6 contradicted, 13 partly known, 1 proposed and untested,
+  4 unchecked.
+- **Two moved to contradicted.**
+  - Chelator plateau. The shape holds: the bulk of the copper goes in the first months, and in 43
+    treated patients liver copper has no relation to years on treatment (r = 0.024). The level
+    does not: the treated median is about 295 microgram/g dry weight against about 900 untreated,
+    where the model has 70 and 300. The model's Wilson disease liver holds a third of the copper
+    a patient's does. The proportional fall is close (to 33% measured, 23% predicted).
+  - Oestrogen in Wilson disease. In 11 patients on 5 mg ethinyl oestradiol a day, mean
+    ceruloplasmin doubled (10.1 to 20.6 mg/dL) but 7 of 11 did not respond; urinary copper rose
+    fourfold, copper outside ceruloplasmin rose, and 6 of 11 worsened neurologically. The model
+    says copper handling does not change. The dose is far above a contraceptive's.
+- **Still contradicted, with better numbers.**
+  - Challenge. At 10 mg/kg penicillamine: 0.30 mg in 37 people without Wilson disease (0.20
+    predicted), 1.55 mg in untreated patients (1.95), carriers no different from normal. Grading
+    with liver copper does not hold across diseases: cholestasis, hepatitis and cirrhosis have
+    three to six times normal liver copper and a normal response. Basal urinary copper in health
+    was 46 microgram a day in this series, against the model's 16.
+  - Aceruloplasminemia. Serum copper 6 to 7 microgram/dL in the first family (5 predicted; two
+    later cases read 12 and 13). Liver copper 1.6 times in knockout mice and 1.3 times the upper
+    limit in the first patient, where the model says normal. Absorption, hepatic uptake and
+    biliary excretion are normal in the mice, as predicted.
+- **Unchanged.** Urinary copper on a chelator (known): a 3.4 to 3.6-fold fall in the first year,
+  then flat. Stopping a chelator (partly known): basal urinary copper 38 to 78 microgram a day
+  off drug, against 66. COMMD1 (partly known): obligate carrier dogs have liver copper 1.07 to
+  1.4 times normal as adults, which does not separate the predicted 1.4 from none; the early
+  peak of up to five times is not in the model.
+- **What this says about the model, beyond the predictions:** liver copper in Wilson disease is
+  about three times too low in absolute terms; basal urinary copper in health may be three times
+  too low; and oestrogen at high dose does something to copper handling that the model lacks.
+
 ## Pull requests with checks and a reviewer (2026-12-28)
 
 - **Step 2 of the plan, built.** `docs/building.md` is the builder's guide.
