@@ -1629,3 +1629,73 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   listed so staleness can be seen; tests that changed outcome included.
 - **Not done:** none of the 12 findings is fixed yet. The `checks` job is not yet a required
   check and no merge queue is on; both are repository settings.
+
+## The reviewer's findings on the two-form liver, answered (2026-12-28)
+
+- **No change to the model.** The liver component is at v33 with the same model text as v32; the
+  record around it is corrected. `mech amend` is new: it writes the next version of a component
+  with corrected description and parameter bases, and restates assumptions, without touching a
+  model.
+- **By finding** (numbers as in `docs/reviews/pr-17.md`):
+  1. Stale citations. 30 restated against the current model. Eleven that said `supports` no
+     longer do: the three tissue rates, PET's k4, the liver loss rate, and six sources that
+     describe one exchanging pool, which are now `differs` and gathered in a new difference,
+     "evidence that plasma copper outside ceruloplasmin is one exchanging pool". Three moved the
+     other way, since the model now agrees with them.
+  2. The 40-hour figure is no longer given as a reason. The description says the change did not
+     improve it (10.1% of plasma label off ceruloplasmin against 1.5% measured; 7.9% before),
+     and there is a difference record for it.
+  3. `k_hep_out` now says it follows from two unsourced rates, the brain's being 71% of it, and
+     the description records the sensitivity. That the slow form is closed to liver and tissue
+     and open to kidney and brain is stated as a choice.
+  4. The newly disagreeing test has a resolution: cause identified, test left open.
+  5. Two `supports` citations that did not meet the relation are now `context` and `differs`.
+  6. `chelator_mobilisation` is sourced: a 3.4 to 3.6-fold fall in urinary copper over the first
+     year, then flat (192 patients), and the children's series. Its plateau is recorded as too
+     high against the children at five years.
+  7. The urine citations say a 1 mg load is not a simulated trace, and name the trace value.
+  8. The assumption no longer says the fast form does not rise in Wilson disease; it rises 1.6
+     times.
+  9. Bases that no longer followed are restated (`Cu_hep_healthy`, `f_exchange_healthy`,
+     `k_unstore`, `k_urine`). The values are kept: changing them would move bile and loading.
+  10. The three ceruloplasmin citations now say their quote holds none of the numbers, which
+      were read by position from a scrambled table; the bases give the four subjects' values.
+      0.85 per day for the return was not re-set to the 0.78 to 0.80 the table suggests.
+  11. Four differences have their size and reconciliation brought up to date.
+  12. The three unmentioned changes are in the description.
+- **Found on the way.** 58 citations target `pool:Cu_plasma_NCC`, which stopped being a pool of
+  its own when it became the sum of the two forms; the target check would have turned every new
+  citation of it away. A quantity the model text defines as a plain sum of pools now counts as a
+  pool.
+- **Not done.** Other `context` and `differs` citations on the liver may still quote old numbers;
+  only those the reviewer named or that state a `supports` were gone through. The loss-of-label
+  test still needs an output read during a labelled run.
+
+## A second review, on the fixes themselves (2026-12-28)
+
+- **The reviewer ran on pull request 21 and posted its findings there:** 13 more. Liver component
+  is now v34, model text still that of v32.
+- **The one that matters for the model.** The model gives a tracer dose at 500 per day, a
+  half-time of 2 minutes; PET gives a bolus. Given as a bolus the model has 0.233 of the dose in
+  blood and 0.249 in liver at 10 minutes, against 0.212 and 0.252 measured. I had put the
+  10-minute misfit (0.31) down to tissue rates and set those rates as a compromise to ease it.
+  The description now says so. The rates should be set again with a bolus; that is a model change
+  and is not in this pull request.
+- **A fault in the record store, found by the reviewer.** `k_bile` and `K_bile` shared one
+  assumption record whose 26 versions alternated between them, because ids are lower case. So
+  did two brain parameters. The plain id now stays with the name that had it first and the other
+  carries `-capital` or `-lower`.
+- **Also answered:** the patients' tracer values are labelled as ATP7B at 5%, with the 2% values
+  beside them; "about a tenth of a dose" into a slow form fed from the fast form is corrected to
+  about 5%; the ceruloplasmin records carry the numbers the paper's text does give (70%
+  intravascular, 6.1 days, 17.8% a day); the chelator term says its value was chosen before its
+  sources were found and that one of them gives the first-year fall as not significant; two
+  differences no longer cite records that stopped reporting a difference; ten citations restated.
+- **Not answered here.** Comments inside the model text now disagree with the corrected record in
+  three places; changing them changes the model file, so they wait for the next model change.
+- **A slip of mine.** While redoing the brain's assumption records I removed a file I took for
+  one I had just written; it was a committed record. It was restored from git before anything
+  was committed.
+- **On the process.** Two rounds of review found 25 things in work I had checked. The second
+  round was shorter to answer than the first, and its most useful finding was about the model,
+  not the record.

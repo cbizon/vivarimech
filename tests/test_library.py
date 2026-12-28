@@ -2291,3 +2291,40 @@ def test_a_reviewer_is_given_the_records_and_not_the_builders_account(tmp_path):
     packet = pull_requests.packet(tmp_path, "main", "work")
     assert "-  k = 1;" in packet and "+  k = 2;" in packet and "2 per day (PMID:1)." in packet and "Second: k from a paper." in packet
     assert "fit looked better" not in packet and "secret reasoning" not in packet
+
+
+# --- amending records without changing a model -------------------------------
+
+from mech_vivarium.changes import amend
+
+
+def test_an_amendment_corrects_the_record_and_leaves_the_model(root):
+    before = records.read(root, "components", HEPATIC)
+    name = before["parameters"][0]["name"]
+    written = amend(root, {"reason": "A review found the basis misstated.", "components": [
+        {"id": HEPATIC, "description": "Says what the model does.", "bases": {name: "What it really rests on."}}]})
+    after = records.read(root, "components", HEPATIC)
+    assert [w["wrote"] for w in written] == ["component"] and after["version"] == before["version"] + 1
+    assert after["description"] == "Says what the model does." and after["parameters"][0]["basis"] == "What it really rests on."
+    assert composite.model_text(root, after) == composite.model_text(root, before) and after["parameters"][1:] == before["parameters"][1:]
+    with pytest.raises(ValueError, match="no parameters"):
+        amend(root, {"reason": "r", "components": [{"id": HEPATIC, "bases": {"no_such": "x"}}]})
+    with pytest.raises(ValueError, match="has a reason"):
+        amend(root, {"components": [{"id": HEPATIC, "description": "x"}]})
+
+
+def test_a_sum_of_pools_can_be_cited_as_a_pool(root, monkeypatch):
+    """When one pool is split in two and the old name becomes their sum, citations about the old pool stay valid."""
+    text = "model m()\n  species a in c; species b in c; species x in c;\n  both := a + b;\n  scaled := 2 * a + b;\n  with_other := a + k;\nend\n"
+    monkeypatch.setattr(literature.composite, "model_text", lambda root, component: text)
+    assert literature._summed_pools(root, {}, {"a", "b", "x"}) == {"both"}
+
+
+def test_two_parameters_that_differ_only_in_case_do_not_share_an_assumption(root):
+    from mech_vivarium.changes import parameter_assumption_id
+    component = records.read(root, "components", HEPATIC)
+    plain = parameter_assumption_id(root, component, "k_demo")
+    assert plain == f"assume-param-{HEPATIC}-k-demo" and parameter_assumption_id(root, component, "K_demo") == plain  # nobody holds it yet
+    records.append(root, "assumptions", assumption(id=plain, kind="parameter", parameter={"component": HEPATIC, "name": "k_demo", "value": 1.0, "units": "1/day"}))
+    assert parameter_assumption_id(root, component, "k_demo") == plain
+    assert parameter_assumption_id(root, component, "K_demo") == plain + "-capital"
