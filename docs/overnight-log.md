@@ -1746,3 +1746,29 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   the fix itself with a checkout, since it was not yet committed. Reapplied at once. Twice today
   I have lost or nearly lost uncommitted work to my own cleanup; I should commit before
   experimenting on a file.
+
+## Tissue rates refitted with a bolus, adopted (2026-12-28)
+
+- **Decided by the owner.** Liver component v37 (v38 with the record carried forward): the fast
+  tissue pool takes copper at 173 per day and gives it back at 84; deep tissue takes it at 54.
+  Regression: 446 unchanged, 1 newly disagreeing.
+- **What it gives in health**, fraction of dose at 10 minutes, 90 minutes, 6 hours, 20 hours:
+  blood 0.230, 0.046, 0.040, 0.049 (measured 0.212, 0.043, 0.036, 0.040); liver 0.241, 0.427,
+  0.430, 0.394 (measured 0.252, 0.422, 0.446, 0.392).
+- **What it costs.**
+  - The stored test of the liver at 6 hours (0.47 in a second study, band 0.443 to 0.497) now
+    disagrees at 0.430. Resolved as cause identified and left open.
+  - A dose takes about 33 minutes to fall to a tenth in plasma, against 22 measured. It took
+    about 27 before the refit. The fit had no point between 10 and 90 minutes, and I did not
+    see this until restating the citation. It is in the record.
+  - One prediction changed its meaning: with ATP7B at 10% the plasma tracer ratio (48 hours over
+    2 hours) is 0.46, above the diagnostic cut-off of about 0.4, where it was 0.38 and below.
+    The prediction now reads that the ratio would miss a patient with a tenth of normal function.
+- **Brought along.** 27 citations and 13 differences that quoted the old rates or values taken
+  from them; two predictions re-recorded.
+- **On the process.** This is the third time in two days that one change to the model left
+  thirty-odd records quoting numbers it had moved. They go stale because they hold the model's
+  numbers as prose. Predictions do not go stale that way, because their readings are worked out
+  from the model and checked. Citations and differences should state what they compare the
+  same way: a reading, not a sentence. That would turn "which records are now wrong" from a
+  search into a command.
