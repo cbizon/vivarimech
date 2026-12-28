@@ -27,6 +27,11 @@ jobs:
           enable-cache: true
       - name: Install
         run: uv sync --frozen
+      - name: Let the simulator find Python's shared library
+        # libRoadRunner links against libpython; uv's Python keeps it in its own lib directory.
+        run: echo "LD_LIBRARY_PATH=$(uv run python -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))'):${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+      - name: The simulator loads
+        run: uv run python -c "import roadrunner, antimony; print('roadrunner', roadrunner.__version__)"
       - name: Test suite
         run: uv run pytest -q
       - name: Derive test results for this branch
