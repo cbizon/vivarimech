@@ -73,6 +73,7 @@ uv run mech review-packet --base origin/main --out /tmp/packet.md
 - The packet holds the records the branch adds and the model text it changes, with the quotes they cite. It leaves out the log, commit messages and the pull request's description.
 - The reviewer (`.claude/agents/model-reviewer.md`) is started fresh with the packet and the pull request's number. It checks numbers against their sources, redoes arithmetic, reads the model diff, reproduces stated results, and posts its findings as one comment.
 - The review advises. A person decides whether a finding is answered.
+- **How independent it is.** The packet leaves the builder's account out. A reviewer started as a subagent of the builder's session is still handed the user's recent messages to that session, question dialogs included, by Claude Code itself (anthropics/claude-code issue 118552); the builder cannot see or prevent this. The reviews of pull requests 17, 21 and 22 were run that way and were not blind to what the user had said. For a review that sees only the packet, start the reviewer as its own session.
 - It runs on Fable: Opus has declined every reading task on this material.
 
 ## Merging

@@ -1807,3 +1807,24 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   carry no reading. They get one when next touched.
 - **Fitted points are recorded as `basis`**, not `supports`: agreement at a point the rates were
   fitted to is what the fit leaves, not a test.
+
+### Third review of PR 22 answered
+
+- **What the review found, and it was right.** The PET points alone have one minimum, near
+  176/91/57. The single 22-minute measurement (three adults, "initial" not defined) is what
+  moves the rates to 148/50. The liver description now says so (v41), and the fit script can
+  add each outside measurement alone.
+- **Open differences now follow their citations.** A difference that cites a superseded citation
+  version, or one that no longer says `differs`, fails the readings check. 22 differences were
+  refreshed; one new one recorded (how long injected copper stays in plasma).
+- **Readings check is tighter.** A reading has moved at 2%, a template that renders nothing is
+  refused, and a citation whose relation no longer matches its ratios is listed as in doubt.
+  One is listed and left: the 20-hour liver citation says `differs` because of the patients
+  (model 47.5% against 64.9%, more than two SDs), though the ratio is inside the 30% band.
+- **Reviewer independence, stated.** A reviewer run as a subagent of the building session
+  receives some of that session's user messages, so it is not blind to them
+  (anthropics/claude-code issue 118552). `docs/building.md` says to run it as its own session.
+- **Not done here.** No stored tests at 2, 10 and 22 minutes; patients are still three ATP7B
+  arms; the fit script names the component version it ran against but is not pinned to it.
+- Checks: 188 tests pass; 1433 tests replay with none differing; 278 readings in 108 records,
+  none moved, no difference out of step.
