@@ -2254,19 +2254,19 @@ def test_a_prediction_can_be_cited(root):
 
 # --- pull requests: outcomes against a base, and what a reviewer is given ----
 
-from mech_vivarium import review
+from mech_vivarium import review as pull_requests
 
 
 def test_outcomes_of_a_branch_are_compared_with_its_base(root):
     wilson = run_test(root, spec("wilson-hepatic-copper"))
-    base = review.outcomes(root)
+    base = pull_requests.outcomes(root)
     assert base[wilson["id"]]["outcome"] == wilson["outcome"] and base[wilson["id"]]["observable"] == "Cu_hepatocyte"
     head = {**base, wilson["id"]: {**base[wilson["id"]], "outcome": "disagrees_unresolved", "ratio": 1.0}, "test-new": {**base[wilson["id"]], "outcome": "agrees"}}
-    diff = review.outcome_diff(base, head)
+    diff = pull_requests.outcome_diff(base, head)
     assert [c["test"] for c in diff["newly_disagreeing"]] == [wilson["id"]] and diff["newly_agreeing"] == []
     assert diff["added"] == ["test-new"] and diff["removed"] == []
     assert diff["counts"]["head"] == {"tests": len(base) + 1, "agree": diff["counts"]["base"]["agree"]}
-    text = review.diff_markdown(diff, head)
+    text = pull_requests.diff_markdown(diff, head)
     assert "Newly disagreeing" in text and wilson["id"] in text and "test-new" in text
 
 
@@ -2288,6 +2288,6 @@ def test_a_reviewer_is_given_the_records_and_not_the_builders_account(tmp_path):
     (component / "v2.ant").write_text("model c()\n  k = 2;\nend\n")
     (tmp_path / "docs" / "overnight-log.md").write_text("I chose 2 because the fit looked better.\n")
     git("add", "-A"); git("commit", "-q", "-m", "why I did it: the secret reasoning")
-    packet = review.packet(tmp_path, "main", "work")
+    packet = pull_requests.packet(tmp_path, "main", "work")
     assert "-  k = 1;" in packet and "+  k = 2;" in packet and "2 per day (PMID:1)." in packet and "Second: k from a paper." in packet
     assert "fit looked better" not in packet and "secret reasoning" not in packet
