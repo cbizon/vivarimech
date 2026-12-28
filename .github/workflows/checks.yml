@@ -1,0 +1,62 @@
+name: checks
+
+# Every pull request is checked the same way, whoever or whatever opened it:
+# the code's tests, that every stored test still reproduces from its own inputs,
+# and which tests changed outcome against the base branch.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the test suite reads the library as it stood at an earlier commit
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen
+      - name: Test suite
+        run: uv run pytest -q
+      - name: Derive test results for this branch
+        run: uv run mech reconcile | tail -n 1
+      - name: Every stored test reproduces from its stored inputs
+        run: |
+          uv run mech replay > replay.log || { grep "DOES NOT REPRODUCE" replay.log; exit 1; }
+          echo "$(wc -l < replay.log) stored tests reproduce"
+      - name: Outcomes on this branch
+        run: uv run mech outcomes --out head.json
+      - name: Outcomes on the base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          # This branch's code is run on the base's library, so that the comparison shows what the records change.
+          uv run mech --library ../base/library reconcile | tail -n 1
+          uv run mech --library ../base/library outcomes --out base.json
+      - name: Which tests changed outcome
+        if: github.event_name == 'pull_request'
+        run: |
+          uv run mech outcome-diff base.json head.json --out outcome-diff.md > /dev/null
+          cat outcome-diff.md >> "$GITHUB_STEP_SUMMARY"
+          cat outcome-diff.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-reports
+          path: |
+            replay.log
+            head.json
+            base.json
+            outcome-diff.md
+          if-no-files-found: ignore

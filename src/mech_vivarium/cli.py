@@ -124,6 +124,17 @@ def main(argv=None):
     cmd = commands.add_parser("predictions", help="list a model's predictions; with --check, work each out again and say which have moved")
     cmd.add_argument("--model", required=True)
     cmd.add_argument("--check", action="store_true", help="work each reading out again under the model as it is now")
+    cmd = commands.add_parser("outcomes", help="write every live test's outcome under the components as they are, as JSON")
+    cmd.add_argument("--out", type=Path, required=True)
+    cmd = commands.add_parser("outcome-diff", help="compare two outcome files: which tests changed outcome between a base and a branch")
+    cmd.add_argument("base", type=Path)
+    cmd.add_argument("head", type=Path)
+    cmd.add_argument("--out", type=Path, help="write the comparison as markdown here as well as printing it")
+    cmd.add_argument("--fail-on-removed", action="store_true", help="exit 1 if a test of the base is gone from the branch")
+    cmd = commands.add_parser("review-packet", help="write what a reviewer is given for a branch: records added and model text changed, without the builder's account")
+    cmd.add_argument("--base", default="origin/main")
+    cmd.add_argument("--head", default="HEAD")
+    cmd.add_argument("--out", type=Path, required=True)
     cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
     cmd.add_argument("--model", required=True)
     cmd = commands.add_parser("name-proteins", help="record which proteins carry out the fluxes of components; describes the model, does not change it")
@@ -321,6 +332,28 @@ def main(argv=None):
                           f"{reading['now']:.4g} now ({reading['units']})")
         if args.check:
             print(f"{moved} readings have moved")
+    elif args.command == "outcomes":
+        import json
+        from mech_vivarium import review
+        found = review.outcomes(root)
+        args.out.write_text(json.dumps(found, indent=1, sort_keys=True))
+        print(f"{len(found)} live tests, {sum(1 for t in found.values() if t['outcome'] == 'agrees')} agree")
+    elif args.command == "outcome-diff":
+        import json
+        from mech_vivarium import review
+        base, head = json.loads(args.base.read_text()), json.loads(args.head.read_text())
+        diff = review.outcome_diff(base, head)
+        text = review.diff_markdown(diff, head)
+        print(text)
+        if args.out:
+            args.out.write_text(text)
+        if args.fail_on_removed and diff["removed"]:
+            raise SystemExit(1)
+    elif args.command == "review-packet":
+        from mech_vivarium import review
+        text = review.packet(Path.cwd(), args.base, args.head)
+        args.out.write_text(text)
+        print(f"{len(text.split())} words written to {args.out}")
     elif args.command == "cite":
         from mech_vivarium import literature
         if args.check:

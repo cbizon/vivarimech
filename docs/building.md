@@ -1,0 +1,56 @@
+# Building through pull requests
+
+How a change to the model library goes in, now that more than one builder can work at once.
+
+## The rule
+
+- Every change to the library goes through a pull request. Nothing is committed to `main`.
+- A pull request is checked automatically and reviewed by an agent that has not seen the builder's reasoning. A person merges.
+
+## What a builder does
+
+1. Branch from `main`. Run `uv run mech reconcile` once in a fresh clone.
+2. Make the change: an alternative, a proposal, `mech regress`, then `mech accept`. Record citations and differences with `mech cite`.
+3. Stay inside one partition (below). A change that must cross partitions says so in the pull request.
+4. Open the pull request with the template. Say what it costs as well as what it gains.
+
+## Partitions
+
+Builders are divided by component, not by disease, because two changes to one component's model text cannot be merged.
+
+| Partition | Components |
+|---|---|
+| Gut | `copper-intestinal-absorption`, `copper-intestinal-zinc-absorption`, `copper-iron-status-signal` |
+| Liver and plasma | `copper-hepatic-systemic`, `copper-plasma-concentrations`, `copper-tissue-concentrations`, `copper-ferroxidase-activity` |
+| Brain | `copper-brain-copper` |
+| Person | `copper-oestrogen-status` |
+| Genes and treatment | `copper-gene-function`, `copper-ceruloplasmin-gene`, `copper-chelation` |
+| Records only | citations, differences, predictions, claims and tests that change no component; any number of these can run at once |
+
+Two pull requests in different partitions can be open together. Their test results do not collide, because results are derived from the records and not stored in them.
+
+## The checks
+
+The `checks` workflow runs on every pull request, in about ten minutes:
+
+- the code's test suite;
+- every stored test reproduces from its own stored inputs;
+- which tests changed outcome against the base branch, written to the run's summary.
+
+The comparison runs the pull request's code on the base branch's library, so it shows what the records change. A change to the code that alters results shows in the test suite, not there.
+
+## The review
+
+```bash
+uv run mech review-packet --base origin/main --out /tmp/packet.md
+```
+
+- The packet holds the records the branch adds and the model text it changes, with the quotes they cite. It leaves out the log, commit messages and the pull request's description.
+- The reviewer (`.claude/agents/model-reviewer.md`) is started fresh with the packet and the pull request's number. It checks numbers against their sources, redoes arithmetic, reads the model diff, reproduces stated results, and posts its findings as one comment.
+- The review advises. A person decides whether a finding is answered.
+- It runs on Fable: Opus has declined every reading task on this material.
+
+## Merging
+
+- One merge at a time. After a merge, open pull requests that touch the same partition rebase and rerun their adoption.
+- Making the `checks` job required, and turning on a merge queue, are repository settings for the owner to switch on once the workflow has run cleanly a few times.
