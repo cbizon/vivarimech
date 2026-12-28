@@ -135,6 +135,8 @@ def main(argv=None):
     cmd.add_argument("--base", default="origin/main")
     cmd.add_argument("--head", default="HEAD")
     cmd.add_argument("--out", type=Path, required=True)
+    cmd = commands.add_parser("amend", help="correct what records say (descriptions, parameter bases, assumptions) without changing any model")
+    cmd.add_argument("amendment", type=Path)
     cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
     cmd.add_argument("--model", required=True)
     cmd = commands.add_parser("name-proteins", help="record which proteins carry out the fluxes of components; describes the model, does not change it")
@@ -357,6 +359,10 @@ def main(argv=None):
         text = review.packet(Path.cwd(), args.base, args.head)
         args.out.write_text(text)
         print(f"{len(text.split())} words written to {args.out}")
+    elif args.command == "amend":
+        from mech_vivarium.changes import amend
+        for action in amend(root, yaml.safe_load(args.amendment.read_text())):
+            print(f"  {action}")
     elif args.command == "cite":
         from mech_vivarium import literature
         if args.check:

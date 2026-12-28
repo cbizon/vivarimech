@@ -257,12 +257,22 @@ def check_target(root, target: dict) -> dict:
     if target["kind"] != "components" or sort not in PARTS or not name:
         raise ValueError(f"a part is one of {PARTS} of a component, as 'parameter:k_bile', got {part!r} on {target['kind']}")
     ids = model_ids(str(composite.model_path(root, record)))
-    have = {"parameter": {p["name"] for p in record["parameters"]}, "pool": ids["species"],
+    have = {"parameter": {p["name"] for p in record["parameters"]}, "pool": {*ids["species"], *_summed_pools(root, record, ids["species"])},
             "flux": set(_reactions(root, record)), "input": {p["name"] for p in record["inputs"]},
             "output": {p["name"] for p in record["outputs"]}}[sort]
     if name not in have:
         raise ValueError(f"{records.ref(record)} has no {sort} {name!r}; it has {sorted(have)}")
     return {"kind": "components", "id": target["id"], "part": part}
+
+
+def _summed_pools(root, component: dict, species) -> set[str]:
+    """Quantities the model text defines as a plain sum of pools, such as all liver copper or the two forms of plasma copper
+    outside ceruloplasmin. A sum of pools is a pool: a citation about it stays valid when one pool is split in two."""
+    found = set()
+    for name, terms in re.findall(r"^\s*(\w+)\s*:=\s*(\w+(?:\s*\+\s*\w+)+)\s*;", composite.model_text(root, component), re.M):
+        if all(term.strip() in species for term in terms.split("+")):
+            found.add(name)
+    return found
 
 
 def _reactions(root, component: dict) -> list[str]:

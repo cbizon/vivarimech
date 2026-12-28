@@ -148,6 +148,42 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
     return written, [records.ref(assumption) for assumption in revised]
 
 
+def amend(root, amendment: dict) -> list[dict]:
+    """Correct what records say without changing any model: a component's description and parameter bases, and the
+    wording of assumptions.
+
+    A review can find that a record misstates what the model does, or what a number rests on, while the model itself
+    is right. The correction is the next version of the record with the same model text. ``amendment`` has ``reason``
+    (why the records were wrong), and any of ``components`` (each with ``id`` and ``description`` and/or ``bases``, a
+    map from parameter name to its corrected basis) and ``assumptions`` (each with ``id`` and the fields to restate:
+    ``claim``, ``alternative``, ``standing``).
+    """
+    unknown = amendment.keys() - {"id", "reason", "components", "assumptions"}
+    if unknown or not str(amendment.get("reason") or "").strip():
+        raise ValueError(f"an amendment has a reason and components or assumptions; unknown {sorted(unknown)}")
+    written = []
+    for entry in amendment.get("components") or []:
+        if entry.keys() - {"id", "description", "bases"} or not (entry.get("description") or entry.get("bases")):
+            raise ValueError(f"an amended component has id and description or bases, got {sorted(entry)}")
+        component = records.read(root, "components", entry["id"])
+        bases = entry.get("bases") or {}
+        missing = sorted(set(bases) - {p["name"] for p in component["parameters"]})
+        if missing:
+            raise ValueError(f"{records.ref(component)} has no parameters {missing}")
+        parameters = [{**p, "basis": bases[p["name"]].strip()} if p["name"] in bases else p for p in component["parameters"]]
+        fields = {"parameters": parameters, **({"description": entry["description"].strip()} if entry.get("description") else {})}
+        new = _write_component(root, component, composite.model_text(root, component), **fields)
+        written.append({"wrote": "component", "ref": records.ref(new), "model": "unchanged"})
+        sync_parameter_assumptions(root, component["id"], note=f"Basis restated on {_today()}: {amendment['reason'].strip()}")
+    for entry in amendment.get("assumptions") or []:
+        if entry.keys() - {"id", "claim", "alternative", "standing"} or len(entry) < 2:
+            raise ValueError(f"an amended assumption has id and claim, alternative or standing, got {sorted(entry)}")
+        assumption = records.read(root, "assumptions", entry["id"])
+        new = _revise(root, {k: v for k, v in assumption.items() if k != "version"}, **{k: v.strip() for k, v in entry.items() if k != "id"})
+        written.append({"wrote": "assumption", "ref": records.ref(new)})
+    return written
+
+
 def stale_tests(root) -> list[dict]:
     """Tests whose result has not been derived for the components as they now are."""
     return [test for test in records.latest(root, "tests", include_superseded=True, as_stored=True)
