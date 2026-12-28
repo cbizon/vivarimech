@@ -446,6 +446,43 @@ def differ(root, difference: dict, citations: dict, author: str) -> tuple[dict, 
     return written, [{"wrote": "difference", "ref": records.ref(written), "target": target_text(target)}]
 
 
+def difference_faults(root) -> list[dict]:
+    """Differences that cite a citation's old version, or rest on citations that no longer report a difference.
+
+    A difference rests on ``differs`` citations. When a citation is restated the difference still names the version
+    it was written against, and when a restated citation comes to support the model the difference has lost that leg.
+    Only open differences are held to this: one that was changed or explained is history.
+    """
+    faults = []
+    for difference in records.latest(root, "differences"):
+        if difference["standing"] != "open":
+            continue  # a difference that was changed or explained is kept as it was written, with what it then cited
+        latest = [records.read(root, "citations", reference.rpartition("@v")[0]) for reference in difference["citations"]]
+        old = [reference for reference, citation in zip(difference["citations"], latest) if records.ref(citation) != reference]
+        lost = [records.ref(citation) for citation in latest if citation["relation"] != "differs"]
+        if old or lost:
+            faults.append({"difference": records.ref(difference), "standing": difference["standing"], "old_versions": old, "no_longer_differs": lost,
+                           "left": [records.ref(citation) for citation in latest if citation["relation"] == "differs"]})
+    return faults
+
+
+def refresh_differences(root) -> dict:
+    """Point every difference at the latest version of its citations and drop those that no longer report a difference.
+
+    A difference left with no such citation is not rewritten: whether it still stands is for a person to say. It is
+    returned under ``emptied``.
+    """
+    refreshed, emptied = [], []
+    for fault in difference_faults(root):
+        if not fault["left"]:
+            emptied.append(fault["difference"])
+            continue
+        difference = records.read_ref(root, "differences", fault["difference"])
+        new = records.append(root, "differences", {**{k: v for k, v in difference.items() if k != "version"}, "citations": sorted(fault["left"]), "created": _today()})
+        refreshed.append(records.ref(new))
+    return {"refreshed": refreshed, "emptied": emptied}
+
+
 def ingest(root, findings: dict, author: str = "hand", read=paper) -> tuple[list[dict], list[dict]]:
     """Record a file of findings. Returns the actions taken and what was turned away, each with its reason.
 

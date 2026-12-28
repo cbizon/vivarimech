@@ -369,19 +369,30 @@ def main(argv=None):
         for action in amend(root, yaml.safe_load(args.amendment.read_text())):
             print(f"  {action}")
     elif args.command == "readings":
-        from mech_vivarium import readings
+        from mech_vivarium import literature, readings
         if args.restate:
             done = readings.restate(root, args.model)
             for reference in done["restated"]:
                 print(f"  restated {reference}")
             for reference in done["by_hand"]:
                 print(f"  MOVED, and its sentences are plain text, so it needs a person: {reference}")
+            for reference in literature.refresh_differences(root)["refreshed"]:
+                print(f"  now cites the latest versions of what still differs: {reference}")
         found = readings.stale(root, args.model)
         moved = [f for f in found if f["moved"]]
         for f in (found if args.all else moved):
-            print(f"  {'MOVED ' if f['moved'] else ''}{f['record']}  {f['name']}: {f['stored']:.4g} when written, {f['now']:.4g} now ({f['units']})")
-        print(f"{len(found)} readings in {len({f['record'] for f in found})} records; {len(moved)} have moved")
-        if args.check and moved:
+            against = "" if f["ratio"] is None else f"; {f['ratio']:.2f} of the measured {f['measured']:g}"
+            print(f"  {'MOVED ' if f['moved'] else ''}{f['record']}  {f['name']}: {f['stored']:.4g} when written, {f['now']:.4g} now ({f['units']}){against}")
+        doubt = readings.relations_in_doubt(found)
+        for d in doubt:
+            print(f"  RELATION IN DOUBT {d['record']} says {d['relation']}; model over measured {d['ratios']}")
+        faults = literature.difference_faults(root)
+        for fault in faults:
+            what = "has no citation left that reports a difference" if not fault["left"] else "cites old versions, or citations that no longer differ"
+            print(f"  DIFFERENCE {fault['difference']} {what}: {(fault['old_versions'] + fault['no_longer_differs'])[:4]}")
+        print(f"{len(found)} readings in {len({f['record'] for f in found})} records; {len(moved)} have moved; "
+              f"{len(doubt)} relations in doubt; {len(faults)} differences out of step with their citations")
+        if args.check and (moved or faults):
             raise SystemExit(1)
     elif args.command == "cite":
         from mech_vivarium import literature

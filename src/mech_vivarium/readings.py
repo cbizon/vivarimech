@@ -27,7 +27,8 @@ from mech_vivarium import composite, records, runner
 
 ARMS = ("perturbed", "healthy")
 RUN_FIELDS = {"name", "perturbation", "reference", "duration_days", "interval_days", "history_days", "history_interval_days"}
-MOVED = 0.1  # a reading has moved when it differs from the stored value by more than this share of it
+MOVED = 0.02  # a reading has moved when it differs from the stored value by more than this share of it
+WITHIN = 0.3  # a model value supports a measured one when their ratio is within this of 1; see the relations in literature.py
 STORED = {"predictions": "predicted", "citations": "value", "differences": "value"}  # where each kind keeps the value it found
 TEMPLATED = {"citations": ("model_value", "comparable"), "differences": ("model", "size")}  # the fields that may be written as templates
 
@@ -119,9 +120,13 @@ def render(templates: dict, readings: list[dict], key: str = "value") -> dict:
     m = [reading.get("measured") for reading in readings]
     r = [value / measured if measured else None for value, measured in zip(v, m)]
     try:
-        return {field: text.format(v=v, m=m, r=r) for field, text in templates.items()}
+        sentences = {field: text.format(v=v, m=m, r=r) for field, text in templates.items()}
     except (IndexError, KeyError, TypeError, ValueError) as problem:
         raise ValueError(f"a template does not fit its readings: {problem}") from None
+    for field, text in sentences.items():
+        if "None" in text and "None" not in templates[field]:
+            raise ValueError(f"a template does not fit its readings: {field} uses what a reading was measured as, and that reading has no 'measured'")
+    return sentences
 
 
 def restate(root, model_id: str) -> dict:
@@ -166,6 +171,28 @@ def stale(root, model_id: str, kinds=("predictions", "citations", "differences")
                 continue
             now = values(root, model_id, record.get("runs") or [], record["readings"], cache)
             for reading, value in zip(record["readings"], now):
+                measured = reading.get("measured")
                 found.append({"kind": kind, "record": records.ref(record), "name": reading["name"], "units": reading["units"],
-                              "stored": reading[key], "now": value, "moved": has_moved(reading[key], value)})
+                              "stored": reading[key], "now": value, "moved": has_moved(reading[key], value),
+                              "measured": measured, "ratio": value / measured if measured else None, "relation": record.get("relation")})
     return found
+
+
+def relations_in_doubt(found: list[dict]) -> list[dict]:
+    """Citations whose relation no longer fits their readings, from what ``stale`` found.
+
+    Only readings that say what they were measured as can be judged. ``supports`` is in doubt when one of them is
+    further than 30% from the measurement; ``differs`` when all of them are within it. A source that gives a range
+    may still be supported outside 30% of its centre, so this is a list for a person to read, not a verdict.
+    """
+    by_record = {}
+    for f in found:
+        if f["kind"] == "citations" and f["ratio"] is not None:
+            by_record.setdefault(f["record"], []).append(f)
+    doubt = []
+    for record, entries in by_record.items():
+        inside = [abs(f["ratio"] - 1) <= WITHIN for f in entries]
+        relation = entries[0]["relation"]
+        if (relation == "supports" and not all(inside)) or (relation == "differs" and all(inside)):
+            doubt.append({"record": record, "relation": relation, "ratios": {f["name"]: round(f["ratio"], 2) for f in entries}})
+    return doubt

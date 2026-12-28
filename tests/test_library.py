@@ -2398,3 +2398,19 @@ def test_a_templated_record_restates_itself_when_the_model_moves(root):
         literature.cite(root, finding(readings=[reading], templates={"model_value": "{v[3]}"}), "copper", "hand", read_paper)
     with pytest.raises(ValueError, match="templates may be given for"):
         literature.cite(root, finding(readings=[reading], templates={"says": "{v[0]}"}), "copper", "hand", read_paper)
+
+
+def test_a_difference_follows_its_citations(root):
+    """A restated citation leaves the difference naming its old version; one that comes to support the model is dropped."""
+    first, _ = literature.cite(root, finding(), None, "hand", read_paper)
+    second, _ = literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose"), None, "hand", read_paper)
+    difference, _ = literature.differ(root, {"id": "uptake", "target": first["target"], "kind": "value", "model": "m", "literature": "l", "cites": ["a", "b"]}, {"a": first, "b": second}, "hand")
+    assert literature.difference_faults(root) == []
+    restated, _ = literature.cite(root, finding(model_value="said again"), None, "hand", read_paper)
+    turned, _ = literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", relation="supports"), None, "hand", read_paper)
+    fault, = literature.difference_faults(root)
+    assert fault["old_versions"] == [records.ref(first), records.ref(second)] and fault["no_longer_differs"] == [records.ref(turned)]
+    assert literature.refresh_differences(root)["emptied"] == []
+    assert records.read(root, "differences", difference["id"])["citations"] == [records.ref(restated)] and literature.difference_faults(root) == []
+    literature.cite(root, finding(relation="context"), None, "hand", read_paper)
+    assert literature.refresh_differences(root) == {"refreshed": [], "emptied": [records.ref(records.read(root, "differences", difference["id"]))]}
