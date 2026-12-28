@@ -32,10 +32,11 @@ jobs:
         run: echo "LD_LIBRARY_PATH=$(uv run python -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))'):${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
       - name: The simulator loads
         run: uv run python -c "import roadrunner, antimony; print('roadrunner', roadrunner.__version__)"
+      - name: Derive test results for this branch
+        # A fresh clone has none: they are worked out from the records, not stored in them.
+        run: uv run mech reconcile | head -n 1
       - name: Test suite
         run: uv run pytest -q
-      - name: Derive test results for this branch
-        run: uv run mech reconcile | tail -n 1
       - name: Every stored test reproduces from its stored inputs
         run: |
           uv run mech replay > replay.log || { grep "DOES NOT REPRODUCE" replay.log; exit 1; }
@@ -47,7 +48,7 @@ jobs:
         run: |
           git worktree add ../base "origin/${{ github.base_ref }}"
           # This branch's code is run on the base's library, so that the comparison shows what the records change.
-          uv run mech --library ../base/library reconcile | tail -n 1
+          uv run mech --library ../base/library reconcile | head -n 1
           uv run mech --library ../base/library outcomes --out base.json
       - name: Which tests changed outcome
         if: github.event_name == 'pull_request'
