@@ -296,7 +296,7 @@ def checked(root, finding: dict, read=paper) -> tuple[dict, str, dict, str]:
     Returns the normalized target, the PMID, the paper as read, and the quote with its spacing squashed.
     """
     allowed = {"key", "target", "pmid", "where", "quote", "says", "relation", "source_value", "model_value",
-               "comparable", "evidence_source", "organism", "note", "passage", "runs", "readings"}
+               "comparable", "evidence_source", "organism", "note", "passage", "runs", "readings", "templates"}
     if "passage" in finding:  # a passage the library already holds: an observation computed from a dataset, or an earlier quote
         if finding.keys() & {"pmid", "where", "quote"}:
             raise ValueError("a citation names a stored passage, or a pmid, where and quote, not both")
@@ -389,14 +389,21 @@ def _read(root, given: dict, model: str | None) -> dict:
     is found by working the readings out again (``readings.stale``), and not by someone rereading the sentence.
     """
     if not given.get("readings"):
-        if given.get("runs"):
-            raise ValueError("runs are given and nothing is read from them")
+        if given.get("runs") or given.get("templates"):
+            raise ValueError("runs or templates are given and nothing is read")
         return {}
     if not model:
         raise ValueError("readings need the model they are read from: give the file's model")
     # Named read_from and not model: a difference already uses "model" for what the model has, in words.
-    return {"read_from": model, "runs": list(given.get("runs") or []),
-            "readings": readings.with_values(root, model, given.get("runs") or [], given["readings"])}
+    read = readings.with_values(root, model, given.get("runs") or [], given["readings"])
+    templates = dict(given.get("templates") or {})
+    kind = "differences" if "cites" in given or "literature" in given else "citations"
+    unknown = sorted(set(templates) - set(readings.TEMPLATED[kind]))
+    if unknown:
+        raise ValueError(f"templates may be given for {readings.TEMPLATED[kind]}, not {unknown}")
+    # The templated sentences are worked out here and stored as the fields themselves, beside the templates.
+    return {"read_from": model, "runs": list(given.get("runs") or []), "readings": read,
+            **({"templates": templates, **readings.render(templates, read)} if templates else {})}
 
 
 def differ(root, difference: dict, citations: dict, author: str) -> tuple[dict, list[dict]]:
@@ -405,7 +412,7 @@ def differ(root, difference: dict, citations: dict, author: str) -> tuple[dict, 
     ``citations`` maps the keys used in the findings file to citation records. A difference names
     the citations it rests on by key; each must be about the same record and report ``differs``.
     """
-    allowed = {"id", "target", "kind", "model", "literature", "cites", "size", "reconcile", "standing", "explanation", "tests", "runs", "readings", "of_model"}
+    allowed = {"id", "target", "kind", "model", "literature", "cites", "size", "reconcile", "standing", "explanation", "tests", "runs", "readings", "templates", "of_model"}
     missing = {"id", "target", "kind", "model", "literature", "cites"} - difference.keys()
     if missing or difference.keys() - allowed:
         raise ValueError(f"a difference is missing {sorted(missing)} or has unknown {sorted(difference.keys() - allowed)}")

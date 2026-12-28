@@ -2374,3 +2374,27 @@ def test_a_citation_can_carry_a_reading_and_a_changed_model_is_found_out(root):
         literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", runs=[run], readings=cited["readings"][:1]), None, "hand", read_paper)
     with pytest.raises(ValueError, match="names a run"):
         literature.cite(root, {**cited, "readings": [{"name": "x", "units": "mg", "run": "other", "observable": "Cu_hepatocyte"}]}, "copper", "hand", read_paper)
+
+
+def test_a_templated_record_restates_itself_when_the_model_moves(root):
+    predicting(root)
+    name = records.read(root, "components", HEPATIC)["parameters"][0]["name"]
+    reading = {"name": "the rate", "units": "1/day", "component": HEPATIC, "parameter": name, "measured": 2.0}
+    templated, _ = literature.cite(root, finding(relation="supports", readings=[reading], templates={
+        "model_value": "the rate is {v[0]:.3g} per day", "comparable": "model over measured {r[0]:.2f}; measured {m[0]:g}"}), "copper", "hand", read_paper)
+    value = templated["readings"][0]["value"]
+    assert templated["model_value"] == f"the rate is {value:.3g} per day" and templated["comparable"] == f"model over measured {value / 2:.2f}; measured 2"
+    plain, _ = literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", relation="supports",
+                                             model_value="the rate, in words", readings=[reading]), "copper", "hand", read_paper)
+    assert model_readings.restate(root, "copper") == {"restated": [], "by_hand": []}  # nothing has moved
+
+    accept(root, {"id": "proposal-x", "reason": "r", "changes": [{"component": HEPATIC, "parameter": name, "value": 3 * value}]})
+    done = model_readings.restate(root, "copper")
+    assert done["by_hand"] == [records.ref(plain)] and len(done["restated"]) == 1
+    after = records.read(root, "citations", templated["id"])
+    assert after["version"] == templated["version"] + 1 and after["model_value"] == f"the rate is {3 * value:.3g} per day"
+    assert [f["moved"] for f in model_readings.stale(root, "copper") if f["record"] == records.ref(after)] == [False]
+    with pytest.raises(ValueError, match="does not fit its readings"):
+        literature.cite(root, finding(readings=[reading], templates={"model_value": "{v[3]}"}), "copper", "hand", read_paper)
+    with pytest.raises(ValueError, match="templates may be given for"):
+        literature.cite(root, finding(readings=[reading], templates={"says": "{v[0]}"}), "copper", "hand", read_paper)

@@ -141,6 +141,7 @@ def main(argv=None):
     cmd.add_argument("--model", required=True)
     cmd.add_argument("--check", action="store_true", help="exit 1 if any reading has moved, so a model change cannot go in with records that quote its old numbers")
     cmd.add_argument("--all", action="store_true", help="list every reading, not only those that moved")
+    cmd.add_argument("--restate", action="store_true", help="write the next version of every citation and difference whose readings moved, where its sentences are templates")
     cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
     cmd.add_argument("--model", required=True)
     cmd = commands.add_parser("name-proteins", help="record which proteins carry out the fluxes of components; describes the model, does not change it")
@@ -369,6 +370,12 @@ def main(argv=None):
             print(f"  {action}")
     elif args.command == "readings":
         from mech_vivarium import readings
+        if args.restate:
+            done = readings.restate(root, args.model)
+            for reference in done["restated"]:
+                print(f"  restated {reference}")
+            for reference in done["by_hand"]:
+                print(f"  MOVED, and its sentences are plain text, so it needs a person: {reference}")
         found = readings.stale(root, args.model)
         moved = [f for f in found if f["moved"]]
         for f in (found if args.all else moved):

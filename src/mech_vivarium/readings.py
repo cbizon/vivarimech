@@ -8,10 +8,19 @@ moment the model changes, if it holds the number as a sentence. A reading holds 
   activity). ``run`` names one of the record's ``runs``, written as a test's conditions are;
 - from the model text: ``{name, units, component, parameter}``, the value a parameter has now.
 
+A reading may also carry ``measured``: the number from the source that it is set against.
+
 The value found when the record was written is stored beside it. ``stale`` works every reading out again and lists
 those that have moved, so that "which records does this change make wrong" is a command and not a search.
+
+A record's sentences about the model can be written as templates over its readings, so that they are worked out
+too: ``templates`` maps a field to text in which ``{v[0]:.3g}`` is the first reading's value, ``{m[0]}`` what it was
+measured as and ``{r[0]:.2f}`` the ratio of the two. ``restate`` then writes the next version of every record whose
+readings moved, with the values and the templated sentences brought up to date. A record with readings and no
+templates cannot be restated that way: it is reported, for a person.
 """
 
+import datetime
 import json
 
 from mech_vivarium import composite, records, runner
@@ -20,6 +29,7 @@ ARMS = ("perturbed", "healthy")
 RUN_FIELDS = {"name", "perturbation", "reference", "duration_days", "interval_days", "history_days", "history_interval_days"}
 MOVED = 0.1  # a reading has moved when it differs from the stored value by more than this share of it
 STORED = {"predictions": "predicted", "citations": "value", "differences": "value"}  # where each kind keeps the value it found
+TEMPLATED = {"citations": ("model_value", "comparable"), "differences": ("model", "size")}  # the fields that may be written as templates
 
 
 def parts(reading: dict, name: str) -> list[dict]:
@@ -41,7 +51,7 @@ def check_shape(runs: list[dict], readings: list[dict]) -> None:
         if not reading.get("name") or not reading.get("units"):
             raise ValueError(f"a reading has a name and units, got {reading}")
         if "parameter" in reading:
-            if not reading.get("component") or set(reading) - {"name", "units", "component", "parameter", "scale", "predicted", "value"}:
+            if not reading.get("component") or set(reading) - {"name", "units", "component", "parameter", "scale", "predicted", "value", "measured"}:
                 raise ValueError(f"a reading of a parameter has name, units, component and parameter, got {sorted(reading)}")
             continue
         for part in (reading, *parts(reading, "over"), *parts(reading, "times")):
@@ -101,6 +111,44 @@ def with_values(root, model_id: str, runs: list[dict], readings: list[dict], key
     check_shape(runs, readings)
     now = values(root, model_id, runs, readings)
     return [{**{k: v for k, v in reading.items() if k != key}, key: value} for reading, value in zip(readings, now)]
+
+
+def render(templates: dict, readings: list[dict], key: str = "value") -> dict:
+    """The templated fields as sentences, from the readings' values."""
+    v = [reading[key] for reading in readings]
+    m = [reading.get("measured") for reading in readings]
+    r = [value / measured if measured else None for value, measured in zip(v, m)]
+    try:
+        return {field: text.format(v=v, m=m, r=r) for field, text in templates.items()}
+    except (IndexError, KeyError, TypeError, ValueError) as problem:
+        raise ValueError(f"a template does not fit its readings: {problem}") from None
+
+
+def restate(root, model_id: str) -> dict:
+    """Bring citations and differences up to date with the model: the next version of each whose readings moved.
+
+    Returns the records written, and those that moved but hold their sentences as plain text, which a person has to
+    restate. Predictions are not touched: what one predicts is its statement, and a moved reading there is news.
+    """
+    cache, written, by_hand = {}, [], []
+    for kind in ("citations", "differences"):
+        for record in records.latest(root, kind):
+            if record.get("read_from") != model_id or not record.get("readings"):
+                continue
+            now = values(root, model_id, record.get("runs") or [], record["readings"], cache)
+            moved = [has_moved(reading["value"], value) for reading, value in zip(record["readings"], now)]
+            fresh = [{**reading, "value": value} for reading, value in zip(record["readings"], now)]
+            templates = record.get("templates") or {}
+            sentences = render(templates, fresh) if templates else {}
+            if not any(moved) and all(record.get(field) == text for field, text in sentences.items()):
+                continue
+            if not templates:
+                by_hand.append(records.ref(record))
+                continue
+            new = records.append(root, kind, {**{k: v for k, v in record.items() if k != "version"}, "readings": fresh, **sentences,
+                                              "created": datetime.date.today().isoformat()})
+            written.append(records.ref(new))
+    return {"restated": written, "by_hand": by_hand}
 
 
 def has_moved(stored: float, now: float) -> bool:
