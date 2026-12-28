@@ -61,13 +61,13 @@ FIELDS = {
     # pool or flux of it), an assumption or a decision, with how it bears on it. See literature.py.
     "citations": (
         {"id", "version", "target", "passage", "says", "relation", "evidence_source", "written_by", "created"},
-        {"source_value", "model_value", "comparable", "organism", "note"},
+        {"source_value", "model_value", "comparable", "organism", "note", "read_from", "runs", "readings"},
     ),
     # Where the model is built differently from what is published: another value, another structure, or
     # something it lacks. Rests on citations that report the difference.
     "differences": (
         {"id", "version", "target", "kind", "model", "literature", "citations", "standing", "written_by", "created"},
-        {"size", "reconcile", "explanation", "tests"},
+        {"size", "reconcile", "explanation", "tests", "read_from", "runs", "readings"},
     ),
     # How an alternative component comes out on the model's tests. Computed, and computed again
     # when either side changes; the runs behind it are not stored as tests.

@@ -32,7 +32,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from mech_vivarium import composite, passages, pubmed, records
+from mech_vivarium import composite, passages, pubmed, readings, records
 from mech_vivarium.roadrunner_process import model_ids
 
 RELATIONS = ("basis", "supports", "differs", "context")
@@ -296,7 +296,7 @@ def checked(root, finding: dict, read=paper) -> tuple[dict, str, dict, str]:
     Returns the normalized target, the PMID, the paper as read, and the quote with its spacing squashed.
     """
     allowed = {"key", "target", "pmid", "where", "quote", "says", "relation", "source_value", "model_value",
-               "comparable", "evidence_source", "organism", "note", "passage"}
+               "comparable", "evidence_source", "organism", "note", "passage", "runs", "readings"}
     if "passage" in finding:  # a passage the library already holds: an observation computed from a dataset, or an earlier quote
         if finding.keys() & {"pmid", "where", "quote"}:
             raise ValueError("a citation names a stored passage, or a pmid, where and quote, not both")
@@ -371,7 +371,7 @@ def cite(root, finding: dict, model: str | None, author: str, read=paper) -> tup
     body = {"id": identifier, "target": target, "passage": f"{passage['id']}@v{passage['version'] if 'stored' in source else 1}", "says": finding["says"].strip(),
             "relation": finding["relation"], "evidence_source": finding["evidence_source"],
             **{key: str(finding[key]).strip() for key in ("source_value", "model_value", "comparable", "organism", "note") if finding.get(key)},
-            "written_by": author}
+            **_read(root, finding, model), "written_by": author}
     if records.versions(root, "citations", identifier):
         existing = records.read(root, "citations", identifier)
         if {key: existing.get(key) for key in body} == body and existing.keys() - {"version", "created"} == body.keys():
@@ -381,13 +381,31 @@ def cite(root, finding: dict, model: str | None, author: str, read=paper) -> tup
     return written, actions
 
 
+def _read(root, given: dict, model: str | None) -> dict:
+    """The readings a citation or difference carries, each with the value the model gives now.
+
+    A record may say what the model has in words (``model_value``, ``model``). Where that is a number the model
+    produces, it should also carry readings: how the number is got. Then a later change to the model that moves it
+    is found by working the readings out again (``readings.stale``), and not by someone rereading the sentence.
+    """
+    if not given.get("readings"):
+        if given.get("runs"):
+            raise ValueError("runs are given and nothing is read from them")
+        return {}
+    if not model:
+        raise ValueError("readings need the model they are read from: give the file's model")
+    # Named read_from and not model: a difference already uses "model" for what the model has, in words.
+    return {"read_from": model, "runs": list(given.get("runs") or []),
+            "readings": readings.with_values(root, model, given.get("runs") or [], given["readings"])}
+
+
 def differ(root, difference: dict, citations: dict, author: str) -> tuple[dict, list[dict]]:
     """Record one difference between the model and what is published.
 
     ``citations`` maps the keys used in the findings file to citation records. A difference names
     the citations it rests on by key; each must be about the same record and report ``differs``.
     """
-    allowed = {"id", "target", "kind", "model", "literature", "cites", "size", "reconcile", "standing", "explanation", "tests"}
+    allowed = {"id", "target", "kind", "model", "literature", "cites", "size", "reconcile", "standing", "explanation", "tests", "runs", "readings", "of_model"}
     missing = {"id", "target", "kind", "model", "literature", "cites"} - difference.keys()
     if missing or difference.keys() - allowed:
         raise ValueError(f"a difference is missing {sorted(missing)} or has unknown {sorted(difference.keys() - allowed)}")
@@ -411,7 +429,8 @@ def differ(root, difference: dict, citations: dict, author: str) -> tuple[dict, 
             "literature": difference["literature"].strip(), "citations": sorted(records.ref(c) for c in cited),
             "standing": standing,
             **{key: difference[key].strip() for key in ("size", "reconcile", "explanation") if difference.get(key)},
-            **({"tests": list(difference["tests"])} if difference.get("tests") else {}), "written_by": author}
+            **({"tests": list(difference["tests"])} if difference.get("tests") else {}),
+            **_read(root, difference, difference.get("of_model")), "written_by": author}
     if records.versions(root, "differences", identifier):
         existing = records.read(root, "differences", identifier)
         if {key: existing.get(key) for key in body} == body and existing.keys() - {"version", "created"} == body.keys():
@@ -446,7 +465,7 @@ def ingest(root, findings: dict, author: str = "hand", read=paper) -> tuple[list
             by_key[finding["key"]] = citation
     for difference in findings.get("differences") or []:
         try:
-            _, done = differ(root, difference, by_key, author)
+            _, done = differ(root, {**difference, **({"of_model": model} if difference.get("readings") else {})}, by_key, author)
         except (ValueError, KeyError) as problem:
             rejected.append({"difference": difference.get("id"), "why": str(problem)})
             continue

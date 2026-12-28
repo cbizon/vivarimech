@@ -137,6 +137,10 @@ def main(argv=None):
     cmd.add_argument("--out", type=Path, required=True)
     cmd = commands.add_parser("amend", help="correct what records say (descriptions, parameter bases, assumptions) without changing any model")
     cmd.add_argument("amendment", type=Path)
+    cmd = commands.add_parser("readings", help="work out again every number that predictions, citations and differences say the model gives, and list those that moved")
+    cmd.add_argument("--model", required=True)
+    cmd.add_argument("--check", action="store_true", help="exit 1 if any reading has moved, so a model change cannot go in with records that quote its old numbers")
+    cmd.add_argument("--all", action="store_true", help="list every reading, not only those that moved")
     cmd = commands.add_parser("sourcing", help="how much of a model's components rests on a cited source")
     cmd.add_argument("--model", required=True)
     cmd = commands.add_parser("name-proteins", help="record which proteins carry out the fluxes of components; describes the model, does not change it")
@@ -363,6 +367,15 @@ def main(argv=None):
         from mech_vivarium.changes import amend
         for action in amend(root, yaml.safe_load(args.amendment.read_text())):
             print(f"  {action}")
+    elif args.command == "readings":
+        from mech_vivarium import readings
+        found = readings.stale(root, args.model)
+        moved = [f for f in found if f["moved"]]
+        for f in (found if args.all else moved):
+            print(f"  {'MOVED ' if f['moved'] else ''}{f['record']}  {f['name']}: {f['stored']:.4g} when written, {f['now']:.4g} now ({f['units']})")
+        print(f"{len(found)} readings in {len({f['record'] for f in found})} records; {len(moved)} have moved")
+        if args.check and moved:
+            raise SystemExit(1)
     elif args.command == "cite":
         from mech_vivarium import literature
         if args.check:

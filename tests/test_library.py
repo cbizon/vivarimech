@@ -2344,3 +2344,33 @@ def test_a_run_without_a_history_takes_its_last_step(root):
     short = composite.Composite({"state": composite.build_document(root, components, WILSON, (), interval, ())}, core=composite.make_core())
     short.run(23 * interval + interval * composite.SLACK)
     assert short.state["perturbed"]["observables"]["Cu_hepatocyte"] != arms["perturbed"]["Cu_hepatocyte"]
+
+
+# --- readings: what a record says the model gives, worked out and not written down ---
+
+from mech_vivarium import readings as model_readings
+
+
+def test_a_citation_can_carry_a_reading_and_a_changed_model_is_found_out(root):
+    predicting(root)  # makes the model record
+    run = {"name": "wilson", "perturbation": WILSON, "duration_days": 3650.0, "interval_days": 10.0}
+    name = records.read(root, "components", HEPATIC)["parameters"][0]["name"]
+    cited = finding(relation="supports", runs=[run], readings=[
+        {"name": "liver copper over healthy", "units": "ratio", "run": "wilson", "observable": "Cu_hepatocyte", "over": {"run": "wilson", "arm": "healthy", "observable": "Cu_hepatocyte"}},
+        {"name": "a parameter", "units": "as in the model", "component": HEPATIC, "parameter": name}])
+    citation, _ = literature.cite(root, cited, "copper", "hand", read_paper)
+    liver, parameter = citation["readings"]
+    assert citation["read_from"] == "copper" and liver["value"] > 2
+    assert parameter["value"] == composite.parameter_value(root, records.read(root, "components", HEPATIC), name)
+    found = model_readings.stale(root, "copper")
+    assert [f["moved"] for f in found] == [False, False] and {f["record"] for f in found} == {records.ref(citation)}
+    assert literature.cite(root, cited, "copper", "hand", read_paper)[1] == []  # the same again writes nothing
+
+    accept(root, {"id": "proposal-x", "reason": "r", "changes": [{"component": HEPATIC, "parameter": name, "value": 3 * parameter["value"]}]})
+    after = {f["name"]: f for f in model_readings.stale(root, "copper")}
+    assert after["a parameter"]["moved"] and after["a parameter"]["now"] == pytest.approx(3 * parameter["value"])
+
+    with pytest.raises(ValueError, match="need the model"):
+        literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", runs=[run], readings=cited["readings"][:1]), None, "hand", read_paper)
+    with pytest.raises(ValueError, match="names a run"):
+        literature.cite(root, {**cited, "readings": [{"name": "x", "units": "mg", "run": "other", "observable": "Cu_hepatocyte"}]}, "copper", "hand", read_paper)

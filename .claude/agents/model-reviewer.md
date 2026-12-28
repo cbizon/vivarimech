@@ -26,7 +26,8 @@ You are reviewing a change to a mechanistic model library of human biology. You 
 3. **The model text.** Read the diff. Does mass balance hold: every reaction that takes from a pool puts it somewhere, and labelled copper follows the same routes as unlabelled? Do the comments say what the equations do? Is anything changed that the description does not mention?
 4. **The description's own claims.** Where a component's description says what the model now gives (a value, a ratio, a time course), check the ones that matter by running the model: the adopted components are in `library/`, and `uv run mech predictions --model copper --check` or a short script with `mech_vivarium.composite.run` will reproduce a number. Say which you reproduced and which you did not try.
 5. **What was assumed to make it fit.** Name each choice that was made to match data and is not itself measured. Is it labelled as such in the record? Is there a measurement the author did not cite that bears on it? Search for one: `uv run mech lit search "<short query>" --limit 10`.
-6. **Tests that changed outcome.** For each test the packet lists as newly disagreeing, is the reason a real loss, and is it stated? For each newly agreeing, does it agree for the right reason or by a compensating error?
+6. **Records that quote the model.** Run `uv run mech readings --model copper --all`. A reading that has moved means a record states a number the model no longer gives. A record that states a model number in words and carries no reading cannot be checked this way: where the pull request changes the model, look through the packet's list of citations already on the changed components for such records, and say which should carry a reading.
+7. **Tests that changed outcome.** For each test the packet lists as newly disagreeing, is the reason a real loss, and is it stated? For each newly agreeing, does it agree for the right reason or by a compensating error?
 
 ## What to write
 

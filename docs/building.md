@@ -14,6 +14,27 @@ How a change to the model library goes in, now that more than one builder can wo
 3. Stay inside one partition (below). A change that must cross partitions says so in the pull request.
 4. Open the pull request with the template. Say what it costs as well as what it gains.
 
+## Say what the model gives as a reading, not a sentence
+
+- A citation or a difference that states a number the model produces carries a reading beside the words: the run and the observable, or the parameter. `mech cite` works the value out and stores it.
+- `uv run mech readings --model copper` works every reading out again and lists those that moved. The `checks` workflow fails while any has: a change to the model goes in together with the records it makes wrong.
+- A record that has only the sentence still goes stale silently. Give it a reading when you touch it.
+
+```yaml
+- key: liver-at-six-hours
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:hepatic_uptake"}
+  passage: passage-1a2b3c4d5e
+  says: Six hours after the dose the liver held 45% of it.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+  model_value: liver label 43% of the dose at 6 h
+  runs:
+  - {name: 6 h, duration_days: 0.25, interval_days: 0.0125, history_days: 3650, history_interval_days: 10,
+     perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]}
+  readings:
+  - {name: liver label at 6 h, units: "% of dose", run: 6 h, observable: label_hepatocyte, scale: 100}
+```
+
 ## Partitions
 
 Builders are divided by component, not by disease, because two changes to one component's model text cannot be merged.
