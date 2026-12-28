@@ -1699,3 +1699,22 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **On the process.** Two rounds of review found 25 things in work I had checked. The second
   round was shorter to answer than the first, and its most useful finding was about the model,
   not the record.
+
+## The tracer dose is a bolus (2026-12-28)
+
+- **Adopted.** Liver component v35. An intravenous dose enters plasma at 20,000 per day, half of it
+  within 3 seconds, where it entered at 500 per day. All 447 dependent tests unchanged; no
+  prediction's reading moved.
+- **What it gives at 10 minutes in health:** blood 0.234 of the dose (0.212 measured, 0.305
+  before) and liver 0.249 (0.252 measured, 0.232 before). Later points move by 0.003 at most.
+- **The tissue rates were tried again and kept.** With a bolus a least-squares fit gives 173, 84
+  and 54 per day; it gains 0.004 on blood at 10 minutes and takes the liver at 6 hours to 0.430,
+  below the 0.45 and 0.47 that two studies measure. The rates stay at 150, 55 and 48. So the
+  compromise made to ease a misfit that was not theirs turned out to sit close to where a clean
+  fit would put them.
+- **What is left is at 2 minutes.** The model has 61% of the dose in plasma and 20% in liver;
+  PET has 42% and 13%. Tissue outside the liver takes 45% in the first two minutes against the
+  model's 20%. There is a difference record for it. A fast tissue space was tried before the
+  dose was a bolus and should be tried again.
+- **Also in this change:** the three comments in the model text that disagreed with the
+  corrected record are fixed.
