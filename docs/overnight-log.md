@@ -1772,3 +1772,38 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   from the model and checked. Citations and differences should state what they compare the
   same way: a reading, not a sentence. That would turn "which records are now wrong" from a
   search into a command.
+
+## The refit was not a fit; records now hold readings (2026-12-28)
+
+- **The reviewer's second pass on pull request 22 found that the refit could not be reproduced.**
+  The rates I recorded as a least-squares fit (173, 84, 54) were where an optimiser had stopped,
+  not a minimum of the objective I described, and there was no script. The owner had chosen
+  them on my account of them.
+- **The fit is now a script**, `examples/copper/fits/tissue_rates.py`, started from six places.
+  - The PET points from 10 minutes on do not fix the rates sharply: starts end between
+    132/50/55 and 183/100/58 with nearly the same misfit. They fix the ratio of the two fast
+    rates and the uptake into deep tissue.
+  - With two measurements from other studies added as two more equal points (liver at 6 hours;
+    plasma label down to a tenth at 22 minutes), four of six starts agree on 148, 50 and 56.
+  - With the 2-minute points included the fit goes to 650 and 396 and loses the later points.
+- **Adopted by the owner: 148, 50 and 56 per day** (liver v39; v40 with the record completed).
+  Plasma label falls to a tenth in 23 minutes against 22 measured. The liver at 90 minutes is
+  0.39 against 0.42, and the 6-hour liver test still disagrees (0.424). Costs not in the fit are
+  stated in the description: liver label peaks at 4 hours where both studies have it rising at
+  6, and the carrier and patient liver values are further from PET than before.
+- **Citations and differences can hold readings.** A reading is how a number is got from the
+  model: a run and an observable, or a parameter, optionally with what it was measured as. The
+  record's sentences can be templates over its readings.
+  - `mech readings --model copper` works every reading out again; `--check` fails if any moved;
+    `--restate` writes the next version of every templated record whose readings moved.
+  - The checks workflow runs the check, so a model change cannot merge while a record quotes
+    its old numbers.
+  - 259 readings are now held by 100 records: 25 predictions, 59 citations and 16 differences on
+    the liver's tracer behaviour and rates. None has moved.
+- **What this was for.** Three times in two days a change to the model left thirty-odd records
+  quoting numbers it had moved, and each time they were found by search. The fourth change, to
+  148/50/56, was restated by the script that gave the records their readings.
+- **Still plain text.** Several hundred citations elsewhere state a model number in words and
+  carry no reading. They get one when next touched.
+- **Fitted points are recorded as `basis`**, not `supports`: agreement at a point the rates were
+  fitted to is what the fit leaves, not a test.

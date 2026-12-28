@@ -19,6 +19,8 @@ How a change to the model library goes in, now that more than one builder can wo
 - A citation or a difference that states a number the model produces carries a reading beside the words: the run and the observable, or the parameter. `mech cite` works the value out and stores it.
 - `uv run mech readings --model copper` works every reading out again and lists those that moved. The `checks` workflow fails while any has: a change to the model goes in together with the records it makes wrong.
 - A record that has only the sentence still goes stale silently. Give it a reading when you touch it.
+- Write the sentence as a template over the readings (`templates`, with `{v[0]:.3g}` for the first reading's value, `{m[0]}` for what it was measured as and `{r[0]:.2f}` for their ratio). After a change to the model, `uv run mech readings --model copper --restate` writes the next version of every such record with its values and sentences brought up to date. Records with readings and plain sentences are listed for a person.
+- A fit is a script under `examples/<model>/fits/`, started from several places, that says what it is fitted to and with what weights. A value recorded as fitted has to come out of the script.
 
 ```yaml
 - key: liver-at-six-hours
@@ -27,12 +29,14 @@ How a change to the model library goes in, now that more than one builder can wo
   says: Six hours after the dose the liver held 45% of it.
   relation: supports
   evidence_source: HUMAN_CLINICAL
-  model_value: liver label 43% of the dose at 6 h
+  templates:
+    model_value: "liver label {v[0]:.3g}% of the dose at 6 h"
+    comparable: "Model over measured {r[0]:.2f}. Whole liver by PET."
   runs:
   - {name: 6 h, duration_days: 0.25, interval_days: 0.0125, history_days: 3650, history_interval_days: 10,
      perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]}
   readings:
-  - {name: liver label at 6 h, units: "% of dose", run: 6 h, observable: label_hepatocyte, scale: 100}
+  - {name: liver label at 6 h, units: "% of dose", run: 6 h, observable: label_hepatocyte, scale: 100, measured: 44.58}
 ```
 
 ## Partitions
