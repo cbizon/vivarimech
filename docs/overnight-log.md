@@ -1521,3 +1521,44 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **Also:** the difference on urinary copper in cholestasis is restated: the model now gives 35 to
   86 microgram a day where 72 to 207 is measured, and was not built to.
 - **Not done:** the site has no view of predictions; they appear only as records.
+
+## The 13 unchecked predictions, one brief each (2026-12-28)
+
+- **Strategy.** The two briefs that both reading models refused were split into 13 briefs of one
+  prediction each, with the same wording. Opus refused all 13. Fable completed 9 and was stopped
+  on 4: ATP7B dose-response, timing after function is restored, metallothionein capacity, and CTR1
+  as a modifier. Those four stay `unchecked`.
+- **Standing of all 25 now:** 1 known, 4 contradicted, 15 partly known, 1 proposed by others and
+  untested, 4 unchecked. 137 quoted citations on predictions.
+- **Open (1).** A carrier with cholestasis accumulates much more liver copper than a non-carrier
+  (6.8 against 3.8 times normal at a tenth of bile flow). A case report raises the question;
+  nobody has compared carriers with non-carriers in the same cholestatic disease.
+- **Contradicted (1 more).** Aceruloplasminemia: serum copper is 12 to 13 microgram/dL in two
+  patients with no ceruloplasmin, against 5 here, so plasma copper outside ceruloplasmin is about
+  2.5 times too small in that state. Cp-knockout mice have markedly raised liver copper, where the
+  model says normal. Urinary copper normal, as predicted.
+- **Partly known (7 more), and what each says about the model:**
+  - Carrier values. In 329 genotyped carriers against 197 controls ceruloplasmin is 0.97 of normal
+    and urinary copper 1.28 times (PMID 40980162). The model has 0.88 and 1.65: right direction,
+    both shifts overstated. This bears on the carrier work above: a carrier's ceruloplasmin is
+    nearer normal than the model's, so less reserve in loading is the wrong direction. Liver
+    copper in healthy carriers has not been measured.
+  - Carriers on a high intake. Heterozygous toxic milk mice load liver copper where wild type do
+    not. Wild type not loading at all is against the model's 2.2 times.
+  - COMMD1. Complete loss in dogs and mice gives high liver copper with normal ceruloplasmin, as
+    predicted. Against the model: half dose in dogs is transient, and knockout mice normalise
+    after adolescence. Nothing is measured in people.
+  - ATP7A as a modifier. In Labradors an impaired ATP7A variant partly protects against copper
+    accumulation from an ATP7B variant, and the authors propose the same mechanism. The size is
+    not comparable and two follow-ups are weak or null.
+  - Carrier brain. Expected to be wrong, and it is not clearly so: 25 of 34 carriers show
+    lenticular nucleus hyperechogenicity against 0 of 18 controls. Copper itself has not been
+    measured, structural MRI is normal, and none of 32 developed extrapyramidal signs in five
+    years. Carriers' urinary copper was normal in all 34.
+  - Inflammation. The ceruloplasmin rise agrees (about a quarter in rheumatoid arthritis). Liver
+    copper rises in arthritic rats in three studies, against "unchanged".
+  - Pregnancy in Wilson disease. Ceruloplasmin about doubles in two of four paired cases (7.8 to
+    14.5 mg/dL in one). The "no change in copper handling" half is unmeasured; the papers that
+    tested oestrogen in Wilson disease directly (1957, 1961) have no abstract.
+- **Papers wanted** for these checks are in their own list, `docs/papers-wanted-predictions.md`,
+  with a bib file: 25 papers and one not in PubMed.
