@@ -1,0 +1,1399 @@
+model: copper
+predictions:
+- id: prediction-ncc-not-labelled
+  statement: 'After an intravenous copper tracer in a healthy person, plasma copper outside ceruloplasmin holds about 0.5% of the dose from 6 hours on, and its specific
+    activity from one to three days is only about twice that of ceruloplasmin copper: most of what an exchangeable-copper assay finds does not mix with the tracer.'
+  kind: assumption
+  runs:
+  - name: 2 h
+    perturbation:
+    - &id001
+      component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.08333333333333333
+    interval_days: 0.003472222222222222
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 6 h
+    perturbation:
+    - *id001
+    duration_days: 0.25
+    interval_days: 0.01
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 24 h
+    perturbation:
+    - *id001
+    duration_days: 1.0
+    interval_days: 0.02
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 3 d
+    perturbation:
+    - *id001
+    duration_days: 3.0
+    interval_days: 0.05
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: label off ceruloplasmin at 2 h
+    units: '% of dose'
+    run: 2 h
+    observable: label_plasma_NCC
+    scale: 100
+  - name: label off ceruloplasmin at 6 h
+    units: '% of dose'
+    run: 6 h
+    observable: label_plasma_NCC
+    scale: 100
+  - name: label off ceruloplasmin at 24 h
+    units: '% of dose'
+    run: 24 h
+    observable: label_plasma_NCC
+    scale: 100
+  - name: label off ceruloplasmin at 3 d
+    units: '% of dose'
+    run: 3 d
+    observable: label_plasma_NCC
+    scale: 100
+  - name: specific activity off ceruloplasmin over that on ceruloplasmin at 24 h
+    units: ratio
+    run: 24 h
+    observable: label_plasma_NCC
+    over:
+    - run: 24 h
+      observable: Cu_plasma_NCC
+    - run: 24 h
+      observable: label_plasma_Cp
+    times:
+    - run: 24 h
+      observable: Cu_plasma_Cp
+  - name: specific activity off ceruloplasmin over that on ceruloplasmin at 3 d
+    units: ratio
+    run: 3 d
+    observable: label_plasma_NCC
+    over:
+    - run: 3 d
+      observable: Cu_plasma_NCC
+    - run: 3 d
+      observable: label_plasma_Cp
+    times:
+    - run: 3 d
+      observable: Cu_plasma_Cp
+  rests_on:
+  - assumptions/assume-struct-hand-plasma-copper-outside-ceruloplasmin-in-two-forms-hepatic-systemic
+  test: Give healthy adults intravenous 65Cu or 64Cu, draw plasma at 0.5, 2, 6, 24, 48 and 72 h, separate exchangeable copper (EDTA ultrafiltrate) from ceruloplasmin
+    copper, and measure label and total copper in each fraction to get the two specific activities and the per cent of dose in each.
+  standing: partly_known
+  literature: 'Plasma label has been split into ceruloplasmin and non-ceruloplasmin fractions against time since 1955 (antiserum and ammonium sulfate after 64Cu;
+    albumin-bound and ceruloplasmin-bound 65Cu to 7 days after an oral dose). The qualitative course is known: the label is almost all outside ceruloplasmin in the
+    first hours and mostly in ceruloplasmin later. No paper read gives the per cent of dose in the non-ceruloplasmin fraction from 6 hours on, or the specific activity
+    of non-ceruloplasmin copper against that of ceruloplasmin copper; the fraction curves are in figures only and the 2005 stable-isotope fractions were called very
+    noisy. The nearest number is whole-blood 64Cu in Wilson disease patients (no ceruloplasmin labelling), 1.7% of dose at 6 h and 1.4% at 20 h, about three times
+    the 0.5% predicted for healthy plasma, but it is whole blood and not healthy people.'
+- id: prediction-urine-enrichment
+  statement: 'Urinary copper after an intravenous tracer carries little label: about 0.14% of the dose by 24 hours and 0.24% by 3 days in a healthy person, because
+    most urinary copper comes from plasma copper the tracer does not reach.'
+  kind: assumption
+  runs:
+  - name: 24 h
+    perturbation:
+    - *id001
+    duration_days: 1.0
+    interval_days: 0.02
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 3 d
+    perturbation:
+    - *id001
+    duration_days: 3.0
+    interval_days: 0.05
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: label in urine by 24 h
+    units: '% of dose'
+    run: 24 h
+    observable: label_urine
+    scale: 100
+  - name: label in urine by 3 d
+    units: '% of dose'
+    run: 3 d
+    observable: label_urine
+    scale: 100
+  rests_on:
+  - assumptions/assume-struct-hand-plasma-copper-outside-ceruloplasmin-in-two-forms-hepatic-systemic
+  test: In the same tracer study as above collect urine at 0-2, 2-6, 6-24, 24-48 and 48-72 h, measure label and total copper, and compare urinary specific activity
+    with that of exchangeable plasma copper in each interval.
+  standing: partly_known
+  literature: Cumulative urinary tracer in healthy people has been measured. After 1 mg intravenous 64Cu, normal subjects passed 0.2% of the dose in urine in 3 days
+    (range 0.2 to 0.3%), which agrees with the predicted 0.24%. After a 460 microgram 63Cu infusion, cumulative urinary 63Cu was 2.1% of the dose in 12 days at 1.6
+    mg/day intake and 1.3% at 7.8 mg/day. No 24-hour figure and no comparison of urinary specific activity with that of plasma non-ceruloplasmin copper was found;
+    one 1978 study measured urinary specific activity at 0-8 and 8-24 h but its numbers are not in the abstract.
+- id: prediction-cholestasis-ncc-urine
+  statement: 'In chronic cholestasis with normal ATP7B, plasma copper outside ceruloplasmin and urinary copper rise with liver copper: at a fifth of normal bile flow
+    about 1.5 times and 35 microgram a day, at a tenth about 2.6 times and 86 microgram a day.'
+  kind: assumption
+  runs:
+  - name: bile flow 0.2
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: bile_flow
+      factor: 0.2
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: bile flow 0.1
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: bile_flow
+      factor: 0.1
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper, bile flow 0.2
+    units: times healthy
+    run: bile flow 0.2
+    observable: Cu_hepatocyte
+    over:
+      run: bile flow 0.2
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: plasma copper outside ceruloplasmin, bile flow 0.2
+    units: times healthy
+    run: bile flow 0.2
+    observable: Cu_plasma_NCC
+    over:
+      run: bile flow 0.2
+      arm: healthy
+      observable: Cu_plasma_NCC
+  - name: urinary copper, bile flow 0.2
+    units: microgram/day
+    run: bile flow 0.2
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper, bile flow 0.1
+    units: times healthy
+    run: bile flow 0.1
+    observable: Cu_hepatocyte
+    over:
+      run: bile flow 0.1
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: plasma copper outside ceruloplasmin, bile flow 0.1
+    units: times healthy
+    run: bile flow 0.1
+    observable: Cu_plasma_NCC
+    over:
+      run: bile flow 0.1
+      arm: healthy
+      observable: Cu_plasma_NCC
+  - name: urinary copper, bile flow 0.1
+    units: microgram/day
+    run: bile flow 0.1
+    observable: J_urinary
+    scale: 1000
+  rests_on:
+  - assumptions/assume-struct-hand-plasma-copper-outside-ceruloplasmin-in-two-forms-hepatic-systemic
+  test: Measure exchangeable copper, 24-hour urinary copper and hepatic copper together in patients with primary biliary cholangitis or primary sclerosing cholangitis
+    by stage, against healthy controls from the same laboratory.
+  standing: partly_known
+  literature: 'Raised urinary copper in chronic cholestasis and its rise with liver copper are long reported, so that part is not new. The size is larger than predicted
+    in advanced disease: primary sclerosing cholangitis averaged 135 microgram/24 h (72 in stages I-II, 100 in stage III, 207 in stage IV) against a predicted 35
+    to 86; half of primary biliary cirrhosis patients were above 75. Urinary copper correlated with hepatic copper in primary biliary cirrhosis (r = 0.68). No measurement
+    of non-ceruloplasmin or exchangeable copper in a cholestatic group alone was found; in mixed non-Wilsonian liver disease that included cholestatic patients exchangeable
+    copper was 0.75 micromol/L (median) or 1.2 micromol/L (mean), inside or just above the reference range and not 1.5 to 2.5 times it.'
+- id: prediction-intake-urine
+  statement: Urinary copper about triples, to about 49 microgram a day, on a copper intake of 7.8 mg a day held for years, because hepatocyte copper doubles.
+  kind: assumption
+  runs:
+  - name: intake 7.8
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      value: 7.8
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: urinary copper
+    units: microgram/day
+    run: intake 7.8
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper
+    units: times healthy
+    run: intake 7.8
+    observable: Cu_hepatocyte
+    over:
+      run: intake 7.8
+      arm: healthy
+      observable: Cu_hepatocyte
+  rests_on:
+  - assumptions/assume-struct-hand-plasma-copper-outside-ceruloplasmin-in-two-forms-hepatic-systemic
+  test: Already tested at 7.8 mg/day for about 5 months; the model overstates the rise by a factor of about 2.3 at that point.
+  standing: contradicted
+  literature: This has been measured under controlled feeding and the rise is much smaller than predicted. Nine men went from 1.6 to 7.8 mg copper a day for 129 days
+    plus 18 days in a metabolic unit; urinary copper rose from 20.3 to 25.6 microgram/day, a factor of 1.3, against a predicted threefold rise to about 49. An earlier
+    study in 11 men found no difference in urinary copper at 0.79, 1.68 and 7.53 mg/day for 24 to 42 days each.
+- id: prediction-wilson-urine-label
+  statement: In untreated Wilson disease about 0.75% of an intravenous tracer dose is in urine by 3 days.
+  kind: assumption
+  runs:
+  - name: 3 d
+    perturbation:
+    - &id002
+      component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    - *id001
+    duration_days: 3.0
+    interval_days: 0.05
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: label in urine by 3 days
+    units: '% of dose'
+    run: 3 d
+    observable: label_urine
+    scale: 100
+  rests_on:
+  - assumptions/assume-struct-hand-plasma-copper-outside-ceruloplasmin-in-two-forms-hepatic-systemic
+  test: The full text of the 1978 urinary radiocopper series (PMID 715173) would give per cent of dose at 0-8 and 8-24 h in untreated patients at tracer dose; failing
+    that, collect 72-hour urine after tracer 64Cu in newly diagnosed untreated patients.
+  standing: contradicted
+  literature: 'Urinary tracer in Wilson disease was measured in 1955: three patients given 1 mg intravenous 64Cu passed 3.2, 5.2 and 7.8% of the dose in urine in
+    3 days (mean 5.4%), about seven times the predicted 0.8%. Normal subjects in the same study passed 0.2%, which the model matches, so the gap is specific to Wilson
+    disease. The dose carried 1 mg of copper, the paper does not state whether the patients were on treatment, and later larger series (1978) confirm the direction
+    but give no numbers in the abstract.'
+- id: prediction-chelator-plateau
+  statement: On a chelator alone, liver copper in Wilson disease falls over about a year from 13 to about 3 times normal and then stays there however long treatment
+    goes on.
+  kind: assumption
+  runs:
+  - name: 3 months
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 90.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 1 year
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 365.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 5 years
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 1825.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: liver copper after 3 months
+    units: times healthy
+    run: 3 months
+    observable: Cu_hepatocyte
+    over:
+      run: 3 months
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: liver copper after 1 year
+    units: times healthy
+    run: 1 year
+    observable: Cu_hepatocyte
+    over:
+      run: 1 year
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: liver copper after 5 years
+    units: times healthy
+    run: 5 years
+    observable: Cu_hepatocyte
+    over:
+      run: 5 years
+      arm: healthy
+      observable: Cu_hepatocyte
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-chelator-mobilisation
+  test: Read the full text of Gibbs and Walshe 1990 (PMID 2129813) and take the liver copper values against years on treatment in good compliers; the plateau level
+    and whether any good complier reaches the normal range settle it. No new study is needed.
+  standing: partly_known
+  literature: 'Serial liver copper on chelators has been measured. The shape agrees: copper falls fast in the first year and then shows no relation to treatment duration
+    (Gibbs and Walshe, 69 determinations), and in a 12-patient biopsy series it reached normal in only two patients after 2 to 12 years. One older series disagrees
+    with ''never reaches normal'': it reports normal values after five or more years of penicillamine. The plateau level of about 3 times normal could not be checked
+    because none of these papers has readable full text and the abstracts give no concentrations.'
+- id: prediction-chelator-urine-course
+  statement: When a chelator is started in Wilson disease urinary copper is about 1.9 mg a day in the first week, 1.0 mg at three months, 0.6 mg at a year and 0.54
+    mg on maintenance; the maintenance value is what is absorbed less what bile still carries, not a property of the drug dose.
+  kind: assumption
+  runs:
+  - name: 1 week
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 7.0
+    interval_days: 1.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 3 months
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 90.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 1 year
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 365.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 5 years
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 1825.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: urinary copper after 1 week
+    units: microgram/day
+    run: 1 week
+    observable: J_urinary
+    scale: 1000
+  - name: urinary copper after 3 months
+    units: microgram/day
+    run: 3 months
+    observable: J_urinary
+    scale: 1000
+  - name: urinary copper after 1 year
+    units: microgram/day
+    run: 1 year
+    observable: J_urinary
+    scale: 1000
+  - name: urinary copper after 5 years
+    units: microgram/day
+    run: 5 years
+    observable: J_urinary
+    scale: 1000
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-chelator-mobilisation
+  test: The dose-independence claim is open. In stable patients on maintenance, change the penicillamine dose (for example 750 to 1500 mg/day) with diet held constant
+    and measure 24-hour urinary copper after 6-12 months; the model says it returns to the same value. First-week and 3-month values need the full text of PMID 30746719
+    (321 patients, measurements at 0, 6, 12, 18, 24, 36 and 60 months) or PMID 21622540.
+  standing: known
+  literature: 'Urinary copper on chelators over time has been measured in several cohorts and the predicted one-year and maintenance values fall inside the reported
+    ranges. Children fell from 26.2 micromol/day (1.66 mg) at the start to 8.9 micromol/day (0.57 mg) at 1-2 years; adults on stable maintenance for a median of 22
+    years excrete a mean of 6.5 micromol/day (0.41 mg) overall and 8.3 micromol/day (0.53 mg) on penicillamine; the guideline target is 200-500 microgram/day and
+    half of long-treated patients are above it. The claim that the maintenance value is set by absorbed copper and not by drug dose has not been tested directly,
+    and one finding strains it: at the same mg dose urinary copper on trientine is about half that on penicillamine. The first-week and 3-month values were not found
+    in readable text.'
+- id: prediction-chelator-plus-zinc
+  statement: A chelator with zinc brings liver copper in Wilson disease to about normal within a year (1.2 times normal against 3.1 on the chelator alone).
+  kind: assumption
+  runs:
+  - name: both, 1 year
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 15
+      after_history: true
+    duration_days: 365.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: chelator, 1 year
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 365.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: liver copper on both
+    units: times healthy
+    run: both, 1 year
+    observable: Cu_hepatocyte
+    over:
+      run: both, 1 year
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: liver copper on the chelator alone
+    units: times healthy
+    run: chelator, 1 year
+    observable: Cu_hepatocyte
+    over:
+      run: chelator, 1 year
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: urinary copper on both
+    units: microgram/day
+    run: both, 1 year
+    observable: J_urinary
+    scale: 1000
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-chelator-mobilisation
+  test: Newly diagnosed patients, chelator alone against chelator plus zinc (doses separated in time), with quantitative liver copper at baseline and one year and
+    24-hour urinary copper at 3, 6 and 12 months. The prediction is a 2.5-fold difference in liver copper at one year.
+  standing: partly_known
+  literature: 'Nobody has compared liver copper on a chelator plus zinc against a chelator alone, so the central number (1.2 against 3.1 times normal at one year)
+    is untested. Urinary copper on the combination has been measured in children: 308 microgram/day at 2 years, 1.3 times the predicted 230. What exists on the comparison
+    goes against a benefit: a copper-balance study in maintenance found the balance about the same on zinc alone as on zinc plus penicillamine or trientine, and a
+    systematic review found no outcome advantage for combinations.'
+- id: prediction-zinc-slow
+  statement: 'Zinc alone lowers liver copper in Wilson disease slowly: from 13 to about 11 times normal after one year and 8 times after five.'
+  kind: perturbation
+  runs:
+  - name: 1 year
+    perturbation:
+    - *id002
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 15
+      after_history: true
+    duration_days: 365.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 5 years
+    perturbation:
+    - *id002
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      factor: 15
+      after_history: true
+    duration_days: 1825.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: liver copper after 1 year
+    units: times healthy
+    run: 1 year
+    observable: Cu_hepatocyte
+    over:
+      run: 1 year
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: urinary copper after 1 year
+    units: microgram/day
+    run: 1 year
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper after 5 years
+    units: times healthy
+    run: 5 years
+    observable: Cu_hepatocyte
+    over:
+      run: 5 years
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: urinary copper after 5 years
+    units: microgram/day
+    run: 5 years
+    observable: J_urinary
+    scale: 1000
+  rests_on: []
+  test: Take the liver copper values at baseline and 10 years from the full text of PMID 15871305 and the yearly urinary copper values from PMID 8201263 and 9794697
+    (not open) and compare with 13 to 8 times normal at five years and 305 to 190 microgram/day. The early rise in liver copper on zinc (PMID 2592853) needs hepatic
+    metallothionein induction, which the model does not have.
+  standing: partly_known
+  literature: 'That zinc alone lowers liver copper slowly or not at all is established in humans: liver copper was unchanged over 12-20 months (255 to 239 microgram/g)
+    in previously chelated patients, rose at the second biopsy in five of seven newly treated patients, and after 10 years in children had fallen but was above normal
+    in every patient. The model''s steady fall to 11 and then 8 times normal is the same direction as the 10-year result, but it does not show the early rise seen
+    in new patients. The predicted urinary values are not matched to a measured time course in adults; at the end of long follow-up urinary copper was 213 microgram/day
+    in hepatic and 91 in neurological patients, and in presymptomatic children it is under 75 by six months.'
+- id: prediction-chelator-stop
+  statement: When a chelator is stopped after five years, urinary copper falls within a week to about 66 microgram a day, below the untreated value, and liver copper
+    is back to half its untreated load in about six months.
+  kind: assumption
+  runs:
+  - name: 1 week
+    perturbation:
+    - *id002
+    - &id003
+      component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+    - component: copper-chelation
+      parameter: chelator_clearance
+      value: 1.0
+      after_history: true
+    duration_days: 7.0
+    interval_days: 1.0
+    history_days: 1825.0
+    history_interval_days: 5.0
+  - name: 6 months
+    perturbation:
+    - *id002
+    - *id003
+    - component: copper-chelation
+      parameter: chelator_clearance
+      value: 1.0
+      after_history: true
+    duration_days: 180.0
+    interval_days: 5.0
+    history_days: 1825.0
+    history_interval_days: 5.0
+  - name: 2 years
+    perturbation:
+    - *id002
+    - *id003
+    - component: copper-chelation
+      parameter: chelator_clearance
+      value: 1.0
+      after_history: true
+    duration_days: 730.0
+    interval_days: 5.0
+    history_days: 1825.0
+    history_interval_days: 5.0
+  readings:
+  - name: urinary copper a week after stopping
+    units: microgram/day
+    run: 1 week
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper 6 months after stopping
+    units: times healthy
+    run: 6 months
+    observable: Cu_hepatocyte
+    over:
+      run: 6 months
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: liver copper 2 years after stopping
+    units: times healthy
+    run: 2 years
+    observable: Cu_hepatocyte
+    over:
+      run: 2 years
+      arm: healthy
+      observable: Cu_hepatocyte
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-chelator-mobilisation
+  test: The re-accumulation rate is open. Liver copper by biopsy cannot be justified off treatment; the usable measure is serial 24-hour urinary copper and exchangeable
+    copper in patients who are found to have stopped, at known times since the last dose, to see urinary copper climb back from about 70 toward 300 microgram/day
+    over six months to two years.
+  standing: partly_known
+  literature: 'The urinary part has been measured and agrees: 48 hours after stopping the chelator, long-treated patients excrete a median of 1.6 micromol/day (about
+    100 microgram), and 0.9-1.5 micromol/day (57-95 microgram) after penicillamine, against the predicted 66 within a week; the guideline target off drug is under
+    1.6 micromol/day. The liver part is known only in direction: liver copper rises again when treatment is stopped or taken badly, patients who stopped penicillamine
+    died of liver failure after a mean of 2.6 years, and a third of children relapsed within a year of penicillamine being withdrawn while on zinc. The rate of re-accumulation
+    (half the untreated load in six months) has not been measured.'
+- id: prediction-challenge-graded
+  statement: 'One day of a chelator gives urinary copper graded with liver copper: about 0.20 mg in a healthy person, 0.28 mg in a heterozygous carrier and 1.95 mg
+    in untreated Wilson disease.'
+  kind: assumption
+  runs:
+  - name: healthy
+    perturbation:
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 1.0
+    interval_days: 0.25
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: carrier
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 1.0
+    interval_days: 0.25
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: Wilson disease
+    perturbation:
+    - *id002
+    - component: copper-chelation
+      parameter: chelator_clearance
+      factor: 30.0
+      after_history: true
+    duration_days: 1.0
+    interval_days: 0.25
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: urinary copper, healthy
+    units: microgram/day
+    run: healthy
+    observable: J_urinary
+    scale: 1000
+  - name: urinary copper, carrier
+    units: microgram/day
+    run: carrier
+    observable: J_urinary
+    scale: 1000
+  - name: urinary copper, Wilson disease
+    units: microgram/day
+    run: Wilson disease
+    observable: J_urinary
+    scale: 1000
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-chelator-mobilisation
+  test: Run the model's challenge at the doses used (500 mg twice in 24 hours; 1 g once) and compare with the heterozygote mean of 520 microgram. A challenge in healthy
+    adult volunteers with genotyped non-carrier status would give the missing healthy value.
+  standing: contradicted
+  literature: 'The challenge has been measured in all three groups. Untreated Wilson disease agrees: medians of 36.9 micromol (2.3 mg) and 2.6 mg per 24 hours in
+    children against the predicted 1.95 mg. Heterozygotes differ: parents of patients excrete a mean of about 520 microgram after 1 g of penicillamine (range 32-1085),
+    1.9 times the predicted 280. No challenge values in healthy people were found; children with other liver diseases give medians of 423 and 785 microgram, two to
+    four times the predicted 200 for healthy people. The ordering control or carrier below patient and the link to liver copper are reported; the model''s dose for
+    the challenge must match (the paediatric test is 500 mg twice, the parent study 1 g).'
+- id: prediction-healthy-on-chelator
+  statement: A person without Wilson disease on a chelator for years excretes about 0.17 mg of copper a day, with liver copper about 13% below normal, plasma copper
+    outside ceruloplasmin about 40% below and ceruloplasmin unchanged.
+  kind: assumption
+  runs:
+  - name: chelator
+    perturbation:
+    - *id003
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: urinary copper
+    units: microgram/day
+    run: chelator
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper
+    units: times healthy
+    run: chelator
+    observable: Cu_hepatocyte
+    over:
+      run: chelator
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: plasma copper outside ceruloplasmin
+    units: times healthy
+    run: chelator
+    observable: Cu_plasma_NCC
+    over:
+      run: chelator
+      arm: healthy
+      observable: Cu_plasma_NCC
+  - name: ceruloplasmin copper
+    units: times healthy
+    run: chelator
+    observable: Cu_plasma_Cp
+    over:
+      run: chelator
+      arm: healthy
+      observable: Cu_plasma_Cp
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-chelator-mobilisation
+  test: In people with cystinuria on stable penicillamine for over a year (no inflammation, normal diet), measure 24-hour urinary copper, exchangeable copper, ceruloplasmin
+    and serum copper against cystinuria patients on tiopronin. The prediction is about 0.17 mg/day in urine, exchangeable copper about 40% lower and ceruloplasmin
+    equal.
+  standing: partly_known
+  literature: 'Only the direction of the urinary effect is documented: penicillamine raises urinary copper in rheumatoid arthritis and scleroderma and keeps it above
+    the normal limit for months, and rheumatoid patients on it are not copper deficient. No paper with readable text gives the daily amount, and nobody has measured
+    liver copper or non-ceruloplasmin copper in people without copper overload on long-term penicillamine. Two findings do not fit ''ceruloplasmin unchanged'': ceruloplasmin
+    falls steadily on penicillamine in rheumatoid arthritis (confounded by the fall in inflammation), and penicillamine with a low-copper diet lowered serum copper
+    from 130 to 42 microgram/dl in two months in glioblastoma patients. No studies in cystinuria with copper measurements were found.'
+- id: prediction-dose-response
+  statement: About 30% of normal ATP7B function is enough for near-normal copper handling (liver copper 1.9 times normal, urinary copper 38 microgram a day, ceruloplasmin
+    24 mg/dL); at 10% liver copper is 4 times normal, and the plasma tracer ratio (48 hours over 2 hours) is 0.38, just under the diagnostic cut-off.
+  kind: perturbation
+  runs:
+  - name: ATP7B 0.3
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.3
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: ATP7B 0.1
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.1
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: 0.1, 2 h
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.1
+    - *id001
+    duration_days: 0.08333333333333333
+    interval_days: 0.003472222222222222
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 0.1, 48 h
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.1
+    - *id001
+    duration_days: 2.0
+    interval_days: 0.05
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: liver copper, ATP7B 0.3
+    units: times healthy
+    run: ATP7B 0.3
+    observable: Cu_hepatocyte
+    over:
+      run: ATP7B 0.3
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: ceruloplasmin, ATP7B 0.3
+    units: mg/dL
+    run: ATP7B 0.3
+    observable: Cp_serum
+  - name: urinary copper, ATP7B 0.3
+    units: microgram/day
+    run: ATP7B 0.3
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper, ATP7B 0.1
+    units: times healthy
+    run: ATP7B 0.1
+    observable: Cu_hepatocyte
+    over:
+      run: ATP7B 0.1
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: ceruloplasmin, ATP7B 0.1
+    units: mg/dL
+    run: ATP7B 0.1
+    observable: Cp_serum
+  - name: urinary copper, ATP7B 0.1
+    units: microgram/day
+    run: ATP7B 0.1
+    observable: J_urinary
+    scale: 1000
+  - name: plasma label at 48 hours over 2 hours, ATP7B 0.1
+    units: ratio
+    run: 0.1, 48 h
+    observable: label_plasma
+    over:
+      run: 0.1, 2 h
+      observable: label_plasma
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-k-atp7b-cp
+  test: Residual function of patients' variants against liver copper and the tracer ratio; share of corrected hepatocytes against copper handling in animals.
+  standing: unchecked
+- id: prediction-restoration-timing
+  statement: When ATP7B function is restored to 30% of normal in a liver loaded by ten years of Wilson disease, ceruloplasmin reaches its new level within a month,
+    biliary copper overshoots to about three times normal in that month, liver copper takes about a year to come down and brain copper about five.
+  kind: perturbation
+  runs:
+  - name: 1 month
+    perturbation: &id004
+    - *id002
+    - component: copper-hepatic-systemic
+      parameter: ATP7B_activity
+      value: 15.0
+      after_history: true
+    duration_days: 30.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 1 year
+    perturbation: *id004
+    duration_days: 365.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: 5 years
+    perturbation: *id004
+    duration_days: 1825.0
+    interval_days: 5.0
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: ceruloplasmin at 1 month
+    units: mg/dL
+    run: 1 month
+    observable: Cp_serum
+  - name: ceruloplasmin at 5 years
+    units: mg/dL
+    run: 5 years
+    observable: Cp_serum
+  - name: biliary copper at 1 month
+    units: times healthy
+    run: 1 month
+    observable: J_biliary
+    over:
+      run: 1 month
+      arm: healthy
+      observable: J_biliary
+  - name: liver copper at 1 month
+    units: times healthy
+    run: 1 month
+    observable: Cu_hepatocyte
+    over:
+      run: 1 month
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: liver copper at 1 year
+    units: times healthy
+    run: 1 year
+    observable: Cu_hepatocyte
+    over:
+      run: 1 year
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: brain copper at 1 year
+    units: times healthy
+    run: 1 year
+    observable: Cu_brain
+    over:
+      run: 1 year
+      arm: healthy
+      observable: Cu_brain
+  - name: brain copper at 5 years
+    units: times healthy
+    run: 5 years
+    observable: Cu_brain
+    over:
+      run: 5 years
+      arm: healthy
+      observable: Cu_brain
+  rests_on: []
+  test: Faecal copper, ceruloplasmin and liver copper in the months after gene transfer or liver transplantation.
+  standing: unchecked
+- id: prediction-carrier-values
+  statement: A heterozygous carrier has liver copper about 1.4 times normal, ceruloplasmin about 0.9 of normal and urinary copper about 26 microgram a day.
+  kind: perturbation
+  runs:
+  - name: carrier
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper
+    units: times healthy
+    run: carrier
+    observable: Cu_hepatocyte
+    over:
+      run: carrier
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: ceruloplasmin copper
+    units: times healthy
+    run: carrier
+    observable: Cu_plasma_Cp
+    over:
+      run: carrier
+      arm: healthy
+      observable: Cu_plasma_Cp
+  - name: urinary copper
+    units: microgram/day
+    run: carrier
+    observable: J_urinary
+    scale: 1000
+  rests_on:
+  - assumptions/assume-param-copper-hepatic-systemic-k-atp7b-cp
+  test: Hepatic copper, ceruloplasmin and urinary copper in genotyped carriers against controls.
+  standing: unchecked
+- id: prediction-pregnancy-wilson-cp
+  statement: In a woman with untreated Wilson disease, pregnancy about doubles serum ceruloplasmin (about 7 to 12 mg/dL at 36 weeks) with no change in liver copper,
+    urinary copper or plasma copper outside ceruloplasmin.
+  kind: perturbation
+  runs:
+  - name: 36 weeks
+    perturbation:
+    - *id002
+    - &id005
+      component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+      after_history: true
+    duration_days: 252.0
+    interval_days: 4.0
+    history_days: 3640.0
+    history_interval_days: 10.0
+  - name: not pregnant
+    perturbation:
+    - *id002
+    - *id005
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: ceruloplasmin at 36 weeks
+    units: mg/dL
+    run: 36 weeks
+    observable: Cp_serum
+  - name: ceruloplasmin, not pregnant
+    units: mg/dL
+    run: not pregnant
+    observable: Cp_serum
+  - name: liver copper at 36 weeks
+    units: times healthy
+    run: 36 weeks
+    observable: Cu_hepatocyte
+    over:
+      run: 36 weeks
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: urinary copper at 36 weeks
+    units: microgram/day
+    run: 36 weeks
+    observable: J_urinary
+    scale: 1000
+  rests_on: []
+  test: Ceruloplasmin through pregnancy in women with Wilson disease, with urinary copper.
+  standing: unchecked
+- id: prediction-carrier-cholestasis
+  statement: 'A heterozygous ATP7B carrier with chronic cholestasis accumulates much more liver copper than a non-carrier with the same cholestasis: about 6.8 against
+    3.8 times normal at a tenth of normal bile flow, with about twice the urinary copper.'
+  kind: perturbation
+  runs:
+  - name: carrier
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    - component: copper-hepatic-systemic
+      parameter: bile_flow
+      factor: 0.1
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: non-carrier
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: bile_flow
+      factor: 0.1
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper, carrier
+    units: times healthy
+    run: carrier
+    observable: Cu_hepatocyte
+    over:
+      run: carrier
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: urinary copper, carrier
+    units: microgram/day
+    run: carrier
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper, non-carrier
+    units: times healthy
+    run: non-carrier
+    observable: Cu_hepatocyte
+    over:
+      run: non-carrier
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: urinary copper, non-carrier
+    units: microgram/day
+    run: non-carrier
+    observable: J_urinary
+    scale: 1000
+  rests_on: []
+  test: ATP7B genotype against hepatic copper in patients with primary biliary cholangitis or sclerosing cholangitis.
+  standing: unchecked
+- id: prediction-carrier-high-intake
+  statement: A heterozygous carrier on a copper intake of 7.8 mg a day for years reaches about 3.6 times normal liver copper against 2.2 in a non-carrier.
+  kind: perturbation
+  runs:
+  - name: carrier
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      value: 7.8
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: non-carrier
+    perturbation:
+    - component: copper-intestinal-absorption
+      parameter: diet_Cu
+      value: 7.8
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper, carrier
+    units: times healthy
+    run: carrier
+    observable: Cu_hepatocyte
+    over:
+      run: carrier
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: liver copper, non-carrier
+    units: times healthy
+    run: non-carrier
+    observable: Cu_hepatocyte
+    over:
+      run: non-carrier
+      arm: healthy
+      observable: Cu_hepatocyte
+  rests_on: []
+  test: Liver copper in heterozygous animals against wild type on a copper-loaded diet.
+  standing: unchecked
+- id: prediction-commd1-human
+  statement: Partial loss of COMMD1 function raises liver copper (1.4 times normal at half function, 4 times at a tenth) and urinary copper, with ceruloplasmin normal;
+    in an ATP7B carrier half COMMD1 function gives about 2.1 times normal liver copper.
+  kind: perturbation
+  runs:
+  - name: COMMD1 0.5
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: COMMD1_function
+      value: 0.5
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: COMMD1 0.1
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: COMMD1_function
+      value: 0.1
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: COMMD1 0.5 in a carrier
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    - component: copper-hepatic-systemic
+      parameter: COMMD1_function
+      value: 0.5
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper, COMMD1 0.5
+    units: times healthy
+    run: COMMD1 0.5
+    observable: Cu_hepatocyte
+    over:
+      run: COMMD1 0.5
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: liver copper, COMMD1 0.1
+    units: times healthy
+    run: COMMD1 0.1
+    observable: Cu_hepatocyte
+    over:
+      run: COMMD1 0.1
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: ceruloplasmin, COMMD1 0.1
+    units: mg/dL
+    run: COMMD1 0.1
+    observable: Cp_serum
+  - name: urinary copper, COMMD1 0.1
+    units: microgram/day
+    run: COMMD1 0.1
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper, COMMD1 0.5 in a carrier
+    units: times healthy
+    run: COMMD1 0.5 in a carrier
+    observable: Cu_hepatocyte
+    over:
+      run: COMMD1 0.5 in a carrier
+      arm: healthy
+      observable: Cu_hepatocyte
+  rests_on: []
+  test: Copper phenotype of people with loss-of-function COMMD1 variants, alone and with one ATP7B variant.
+  standing: unchecked
+- id: prediction-ctr1-modifier
+  statement: 'Half-normal CTR1 function is protective in Wilson disease: liver copper about 5 instead of 13 times normal, brain copper about 2 instead of 5.6 times,
+    urinary copper about 170 instead of 305 microgram a day.'
+  kind: perturbation
+  runs:
+  - name: Wilson, CTR1 0.5
+    perturbation:
+    - *id002
+    - component: copper-gene-function
+      parameter: CTR1_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: Wilson
+    perturbation: &id006
+    - *id002
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper, Wilson, CTR1 0.5
+    units: times healthy
+    run: Wilson, CTR1 0.5
+    observable: Cu_hepatocyte
+    over:
+      run: Wilson, CTR1 0.5
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: brain copper, Wilson, CTR1 0.5
+    units: times healthy
+    run: Wilson, CTR1 0.5
+    observable: Cu_brain
+    over:
+      run: Wilson, CTR1 0.5
+      arm: healthy
+      observable: Cu_brain
+  - name: urinary copper, Wilson, CTR1 0.5
+    units: microgram/day
+    run: Wilson, CTR1 0.5
+    observable: J_urinary
+    scale: 1000
+  - name: liver copper, Wilson
+    units: times healthy
+    run: Wilson
+    observable: Cu_hepatocyte
+    over:
+      run: Wilson
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: brain copper, Wilson
+    units: times healthy
+    run: Wilson
+    observable: Cu_brain
+    over:
+      run: Wilson
+      arm: healthy
+      observable: Cu_brain
+  - name: urinary copper, Wilson
+    units: microgram/day
+    run: Wilson
+    observable: J_urinary
+    scale: 1000
+  rests_on: []
+  test: SLC31A1 variants against severity in patients; Ctr1 heterozygosity crossed into Atp7b-deficient animals.
+  standing: unchecked
+- id: prediction-atp7a-modifier
+  statement: 'Half-normal ATP7A function gives a smaller protection in Wilson disease: liver copper about 10 instead of 13 times normal.'
+  kind: perturbation
+  runs:
+  - name: Wilson, ATP7A 0.5
+    perturbation:
+    - *id002
+    - component: copper-gene-function
+      parameter: ATP7A_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper
+    units: times healthy
+    run: Wilson, ATP7A 0.5
+    observable: Cu_hepatocyte
+    over:
+      run: Wilson, ATP7A 0.5
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: brain copper
+    units: times healthy
+    run: Wilson, ATP7A 0.5
+    observable: Cu_brain
+    over:
+      run: Wilson, ATP7A 0.5
+      arm: healthy
+      observable: Cu_brain
+  rests_on: []
+  test: Atp7a hypomorph crossed into Atp7b-deficient animals.
+  standing: unchecked
+- id: prediction-mt-capacity
+  statement: 'Halving hepatocyte metallothionein capacity in Wilson disease leaves liver copper about the same and greatly increases hepatocyte loss: about 61% lost
+    over ten years against 11%.'
+  kind: perturbation
+  runs:
+  - name: Wilson, capacity halved
+    perturbation:
+    - *id002
+    - component: copper-hepatic-systemic
+      parameter: MT_capacity
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 10.0
+  - name: Wilson
+    perturbation: *id006
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: liver copper, capacity halved
+    units: times healthy
+    run: Wilson, capacity halved
+    observable: Cu_hepatocyte
+    over:
+      run: Wilson, capacity halved
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: hepatocytes left, capacity halved
+    units: share of normal
+    run: Wilson, capacity halved
+    observable: hepatocyte_mass
+  - name: hepatocytes left
+    units: share of normal
+    run: Wilson
+    observable: hepatocyte_mass
+  rests_on: []
+  test: 'Metallothionein knockout crossed into Atp7b-deficient animals: liver injury at matched liver copper.'
+  standing: unchecked
+- id: prediction-carrier-brain
+  statement: A heterozygous carrier has brain copper 1.3 times normal and loses 2% of copper-sensitive neurons in ten years. This follows from brain copper rising
+    in proportion to plasma copper outside ceruloplasmin and is probably wrong.
+  kind: perturbation
+  runs:
+  - name: carrier
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.5
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: brain copper
+    units: times healthy
+    run: carrier
+    observable: Cu_brain
+    over:
+      run: carrier
+      arm: healthy
+      observable: Cu_brain
+  - name: neurons left
+    units: share of normal
+    run: carrier
+    observable: neuron_mass
+  rests_on:
+  - assumptions/assume-param-copper-brain-copper-k-barrier-uptake
+  test: Brain imaging and neurological findings in genotyped carriers.
+  standing: unchecked
+- id: prediction-aceruloplasminemia-copper
+  statement: With no ceruloplasmin gene function serum copper is about 5 microgram/dL while liver copper, urinary copper and plasma copper outside ceruloplasmin are
+    normal.
+  kind: perturbation
+  runs:
+  - name: no ceruloplasmin
+    perturbation:
+    - component: copper-ceruloplasmin-gene
+      parameter: CP_germline
+      value: 0.0
+    duration_days: 3650.0
+    interval_days: 10.0
+  readings:
+  - name: serum copper
+    units: microgram/dL
+    run: no ceruloplasmin
+    observable: Cu_serum
+  - name: liver copper
+    units: times healthy
+    run: no ceruloplasmin
+    observable: Cu_hepatocyte
+    over:
+      run: no ceruloplasmin
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: urinary copper
+    units: microgram/day
+    run: no ceruloplasmin
+    observable: J_urinary
+    scale: 1000
+  - name: plasma copper outside ceruloplasmin
+    units: times healthy
+    run: no ceruloplasmin
+    observable: Cu_plasma_NCC
+    over:
+      run: no ceruloplasmin
+      arm: healthy
+      observable: Cu_plasma_NCC
+  rests_on: []
+  test: Hepatic and urinary copper in aceruloplasminemia.
+  standing: unchecked
+- id: prediction-inflammation-copper-status
+  statement: Interleukin-6 held at ten times normal for a year raises ceruloplasmin and serum copper by about a quarter and leaves liver copper, urinary copper and
+    plasma copper outside ceruloplasmin unchanged.
+  kind: perturbation
+  runs:
+  - name: 1 year
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 10.0
+    duration_days: 365.0
+    interval_days: 5.0
+  readings:
+  - name: ceruloplasmin copper
+    units: times healthy
+    run: 1 year
+    observable: Cu_plasma_Cp
+    over:
+      run: 1 year
+      arm: healthy
+      observable: Cu_plasma_Cp
+  - name: liver copper
+    units: times healthy
+    run: 1 year
+    observable: Cu_hepatocyte
+    over:
+      run: 1 year
+      arm: healthy
+      observable: Cu_hepatocyte
+  - name: plasma copper outside ceruloplasmin
+    units: times healthy
+    run: 1 year
+    observable: Cu_plasma_NCC
+    over:
+      run: 1 year
+      arm: healthy
+      observable: Cu_plasma_NCC
+  - name: urinary copper
+    units: microgram/day
+    run: 1 year
+    observable: J_urinary
+    scale: 1000
+  rests_on: []
+  test: Urinary and exchangeable copper in chronic inflammatory disease against controls.
+  standing: unchecked

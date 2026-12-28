@@ -29,6 +29,7 @@ The model is not written once and defended. It is a set of records that grows by
 - **Evidence is counted once.** One claim, one test. A number the model was fitted to is not then counted as a test of it.
 - **Disease is a perturbation.** No disease-specific model; women are not written as a variation on men.
 - **Guesses are labelled.** A parameter with no source says so in its record.
+- **Predictions are records too.** What the model says about something nobody has compared it with is stored with the runs that produce it, what it rests on, and whether the literature has measured it. `mech predictions --model copper --check` works each out again, so a prediction a later change has moved is found.
 - **Mechanism over curve.** A fitted factor is replaced by the pathway behind it when the reading supports one, and not otherwise. A planned "slow state" for ceruloplasmin was dropped because the reading did not support it.
 - **A result from an old model is never shown as current.** Test results are derived from the present components; a stale one fails loudly.
 - **Full text beats abstracts.** Of the first 43 papers read in full, seven had been cited for something the abstract got wrong or left out.

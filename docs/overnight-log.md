@@ -1471,3 +1471,53 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **Standing:** no change to the model. The difference record carries the numbers. Wanted: the
   full text of PMID 29418065 (curves, and values for two normal alleles), and a measured
   distribution of ceruloplasmin in carriers.
+
+## Predictions recorded and checked against the literature (2026-12-28)
+
+- **A new kind of record, `predictions`.** A claim comes from a paper and a test compares the model
+  with it; a prediction is the model's statement about something not yet compared. Each holds the
+  runs that produce it, the readings and what they came to, what it rests on, a standing, and the
+  study that would settle it. `mech predict <file>` records them; `mech predictions --model copper
+  --check` works each out again and flags readings that have moved by more than a tenth. A
+  prediction can be cited like a component.
+- **Two kinds.** `assumption`: it follows from something assumed in order to fit data, so testing it
+  tests the assumption. `perturbation`: the model as it stands under a setting no test covers.
+- **25 recorded** from `examples/copper/predictions/first-set.yaml`.
+- **Literature check.** Opus refused all four reader briefs. Fable completed two (tracer and
+  treatment, 12 predictions, 55 checked quotes) and was itself stopped on the other two (ATP7B dose
+  and restoration; second hits and modifier genes). Those 13 are recorded as `unchecked`.
+- **Of the 12 checked:**
+  - Known (1): the course of urinary copper on a chelator. 1.66 mg a day at the start and 0.57 at
+    one to two years in children; 0.41 to 0.53 on maintenance in adults. The model has 1.9, 0.59
+    and 0.54. That it is set by absorbed copper and not by dose is untested, and trientine giving
+    half the urinary copper of penicillamine at the same dose strains it.
+  - Contradicted (3):
+    - Urinary copper on a high intake: 1.3 times measured, threefold predicted.
+    - Urine label in Wilson disease: 5.4% of a dose in 3 days measured, 0.75% predicted.
+    - Chelator challenge in carriers: about 520 microgram measured after 1 g, 284 predicted. The
+      patients' value agrees (2.3 to 2.6 mg against 1.95).
+  - Partly known (8), with the open part in each:
+    - Plasma copper outside ceruloplasmin hardly labelled after 6 hours: the qualitative course is
+      known since 1955; no one has published its share of the dose or its specific activity
+      against ceruloplasmin's.
+    - Urine label in health: 0.2% in 3 days measured, 0.24% predicted; specific activity against
+      plasma not measured.
+    - Cholestasis: raised urinary copper and its rise with liver copper are known and larger than
+      predicted in late disease; exchangeable copper in a cholestasis-only group is not measured.
+    - Chelator plateau: liver copper falls in the first year and then shows no relation to
+      duration, and reached normal in 2 of 12 at repeat biopsy; the level is not in readable text.
+    - Chelator with zinc: liver copper never compared with a chelator alone. A copper-balance
+      study and a systematic review go against a benefit.
+    - Zinc alone: slow or no fall is established; in newly treated patients liver copper rose in
+      5 of 7, which the model does not do.
+    - Stopping a chelator: urinary copper 57 to 95 microgram a day two days off penicillamine
+      (66 predicted); the rate at which liver copper comes back is not measured.
+    - A chelator without Wilson disease: only the direction of urinary copper is documented.
+      Ceruloplasmin falling on penicillamine in rheumatoid arthritis does not fit "unchanged".
+- **Full texts that would settle more:** PMIDs 2129813 (liver copper against years on treatment),
+  30746719 (urinary copper to 60 months in 321 patients), 715173 (urinary radiocopper and specific
+  activity), 17499155 (albumin-bound against ceruloplasmin-bound 65Cu to 7 days), and Buckley 1996
+  in J Nutr Biochem (direct-reacting copper kinetics; not in PubMed).
+- **Also:** the difference on urinary copper in cholestasis is restated: the model now gives 35 to
+  86 microgram a day where 72 to 207 is measured, and was not built to.
+- **Not done:** the site has no view of predictions; they appear only as records.
