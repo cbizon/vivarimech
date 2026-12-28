@@ -1670,3 +1670,32 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **Not done.** Other `context` and `differs` citations on the liver may still quote old numbers;
   only those the reviewer named or that state a `supports` were gone through. The loss-of-label
   test still needs an output read during a labelled run.
+
+## A second review, on the fixes themselves (2026-12-28)
+
+- **The reviewer ran on pull request 21 and posted its findings there:** 13 more. Liver component
+  is now v34, model text still that of v32.
+- **The one that matters for the model.** The model gives a tracer dose at 500 per day, a
+  half-time of 2 minutes; PET gives a bolus. Given as a bolus the model has 0.233 of the dose in
+  blood and 0.249 in liver at 10 minutes, against 0.212 and 0.252 measured. I had put the
+  10-minute misfit (0.31) down to tissue rates and set those rates as a compromise to ease it.
+  The description now says so. The rates should be set again with a bolus; that is a model change
+  and is not in this pull request.
+- **A fault in the record store, found by the reviewer.** `k_bile` and `K_bile` shared one
+  assumption record whose 26 versions alternated between them, because ids are lower case. So
+  did two brain parameters. The plain id now stays with the name that had it first and the other
+  carries `-capital` or `-lower`.
+- **Also answered:** the patients' tracer values are labelled as ATP7B at 5%, with the 2% values
+  beside them; "about a tenth of a dose" into a slow form fed from the fast form is corrected to
+  about 5%; the ceruloplasmin records carry the numbers the paper's text does give (70%
+  intravascular, 6.1 days, 17.8% a day); the chelator term says its value was chosen before its
+  sources were found and that one of them gives the first-year fall as not significant; two
+  differences no longer cite records that stopped reporting a difference; ten citations restated.
+- **Not answered here.** Comments inside the model text now disagree with the corrected record in
+  three places; changing them changes the model file, so they wait for the next model change.
+- **A slip of mine.** While redoing the brain's assumption records I removed a file I took for
+  one I had just written; it was a committed record. It was restored from git before anything
+  was committed.
+- **On the process.** Two rounds of review found 25 things in work I had checked. The second
+  round was shorter to answer than the first, and its most useful finding was about the model,
+  not the record.

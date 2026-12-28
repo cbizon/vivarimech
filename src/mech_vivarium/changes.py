@@ -48,6 +48,21 @@ def _revise(root, assumption: dict, **fields) -> dict:
     return records.append(root, "assumptions", {**assumption, **fields, "created": _today()})
 
 
+def parameter_assumption_id(root, component: dict, name: str) -> str:
+    """The id of the assumption about one parameter of a component.
+
+    Ids are lower case, and a model can hold, at once or one after the other, two parameters that differ only in case
+    (``k_bile``, a rate, and ``K_bile``, a half-saturation). The plain id stays with the name that had it first; the
+    other carries ``-capital`` or ``-lower``, so the two never share a record.
+    """
+    plain = f"assume-param-{component['id']}-{name.replace('_', '-').lower()}"
+    if records.versions(root, "assumptions", plain):
+        first = records.read(root, "assumptions", plain, 1)["parameter"]["name"]
+        if first != name:
+            return plain + ("-capital" if name != name.lower() else "-lower")
+    return plain
+
+
 def sync_parameter_assumptions(root, component_id: str, note: str = "") -> list[str]:
     """Bring parameter assumptions in line with the latest version of a component.
 
@@ -55,8 +70,11 @@ def sync_parameter_assumptions(root, component_id: str, note: str = "") -> list[
     changed, and a new version that no longer applies where the parameter is gone.
     """
     component = records.read(root, "components", component_id)
-    existing = {a["parameter"]["name"]: a for a in records.latest(root, "assumptions")
-                if (a.get("parameter") or {}).get("component") == component_id}
+    by_id = {a["id"]: a for a in records.latest(root, "assumptions") if (a.get("parameter") or {}).get("component") == component_id}
+    # Each parameter is looked up by the id its assumption has, not by the name the latest version happens to carry.
+    existing = {p["name"]: by_id[parameter_assumption_id(root, component, p["name"])] for p in component["parameters"]
+                if parameter_assumption_id(root, component, p["name"]) in by_id}
+    gone = {a["parameter"]["name"]: a for a in by_id.values() if a["id"] not in {parameter_assumption_id(root, component, p["name"]) for p in component["parameters"]}}
     written = []
     for parameter in component["parameters"]:
         name = parameter["name"]
@@ -66,7 +84,7 @@ def sync_parameter_assumptions(root, component_id: str, note: str = "") -> list[
         described = {"component": component_id, "name": name, "value": value, "units": parameter["units"]}
         if name not in existing:
             written.append(records.append(root, "assumptions", {
-                "id": f"assume-param-{component_id}-{name.replace('_', '-').lower()}",
+                "id": parameter_assumption_id(root, component, name),
                 "claim": claim,
                 "kind": "parameter",
                 "context": component["context"],
@@ -77,12 +95,11 @@ def sync_parameter_assumptions(root, component_id: str, note: str = "") -> list[
                 "parameter": described,
                 "created": _today(),
             }))
-        elif existing[name]["parameter"]["value"] != value or component_id not in existing[name]["applies_to"]:
+        elif existing[name]["parameter"]["name"] != name or existing[name]["parameter"]["value"] != value or component_id not in existing[name]["applies_to"]:
             written.append(_revise(root, existing[name], claim=claim, parameter=described, applies_to=[component_id],
                                    standing=f"{existing[name]['standing'].rstrip()}\n{note} {parameter['basis']}".strip()))
-    current = {parameter["name"] for parameter in component["parameters"]}
-    for name, assumption in existing.items():
-        if name not in current and assumption["applies_to"]:
+    for name, assumption in gone.items():
+        if assumption["applies_to"]:
             written.append(_revise(root, assumption, applies_to=[],
                                    standing=f"{assumption['standing'].rstrip()}\n{note} {name} is not a parameter of "
                                             f"{records.ref(component)}, so this no longer applies.".strip()))

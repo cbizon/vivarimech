@@ -2318,3 +2318,13 @@ def test_a_sum_of_pools_can_be_cited_as_a_pool(root, monkeypatch):
     text = "model m()\n  species a in c; species b in c; species x in c;\n  both := a + b;\n  scaled := 2 * a + b;\n  with_other := a + k;\nend\n"
     monkeypatch.setattr(literature.composite, "model_text", lambda root, component: text)
     assert literature._summed_pools(root, {}, {"a", "b", "x"}) == {"both"}
+
+
+def test_two_parameters_that_differ_only_in_case_do_not_share_an_assumption(root):
+    from mech_vivarium.changes import parameter_assumption_id
+    component = records.read(root, "components", HEPATIC)
+    plain = parameter_assumption_id(root, component, "k_demo")
+    assert plain == f"assume-param-{HEPATIC}-k-demo" and parameter_assumption_id(root, component, "K_demo") == plain  # nobody holds it yet
+    records.append(root, "assumptions", assumption(id=plain, kind="parameter", parameter={"component": HEPATIC, "name": "k_demo", "value": 1.0, "units": "1/day"}))
+    assert parameter_assumption_id(root, component, "k_demo") == plain
+    assert parameter_assumption_id(root, component, "K_demo") == plain + "-capital"
