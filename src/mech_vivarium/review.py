@@ -233,7 +233,8 @@ def packet(repo, base: str, head: str = "HEAD", library: str = "library") -> str
     # Citations that were there before and state what the model has: a change to the model text can leave them stale.
     standing = []
     if model_changed:
-        listed = _git(repo, "ls-tree", "--name-only", f"{head}:{library}/citations").split()
+        done = subprocess.run(["git", "-C", str(repo), "ls-tree", "--name-only", f"{head}:{library}/citations"], capture_output=True, text=True)
+        listed = done.stdout.split() if done.returncode == 0 else []  # a library with no citations yet has no such directory
         for record_id in listed:
             if record_id in new_ids:
                 continue
