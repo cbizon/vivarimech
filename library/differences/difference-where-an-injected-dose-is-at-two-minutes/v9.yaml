@@ -1,0 +1,78 @@
+id: difference-where-an-injected-dose-is-at-two-minutes
+version: 9
+target:
+  kind: components
+  id: copper-hepatic-systemic
+  part: flux:tissue_uptake
+kind: value
+model: Two minutes after a bolus the model has 44% of the dose in plasma and 15% in liver. A tissue space
+  takes the fast form at 590 per day and returns it at 1037; the slower tissue pool takes it at 148 per
+  day.
+literature: PET has 42% of the dose in blood and 13% in liver at 2 minutes in healthy controls (SD 3.4
+  and 3.3); muscle is given 34% and fat 7%. The organ shares add to about 120% at 2 minutes, because blood
+  inside organs is counted twice. PET's fit of muscle gives a fast compartment with K1 0.14 mL per mL
+  per minute and k2 0.72 per minute in controls.
+citations:
+- citation-079acfc9d8@v2
+standing: changed
+reconcile: What is left is the size of the space. Its return rate is PET's k2 for muscle; its uptake rate
+  is fitted to blood and liver and comes out at about half of PET's K1 taken over 30 L of muscle and 3
+  L of plasma, which is one SD of K1 below its mean. With PET's K1 as measured the model takes too much
+  (blood 35% at 2 minutes). The liver at 2 minutes is still a fifth above PET, inside one SD.
+explanation: 'Changed on 2026-12-28 (proposal-adopt-fast-tissue-space): a tissue space that fills within
+  a minute or two was added. Blood at 2 minutes was 60% of the dose in the model and liver 19%; they are
+  44% and 15%. The cost is the liver at 10 and 90 minutes and the time for plasma label to fall to a tenth,
+  which have their own records.'
+read_from: copper
+runs:
+- name: healthy, 2 min after a dose
+  duration_days: 0.001388888888888889
+  interval_days: 6.944444444444444e-05
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+readings:
+- name: plasma label at 2 min
+  units: '% of dose'
+  run: healthy, 2 min after a dose
+  observable: label_plasma
+  scale: 100
+  measured: 42.49
+  value: 43.86124164095595
+- name: liver label at 2 min
+  units: '% of dose'
+  run: healthy, 2 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 12.86
+  value: 15.427830646320423
+- name: k_space_in
+  units: per day
+  component: copper-hepatic-systemic
+  parameter: k_space_in
+  measured: 1108.8
+  value: 590.0
+- name: k_space_out
+  units: per day
+  component: copper-hepatic-systemic
+  parameter: k_space_out
+  value: 1037.0
+- name: k_tissue_in
+  units: per day
+  component: copper-hepatic-systemic
+  parameter: k_tissue_in
+  value: 148.0
+templates:
+  model: Two minutes after a bolus the model has {v[0]:.0f}% of the dose in plasma and {v[1]:.0f}% in
+    liver. A tissue space takes the fast form at {v[2]:.3g} per day and returns it at {v[3]:.4g}; the
+    slower tissue pool takes it at {v[4]:.3g} per day.
+  size: Blood {r[0]:.2f} and liver {r[1]:.2f} times the measured share at 2 minutes. The space's uptake
+    rate is {r[2]:.2f} of PET's K1 for muscle in controls.
+size: Blood 1.03 and liver 1.20 times the measured share at 2 minutes. The space's uptake rate is 0.53
+  of PET's K1 for muscle in controls.
+written_by: hand
+created: '2026-12-28'

@@ -1,0 +1,96 @@
+id: difference-early-distribution-of-an-injected-dose
+version: 9
+target:
+  kind: components
+  id: copper-hepatic-systemic
+kind: value
+model: Ten minutes after an intravenous bolus blood holds 22% of the dose and the liver 21%; the healthy
+  liver holds 42% at 6 hours and 39% at 20 hours.
+literature: PET gives 21% in blood at 10 minutes, and a healthy liver share falling from 45% at 6 hours
+  to 39% at 20 hours.
+citations:
+- citation-acecfc80b9@v7
+standing: changed
+reconcile: 'The 10-minute excess in blood was the dose entering over minutes in the model; as a bolus
+  it is gone. Since the fast tissue space was added (liver v42) the liver at 10 minutes is a fifth below
+  PET in health, 20.7% against 25.2% with an SD of 9.9: that is what meeting the 2-minute points cost.
+  In health nothing here is outside one SD. In carriers it is: their liver at 10 minutes is 2.0 SD below
+  measured (20.6% against 27.8%, SD 3.5), recorded as carriers and patients in the first ten minutes after
+  a dose. The liver at 6 and 20 hours did not move; the citation here still reports a difference for patients''
+  liver at 20 hours.'
+explanation: 'Changed on 2026-12-27 (proposal-adopt-plasma-copper-two-forms): blood at 10 minutes 31%
+  where it was 41% (PET 21%); liver 45% then 42% (PET 45% then 39%). Changed on 2026-12-28 (proposal-adopt-bolus-dose):
+  the dose is a bolus, and blood at 10 minutes is 23% against 21% measured. Numbers restated on 2026-12-28
+  for the refitted tissue rates (proposal-adopt-tissue-rates-refitted). Changed on 2026-12-28 (proposal-adopt-fast-tissue-space):
+  the liver at 10 minutes is 21% where it was 24% (PET 25%). Restated on 2026-12-29 after the review of
+  pull request 26, to say what the space cost carriers.'
+read_from: copper
+runs:
+- name: healthy, 10 min after a dose
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 0.006944444444444444
+  interval_days: 0.0003472222222222222
+  history_days: 3650.0
+  history_interval_days: 10.0
+- name: healthy, 360 min after a dose
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 0.25
+  interval_days: 0.0125
+  history_days: 3650.0
+  history_interval_days: 10.0
+- name: healthy, 1200 min after a dose
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 0.8333333333333334
+  interval_days: 0.04166666666666667
+  history_days: 3650.0
+  history_interval_days: 10.0
+readings:
+- name: plasma label at 10 min
+  units: '% of dose'
+  run: healthy, 10 min after a dose
+  observable: label_plasma
+  scale: 100
+  measured: 21.24
+  value: 21.585745415496934
+- name: liver label at 10 min
+  units: '% of dose'
+  run: healthy, 10 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 25.22
+  value: 20.650523933726763
+- name: liver label at 6 h
+  units: '% of dose'
+  run: healthy, 360 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 44.58
+  value: 42.272115996034465
+- name: liver label at 20 h
+  units: '% of dose'
+  run: healthy, 1200 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 39.24
+  value: 38.772751130509086
+templates:
+  model: Ten minutes after an intravenous bolus blood holds {v[0]:.0f}% of the dose and the liver {v[1]:.0f}%;
+    the healthy liver holds {v[2]:.0f}% at 6 hours and {v[3]:.0f}% at 20 hours.
+  size: 'Model over measured: blood at 10 minutes {r[0]:.2f}; liver at 10 minutes {r[1]:.2f}, at 6 hours
+    {r[2]:.2f}, at 20 hours {r[3]:.2f}.'
+size: 'Model over measured: blood at 10 minutes 1.02; liver at 10 minutes 0.82, at 6 hours 0.95, at 20
+  hours 0.99.'
+written_by: hand
+created: '2026-12-29'
