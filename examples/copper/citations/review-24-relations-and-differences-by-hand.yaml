@@ -1,0 +1,71 @@
+# Answers to the review of pull request 24: relations corrected (a citation the value was fitted to is a basis), one new
+# difference on K_CCO, and open differences restated with readings so that they state what the model gives now.
+# Citations a difference rests on are repeated here unchanged, because a difference names its citations by key.
+# Apply with: mech cite --by hand <this file>
+model: copper
+citations:
+- key: f2233cb568
+  target:
+    kind: components
+    id: copper-oestrogen-status
+    part: parameter:Cp_synthesis_female
+  passage: passage-09b9492141
+  says: In 1706 Italian blood donors the upper reference limit for ceruloplasmin was about 25 mg/dl in men, about 45 mg/dl in young women and below 30 mg/dl
+    in women past their fifties; lower limits did not differ by sex.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  source_value: upper limit 45 mg/dl in young women, under 30 after the fifties, 25 in men
+  organism: 1285 men and 421 women aged 18-65
+  comparable: 'The sex difference is in the upper tail and in young women, and largely goes after the menopause: a single factor for all women overstates
+    it for older women and understates it for young women on oestrogens.'
+  templates:
+    model_value: Cp_synthesis_female {v[0]:g}, which with a woman's own oestradiol gives {v[1]:.3g} times a man's synthesis for any non-pregnant woman
+  runs:
+  - name: woman
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  readings:
+  - name: Cp_synthesis_female
+    units: as in the model
+    component: copper-oestrogen-status
+    parameter: Cp_synthesis_female
+  - name: ceruloplasmin synthesis of a woman over a man's
+    units: ratio
+    run: woman
+    observable: Cp_synthesis_factor
+differences:
+- id: female-factor-constant-across-ages
+  target:
+    kind: components
+    id: copper-oestrogen-status
+    part: parameter:Cp_synthesis_female
+  kind: structure
+  literature: The upper reference limit of ceruloplasmin is about 45 mg/dL in young women, under 30 mg/dL in women past fifty and 25 mg/dL in men; lower
+    limits are the same in both sexes.
+  standing: open
+  reconcile: 'Make the female factor depend on hormonal state: near 1 for women not taking oral oestrogen and after the menopause, and about 1.75-1.9 (the
+    measured pill effect) for pill users. The NHANES mean for women is then a mixture of the two.'
+  cites:
+  - f2233cb568
+  model: placeholder
+  size: placeholder
+  templates:
+    model: Every non-pregnant woman has ceruloplasmin synthesis {v[0]:.3g} times a man's.
+    size: Upper limit 1.8 times men's in young women and under 1.2 times after the menopause, against a constant {v[0]:.3g}.
+  runs:
+  - name: woman
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+  readings:
+  - name: ceruloplasmin synthesis of a woman over a man's
+    units: ratio
+    run: woman
+    observable: Cp_synthesis_factor
