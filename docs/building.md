@@ -113,7 +113,33 @@ Builders are divided by component, not by disease, because two changes to one co
 | Genes and treatment | `copper-gene-function`, `copper-ceruloplasmin-gene`, `copper-chelation` |
 | Records only | citations, differences, predictions, claims and tests that change no component; any number of these can run at once |
 
+The library browser shows the same division as modules, from `library/modules.yaml` (below). A new component is added to both.
+
 Two pull requests in different partitions can be open together. Their test results do not collide, because results are derived from the records and not stored in them.
+
+## Modules in the library browser
+
+`uv run mech site` draws the coupled system as modules. Which module a component belongs to is declared once, in `library/modules.yaml`:
+
+```yaml
+modules:
+- {id: gut, name: Gut, at: [0, 1], rows: 2, components: [copper-intestinal-absorption, ...]}
+rail:
+- {id: genes, name: Genes, components: [copper-gene-function, copper-ceruloplasmin-gene]}
+genes:
+  ATP7B: [ATP7B_function, ATP7B_activity]
+```
+
+- **Every component of the system is in exactly one module or in the rail.** The build stops and names the component otherwise, so a new component needs a line here. An alternative goes with the component it is an alternative to and is not listed.
+- **`at` is the module's place,** column then row, from the top left. Material enters on the left and leaves on the right.
+- **The rail** is for components that only set factors other modules read.
+- **`genes`** says which quantities in the equations stand for each gene. A flux whose equation reads one shows the gene as a dial. A gene that is only named on a flux (`carried_out_by`) is marked "named, not modelled".
+- It is a file of its own and not a field of a record because two model records share components, and because a new version of a component would make its tests' results out of date. It changes what is shown, never what is computed.
+- **Which modules are in front** comes from the model record: those that hold a component it lists. `--model zinc` builds the same page with zinc in front, and the page can switch.
+- The rest is worked out from the models and the flux definitions, not declared: what crosses between modules, what each pool holds (from `leaves_body`), and where everything is drawn.
+- A model that only reads from the system, such as the mouse iron model, is not part of it. `--model iron` shows it with the system it reads from.
+
+The page keeps the current version of each record. Superseded versions are in a folder beside it (`site/copper-history/` for `site/copper.html`) and are loaded when one is opened. Copy the folder with the page; without it everything else still works.
 
 ## The checks
 

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from mech_vivarium import biomodels_import, composite, llm, migrate, passages, pubmed, records, site, worker
+from mech_vivarium import biomodels_import, composite, layout, llm, migrate, modules, passages, pubmed, records, site, worker
 from mech_vivarium.changes import accept, stale_tests, sync_parameter_assumptions
 from mech_vivarium.dismech_import import evidence_blocks, import_evidence
 from mech_vivarium.document import CKD_MBD_DISORDER, SOURCES
@@ -2719,3 +2719,161 @@ def test_site_counts_a_model_with_the_components_it_reads_from(tested):
     data = site.build_data(tested, "liver-only")
     assert data["model_listed"] == [HEPATIC]
     assert {reference.rpartition("@v")[0] for reference in data["model"]} == {INTESTINE, HEPATIC}
+
+
+# --- the library browser: one system in modules -----------------------------------------------
+
+@pytest.fixture(scope="session")
+def system_drawn():
+    """What the browser draws of the repository's own library: the components of the system and the diagrams of them."""
+    library = REPO / "library"
+    system = modules.system(library, "copper")
+    structures = {records.ref(c): site.structure(library, c) for c in system}
+    return system, structures, site.system_view(library, system, structures)
+
+
+def test_models_that_need_each_other_are_one_system():
+    library = REPO / "library"
+    ids = {model: {c["id"] for c in modules.system(library, model)} for model in ("copper", "zinc", "iron")}
+    assert ids["copper"] == ids["zinc"] and {"zinc-systemic", "zinc-plasma-and-balance", "copper-brain-copper"} <= ids["copper"]
+    # The mouse iron model reads from the system and nothing in the system reads from it.
+    assert ids["iron"] - ids["copper"] == {"biomodels-biomd0000000736"}
+
+
+def test_every_component_of_the_system_is_in_exactly_one_module_or_the_rail(system_drawn):
+    system, _, view = system_drawn
+    placed = [i for entry in [*view["modules"], *view["rail"]] for i in entry["components"]]
+    assert sorted(placed) == sorted(c["id"] for c in system)
+    alternatives = [c for c in records.latest(REPO / "library", "components") if c.get("alternative_to") in placed]
+    assert alternatives and all(view["module_of"][c["id"]] == view["module_of"][c["alternative_to"]] for c in alternatives)
+
+
+def test_a_component_in_no_module_or_in_two_stops_the_build(root, components):
+    entry = lambda i, *held: {"id": i, "name": i, "at": [0, 0], "components": list(held)}
+    write = lambda **mapping: (root / modules.FILE).write_text(yaml.safe_dump({"modules": [], "rail": [], "genes": {}, **mapping}))
+    assert modules.placement(root, components)["modules"][0]["components"] == [INTESTINE, HEPATIC]  # none declared: one module
+    write(modules=[entry("gut", INTESTINE)])
+    with pytest.raises(ValueError, match=f"in no module: \\['{HEPATIC}'\\]"):
+        modules.placement(root, components)
+    write(modules=[entry("gut", INTESTINE, HEPATIC)], rail=[entry("genes", HEPATIC)])
+    with pytest.raises(ValueError, match="in more than one module"):
+        modules.placement(root, components)
+    write(modules=[entry("gut", INTESTINE, HEPATIC, "copper-spleen")])
+    with pytest.raises(ValueError, match="not in the library: \\['copper-spleen'\\]"):
+        modules.placement(root, components)
+    write(modules=[entry("gut", INTESTINE), entry("liver", HEPATIC)])
+    assert [m["id"] for m in modules.placement(root, components)["modules"]] == ["gut", "liver"]
+
+
+def test_what_passes_between_modules_and_out_of_the_body_is_read_from_the_model(system_drawn):
+    _, _, view = system_drawn
+    flows = {(f["from"], f["to"], f["substance"]) for f in view["flows"]}
+    assert {("gut", "liver-plasma", "copper"), ("liver-plasma", "brain", "copper"), ("brain", "liver-plasma", "copper"), ("gut", "zinc", "zinc"),
+            ("zinc", "gut", "zinc"), (None, "gut", "copper"), (None, "gut", "zinc")} <= flows
+    assert len(view["flows"]) == len({f["id"] for f in view["flows"]}) and (None, "brain", "copper") not in flows  # what crosses is not also intake
+    # Every flux a definition says leaves the body is on one route out, except those of a labelled dose.
+    declared = {(d["component"], f["reaction"]) for d in records.latest(REPO / "library", "definitions") for f in d["fluxes"]
+                if f.get("leaves_body") and not modules.is_tracer(f["leaves_body"]) and d["component"] in view["module_of"]
+                and any(d["component"] in m["components"] for m in view["modules"])}
+    assert {tuple(flux) for f in view["flows"] if f["to"] is None for flux in f["fluxes"]} == declared
+    assert view["substances"]["Cu_brain"] == "copper" and view["substances"]["Zn_deep"] == "zinc" and view["substances"]["Zn_label_deep"] == "labelled zinc"
+    assert "hepatocyte_mass" not in view["substances"]
+
+
+def test_a_gene_the_equation_reads_is_told_from_one_only_named(system_drawn):
+    _, _, view = system_drawn
+    liver = view["dials"][HEPATIC]
+    assert liver["bile"] == {"ATP7B": ["ATP7B_activity", "ATP7B_function"], "COMMD1": ["COMMD1_function"]}  # and not ATOX1, which is named on it
+    assert "ATP7B_to_bile" not in liver       # ATP7B is named on it; its rate does not read ATP7B
+    assert "ATP7B" in liver["hep_out"]        # not named on it; its rate does
+    assert liver["Cp_load"]["CP"] == ["CP_function"]  # through the person's ceruloplasmin message, which the rail holds
+
+
+def test_pools_joined_to_two_substances_are_refused(root, components):
+    shape = {c["id"]: site.structure(root, c) for c in components}
+    fluxes = {HEPATIC: {"bile": {"leaves_body": "copper"}, "urine": {"leaves_body": "zinc"}}}
+    with pytest.raises(ValueError, match="different substances"):
+        modules.substances(components, shape, fluxes, [])
+
+
+def test_the_diagrams_can_be_read(system_drawn):
+    _, _, view = system_drawn
+    drawn = [(name, p) for of in (view["panels"], view["component_panels"]) for name, panels in of.items() for p in panels]
+    for name, panel in drawn:
+        shapes = {"nodes": {n["id"]: n["box"] for n in panel["nodes"]}, "edges": {e["id"]: e for e in panel["edges"]}}
+        assert layout.overlaps(shapes) == [], name
+        assert panel["tangles"] == 0, name  # no flux crosses another or runs behind a box
+    boxes = [entry["box"] for entry in [*view["modules"], *view["rail"]]]
+    assert not any(layout.overlap(a, b) for i, a in enumerate(boxes) for b in boxes[:i])
+    left, right = min(b[0] for b in boxes[:len(view["modules"])]), max(b[2] for b in boxes)
+    for flow in view["flows"]:
+        if flow["from"] is None:
+            assert flow["points"][0][0] < left
+        if flow["to"] is None:
+            assert flow["points"][-1][0] > right
+
+
+def test_a_layout_is_the_same_every_time():
+    edges = [{"id": f"e{i}", "from": a, "to": b, "label": "moves", "extra": 1} for i, (a, b) in enumerate(["ab", "bc", "ca", "ad", "da", "be"])]
+    nodes = [{"id": i} for i in "abcde"]
+    first = layout.flux_layout(nodes, edges)
+    layout._flux_layout.cache_clear()
+    assert layout.flux_layout(nodes, edges) == first and first["tangles"] == 0
+    # A flux through a third box, and two that cross, both count.
+    assert layout.tangles({"a": (0, 0), "b": (1, 0), "c": (2, 0)}, [("a", "c")]) == 1
+    assert layout.tangles({"a": (0, 0), "b": (1, 1), "c": (1, 0), "d": (0, 1)}, [("a", "b"), ("c", "d")]) == 1
+
+
+def outcome_numbers(root, counts):
+    outcomes = [entry["outcome"] for entry in pull_requests.outcomes(root).values()]
+    tests = counts["tests"]
+    assert (tests["live"], tests["live_agree"]) == (len(outcomes), outcomes.count("agrees"))
+    assert tests["agrees"] + tests["disagrees_unresolved"] + tests["uninformative"] + tests["elsewhere"] == len(outcomes)
+
+
+def test_the_numbers_on_the_overview_are_those_of_mech_outcomes(tested):
+    data = site.build_data(tested)
+    outcome_numbers(tested, data["counts"])
+    page, _ = site.split_history(data)
+    listed = {i: versions[0]["outcome"] for i, versions in page["records"]["tests"].items()}  # what the page itself counts
+    assert listed == {i: entry["outcome"] for i, entry in pull_requests.outcomes(tested).items()}
+    claims = data["counts"]["claims"]
+    assert claims["compared"] + claims["not_testable"] + claims["untried"] == claims["live"] == len(page["records"]["claims"])
+
+
+def test_the_numbers_for_the_repositorys_library_are_those_of_mech_outcomes():
+    library = REPO / "library"
+    outcome_numbers(library, site.counts(library, modules.system(library, "copper")))
+
+
+def test_every_record_is_listed_in_one_place(tested):
+    data = site.build_data(tested)
+    page, _ = site.split_history(data)
+    known = {"model", modules.SEVERAL, modules.NONE}
+    for kind in ("claims", "tests", "assumptions", "work"):
+        for i in page["records"][kind]:
+            module, component = data["homes"][i]
+            assert module in known and (component is None or component in data["records"]["components"])
+    wilson = next(t for t in records.latest(tested, "tests") if t["prediction"] and t["prediction"]["observable"] == "Cu_hepatocyte")
+    assert data["homes"][wilson["id"]] == ["model", HEPATIC]  # by the component that writes what was read
+
+
+def test_superseded_versions_are_beside_the_page_and_all_there(tested, tmp_path):
+    accept(tested, swap(SATURABLE))
+    data = site.build_data(tested)
+    page, pieces = site.split_history(data)
+    assert [v["version"] for v in page["records"]["components"][HEPATIC]] == [2] and f"{HEPATIC}@v1" not in page["model_source"]
+    piece = pieces[page["history"]["components"][HEPATIC]]
+    assert [v["version"] for v in piece["records"]["components"][HEPATIC]] == [1, 2] and f"{HEPATIC}@v1" in piece["model_source"]
+    for kind, found in data["records"].items():  # nothing is lost between the two
+        for i, versions in found.items():
+            where = page["history"][kind].get(i)
+            assert (pieces[where]["records"][kind][i] if where is not None else page["records"][kind][i]) == versions
+
+    out = site.build(tested, tmp_path / "site" / "copper.html")
+    folder = out.parent / "copper-history"
+    assert {path.name for path in folder.iterdir()} == {f"{n}.js" for n in range(len(pieces))}
+    (folder / "99.js").write_text("of an earlier build")
+    site.build(tested, out)
+    assert not (folder / "99.js").exists()
+    assert (folder / "0.js").read_text().startswith("HISTORY(0,")

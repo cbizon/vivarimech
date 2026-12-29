@@ -126,30 +126,21 @@ exercised on BIOMD0000000613, the calcium model already in this repository.
 
 ## The library browser
 
-`mech site` writes `site/index.html`, one self-contained page with every record
-version in it. It has a page per record with links between them, the model's time
-courses under each perturbation the tests used, sources and data requests, the
-trail, and the next steps.
+`mech site` writes `site/index.html`: a page per record with links between them, the
+system drawn as modules, the lists grouped by module, sources and data requests, the
+trail, and the work queue. Superseded versions are in `site/index-history/` beside it.
 
-- It leads with diagrams, with the tables underneath: the model as pools and fluxes
-  drawn from the model files, coloured by a chosen perturbation; a map from sources
-  through claims and tests to model observables; a grid of which observables were
-  tested under which disease; assumptions plotted by weight against attention; each
-  test as a number line with the expected band; open work as lanes; the trail as a
-  timeline.
-- The model diagram is generated, not drawn by hand. Two components are joined where
-  one's input is the rate of the other's reaction. It reads Antimony only, so an
-  imported SBML component has no diagram.
+- It leads with a diagram in two levels. The top level shows the modules, what passes
+  between them, what enters and what leaves the body, and what sets factors on them.
+  Inside a module are its pools and fluxes. Both are coloured by a chosen scenario.
+- The diagrams are generated, not drawn by hand, and the same library gives the same
+  picture. The layout is worked out when the page is built (`layout.py`), so the tests can
+  check that no flux crosses another or runs behind a box and that no label is covered.
+- The overview holds counts and links. The counts are worked out from the library when
+  the page is built; the page refuses to draw the overview if its own lists do not add up
+  to them.
 - It is derived and is not committed. Build it again after the library changes.
-- "The model" is every component that is not a named alternative and not an
-  unmodified import, since the library still has no record that says which
-  components make up the model.
-- The next-steps page shows what the worker would take next. An assumption comes
-  back whenever its weight changes, and weight grows with every new test on its
-  component, so the three assumptions already taken to the literature are pending
-  again. That rule needs tightening before the worker runs unattended for long.
-- Building takes about 30 seconds, mostly from recomputing each assumption's view
-  by re-reading the library.
+- How modules are declared is in `building.md`.
 
 ## Passages and atomic claims
 
