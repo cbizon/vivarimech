@@ -120,6 +120,7 @@ function label(rec) {
     case "needs": return rec.name;
     case "definitions": return `fluxes of ${rec.component}`;
     case "citations": return cut(rec.says, 90);
+    case "predictions": return cut(rec.statement, 90);
     case "differences": return "difference: " + cut(rec.literature, 80);
     case "comparisons": return `comparison of ${parseRef(rec.alternative).id} with the model`;
     case "assumptions": return cut(rec.claim, 90);
@@ -361,6 +362,13 @@ const PAGES = {
     r => [esc(cut(r.rec.observed.statement, 110)), esc(r.observable), esc(expected(r.rec)), esc(predicted(r.rec)), badge(r.outcome), isCurrent(r.rec) ? "the model" : esc(r.rec.compares.model.map(x => parseRef(x).id.replace("copper-", "")).filter(x => !D.model.some(m => parseRef(m).id === "copper-" + x)).join(", ")), `<a href="#/tests/${r.rec.id}"><span class="id">${refOf(r.rec)}</span></a>`],
     [["outcome", "Outcome", r => r.outcome], ["observable", "Observable", r => r.observable], ["against", "Against", r => r.against]]),
 
+  predictions: () => { const mine = PREDICTIONS.filter(p => !p.model || p.model === D.model_id), others = PREDICTIONS.length - mine.length;
+    const order = ["contradicted", "open", "proposed", "partly_known", "known", "unchecked"];
+    const count = k => mine.filter(p => p.standing === k).length;
+    return `<h1>Predictions</h1><p class="sub">What the model says that it was not built to say. Two kinds: an assumption made to fit the data that could itself be tested, and a perturbation nobody fed the model whose effect it gives. Each was then looked up in the literature.</p>
+    <div class="tiles">${order.filter(count).map(k => `<div class="tile"><b>${count(k)}</b><span>${esc(STANDING[k][1].toLowerCase())}</span></div>`).join("")}</div>
+    ${others ? `<p class="muted">${others} more belong to other models in the library and are on their pages.</p>` : ""}
+    ${order.filter(count).map(k => `<h2>${esc(STANDING[k][1])}</h2>${table(["Prediction", "Kind", "The model gives", "What the literature says"], mine.filter(p => p.standing === k).map(p => [`<a href="#/predictions/${encodeURIComponent(p.id)}">${esc(p.statement)}</a>`, esc(p.kind), (p.readings || []).map(r => `${esc(r.name)}: ${fmt(readingValue(r))} ${esc(r.units || "")}`).join("<br>"), esc(cut(p.literature || p.note || "", 260))]))}`).join("")}`; },
   sources: () => {
     const by = {};
     for (const p of PASSAGES) (by[p.source.reference] ||= {passages: [], claims: []}).passages.push(p);
@@ -456,14 +464,24 @@ const DETAIL = {
     <h2>The quote</h2><blockquote>${esc(passage ? passage.text : "")}</blockquote><p>${sourceLink(src.reference)} · ${esc(src.title)} · ${link(c.passage, "passage")}</p>
     <p class="muted">Checked word for word against the paper's ${passage && passage.attachments.some(a => a.resource === "PMC full text") ? "open full text" : "abstract"} when it was recorded. ${esc(c.evidence_source.replace(/_/g, " ").toLowerCase())}${c.organism ? ", " + esc(c.organism) : ""}.</p>
     <h2>Source and model side by side</h2>${table(["The source has", "The model has", "How they were compared"], [[esc(c.source_value || "–"), esc(c.model_value || "–"), esc(c.comparable || "–")]])}
+    ${readingsTable(c)}
     ${c.note ? `<p>${esc(c.note)}</p>` : ""}
     ${ds.length ? `<h2>The difference it is part of</h2>${ds.map(differenceCard).join("")}` : ""}${raw(c)}`; },
+  predictions: p => `<h1>${esc(p.statement)}</h1><p class="sub"><span class="id">${refOf(p)}</span> · prediction of the ${esc(p.model || "")} model · ${p.kind === "assumption" ? "an assumption that could be tested" : "a perturbation the model was not built on"} · ${standingBadge(p.standing)}</p>${versionsBar(p)}
+    ${readingsTable(p)}
+    ${p.literature ? `<h2>What the literature says</h2><p class="prose">${linkify(p.literature)}</p>` : ""}
+    ${p.explanation ? `<h2>Explanation</h2><p class="prose">${linkify(p.explanation)}</p>` : ""}
+    <h2>How it could be tested</h2><p class="prose">${linkify(p.test)}</p>
+    ${(p.rests_on || []).length ? `<h2>What it rests on</h2>${p.rests_on.map(r => link(r)).join("<br>")}` : ""}
+    ${p.note ? `<p>${esc(p.note)}</p>` : ""}
+    ${citedFor("predictions", p.id).length ? `<h2>The sources</h2>${citationTable(citedFor("predictions", p.id))}` : ""}${raw(p)}`,
   differences: d => `<h1>${esc(d.id.replace(/^difference-/, "").replace(/-/g, " "))}</h1><p class="sub"><span class="id">${refOf(d)}</span> · a difference between the model and the literature · ${esc(d.kind)} · ${esc(d.standing)}</p>${versionsBar(d)}
     <p class="muted">This is about how the model is built. A test that disagrees is about what the model predicts; that is a conflict.</p>
     <h2>About</h2><p>${targetLink(d.target)}</p>
     <div class="two"><div><h2>The model</h2><p>${esc(d.model)}</p></div><div><h2>The literature</h2><p>${esc(d.literature)}</p></div></div>
     ${d.size ? `<h2>How far apart</h2><p>${esc(d.size)}</p>` : ""}${d.reconcile ? `<h2>What would reconcile them</h2><p>${esc(d.reconcile)}</p>` : ""}
     ${d.explanation ? `<h2>Explanation</h2><p class="prose">${linkify(d.explanation)}</p>` : ""}
+    ${readingsTable(d)}
     <h2>The sources</h2>${citationTable(d.citations.map(get).filter(Boolean))}
     ${(d.tests || []).length ? `<h2>Tests that bear on it</h2>${d.tests.map(t => link(t)).join("<br>")}` : ""}${raw(d)}`,
   components: c => {
@@ -708,6 +726,17 @@ const partName = part => part ? part.replace(":", " ") : "as a whole";
 const shortName = id => { const rec = (R.components || {})[id]; return rec ? rec.at(-1).name.split(",")[0] : null; };
 const targetLink = t => `${shortName(t.id) ? `<a href="#/components/${encodeURIComponent(t.id)}">${esc(shortName(t.id))}</a>` : link(t.id)}${t.part ? ` <span class="muted">(${esc(partName(t.part))})</span>` : ""}`;
 const paperOf = c => { const p = get(c.passage); return p ? p.source : {reference: "", title: ""}; };
+// What a record says the model gives, as worked out when the record was written: a run and an observable, or a parameter.
+const readingValue = r => r.value ?? r.predicted;
+const readingFrom = r => r.parameter ? `parameter ${esc(r.parameter)} of ${esc(shortName(r.component) || r.component)}` : `${esc(r.observable)}${r.over ? " over " + esc(r.over.observable) + (r.over.arm ? " (" + esc(r.over.arm) + ")" : "") : ""}, ${esc(r.run || "")}${r.arm ? ", " + esc(r.arm) + " arm" : ""}${r.at_days != null ? ", at " + fmt(r.at_days) + " days" : ""}`;
+const readingsTable = rec => { const rs = rec.readings || []; if (!rs.length) return "";
+  const measured = rs.some(r => r.measured != null);
+  return `<h2>What the model gives</h2><p class="muted">Each number is worked out from the model, not typed. The readings check works every one out again and fails if any has moved by more than 2%, so a change to the model cannot leave this record quoting an old value.</p>
+    ${table(["Reading", "Model", ...(measured ? ["Measured", "Model over measured"] : []), "Units", "Read from"], rs.map(r => [esc(r.name), fmt(readingValue(r)), ...(measured ? [fmt(r.measured), r.measured ? fmt(readingValue(r) / r.measured) : "–"] : []), esc(r.units || ""), readingFrom(r)]))}
+    ${(rec.runs || []).length ? `<details><summary>The runs behind them</summary>${gen(rec.runs)}</details>` : ""}`; };
+const STANDING = {known: ["good", "Already known"], partly_known: ["neutral", "Partly known"], contradicted: ["critical", "Contradicted"], proposed: ["neutral", "Proposed in the literature, not measured"], open: ["neutral", "Open: nothing found"], unchecked: ["neutral", "Not yet checked against the literature"]};
+const standingBadge = key => { const [cls, text] = STANDING[key] || ["neutral", key]; return `<span class="badge ${cls}">${esc(text)}</span>`; };
+const PREDICTIONS = all("predictions");
 const citationTable = cs => table(["Source", "What it reports", "How it bears", "Source has", "Model has", ""],
   cs.map(c => { const src = paperOf(c); return [`${sourceLink(src.reference)}<br><span class="muted">${esc(cut(src.title, 70))}</span>`, esc(c.says), relationBadge(c.relation), esc(c.source_value || ""), esc(c.model_value || ""), link(refOf(c), "quote")]; }));
 function differenceCard(d) {
@@ -1183,7 +1212,7 @@ document.addEventListener("mousemove", e => {
 });
 
 // ---------- routing ----------
-const NAV = [["", "Overview"], ["findings", "Findings"], ["model", "Model"], ["assumptions", "Assumptions"], ["claims", "Claims"], ["tests", "Tests"], ["sources", "Sources"], ["next", "Next steps"], ["activity", "Activity"]];
+const NAV = [["", "Overview"], ["findings", "Findings"], ["model", "Model"], ["assumptions", "Assumptions"], ["claims", "Claims"], ["tests", "Tests"], ["predictions", "Predictions"], ["sources", "Sources"], ["next", "Next steps"], ["activity", "Activity"]];
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const [first, second, third] = parts;

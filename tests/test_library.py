@@ -1162,6 +1162,16 @@ def test_site_is_one_self_contained_page(tested, tmp_path_factory):
     assert json.loads(payload)["records"]["claims"]
 
 
+def test_site_has_a_page_for_predictions_and_shows_readings(tested, tmp_path_factory):
+    html = site.build(tested, tmp_path_factory.mktemp("site") / "index.html").read_text()
+    payload = json.loads(html.split("const D = ", 1)[1].split(";\nconst R = D.records;", 1)[0])
+    assert "predictions" in payload["records"]
+    assert '["predictions", "Predictions"]' in html  # in the navigation
+    for page in ("  predictions: () =>", "  predictions: p =>"):  # the list and one prediction
+        assert page in html
+    assert html.count("${readingsTable(") == 3  # on a prediction, a citation and a difference
+
+
 def test_structure_reads_pools_fluxes_and_what_gates_them(root, components):
     intestine, hepatic = (site.structure(root, component) for component in components)
     assert [s["id"] for s in hepatic["species"]] == ["Cu_hepatocyte", "Cu_plasma_Cp", "Cu_plasma_NCC"]
