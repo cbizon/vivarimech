@@ -229,7 +229,9 @@ def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0
         if late["healthy"] or late["perturbed"]:
             raise ValueError("a setting is marked after_history and the run has no history")
         composite = Composite({"state": build_document(root, components, perturbation, change, interval, reference)}, core=make_core())
-        composite.run(duration)
+        # As below: steps that should add up to the run's length can overshoot it by a rounding error, and the last
+        # one would then be left out.
+        composite.run(duration + interval * SLACK)
         return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
     days, coarse = history
     if abs(days / coarse - round(days / coarse)) > SLACK:

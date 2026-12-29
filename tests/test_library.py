@@ -2328,3 +2328,89 @@ def test_two_parameters_that_differ_only_in_case_do_not_share_an_assumption(root
     records.append(root, "assumptions", assumption(id=plain, kind="parameter", parameter={"component": HEPATIC, "name": "k_demo", "value": 1.0, "units": "1/day"}))
     assert parameter_assumption_id(root, component, "k_demo") == plain
     assert parameter_assumption_id(root, component, "K_demo") == plain + "-capital"
+
+
+def test_a_run_without_a_history_takes_its_last_step(root):
+    """Steps that should add up to the run's length can overshoot it by a rounding error, and a process takes a step only
+    if it ends by the end of the run. The run is asked for a sliver more than its length, so the last step is taken."""
+    components = [records.read(root, "components", INTESTINE), records.read(root, "components", HEPATIC)]
+    interval = 10 / 1440 / 24
+    arms = composite.run(root, components, perturbation=WILSON, duration=24 * interval, interval=interval)
+    # One step short would leave the processes at 23 intervals: read the time each has reached.
+    document = composite.build_document(root, components, WILSON, (), interval, ())
+    whole = composite.Composite({"state": document}, core=composite.make_core())
+    whole.run(24 * interval + interval * composite.SLACK)
+    assert whole.state["perturbed"]["observables"]["Cu_hepatocyte"] == arms["perturbed"]["Cu_hepatocyte"]
+    short = composite.Composite({"state": composite.build_document(root, components, WILSON, (), interval, ())}, core=composite.make_core())
+    short.run(23 * interval + interval * composite.SLACK)
+    assert short.state["perturbed"]["observables"]["Cu_hepatocyte"] != arms["perturbed"]["Cu_hepatocyte"]
+
+
+# --- readings: what a record says the model gives, worked out and not written down ---
+
+from mech_vivarium import readings as model_readings
+
+
+def test_a_citation_can_carry_a_reading_and_a_changed_model_is_found_out(root):
+    predicting(root)  # makes the model record
+    run = {"name": "wilson", "perturbation": WILSON, "duration_days": 3650.0, "interval_days": 10.0}
+    name = records.read(root, "components", HEPATIC)["parameters"][0]["name"]
+    cited = finding(relation="supports", runs=[run], readings=[
+        {"name": "liver copper over healthy", "units": "ratio", "run": "wilson", "observable": "Cu_hepatocyte", "over": {"run": "wilson", "arm": "healthy", "observable": "Cu_hepatocyte"}},
+        {"name": "a parameter", "units": "as in the model", "component": HEPATIC, "parameter": name}])
+    citation, _ = literature.cite(root, cited, "copper", "hand", read_paper)
+    liver, parameter = citation["readings"]
+    assert citation["read_from"] == "copper" and liver["value"] > 2
+    assert parameter["value"] == composite.parameter_value(root, records.read(root, "components", HEPATIC), name)
+    found = model_readings.stale(root, "copper")
+    assert [f["moved"] for f in found] == [False, False] and {f["record"] for f in found} == {records.ref(citation)}
+    assert literature.cite(root, cited, "copper", "hand", read_paper)[1] == []  # the same again writes nothing
+
+    accept(root, {"id": "proposal-x", "reason": "r", "changes": [{"component": HEPATIC, "parameter": name, "value": 3 * parameter["value"]}]})
+    after = {f["name"]: f for f in model_readings.stale(root, "copper")}
+    assert after["a parameter"]["moved"] and after["a parameter"]["now"] == pytest.approx(3 * parameter["value"])
+
+    with pytest.raises(ValueError, match="need the model"):
+        literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", runs=[run], readings=cited["readings"][:1]), None, "hand", read_paper)
+    with pytest.raises(ValueError, match="names a run"):
+        literature.cite(root, {**cited, "readings": [{"name": "x", "units": "mg", "run": "other", "observable": "Cu_hepatocyte"}]}, "copper", "hand", read_paper)
+
+
+def test_a_templated_record_restates_itself_when_the_model_moves(root):
+    predicting(root)
+    name = records.read(root, "components", HEPATIC)["parameters"][0]["name"]
+    reading = {"name": "the rate", "units": "1/day", "component": HEPATIC, "parameter": name, "measured": 2.0}
+    templated, _ = literature.cite(root, finding(relation="supports", readings=[reading], templates={
+        "model_value": "the rate is {v[0]:.3g} per day", "comparable": "model over measured {r[0]:.2f}; measured {m[0]:g}"}), "copper", "hand", read_paper)
+    value = templated["readings"][0]["value"]
+    assert templated["model_value"] == f"the rate is {value:.3g} per day" and templated["comparable"] == f"model over measured {value / 2:.2f}; measured 2"
+    plain, _ = literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", relation="supports",
+                                             model_value="the rate, in words", readings=[reading]), "copper", "hand", read_paper)
+    assert model_readings.restate(root, "copper") == {"restated": [], "by_hand": []}  # nothing has moved
+
+    accept(root, {"id": "proposal-x", "reason": "r", "changes": [{"component": HEPATIC, "parameter": name, "value": 3 * value}]})
+    done = model_readings.restate(root, "copper")
+    assert done["by_hand"] == [records.ref(plain)] and len(done["restated"]) == 1
+    after = records.read(root, "citations", templated["id"])
+    assert after["version"] == templated["version"] + 1 and after["model_value"] == f"the rate is {3 * value:.3g} per day"
+    assert [f["moved"] for f in model_readings.stale(root, "copper") if f["record"] == records.ref(after)] == [False]
+    with pytest.raises(ValueError, match="does not fit its readings"):
+        literature.cite(root, finding(readings=[reading], templates={"model_value": "{v[3]}"}), "copper", "hand", read_paper)
+    with pytest.raises(ValueError, match="templates may be given for"):
+        literature.cite(root, finding(readings=[reading], templates={"says": "{v[0]}"}), "copper", "hand", read_paper)
+
+
+def test_a_difference_follows_its_citations(root):
+    """A restated citation leaves the difference naming its old version; one that comes to support the model is dropped."""
+    first, _ = literature.cite(root, finding(), None, "hand", read_paper)
+    second, _ = literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose"), None, "hand", read_paper)
+    difference, _ = literature.differ(root, {"id": "uptake", "target": first["target"], "kind": "value", "model": "m", "literature": "l", "cites": ["a", "b"]}, {"a": first, "b": second}, "hand")
+    assert literature.difference_faults(root) == []
+    restated, _ = literature.cite(root, finding(model_value="said again"), None, "hand", read_paper)
+    turned, _ = literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", relation="supports"), None, "hand", read_paper)
+    fault, = literature.difference_faults(root)
+    assert fault["old_versions"] == [records.ref(first), records.ref(second)] and fault["no_longer_differs"] == [records.ref(turned)]
+    assert literature.refresh_differences(root)["emptied"] == []
+    assert records.read(root, "differences", difference["id"])["citations"] == [records.ref(restated)] and literature.difference_faults(root) == []
+    literature.cite(root, finding(relation="context"), None, "hand", read_paper)
+    assert literature.refresh_differences(root) == {"refreshed": [], "emptied": [records.ref(records.read(root, "differences", difference["id"]))]}

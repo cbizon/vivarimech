@@ -17,7 +17,7 @@ so a prediction that a later change to the model has moved can be found.
 
 import datetime
 
-from mech_vivarium import composite, records, runner
+from mech_vivarium import readings, records
 
 KINDS = ("assumption", "perturbation")
 # unchecked: nobody has looked in the literature yet. open: looked for, and nobody has measured it.
@@ -25,15 +25,6 @@ KINDS = ("assumption", "perturbation")
 # partly_known: the direction is known, the size or the specific comparison is not.
 # known: measured, and it agrees. contradicted: measured, and it does not.
 STANDINGS = ("unchecked", "open", "proposed", "partly_known", "known", "contradicted")
-ARMS = ("perturbed", "healthy")
-RUN_FIELDS = {"name", "perturbation", "reference", "duration_days", "interval_days", "history_days", "history_interval_days"}
-MOVED = 0.1  # a reading has moved when it differs from the stored value by more than this share of it
-
-
-def _components(root, model_id: str) -> list[dict]:
-    """The model's components as they are now, with whatever else writes what they read."""
-    ids = [ref.rpartition("@v")[0] if "@v" in ref else ref for ref in records.read(root, "models", model_id)["components"]]
-    return composite.with_providers(root, [records.read(root, "components", component_id) for component_id in ids])
 
 
 def _check_shape(prediction: dict) -> None:
@@ -43,51 +34,16 @@ def _check_shape(prediction: dict) -> None:
         raise ValueError(f"standing must be one of {STANDINGS}, got {prediction['standing']!r}")
     if prediction["kind"] == "assumption" and not prediction["rests_on"]:
         raise ValueError("a prediction of kind assumption names what it rests on")
-    names = [run["name"] for run in prediction["runs"]]
-    if not names or len(set(names)) != len(names):
-        raise ValueError(f"runs need distinct names, got {names}")
-    for run in prediction["runs"]:
-        if set(run) - RUN_FIELDS or not {"name", "duration_days", "interval_days"} <= set(run):
-            raise ValueError(f"a run is {sorted(RUN_FIELDS)} with name, duration_days and interval_days, got {sorted(run)}")
+    if not prediction["runs"]:
+        raise ValueError(f"runs need distinct names, got {[]}")
     if not prediction["readings"]:
         raise ValueError("a prediction reads at least one thing")
-    for reading in prediction["readings"]:
-        for part in (reading, *_parts(reading, "over"), *_parts(reading, "times")):
-            if part.get("run") not in names or part.get("arm", "perturbed") not in ARMS or not part.get("observable"):
-                raise ValueError(f"a reading names a run of the prediction, an arm in {ARMS} and an observable, got {part}")
-        if not reading.get("name") or not reading.get("units"):
-            raise ValueError(f"a reading has a name and units, got {reading}")
+    readings.check_shape(prediction["runs"], prediction["readings"])
 
 
-def _parts(reading: dict, name: str) -> list[dict]:
-    given = reading.get(name) or []
-    return [given] if isinstance(given, dict) else list(given)
-
-
-def values(root, model_id: str, runs: list[dict], readings: list[dict]) -> list[float]:
+def values(root, model_id: str, runs: list[dict], wanted: list[dict]) -> list[float]:
     """What each reading comes to under the model's components as they are now."""
-    components = _components(root, model_id)
-    results = {}
-    for run in runs:
-        results[run["name"]] = composite.run(
-            root, components, perturbation=run.get("perturbation") or [], reference=run.get("reference") or [],
-            duration=float(run["duration_days"]), interval=float(run["interval_days"]), history=runner.history_of(run))
-
-    def read(part: dict) -> float:
-        arm = results[part["run"]][part.get("arm", "perturbed")]
-        if part["observable"] not in arm:
-            raise ValueError(f"run {part['run']} writes no {part['observable']!r}")
-        return float(arm[part["observable"]])
-
-    out = []
-    for reading in readings:
-        value = read(reading) * float(reading.get("scale", 1.0))
-        for part in _parts(reading, "times"):
-            value *= read(part)
-        for part in _parts(reading, "over"):
-            value /= read(part)
-        out.append(value)
-    return out
+    return readings.values(root, model_id, runs, wanted)
 
 
 def record(root, model_id: str, prediction: dict, author: str) -> dict:
@@ -104,10 +60,10 @@ def record(root, model_id: str, prediction: dict, author: str) -> dict:
     for ref in prediction.get("citations") or []:
         records.read_ref(root, "citations", ref)
     now = values(root, model_id, prediction["runs"], prediction["readings"])
-    readings = [{**{k: v for k, v in reading.items() if k != "predicted"}, "predicted": value}
-                for reading, value in zip(prediction["readings"], now)]
+    read = [{**{k: v for k, v in reading.items() if k != "predicted"}, "predicted": value}
+            for reading, value in zip(prediction["readings"], now)]
     return records.append(root, "predictions", {
-        **prediction, "readings": readings, "model": model_id, "written_by": author,
+        **prediction, "readings": read, "model": model_id, "written_by": author,
         "created": datetime.date.today().isoformat()})
 
 
@@ -118,5 +74,5 @@ def current(root, prediction: dict) -> list[dict]:
     for reading, value in zip(prediction["readings"], now):
         stored = reading["predicted"]
         out.append({"name": reading["name"], "units": reading["units"], "predicted": stored, "now": value,
-                    "moved": abs(value - stored) > MOVED * max(abs(stored), 1e-12)})
+                    "moved": readings.has_moved(stored, value)})
     return out

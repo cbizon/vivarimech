@@ -1,0 +1,91 @@
+id: difference-urinary-label-after-an-intravenous-dose
+version: 6
+target:
+  kind: components
+  id: copper-hepatic-systemic
+  part: flux:urine
+kind: value
+model: Simulated urine label at 3 days is 0.23% of the dose in health, 0.7% with ATP7B at 2% and 0.73%
+  with no ATP7B function.
+literature: After 1 mg intravenously, urine held 0.2% in healthy men and 5.4% in patients over 3 days.
+citations:
+- citation-6d47ba1138@v1
+standing: changed
+size: In health 0.23% against 0.2%, but a simulated trace against a 1 mg load. In Wilson disease 0.7 to
+  0.73% against 5.4%.
+reconcile: The contrast between health and disease is 27-fold in the data and 3.1-fold in the model (0.24%
+  against 0.75%). Urinary loss needs to rise more steeply with non-ceruloplasmin copper, or label must
+  reach the form urine draws on sooner in disease. The healthy value is no longer a difference, since
+  a 1 mg load is not a simulated trace.
+written_by: reader
+created: '2026-12-27'
+explanation: 'Changed on 2026-12-27 (proposal-adopt-plasma-copper-two-forms): 0.24% in health against
+  0.2% measured. In Wilson disease 0.8% against 5.4%: the patients'' urinary copper, at the specific activity
+  of plasma label in the first hours, is not reproduced. Size and reconciliation restated on 2026-12-28
+  after review. Citations that no longer report a difference were taken off this record on 2026-12-28.
+  Numbers restated on 2026-12-28 for the refitted tissue rates (proposal-adopt-tissue-rates-refitted).'
+read_from: copper
+runs:
+- name: healthy, 4320 min after a dose
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 3.0
+  interval_days: 0.15
+  history_days: 3650.0
+  history_interval_days: 10.0
+- name: ATP7B 0.02, 4320 min after a dose
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.02
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 3.0
+  interval_days: 0.15
+  history_days: 3650.0
+  history_interval_days: 10.0
+- name: ATP7B 0, 4320 min after a dose
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    value: 0.0
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 3.0
+  interval_days: 0.15
+  history_days: 3650.0
+  history_interval_days: 10.0
+readings:
+- name: label in urine at 3 d
+  units: '% of dose'
+  run: healthy, 4320 min after a dose
+  observable: label_urine
+  scale: 100
+  measured: 0.2
+  value: 0.22876698016305047
+- name: label in urine at 3 d, ATP7B 0.02
+  units: '% of dose'
+  run: ATP7B 0.02, 4320 min after a dose
+  observable: label_urine
+  scale: 100
+  measured: 5.4
+  value: 0.6991896105649573
+- name: label in urine at 3 d, ATP7B 0
+  units: '% of dose'
+  run: ATP7B 0, 4320 min after a dose
+  observable: label_urine
+  scale: 100
+  measured: 5.4
+  value: 0.7330859992735119
+templates:
+  model: Simulated urine label at 3 days is {v[0]:.2g}% of the dose in health, {v[1]:.2g}% with ATP7B
+    at 2% and {v[2]:.2g}% with no ATP7B function.
+  size: In health {v[0]:.2g}% against 0.2%, but a simulated trace against a 1 mg load. In Wilson disease
+    {v[1]:.2g} to {v[2]:.2g}% against 5.4%.

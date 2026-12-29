@@ -1699,3 +1699,132 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **On the process.** Two rounds of review found 25 things in work I had checked. The second
   round was shorter to answer than the first, and its most useful finding was about the model,
   not the record.
+
+## The tracer dose is a bolus (2026-12-28)
+
+- **Adopted.** Liver component v35. An intravenous dose enters plasma at 20,000 per day, half of it
+  within 3 seconds, where it entered at 500 per day. All 447 dependent tests unchanged; no
+  prediction's reading moved.
+- **What it gives at 10 minutes in health:** blood 0.234 of the dose (0.212 measured, 0.305
+  before) and liver 0.249 (0.252 measured, 0.232 before). Later points move by 0.003 at most.
+- **The tissue rates were tried again and kept.** With a bolus a least-squares fit gives 173, 84
+  and 54 per day; it gains 0.004 on blood at 10 minutes and takes the liver at 6 hours to 0.430,
+  below the 0.45 and 0.47 that two studies measure. The rates stay at 150, 55 and 48. So the
+  compromise made to ease a misfit that was not theirs turned out to sit close to where a clean
+  fit would put them.
+- **What is left is at 2 minutes.** The model has 61% of the dose in plasma and 20% in liver;
+  PET has 42% and 13%. Tissue outside the liver takes 45% in the first two minutes against the
+  model's 20%. There is a difference record for it. A fast tissue space was tried before the
+  dose was a bolus and should be tried again.
+- **Also in this change:** the three comments in the model text that disagreed with the
+  corrected record are fixed.
+
+## The reviewer on the bolus change (2026-12-28)
+
+- **Its verdict:** the change itself is sound and every number reproduces; eight findings on what
+  it left behind, posted on pull request 22. Liver component is now v36 with v35's model text.
+- **The one I got wrong in substance.** I wrote that the tissue-rate refit "gains almost nothing".
+  Against the PET study alone it is the closer at all four blood points and at the liver at 20
+  hours, and the farther only at the liver at 6 hours. The rates were kept because the refit takes
+  the liver at 6 hours below both studies that measured it and out of a stored test's band. That
+  is a judgement, and the record now says so, with the point-by-point comparison and what the fit
+  was fitted to. On PET alone the refit would be the better choice.
+- **Stale again.** Four older citations quoted values the bolus changed (blood 41% at 10 minutes,
+  a tenth of the dose at 60 minutes). Restated: two now support the model. The `k_tissue_in`
+  basis still described the fit made with the slow dose.
+- **Dropped by the adoption.** A new alternative's description replaces the old one, so v35 lost
+  v34's statement of what the two-form model rests on that is not measured. It is carried into
+  v36. This will happen at every adoption unless the tooling carries such text forward.
+- **A fault in the runner, outside this change.** A run without a history could leave out its
+  last step when the steps overshot the run's length by a rounding error; the reviewer got 0.243
+  where 0.234 was right. Runs with a history already allowed for it. Fixed; every stored test
+  still reproduces and no outcome moved.
+- **No stored test reads the model before an hour after a dose**, so the regression cannot see
+  the 10-minute values at all. Said in the record. The PET table's early points should become
+  tests.
+- **A slip of mine, again.** While checking that the new test fails without the fix, I reverted
+  the fix itself with a checkout, since it was not yet committed. Reapplied at once. Twice today
+  I have lost or nearly lost uncommitted work to my own cleanup; I should commit before
+  experimenting on a file.
+
+## Tissue rates refitted with a bolus, adopted (2026-12-28)
+
+- **Decided by the owner.** Liver component v37 (v38 with the record carried forward): the fast
+  tissue pool takes copper at 173 per day and gives it back at 84; deep tissue takes it at 54.
+  Regression: 446 unchanged, 1 newly disagreeing.
+- **What it gives in health**, fraction of dose at 10 minutes, 90 minutes, 6 hours, 20 hours:
+  blood 0.230, 0.046, 0.040, 0.049 (measured 0.212, 0.043, 0.036, 0.040); liver 0.241, 0.427,
+  0.430, 0.394 (measured 0.252, 0.422, 0.446, 0.392).
+- **What it costs.**
+  - The stored test of the liver at 6 hours (0.47 in a second study, band 0.443 to 0.497) now
+    disagrees at 0.430. Resolved as cause identified and left open.
+  - A dose takes about 33 minutes to fall to a tenth in plasma, against 22 measured. It took
+    about 27 before the refit. The fit had no point between 10 and 90 minutes, and I did not
+    see this until restating the citation. It is in the record.
+  - One prediction changed its meaning: with ATP7B at 10% the plasma tracer ratio (48 hours over
+    2 hours) is 0.46, above the diagnostic cut-off of about 0.4, where it was 0.38 and below.
+    The prediction now reads that the ratio would miss a patient with a tenth of normal function.
+- **Brought along.** 27 citations and 13 differences that quoted the old rates or values taken
+  from them; two predictions re-recorded.
+- **On the process.** This is the third time in two days that one change to the model left
+  thirty-odd records quoting numbers it had moved. They go stale because they hold the model's
+  numbers as prose. Predictions do not go stale that way, because their readings are worked out
+  from the model and checked. Citations and differences should state what they compare the
+  same way: a reading, not a sentence. That would turn "which records are now wrong" from a
+  search into a command.
+
+## The refit was not a fit; records now hold readings (2026-12-28)
+
+- **The reviewer's second pass on pull request 22 found that the refit could not be reproduced.**
+  The rates I recorded as a least-squares fit (173, 84, 54) were where an optimiser had stopped,
+  not a minimum of the objective I described, and there was no script. The owner had chosen
+  them on my account of them.
+- **The fit is now a script**, `examples/copper/fits/tissue_rates.py`, started from six places.
+  - The PET points from 10 minutes on do not fix the rates sharply: starts end between
+    132/50/55 and 183/100/58 with nearly the same misfit. They fix the ratio of the two fast
+    rates and the uptake into deep tissue.
+  - With two measurements from other studies added as two more equal points (liver at 6 hours;
+    plasma label down to a tenth at 22 minutes), four of six starts agree on 148, 50 and 56.
+  - With the 2-minute points included the fit goes to 650 and 396 and loses the later points.
+- **Adopted by the owner: 148, 50 and 56 per day** (liver v39; v40 with the record completed).
+  Plasma label falls to a tenth in 23 minutes against 22 measured. The liver at 90 minutes is
+  0.39 against 0.42, and the 6-hour liver test still disagrees (0.424). Costs not in the fit are
+  stated in the description: liver label peaks at 4 hours where both studies have it rising at
+  6, and the carrier and patient liver values are further from PET than before.
+- **Citations and differences can hold readings.** A reading is how a number is got from the
+  model: a run and an observable, or a parameter, optionally with what it was measured as. The
+  record's sentences can be templates over its readings.
+  - `mech readings --model copper` works every reading out again; `--check` fails if any moved;
+    `--restate` writes the next version of every templated record whose readings moved.
+  - The checks workflow runs the check, so a model change cannot merge while a record quotes
+    its old numbers.
+  - 259 readings are now held by 100 records: 25 predictions, 59 citations and 16 differences on
+    the liver's tracer behaviour and rates. None has moved.
+- **What this was for.** Three times in two days a change to the model left thirty-odd records
+  quoting numbers it had moved, and each time they were found by search. The fourth change, to
+  148/50/56, was restated by the script that gave the records their readings.
+- **Still plain text.** Several hundred citations elsewhere state a model number in words and
+  carry no reading. They get one when next touched.
+- **Fitted points are recorded as `basis`**, not `supports`: agreement at a point the rates were
+  fitted to is what the fit leaves, not a test.
+
+### Third review of PR 22 answered
+
+- **What the review found, and it was right.** The PET points alone have one minimum, near
+  176/91/57. The single 22-minute measurement (three adults, "initial" not defined) is what
+  moves the rates to 148/50. The liver description now says so (v41), and the fit script can
+  add each outside measurement alone.
+- **Open differences now follow their citations.** A difference that cites a superseded citation
+  version, or one that no longer says `differs`, fails the readings check. 22 differences were
+  refreshed; one new one recorded (how long injected copper stays in plasma).
+- **Readings check is tighter.** A reading has moved at 2%, a template that renders nothing is
+  refused, and a citation whose relation no longer matches its ratios is listed as in doubt.
+  One is listed and left: the 20-hour liver citation says `differs` because of the patients
+  (model 47.5% against 64.9%, more than two SDs), though the ratio is inside the 30% band.
+- **Reviewer independence, stated.** A reviewer run as a subagent of the building session
+  receives some of that session's user messages, so it is not blind to them
+  (anthropics/claude-code issue 118552). `docs/building.md` says to run it as its own session.
+- **Not done here.** No stored tests at 2, 10 and 22 minutes; patients are still three ATP7B
+  arms; the fit script names the component version it ran against but is not pinned to it.
+- Checks: 188 tests pass; 1433 tests replay with none differing; 278 readings in 108 records,
+  none moved, no difference out of step.

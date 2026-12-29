@@ -41,6 +41,10 @@ jobs:
         run: |
           uv run mech replay > replay.log || { grep "DOES NOT REPRODUCE" replay.log; exit 1; }
           echo "$(wc -l < replay.log) stored tests reproduce"
+      - name: Records state what the model gives now
+        # Predictions, citations and differences hold some of the model's numbers as readings. If a change to the
+        # model moved one, the record that quotes it has to be restated in the same pull request.
+        run: uv run mech readings --model copper --check
       - name: Outcomes on this branch
         run: uv run mech outcomes --out head.json
       - name: Outcomes on the base branch

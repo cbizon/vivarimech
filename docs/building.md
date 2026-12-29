@@ -14,6 +14,31 @@ How a change to the model library goes in, now that more than one builder can wo
 3. Stay inside one partition (below). A change that must cross partitions says so in the pull request.
 4. Open the pull request with the template. Say what it costs as well as what it gains.
 
+## Say what the model gives as a reading, not a sentence
+
+- A citation or a difference that states a number the model produces carries a reading beside the words: the run and the observable, or the parameter. `mech cite` works the value out and stores it.
+- `uv run mech readings --model copper` works every reading out again and lists those that moved. The `checks` workflow fails while any has: a change to the model goes in together with the records it makes wrong.
+- A record that has only the sentence still goes stale silently. Give it a reading when you touch it.
+- Write the sentence as a template over the readings (`templates`, with `{v[0]:.3g}` for the first reading's value, `{m[0]}` for what it was measured as and `{r[0]:.2f}` for their ratio). After a change to the model, `uv run mech readings --model copper --restate` writes the next version of every such record with its values and sentences brought up to date. Records with readings and plain sentences are listed for a person.
+- A fit is a script under `examples/<model>/fits/`, started from several places, that says what it is fitted to and with what weights. A value recorded as fitted has to come out of the script.
+
+```yaml
+- key: liver-at-six-hours
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:hepatic_uptake"}
+  passage: passage-1a2b3c4d5e
+  says: Six hours after the dose the liver held 45% of it.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+  templates:
+    model_value: "liver label {v[0]:.3g}% of the dose at 6 h"
+    comparable: "Model over measured {r[0]:.2f}. Whole liver by PET."
+  runs:
+  - {name: 6 h, duration_days: 0.25, interval_days: 0.0125, history_days: 3650, history_interval_days: 10,
+     perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]}
+  readings:
+  - {name: liver label at 6 h, units: "% of dose", run: 6 h, observable: label_hepatocyte, scale: 100, measured: 44.58}
+```
+
 ## Partitions
 
 Builders are divided by component, not by disease, because two changes to one component's model text cannot be merged.
@@ -48,6 +73,7 @@ uv run mech review-packet --base origin/main --out /tmp/packet.md
 - The packet holds the records the branch adds and the model text it changes, with the quotes they cite. It leaves out the log, commit messages and the pull request's description.
 - The reviewer (`.claude/agents/model-reviewer.md`) is started fresh with the packet and the pull request's number. It checks numbers against their sources, redoes arithmetic, reads the model diff, reproduces stated results, and posts its findings as one comment.
 - The review advises. A person decides whether a finding is answered.
+- **How independent it is.** The packet leaves the builder's account out. A reviewer started as a subagent of the builder's session is still handed the user's recent messages to that session, question dialogs included, by Claude Code itself (anthropics/claude-code issue 118552); the builder cannot see or prevent this. The reviews of pull requests 17, 21 and 22 were run that way and were not blind to what the user had said. For a review that sees only the packet, start the reviewer as its own session.
 - It runs on Fable: Opus has declined every reading task on this material.
 
 ## Merging
