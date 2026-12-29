@@ -47,6 +47,7 @@ Builders are divided by component, not by disease, because two changes to one co
 |---|---|
 | Gut | `copper-intestinal-absorption`, `copper-intestinal-zinc-absorption`, `copper-iron-status-signal` |
 | Liver and plasma | `copper-hepatic-systemic`, `copper-plasma-concentrations`, `copper-tissue-concentrations`, `copper-ferroxidase-activity` |
+| Zinc | `zinc-systemic`, `zinc-plasma-and-balance`; the gut zinc component is shared with copper and stays in Gut |
 | Brain | `copper-brain-copper` |
 | Person | `copper-oestrogen-status` |
 | Genes and treatment | `copper-gene-function`, `copper-ceruloplasmin-gene`, `copper-chelation` |

@@ -1,0 +1,40 @@
+# What the zinc model says about things it has not been compared with. Record with: uv run mech predict examples/zinc/predictions/first-set.yaml
+model: zinc
+predictions:
+- id: prediction-zinc-tracer-leaves-plasma
+  statement: 'After an intravenous zinc tracer in a healthy adult, plasma holds about 64% of the dose at 5 minutes, 9% at one hour, 2.4% at one day and 1.4% at nine days.'
+  kind: perturbation
+  standing: unchecked
+  rests_on: [components/zinc-systemic]
+  test: 'The plasma tracer curves of the stable-isotope studies the pool sizes and rates were taken from (PMID:9174477, PMID:11533268, PMID:16002807). Their abstracts give fitted parameters and no curve; the full texts were not in hand.'
+  note: The pool sizes and rates come from three studies of different people, so the curve is not any one study's fit.
+  runs:
+  - &dose {name: 5 min, perturbation: [{component: zinc-systemic, parameter: tracer_iv, value: 1.0, after_history: true}], duration_days: 0.003472222222222222, interval_days: 0.00006944444444444444, history_days: 30.0, history_interval_days: 1.0}
+  - {<<: *dose, name: 1 h, duration_days: 0.041666666666666664, interval_days: 0.0010416666666666667}
+  - {<<: *dose, name: 1 d, duration_days: 1.0, interval_days: 0.02}
+  - {<<: *dose, name: 9 d, duration_days: 9.0, interval_days: 0.1}
+  readings:
+  - {name: label in plasma at 5 min, units: '% of dose', run: 5 min, observable: Zn_label_plasma, scale: 100}
+  - {name: label in plasma at 1 h, units: '% of dose', run: 1 h, observable: Zn_label_plasma, scale: 100}
+  - {name: label in plasma at 1 d, units: '% of dose', run: 1 d, observable: Zn_label_plasma, scale: 100}
+  - {name: label in plasma at 9 d, units: '% of dose', run: 9 d, observable: Zn_label_plasma, scale: 100}
+- id: prediction-zinc-label-leaves-by-stool
+  statement: 'Nine days after an intravenous zinc tracer a healthy adult has lost 23% of the dose, 20% in stool and 3% in urine; on 110 mg of zinc a day the loss in stool is half as much again, because less of the secreted label is taken back.'
+  kind: assumption
+  standing: unchecked
+  rests_on: [assumptions/assume-struct-hand-saturable-transfer-and-secreted-zinc-intestinal-zinc-absorption, assumptions/assume-struct-hand-systemic-5]
+  test: 'Cumulative faecal and urinary isotope after an intravenous dose, on a usual diet and on a zinc supplement. The studies with complete faecal collections (PMID:9174477, PMID:3740321) would show it; their full texts were not in hand.'
+  runs:
+  - &nine {name: 9 d, perturbation: [{component: zinc-systemic, parameter: tracer_iv, value: 1.0, after_history: true}], duration_days: 9.0, interval_days: 0.1, history_days: 30.0, history_interval_days: 1.0}
+  - name: 9 d on zinc
+    perturbation:
+    - {component: copper-intestinal-zinc-absorption, parameter: diet_Zn, value: 110.0}
+    - {component: zinc-systemic, parameter: tracer_iv, value: 1.0, after_history: true}
+    duration_days: 9.0
+    interval_days: 0.1
+    history_days: 300.0
+    history_interval_days: 5.0
+  readings:
+  - {name: label lost in stool by 9 d, units: '% of dose', run: 9 d, observable: Zn_label_fecal, scale: 100}
+  - {name: label lost in urine by 9 d, units: '% of dose', run: 9 d, observable: Zn_label_urine, scale: 100}
+  - {name: label lost in stool by 9 d on zinc, units: '% of dose', run: 9 d on zinc, observable: Zn_label_fecal, scale: 100}
