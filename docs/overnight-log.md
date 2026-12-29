@@ -1891,3 +1891,44 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - Checks: 188 tests pass; 1433 tests replay with none differing; outcomes 368 of 1433 agreeing
   before and after, none changed; 303 readings in 113 records, none moved, no difference out of
   step.
+
+### The review of pull request 26, answered (2026-12-29)
+
+- **The reviewer's main finding was right: the space is not muscle.** v42 to v44 said, in the
+  model text and the assumption, that PET sees the fast tissue space in skeletal muscle. It does
+  not behave as muscle does and cannot be muscle.
+  - Measured muscle rises from 33.5% to 47.7% of the dose between 2 and 10 minutes; the space
+    falls from 24.2% to 13.6%.
+  - Resting muscle receives 29 mL of blood per kg per minute (PMID 11138581). That allows at
+    most 230 per day into 30 L of muscle; the space takes 590, and PET's own K1 for muscle is
+    nearly five times resting flow. A clearance cannot exceed flow.
+  - The space stays in the model as what it is: a fitted early distribution volume, 0.57 of
+    what plasma holds, place in the body unknown. Its return rate is borrowed from PET's fit of
+    muscle and the points fix only the ratio of its two rates.
+  - Liver component v45 changes the model text's comments, the two bases and the structural
+    assumption; no equation or value changes (447 dependent tests unchanged). v46 adds bases.
+- **The hours scale reads two ways, and the record now gives both** (finding 1). With the adopted
+  slower rates the liver is low in level. Those rates rest on the 22-minute figure from three
+  people. On the PET points alone they go to 188, 144 and 57.5, the liver is at the measured
+  level at 90 minutes and then falls where the measured mean rises: a misfit of shape, with a
+  tenth reached at 42 minutes.
+- **The fit that was missing** (finding 3): the three slower rates free with the space held end
+  at 138, 45 and 57 from all six starts, sum of squares 0.185 against 0.188. And the order that
+  was "not tested" is now tested: with the hour-scale pool behind the space the fit is the same
+  as side by side (0.160), so blood and liver cannot tell.
+- **The time to a tenth is an open difference again**: 27 minutes against 22 (SE 1.4).
+- **Carriers and patients** (finding 5) now have readings at 2, 10 and 90 minutes. In SDs of each
+  arm: two figures are two SDs or more out after the space, where four were before. The
+  patients' liver at 2 minutes is still out (2.9 SD above, was 5.3). The carriers' liver at 10
+  minutes is out because of the space (2.0 SD below, was 1.0). Recorded as a difference.
+- **The liver at 2 minutes is a lower bound on the gap**: PET's liver includes its blood, the
+  model's liver label does not.
+- **Relations**: the 2-minute points are the basis of `k_space_in` and sit on that parameter;
+  what is outside the liver at 90 minutes is `basis`, not `supports`.
+- **Not answered in full** (finding 9): the two parameter assumptions now state an alternative
+  and what they rest on, but their evidence lists, timescale and anatomy are written by the tool
+  from the component's context for every parameter, and changing that is a change to the code.
+- **What I got wrong, plainly.** I took a compartment from a kinetic fit of one organ, borrowed
+  one of its rates, fitted the other to half the measured value, and still wrote the organ's
+  name on the pool. I compared the pool with muscle only where it agreed (the total at 2 and 10
+  minutes) and did not look at whether a clearance of that size into muscle was possible.

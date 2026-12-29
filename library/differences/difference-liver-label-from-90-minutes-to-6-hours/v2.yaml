@@ -1,0 +1,116 @@
+id: difference-liver-label-from-90-minutes-to-6-hours
+version: 2
+target:
+  kind: components
+  id: copper-hepatic-systemic
+kind: value
+model: Liver label is 37.7% of the dose at 90 minutes, 43% at 4 hours, where it is highest, and 42.3%
+  at 6 hours. Label in the hour-scale tissue pool falls from 16.8% to 0.622% between 90 minutes and 6
+  hours.
+literature: 'By PET the liver holds 42.2% of the dose at 90 minutes and 44.6% at 6 hours in eight controls
+  (SD 6.4 and 7.6), and 47% at 6 hours in four people in a second study (SD 1.35). Both studies scanned
+  at 1.5, 6 and 20 hours only: ''peaks at 6 hours'' is the highest of three scans, and neither shows the
+  liver still rising at 6 hours. Muscle and fat together hold 26.5% of the dose at 90 minutes and 25.6%
+  at 6 hours.'
+citations:
+- citation-7a5c7702a6@v1
+standing: open
+reconcile: 'Not a tissue pool that gives label back over hours: the measured tissues give back under one
+  point of the dose between 90 minutes and 6 hours, and the model''s tissue already gives back more than
+  that. How the gap that remains reads depends on one measurement. With the adopted slower tissue rates
+  (148, 50 and 56 per day) the liver is low in level from 90 minutes on and rises more between the two
+  scans than the measured mean does. Those rates rest on plasma label reaching a tenth at 22 minutes in
+  three adults (PMID:5548560). On the PET points alone, with the space in place, the rates go to 188,
+  144 and 57.5 from all six starts (examples/copper/fits/tissue_rates.py --with-two-minutes; sum of squares
+  0.132 against 0.167): the liver is then 0.430 at 90 minutes, at the measured 0.4215, and falls to 0.417
+  at 6 hours where the measured mean rises to 0.446, and plasma label takes 42 minutes to reach a tenth.
+  That is a misfit of shape, the reading the suspicion of a returning pool came from. Neither reading
+  has the liver right at both scans, and which is nearer the truth turns on the 22-minute figure. In both
+  the model holds more label outside the liver than PET finds in the organs it measures (35% at 90 minutes,
+  with 15% of the dose not found), and the stored test of the second study''s 47% disagrees. A whole-body
+  scan between 1.5 and 6 hours, the dynamic liver curve of the second study (its Figure 2), or the blood
+  curve between 10 and 90 minutes (Figure 2A of the 2023 paper) would decide it.'
+tests:
+- test-d80f6b6761@v15
+read_from: copper
+runs:
+- name: healthy, 90 min after a dose
+  duration_days: 0.0625
+  interval_days: 0.003125
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+- name: healthy, 240 min after a dose
+  duration_days: 0.16666666666666666
+  interval_days: 0.008333333333333333
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+- name: healthy, 360 min after a dose
+  duration_days: 0.25
+  interval_days: 0.0125
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+readings:
+- name: liver label at 90 min
+  units: '% of dose'
+  run: healthy, 90 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 42.15
+  value: 37.74347828771337
+- name: liver label at 4 h
+  units: '% of dose'
+  run: healthy, 240 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  value: 43.037709957250605
+- name: liver label at 6 h
+  units: '% of dose'
+  run: healthy, 360 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 44.58
+  value: 42.272115996034465
+- name: liver label at 6 h against the second study
+  units: '% of dose'
+  run: healthy, 360 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 47.0
+  value: 42.272115996034465
+- name: label in the hour-scale tissue pool at 90 min
+  units: '% of dose'
+  run: healthy, 90 min after a dose
+  observable: label_tissue
+  scale: 100
+  value: 16.808793389183784
+- name: label in the hour-scale tissue pool at 6 h
+  units: '% of dose'
+  run: healthy, 360 min after a dose
+  observable: label_tissue
+  scale: 100
+  value: 0.6222841376023333
+templates:
+  model: Liver label is {v[0]:.3g}% of the dose at 90 minutes, {v[1]:.3g}% at 4 hours, where it is highest,
+    and {v[2]:.3g}% at 6 hours. Label in the hour-scale tissue pool falls from {v[4]:.3g}% to {v[5]:.3g}%
+    between 90 minutes and 6 hours.
+  size: 'Model over measured: liver at 90 minutes {r[0]:.2f}, at 6 hours {r[2]:.2f} against the study
+    of eight and {r[3]:.2f} against the study of four.'
+size: 'Model over measured: liver at 90 minutes 0.90, at 6 hours 0.95 against the study of eight and 0.90
+  against the study of four.'
+written_by: hand
+created: '2026-12-29'

@@ -4,8 +4,9 @@ Run from the repository root:  uv run python examples/copper/fits/tissue_space.p
 
 What is fitted: k_space_in of copper-hepatic-systemic (its latest version, or the component named with --component),
 with the starting amount of the space following from it so that the healthy state is kept. Everything else in the
-model is held, the three slower tissue rates included. k_space_out is not fitted: it is 0.72 per minute, the k2 that
-PET's kinetic analysis gives for skeletal muscle in healthy controls (Table 3 of PMID:37886434).
+model is held, the three slower tissue rates included. k_space_out is not fitted: it is 0.72 per minute, borrowed from
+the k2 that PET's kinetic analysis gives for skeletal muscle in healthy controls (Table 3 of PMID:37886434). The space
+is not skeletal muscle (see below), so that rate is a convention and not a measurement of this pool.
 
 What it is fitted to: thirteen points in healthy people, each with the same weight, each judged by the log of the
 model's value over the measured one. Twelve are from Table 2 of PMID:37886434, eight controls after an intravenous
@@ -19,6 +20,8 @@ Options, each showing what one choice does:
   --free-return     fit k_space_out as well
   --all-five        fit k_space_out and the three slower tissue rates as well
   --pet-rates       no fit: show the model with PET's muscle K1 and k2 as measured (1109 and 1037 per day)
+  --in-series       fit all five rates with the hour-scale pool fed from the space and not from plasma, as PET's
+                    two-compartment model of muscle has it; the model text is rewired for the run only
   --component ID    read this component's model text
 
 What the runs show, so that a reader need not rerun them to know:
@@ -32,6 +35,16 @@ What the runs show, so that a reader need not rerun them to know:
   and 56, and the sum of squares is 0.160 to 0.163: adding the space does not ask for them to be set again.
 - with PET's muscle rates as measured the space holds 1.07 of what plasma holds and takes too much: blood is 0.35 of
   the dose at 2 minutes against 0.425 and the liver 0.18 at 10 minutes against 0.25; sum of squares 0.288.
+- the three slower rates free with the space held at 590 and 1037 is tissue_rates.py --with-two-minutes
+  --with-tenth-only (the same thirteen points): all six starts end at 138 to 139, 45 to 46 and 57, sum of squares
+  0.185 against 0.188 for the adopted 148, 50 and 56.
+- --in-series, all five rates free with the hour-scale pool behind the space: sum of squares 0.160 to 0.161, the same
+  as side by side. The space again holds 0.56 to 0.60 of what plasma holds; the pool behind it is fed at 245 to 261
+  per day of the space and returns at 46 to 49. Blood and liver label cannot tell the two orders apart.
+- the space is not skeletal muscle. Measured muscle holds 0.335 of the dose at 2 minutes and 0.477 at 10; the space
+  holds 0.242 and then 0.136, falling with plasma. The space and the hour-scale pool together (0.360, 0.437, 0.189 at
+  2, 10 and 90 minutes) follow measured muscle (0.335, 0.477, 0.179) and then empty where muscle keeps 0.17 to 20
+  hours. Every run prints this comparison; it is not fitted.
 
 The fit is started from several places and the best is kept; the starts and where each ends are printed. A run with
 --all-five takes about ten minutes.
@@ -39,6 +52,7 @@ The fit is started from several places and the best is kept; the starts and wher
 
 import math
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -56,9 +70,30 @@ SLOW = ("k_tissue_in", "k_tissue_out", "k_deep_in")
 # paper's figure), as a rate on 3 L of plasma at a haematocrit of 0.45 (assumed, as for k_hepatic_uptake); and its k2.
 PET_K1_PER_DAY = 0.14 * 30000 * 1440 * 0.55 / 3000
 PET_K2_PER_DAY = 0.72 * 1440
+# Skeletal muscle 64Cu in the same controls, fraction of the dose (Table 2 of PMID:37886434). Not fitted: printed beside
+# what the space and the hour-scale pool hold together, which is what a muscle with two compartments would be.
+MUSCLE = {2: 0.3353, 10: 0.4765, 90: 0.1789, 360: 0.1758, 1200: 0.1675}
+# The four reactions that feed and empty the hour-scale pool, and what they become when it sits behind the space.
+REWIRED = {
+    "tissue_uptake: Cu_plasma_fast -> Cu_tissue; k_tissue_in * Cu_plasma_fast;": "tissue_uptake: Cu_tissue_space -> Cu_tissue; k_tissue_in * Cu_tissue_space;",
+    "tissue_return: Cu_tissue -> Cu_plasma_fast; k_tissue_out * Cu_tissue;": "tissue_return: Cu_tissue -> Cu_tissue_space; k_tissue_out * Cu_tissue;",
+    "label_tissue_uptake: label_plasma_fast -> label_tissue; k_tissue_in * label_plasma_fast;": "label_tissue_uptake: label_tissue_space -> label_tissue; k_tissue_in * label_tissue_space;",
+    "label_tissue_return: label_tissue -> label_plasma_fast; k_tissue_out * label_tissue;": "label_tissue_return: label_tissue -> label_tissue_space; k_tissue_out * label_tissue;",
+}
+IN_SERIES = False
 STARTS = {1: [(590,), (200,), (1200,), (50,)],
           2: [(590, 1037), (1100, 1037), (2000, 500), (300, 300), (3000, 5000)],
           5: [(590, 1037, 148, 50, 56), (1100, 1037, 100, 36, 57), (3000, 4700, 150, 108, 58), (600, 200, 100, 30, 56)]}
+SERIES_STARTS = [(1109, 1037, 23, 7.8, 56), (1109, 1037, 60, 78, 57), (3000, 4700, 150, 108, 58), (600, 200, 100, 30, 56)]
+
+
+def rewired(text):
+    """The model text with the hour-scale tissue pool fed from the space and returning to it."""
+    for parallel, series in REWIRED.items():
+        if text.count(parallel) != 1:
+            raise ValueError(f"the model text does not have exactly one of: {parallel}")
+        text = text.replace(parallel, series)
+    return text
 
 
 def curve(model_file, rates, times):
@@ -71,15 +106,16 @@ def curve(model_file, rates, times):
     for name, value in rates.items():
         runner[name] = float(value)
     runner["k_deep_out"] = runner["k_deep_in"] * fast / deep
-    runner["Cu_tissue"] = runner["k_tissue_in"] * fast / runner["k_tissue_out"]
     runner["Cu_tissue_space"] = runner["k_space_in"] * fast / runner["k_space_out"]
+    runner["Cu_tissue"] = runner["k_tissue_in"] * (runner["Cu_tissue_space"] if IN_SERIES else fast) / runner["k_tissue_out"]
     runner["tracer_iv"] = 1.0
     out, start = {}, 0.0
     for minutes in sorted(times):
         runner.simulate(start, minutes / 1440, 2)
         start = minutes / 1440
         out[minutes] = {"blood": runner["label_plasma"], "liver": runner["label_hepatocyte"], "gut": runner["label_bile"],
-                        "tissue": runner["label_tissue_space"] + runner["label_tissue"] + runner["label_tissue_deep"]}
+                        "tissue": runner["label_tissue_space"] + runner["label_tissue"] + runner["label_tissue_deep"],
+                        "space": runner["label_tissue_space"], "space_and_pool": runner["label_tissue_space"] + runner["label_tissue"]}
     return out
 
 
@@ -94,7 +130,7 @@ def misfits(model_file, rates, with_tenth):
 
 def fit(model_file, names, with_tenth):
     found = []
-    for start in STARTS[len(names)]:
+    for start in (SERIES_STARTS if IN_SERIES else STARTS[len(names)]):
         result = least_squares(lambda logs: misfits(model_file, dict(zip(names, np.exp(logs))), with_tenth), np.log(start), xtol=1e-9, ftol=1e-9)
         found.append((float(result.cost) * 2, [float(x) for x in np.exp(result.x)], start))
         print(f"  from {start}: sum of squares {found[-1][0]:.5f} at {[round(x, 1) for x in found[-1][1]]}")
@@ -112,6 +148,8 @@ def show(name, model_file, rates):
     print("   blood   " + "  ".join(f"{t} min {c[t]['blood']:.3f} ({v})" for t, v in BLOOD.items()))
     print("   liver   " + "  ".join(f"{t} min {c[t]['liver']:.3f} ({v})" for t, v in LIVER.items()))
     print("   tissue  " + "  ".join(f"{t} min {c[t]['tissue']:.3f}" for t in BLOOD))
+    print("   space   " + "  ".join(f"{t} min {c[t]['space']:.3f}" for t in BLOOD))
+    print("   space and hour-scale pool, with measured muscle in brackets (not fitted)  " + "  ".join(f"{t} min {c[t]['space_and_pool']:.3f} ({v})" for t, v in MUSCLE.items()))
     print(f"   plasma label falls to a tenth of the dose at {time_to_a_tenth(model_file, rates)} minutes ({TENTH_AT_MINUTES} measured)")
     for flag in (False, True):
         print(f"   sum of squares {'with' if flag else 'without'} the {TENTH_AT_MINUTES}-minute point: {sum(x * x for x in misfits(model_file, rates, flag)):.5f}")
@@ -126,6 +164,15 @@ if __name__ == "__main__":
     show("with no space", model_file, {**now, "k_space_in": 1e-9})
     if "--pet-rates" in sys.argv:
         show("with PET's muscle K1 and k2 as measured", model_file, {**now, "k_space_in": PET_K1_PER_DAY, "k_space_out": PET_K2_PER_DAY})
+        sys.exit(0)
+    if "--in-series" in sys.argv:
+        IN_SERIES = True
+        with tempfile.TemporaryDirectory() as directory:
+            model_file = str(Path(directory) / "in_series.ant")
+            Path(model_file).write_text(rewired(composite.model_text(ROOT, component)))
+            print("fitting all five rates with the hour-scale pool behind the space, with the 22-minute point")
+            cost, best, _ = fit(model_file, ("k_space_in", "k_space_out", *SLOW), True)
+            show("fitted, in series", model_file, dict(zip(("k_space_in", "k_space_out", *SLOW), best)))
         sys.exit(0)
     names = ("k_space_in", "k_space_out", *SLOW) if "--all-five" in sys.argv else ("k_space_in", "k_space_out") if "--free-return" in sys.argv else ("k_space_in",)
     with_tenth = "--without-tenth" not in sys.argv
