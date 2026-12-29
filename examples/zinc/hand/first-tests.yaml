@@ -1,0 +1,1449 @@
+# Tests of the zinc claims, and the claims that are not tested, decided by hand on 2026-12-28.
+# Apply with: uv run mech decide-by-hand examples/zinc/hand/first-tests.yaml
+assumptions:
+- id: assume-bridge-hand-zinc-study-diet-as-diet-zn
+  claim: A study diet that gives a stated amount of zinc a day is the model's diet_Zn held at that amount; the foods, their phytate and how the zinc is spread over meals make no difference.
+  alternative: Absorption depends on the diet's phytate and protein and on whether the zinc comes with meals. Then two studies at the same zinc intake would absorb different fractions,
+    and the model could match only one.
+  standing: Unexamined. Written when zinc intake studies were first tested. The fractions absorbed at 5.6 to 12 mg/day differ between studies by more than this allows.
+- id: assume-bridge-hand-zinc-women-as-the-model-adult
+  claim: Women in a zinc study are the model's adult, with the same pools and rates.
+  alternative: Women have smaller pools and absorb a different fraction. Then pool sizes and fluxes measured in women would sit below the model's.
+  standing: Unexamined. The model's pool sizes are from men.
+- id: assume-bridge-hand-zinc-taste-patients-as-healthy
+  claim: Patients with taste and smell dysfunction handle zinc as healthy adults do.
+  alternative: Their zinc handling differs, which is why they were studied. Then their half-times and plasma responses would not be a healthy adult's.
+  standing: Unexamined. The same group reported that normal volunteers fitted the model developed in these patients.
+- id: assume-bridge-hand-zinc-supplement-as-dietary-zinc
+  claim: A zinc supplement adds to dietary zinc and is absorbed like it, whenever in the day it is taken.
+  alternative: Zinc taken as a salt apart from food is absorbed more freely than zinc in meals. Then absorbed zinc on a supplement would be higher than the model gives.
+  standing: Unexamined. Single fasting doses in water are absorbed beyond the model's daily limit.
+claims:
+- claim: claim-b557d4463f
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation: []
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: 'The model as written: a healthy adult eating 10 mg of zinc a day, read after 30 days at its steady state.'
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: healthy
+      low: 0.296
+      high: 0.444
+      reading: 37% of ingested zinc entering plasma is read as the fraction of luminal zinc absorbed, 0.37. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes. The model's fraction was set from another study, of men at 11 mg/day.
+    assumptions:
+    - assume-bridge-hand-zinc-taste-patients-as-healthy
+- claim: claim-0f18468043
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 7.0
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: The model with dietary zinc held at 7 mg/day for 30 days, starting from the healthy state at 10 mg/day.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.223
+      high: 0.335
+      reading: A fractional absorption of 0.279. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+- claim: claim-9cb392702a
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 7.0
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: The model with dietary zinc held at 7 mg/day for 30 days, starting from the healthy state at 10 mg/day.
+    comparison:
+      kind: value_range
+      observable: J_Zn_secreted
+      arm: perturbed
+      low: 2.23
+      high: 3.35
+      reading: Endogenous secretion of 2.79 mg/day is read as zinc secreted from plasma into the gut. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+- claim: claim-ef4bac54fb
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 7.0
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: The model with dietary zinc held at 7 mg/day for 30 days, starting from the healthy state at 10 mg/day.
+    comparison:
+      kind: value_range
+      observable: J_Zn_fecal_endogenous
+      arm: perturbed
+      low: 1.61
+      high: 2.41
+      reading: Endogenous excretion of 2.01 mg/day is read as secreted zinc not taken back. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+- claim: claim-83afd9ec90
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation: []
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: 'The model as written: a healthy adult eating 10 mg of zinc a day, read after 30 days at its steady state.'
+    comparison:
+      kind: value_range
+      observable: Zn_plasma_turnover
+      arm: healthy
+      low: 104.8
+      high: 157.2
+      reading: A fractional turnover of 131 per day is read as everything leaving plasma over plasma zinc. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: 'Yes, though less freely than it looks: the two return rates in the model are from this same study, the pool sizes are not.'
+    assumptions:
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+- claim: claim-cb61f78692
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation: []
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: 'The model as written: a healthy adult eating 10 mg of zinc a day, read after 30 days at its steady state.'
+    comparison:
+      kind: value_range
+      observable: Zn_plasma_turnover
+      arm: healthy
+      low: 101.8
+      high: 152.6
+      reading: 5.3 per hour is 127.2 per day. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes. The plasma zinc mass is from this study; the tissue pool sizes and rates are from two others.
+    assumptions: []
+- claim: claim-553385df6e
+  untestable: The model was set to this number, so a test of it would agree by construction and is not made.
+- claim: claim-0304260637
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation: []
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: 'The model as written: a healthy adult eating 10 mg of zinc a day, read after 30 days at its steady state.'
+    comparison:
+      kind: value_range
+      observable: Zn_exchangeable
+      arm: healthy
+      low: 114.6
+      high: 181.0
+      reading: The exchangeable zinc pool is read as plasma zinc plus the fast and slow pools. The range is the mean and one standard deviation either side.
+    could_have_disagreed: Yes. The model's two tissue pools are from another study and sum with plasma to 116 mg, at the edge of the range.
+    assumptions: []
+- claim: claim-5a612c5d98
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 13.7
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 4.6
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 13.7
+      history_days: 35.0
+      history_interval_days: 1.0
+      duration_days: 70.0
+      interval_days: 0.5
+    mapping: Baseline is the low-zinc diet with its 9.1 mg supplement, 13.7 mg/day, for 5 weeks; the supplement is then withdrawn for 10 weeks. The other arm stays at 13.7 mg/day.
+    comparison:
+      observable: Zn_exchangeable
+      expected: unchanged
+      tolerance: 0.1
+      reading: No significant change is read as within a tenth of the baseline arm, which stays at 13.7 mg/day.
+    could_have_disagreed: Yes. With fixed fractional losses the pools would fall if absorbed zinc fell; they do not because absorbed zinc hardly falls.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-f9d42cc846
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 13.7
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 4.6
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 13.7
+      history_days: 35.0
+      history_interval_days: 1.0
+      duration_days: 70.0
+      interval_days: 0.5
+    mapping: Baseline is the low-zinc diet with its 9.1 mg supplement, 13.7 mg/day, for 5 weeks; the supplement is then withdrawn for 10 weeks. The other arm stays at 13.7 mg/day.
+    comparison:
+      observable: Zn_plasma_turnover
+      expected: unchanged
+      tolerance: 0.1
+      reading: Kinetic parameters are read as the turnover of plasma zinc.
+    could_have_disagreed: No. Every rate in the model is a constant, so it could not have changed.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-e66a2598c9
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation: []
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: 'The model as written: a healthy adult eating 10 mg of zinc a day, read after 30 days at its steady state.'
+    comparison:
+      kind: value_range
+      observable: Zn_exchangeable
+      arm: healthy
+      low: 114.4
+      high: 171.6
+      reading: The exchangeable zinc pool is read as plasma zinc plus the fast and slow pools. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Only partly. The model's fast and slow pools are two of the three compartments of this same study; this number is from a second method applied to the same men.
+    assumptions: []
+- claim: claim-abdf598913
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation: []
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: 'The model as written: a healthy adult eating 10 mg of zinc a day, read after 30 days at its steady state.'
+    comparison:
+      kind: value_range
+      observable: Zn_albumin_share
+      arm: healthy
+      low: 0.796
+      high: 0.878
+      reading: The range is the mean share on albumin and one standard deviation either side.
+    could_have_disagreed: Yes, in part. The zinc on alpha-2-macroglobulin is from this paper; the total serum zinc, from plasma zinc mass and a guessed plasma volume, is not.
+    assumptions: []
+- claim: claim-4df8cb34c6
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 12.2
+      duration_days: 30.0
+      interval_days: 0.5
+    mapping: The model with dietary zinc held at 12.2 mg/day for 30 days, starting from the healthy state at 10 mg/day.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.208
+      high: 0.312
+      reading: A fractional absorption of 26%. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-3e124f1e7a
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 12.2
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 0.23
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 12.2
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 12.2 mg/day for 30 days, then 0.23 mg/day for 35 days.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.9
+      high: null
+      reading: Essentially 100% is read as at least 90%.
+    could_have_disagreed: Yes. The model cannot exceed 0.93, the share of luminal zinc the mucosa takes up, and zinc secreted into the gut keeps transfer near its limit.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-e838948169
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 12.2
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 0.23
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 12.2
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 12.2 mg/day for 30 days, then 0.23 mg/day for 35 days. The other arm stays at 12.2 mg/day.
+    comparison:
+      kind: ratio_range
+      observable: Zn_serum
+      low: 0.28
+      high: 0.42
+      reading: A fall of 65% is a ratio of 0.35 to the arm that stays at 12.2 mg/day. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-85c61c1c6c
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      duration_days: 28.0
+      interval_days: 0.5
+    mapping: The model with dietary zinc held at 16.5 mg/day for 28 days, starting from the healthy state at 10 mg/day.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.2
+      high: 0.3
+      reading: About 25%. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes. The model was set at 11 mg/day in another study.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-b24c268895
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.5
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 13.0
+      interval_days: 0.325
+    mapping: 16.5 mg/day for 28 days, then 5.5 mg/day. The other arm stays at 16.5 mg/day.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.424
+      high: 0.636
+      reading: About 53%. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-c06580e99f
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.5
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 42.0
+      interval_days: 0.5
+    mapping: 16.5 mg/day for 28 days, then 5.5 mg/day. The other arm stays at 16.5 mg/day.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.392
+      high: 0.588
+      reading: About 49%. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-9c8c27f1a6
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      duration_days: 28.0
+      interval_days: 0.5
+    mapping: The model with dietary zinc held at 16.5 mg/day for 28 days, starting from the healthy state at 10 mg/day.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 3.28
+      high: 4.92
+      reading: Total zinc absorption is read as dietary zinc absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-247368dec8
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.5
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 42.0
+      interval_days: 0.5
+    mapping: 16.5 mg/day for 28 days, then 5.5 mg/day. The other arm stays at 16.5 mg/day.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 2.16
+      high: 3.48
+      reading: 2.7 to 2.9 mg/day, with a fifth either side.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-a632ecd4b5
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.5
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 42.0
+      interval_days: 0.5
+    mapping: 16.5 mg/day for 28 days, then 5.5 mg/day. The other arm stays at 16.5 mg/day.
+    comparison:
+      kind: value_range
+      observable: Zn_balance_ratio
+      arm: perturbed
+      low: 0.8
+      high: 1.25
+      reading: Crude balance is read as urinary zinc within a quarter of net absorbed zinc, after 42 days.
+    could_have_disagreed: Yes. A model that lost zinc on this intake would give a ratio well above 1.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-61f6856289
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.5
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 42.0
+      interval_days: 0.5
+    mapping: 16.5 mg/day for 28 days, then 5.5 mg/day. The other arm stays at 16.5 mg/day.
+    comparison:
+      observable: Zn_serum
+      expected: unchanged
+      tolerance: 0.1
+      reading: No significant change is read as within a tenth of the arm that stays at 16.5 mg/day, after 42 days.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-92f8a816e2
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.5
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 16.5
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 42.0
+      interval_days: 0.5
+    mapping: 16.5 mg/day for 28 days, then 5.5 mg/day. The other arm stays at 16.5 mg/day.
+    comparison:
+      observable: J_Zn_urine
+      expected: unchanged
+      tolerance: 0.1
+      reading: No significant change is read as within a tenth of the arm that stays at 16.5 mg/day, after 42 days.
+    could_have_disagreed: 'Yes, but not separately from serum zinc: urinary zinc is a fixed fraction of plasma zinc in the model.'
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-f86d9e2b9f
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 4.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 1.0
+      interval_days: 0.02
+    mapping: A healthy adult at 10 mg/day for 30 days, then one day of meals at the stated zinc content, read at the end of that day. The men's usual intake was above 11 mg/day.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.487
+      high: 0.731
+      reading: 60.9%. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes. The model was set at 11 mg/day in the same men; this point was not used.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-c418a61301
+  untestable: The model was set to this number, so a test of it would agree by construction and is not made.
+- claim: claim-2d9a329cd3
+  untestable: The model was set to absorb 36.1% of 11 mg/day in this study, which fixes the amount absorbed; a test would agree by construction and is not made.
+- claim: claim-a3eeafc029
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 4.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 1.0
+      interval_days: 0.02
+    mapping: A healthy adult at 10 mg/day for 30 days, then one day of meals at the stated zinc content, read at the end of that day. The men's usual intake was above 11 mg/day.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 1.98
+      high: 2.98
+      reading: 2.48 mg/day. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-6ad5dd5cf2
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 11.0
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 4.0
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 11.0
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 42.0
+      interval_days: 0.5
+    mapping: 11 mg/day for 30 days, then 4 mg/day for 42 days, which stands for one week at 0.6 mg/day and five at 4. The other arm stays at 11 mg/day.
+    comparison:
+      observable: Zn_serum
+      expected: unchanged
+      tolerance: 0.1
+      reading: Did not vary is read as within a tenth of the arm that stays at 11 mg/day.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-fdf284ca91
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 11.0
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 4.0
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 11.0
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 42.0
+      interval_days: 0.5
+    mapping: 11 mg/day for 30 days, then 4 mg/day for 42 days, which stands for one week at 0.6 mg/day and five at 4. The other arm stays at 11 mg/day.
+    comparison:
+      observable: J_Zn_urine
+      expected: unchanged
+      tolerance: 0.1
+      reading: Did not vary is read as within a tenth of the arm that stays at 11 mg/day.
+    could_have_disagreed: 'Yes, but not separately from plasma zinc: urinary zinc is a fixed fraction of plasma zinc in the model.'
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-86f62c6b5c
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.6
+      duration_days: 15.0
+      interval_days: 0.375
+    mapping: The model with dietary zinc held at 5.6 mg/day for 15 days, starting from the healthy state at 10 mg/day.
+    comparison:
+      kind: value_range
+      observable: frac_Zn_absorbed
+      arm: perturbed
+      low: 0.304
+      high: 0.456
+      reading: 38%. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-06544ba82c
+  untestable: The share of luminal zinc the mucosa takes up, f_Zn_uptake, was set to this number, so it is not counted as a test. The model then gives 0.84 at this intake, because secreted
+    zinc keeps transfer near its limit; that is stored as a reading on the citation.
+- claim: claim-63910f7d2a
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.6
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 0.8
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.6
+      history_days: 15.0
+      history_interval_days: 1.0
+      duration_days: 25.0
+      interval_days: 0.5
+    mapping: 5.6 mg/day for 15 days, then 0.8 mg/day for 25 days. The other arm stays at 5.6 mg/day.
+    comparison:
+      kind: ratio_range
+      observable: J_Zn_urine
+      low: 0.42
+      high: 0.62
+      reading: A reduction of 48% is a ratio of 0.52. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-81b31bae04
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.6
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 0.8
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 5.6
+      history_days: 15.0
+      history_interval_days: 1.0
+      duration_days: 25.0
+      interval_days: 0.5
+    mapping: 5.6 mg/day for 15 days, then 0.8 mg/day for 25 days. The other arm stays at 5.6 mg/day.
+    comparison:
+      kind: ratio_range
+      observable: J_Zn_fecal_gut
+      low: 0.43
+      high: 0.65
+      reading: A reduction of 46% is a ratio of 0.54. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-d938c8bf0e
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 15.7
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 0.28
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 15.7
+      history_days: 7.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 15.7 mg/day for 7 days, then 0.28 mg/day for 35 days; the men were depleted for 4 to 9 weeks. The other arm stays at 15.7 mg/day.
+    comparison:
+      observable: Zn_serum
+      expected: decreased
+      tolerance: 0.1
+      reading: Decreased significantly is read as more than a tenth below the arm that stays at 15.7 mg/day.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-0175b2264e
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 15.7
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 0.28
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 15.7
+      history_days: 7.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 15.7 mg/day for 7 days, then 0.28 mg/day for 35 days; the men were depleted for 4 to 9 weeks. The other arm stays at 15.7 mg/day.
+    comparison:
+      observable: J_Zn_urine
+      expected: decreased
+      tolerance: 0.1
+      reading: Decreased significantly is read as more than a tenth below the arm that stays at 15.7 mg/day.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-d67e8e5baa
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 15.7
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 0.28
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 15.7
+      history_days: 7.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 15.7 mg/day for 7 days, then 0.28 mg/day for 35 days; the men were depleted for 4 to 9 weeks. The other arm stays at 15.7 mg/day.
+    comparison:
+      observable: J_Zn_fecal_gut
+      expected: decreased
+      tolerance: 0.1
+      reading: Decreased significantly is read as more than a tenth below the arm that stays at 15.7 mg/day.
+    could_have_disagreed: Hardly. Faecal zinc has to fall when almost no zinc is eaten.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-7f4a052587
+  untestable: The model has no red cell or seminal zinc.
+- claim: claim-a18108d58a
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 10.4
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 1.43
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 10.4
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 159 micromol/day (10.4 mg) for 28 days, then 21.9 micromol/day (1.43 mg) for 35 days. The other arm stays at 10.4 mg/day.
+    comparison:
+      observable: Zn_serum
+      expected: decreased
+      tolerance: 0.1
+      reading: Significantly decreased is read as more than a tenth below the arm that stays at 10.4 mg/day.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-10b8be9dc8
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 10.4
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 1.43
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 10.4
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 159 micromol/day (10.4 mg) for 28 days, then 21.9 micromol/day (1.43 mg) for 35 days. The other arm stays at 10.4 mg/day.
+    comparison:
+      observable: J_Zn_urine
+      expected: decreased
+      tolerance: 0.1
+      reading: Declined is read as more than a tenth below the arm that stays at 10.4 mg/day, at the lowest intake.
+    could_have_disagreed: Yes, but not separately from plasma zinc.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-e9466004ea
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 10.4
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 1.43
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 10.4
+      history_days: 28.0
+      history_interval_days: 1.0
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 159 micromol/day (10.4 mg) for 28 days, then 21.9 micromol/day (1.43 mg) for 35 days. The other arm stays at 10.4 mg/day.
+    comparison:
+      kind: value_range
+      observable: Zn_balance_ratio
+      arm: perturbed
+      low: 0.8
+      high: 1.25
+      reading: Zero balance is read as urinary zinc within a quarter of net absorbed zinc. The model has no surface or semen losses to count.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+- claim: claim-ca6268915f
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 110.0
+      duration_days: 300.0
+      interval_days: 5.0
+    mapping: 110 mg/day, the usual 10 plus 100 as a supplement, for 300 days; the patients took it for a mean of 307. The other arm is the model as written.
+    comparison:
+      kind: ratio_range
+      observable: Zn_plasma
+      low: 1.096
+      high: 1.644
+      reading: A rise of 37% is a ratio of 1.37. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-taste-patients-as-healthy
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-0b36ba2487
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 110.0
+      - component: zinc-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      reference:
+      - component: zinc-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 300.0
+      history_interval_days: 5.0
+      duration_days: 235.0
+      interval_days: 1.0
+    mapping: Both arms are given a labelled dose and read 235 days later. One arm has been on 110 mg/day for 300 days before the dose and stays on it; the other is the model as written.
+      In the study the zinc was started about a year after the label; the label is given into a vein here and was given by mouth there.
+    comparison:
+      observable: Zn_label_body
+      expected: decreased
+      tolerance: 0.1
+      reading: Accelerated loss is read as less label left in the body on zinc than off it.
+    could_have_disagreed: Yes. With every rate fixed, only the smaller share of secreted label taken back speeds the loss.
+    assumptions:
+    - assume-bridge-hand-zinc-taste-patients-as-healthy
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-d7bbf6c1b0
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 110.0
+      - component: zinc-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 110.0
+      - component: zinc-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 300.0
+      history_interval_days: 5.0
+      duration_days: 335.0
+      interval_days: 1.0
+      reference_duration_days: 100.0
+    mapping: 'On 110 mg/day for 300 days, then a labelled dose. Both arms are the same person: label in the body 335 days after the dose over label 100 days after it, a span of 235 days
+      once the fast phases are over.'
+    comparison:
+      kind: ratio_range
+      observable: Zn_label_body
+      low: 0.42
+      high: 0.561
+      reading: A half-time of 235 days is a fall to 0.5 over 235 days. The range is half-times of 188 to 282 days, a fifth either side.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-taste-patients-as-healthy
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-701a41f240
+  untestable: The model was set to this number, so a test of it would agree by construction and is not made.
+- claim: claim-0f7966bc57
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 14.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 1.0
+      interval_days: 0.02
+    mapping: A healthy adult at 10 mg/day, then 14 mg/day; read after the first day. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not
+      given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 3.68
+      high: 5.52
+      reading: 4.6 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-8b854bce3d
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 32.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 1.0
+      interval_days: 0.02
+    mapping: A healthy adult at 10 mg/day, then 32 mg/day; read after the first day. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not
+      given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 6.96
+      high: 10.44
+      reading: 8.7 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-6131e3a407
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 47.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 1.0
+      interval_days: 0.02
+    mapping: A healthy adult at 10 mg/day, then 47 mg/day; read after the first day. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not
+      given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 8.24
+      high: 12.36
+      reading: 10.3 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-dd76283def
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 14.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 56.0
+      interval_days: 1.0
+    mapping: A healthy adult at 10 mg/day, then 14 mg/day; read after 56 days. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 4.32
+      high: 6.48
+      reading: 5.4 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-0377b2c612
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 32.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 56.0
+      interval_days: 1.0
+    mapping: A healthy adult at 10 mg/day, then 32 mg/day; read after 56 days. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 4.64
+      high: 6.96
+      reading: 5.8 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-c838370623
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 47.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 56.0
+      interval_days: 1.0
+    mapping: A healthy adult at 10 mg/day, then 47 mg/day; read after 56 days. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 5.12
+      high: 7.68
+      reading: 6.4 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-3a53581b22
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 14.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 112.0
+      interval_days: 2.0
+    mapping: A healthy adult at 10 mg/day, then 14 mg/day; read after 112 days. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 4.0
+      high: 6.0
+      reading: 5.0 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-12161434d5
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 32.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 112.0
+      interval_days: 2.0
+    mapping: A healthy adult at 10 mg/day, then 32 mg/day; read after 112 days. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 4.0
+      high: 6.0
+      reading: 5.0 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-c5ecb5a87a
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 47.0
+        after_history: true
+      history_days: 30.0
+      history_interval_days: 1.0
+      duration_days: 112.0
+      interval_days: 2.0
+    mapping: A healthy adult at 10 mg/day, then 47 mg/day; read after 112 days. The women ate about 5 mg/day from food with the rest as a supplement; their earlier intake is not given.
+    comparison:
+      kind: value_range
+      observable: J_Zn_absorbed_diet
+      arm: perturbed
+      low: 4.08
+      high: 6.12
+      reading: 5.1 mg/day absorbed. Within a fifth of the reported mean counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-661a7dbafb
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 47.0
+      duration_days: 154.0
+      interval_days: 2.0
+    mapping: 47 mg/day, the highest intake, for 22 weeks. The other arm is the model as written.
+    comparison:
+      observable: Zn_serum
+      expected: unchanged
+      tolerance: 0.1
+      reading: Unaffected is read as within a tenth of the arm at 10 mg/day.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-study-diet-as-diet-zn
+    - assume-bridge-hand-zinc-women-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-80dac663a7
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    conditions:
+      perturbation:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 60.0
+      duration_days: 42.0
+      interval_days: 1.0
+    mapping: 60 mg/day, the usual 10 plus two doses of 25, for 6 weeks. The other arm is the model as written.
+    comparison:
+      observable: Zn_serum
+      expected: increased
+      tolerance: 0.1
+      reading: Increased is read as more than a tenth above the arm at 10 mg/day.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-0fbdf34043
+  untestable: Neither the zinc nor the copper model has red cell superoxide dismutase.
