@@ -2360,6 +2360,90 @@ def test_a_full_text_someone_obtained_is_kept_and_checked_against_the_title(tmp_
         literature.add_fulltext(root, "111", short)
 
 
+def test_tables_of_an_open_full_text_are_put_back_in_rows_and_columns(tmp_path):
+    from mech_vivarium import literature
+    text = "\n".join([
+        "Table 1 (Copper absorbed; by intake.) :: Low :: Absorbed, mg = 0.38; Lost = 0.45; Note = fed; then fasted",
+        "Table 1 (Copper absorbed; by intake.) :: High :: Absorbed, mg = 0.94",
+        "Table 2 (Status after six weeks) :: Serum copper :: Mean = 15.5; SD = 2.2; Mean = 13.9; SD = 1.7",
+        "Table 2 (Status after six weeks) :: Caeruloplasmin :: Mean = 0.28; Mean = 0.23; SD = 0.07",
+        "[Results] Absorption was 0.38 mg at the low intake :: and nothing here is a table."])
+    source = {"title": "Copper at three intakes", "text": text, "pmcid": "PMC77"}
+    found = literature.tables(tmp_path, "PMID:5", read=lambda root, pmid, where: source)
+    first, second = found["tables"]
+    assert (first["label"], first["caption"], first["columns"]) == ("Table 1", "Copper absorbed; by intake.", ["Absorbed, mg", "Lost", "Note"])
+    assert [(row["name"], row["cells"], row["aligned"]) for row in first["rows"]] == [
+        ("Low", ["0.38", "0.45", "fed; then fasted"], True), ("High", ["0.94", "", ""], True)]
+    # Column names repeat and a cell is missing: which one cannot be told, so the row is not put in columns.
+    assert second["columns"] == ["Mean", "SD", "Mean", "SD"] and second["rows"][0]["cells"] == ["15.5", "2.2", "13.9", "1.7"]
+    assert second["rows"][1] == {"name": "Caeruloplasmin", "cells": ["Mean = 0.28", "Mean = 0.23", "SD = 0.07"], "aligned": False,
+                                 "quote": "Table 2 (Status after six weeks) :: Caeruloplasmin :: Mean = 0.28; Mean = 0.23; SD = 0.07"}
+    printed = literature.render_tables(found, quotes=True)
+    assert printed[:2] == ["Copper at three intakes", "PMID:5, open full text, PMC77"]
+    assert "     | Absorbed, mg | Lost | Note" in printed and "Low  | 0.38         | 0.45 | fed; then fasted" in printed and "High | 0.94         |      |" in printed
+    assert any(line.startswith("Caeruloplasmin | NOT IN COLUMNS") for line in printed)
+    # Every row comes with a quote, and the quote is in the paper word for word.
+    quotes = [line.removeprefix("    quote: ") for line in printed if line.startswith("    quote: ")]
+    assert len(quotes) == 4 and all(literature.in_paper(source, quote) == "table" for quote in quotes)
+    assert literature.render_tables(found, only="table 2")[3] == "Table 2. Status after six weeks"
+    with pytest.raises(LookupError, match="has no 'Table 9'; it has"):
+        literature.render_tables(found, only="Table 9")
+    with pytest.raises(LookupError, match="no tables found"):
+        literature.tables(tmp_path, "5", read=lambda root, pmid, where: {**source, "text": text.split("\n")[-1]})
+    with pytest.raises(LookupError, match="as running text only"):
+        literature.tables(tmp_path, "5", read=lambda root, pmid, where: {"title": "t", "text": text, "pmcid": None, "added_from": "old.pdf"})
+
+
+def one_page_pdf(placed: list[tuple[int, int, str]]) -> bytes:
+    """A one-page PDF in a fixed-width face with each piece of text set where it says, as ``(x, y, text)``."""
+    stream = "BT /F1 9 Tf\n" + "".join(f"1 0 0 1 {x} {y} Tm ({text}) Tj\n" for x, y, text in placed) + "ET"
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+               f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>"]
+    out, offsets = "%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n"
+    out += (f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n" + "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+            + f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{len(out)}\n%%EOF\n")
+    return out.encode("latin-1")
+
+
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="reading a PDF needs pdftotext (poppler)")
+def test_a_table_in_a_pdf_keeps_its_rows_and_a_row_can_be_quoted(root, tmp_path):
+    """Read as running text a table comes out a column at a time; the page set out as printed is kept beside it for tables."""
+    cache = literature._cache(root)
+    (cache / "111.abstract.json").write_text(json.dumps({"title": "Biliary copper excretion in the cholestatic rat", "text": "An abstract."}))
+    prose = [f"Copper output fell to a tenth within two days of ligation in rat {number}." for number in range(40)]
+    rows = [["Table 2. Copper absorbed at three intakes"], ["", "Low", "Medium", "High"], ["Apparent absorption"],
+            ["  mg/d", "0.38", "0.72", "0.94"], ["Endogenous loss (mg/d)", "0.45", "0.81", "2.46"]]
+    placed = [(72, 760, "Biliary copper excretion in the cholestatic rat"), *[(72, 740 - 11 * index, line) for index, line in enumerate(prose)]]
+    placed += [(470, 740 - 11 * index, f"Bile flow was {index} ml.") for index in range(40)]  # a second column of the page
+    placed += [(72 if not column else 200 + 70 * column, 240 - 12 * index, cell) for index, row in enumerate(rows) for column, cell in enumerate(row) if cell]
+    file = tmp_path / "rat.pdf"
+    file.write_bytes(one_page_pdf(placed))
+    kept = literature.add_fulltext(root, "111", file)
+    assert "0.38 0.72 0.94" not in passages.squash(kept["text"])  # the running text has lost the row
+    (table,) = literature.tables(root, "111")["tables"]
+    assert (table["label"], table["caption"]) == ("Table 2", "Copper absorbed at three intakes")
+    assert [line.split() for line in table["lines"][1:]] == [["Low", "Medium", "High"], ["Apparent", "absorption"], ["mg/d", "0.38", "0.72", "0.94"],
+                                                            ["Endogenous", "loss", "(mg/d)", "0.45", "0.81", "2.46"]]
+    printed = literature.render_tables(literature.tables(root, "111"), quotes=True)
+    assert "    quote: Endogenous loss (mg/d) 0.45 0.81 2.46" in printed
+
+    # A row is quoted as its line, or with the heading over it; the citation is checked against the page as printed.
+    cited = finding(pmid="111", where="fulltext", quote="Apparent absorption mg/d 0.38 0.72 0.94", relation="context")
+    citation, _ = literature.cite(root, cited, None, "hand")
+    passage = records.read_ref(root, "passages", citation["passage"])
+    assert passage["text"] == "Apparent absorption mg/d 0.38 0.72 0.94" and passage["attachments"][0]["where"] == "table"
+    with pytest.raises(ValueError, match="not word for word"):
+        literature.cite(root, {**cited, "quote": "Apparent absorption mg/d 0.38 0.72 0.49"}, None, "hand")
+    # Lines of the page outside a table are not joined: only the running text speaks for prose.
+    joined = "two days of ligation in rat 7. Bile flow was 7 ml."
+    assert joined in passages.squash(kept["layout"]) and joined not in passages.squash(kept["text"]) and literature.in_paper(kept, joined) is None
+    assert literature.in_paper(kept, "Copper output fell to a tenth within two days of ligation in rat 7.") == "text"
+
+
 def test_a_history_that_does_not_end_on_a_step_is_refused(root):
     """A history must be a whole number of its intervals, or what follows it would start up to one interval early."""
     components = [records.read(root, "components", INTESTINE), records.read(root, "components", HEPATIC)]

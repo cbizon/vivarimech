@@ -83,6 +83,22 @@ readings:
 - {name: liver label a day after the second, units: "% of dose", run: two doses, observable: label_hepatocyte, scale: 100}
 ```
 
+## Numbers from a paper's tables
+
+```bash
+uv run mech lit tables 37886434 --table "Table 2" --quotes
+```
+
+- Prints each table of a kept full text under its caption, in rows and columns. Read a table this way, not from `mech lit read --full`, before taking a number from it.
+- What it can do depends on how the paper was kept. Nothing new is fetched.
+- **Open full text (PubMed Central).** The table is rebuilt from the row lines of the kept text. Limits come from that text: a column is named by the last line of its heading, a heading with no name is `column N`, and empty cells were dropped. Where column names repeat (Mean, SD, Mean, SD) and a row has cells missing, the row is printed as `NOT IN COLUMNS` with its cells named; it is not guessed into place.
+- **Added from a PDF.** The table is the lines after its caption on the page as printed, columns as the page sets them. On a page of two columns, text of the other column can run through the table. `--lines` shows more or fewer lines.
+- A PDF added before this was built has only its running text, and the command says so. Add it again to get its tables: `uv run mech lit add <PMID> --file <pdf>`, or the whole collection with `mech lit add-bib`. The running text does not change, so quotes already recorded still check.
+- **Quoting a cell.** `--quotes` prints, under each row, the text to give as the `quote` of a citation.
+  - Open full text: the row's line, from its start through the cell you need. It is a line of the paper's text and is checked like any quote.
+  - PDF: the row as printed with single spaces, alone or together with the lines just above it in the same table (a group heading and the row under it). It is checked against the page as printed, within that table only. Prose is still quoted from the running text.
+- A row of bare numbers says little by itself. Quote enough of the table to show what the numbers are, and say the column in `says`.
+
 ## Partitions
 
 Builders are divided by component, not by disease, because two changes to one component's model text cannot be merged.
