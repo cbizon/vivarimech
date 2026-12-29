@@ -5,6 +5,11 @@
 # (examples/copper/fits/tissue_rates.py): the 10-minute and 22-minute points were, the 2-minute points were not.
 # The claims were drawn from their passages by hand with the library's split (passages.apply_split); the two claims the
 # 10-minute row already had are kept.
+# Revised on 2026-12-29 after the review of pull request 24: the liver test at 2 minutes says that its gap is a lower bound;
+# the 22-minute claim now rests on a quote that holds the number (the garbled table row), and the earlier claim is superseded;
+# muscle at 2 minutes is a sixth test; each test names the bridge for its own observable (whole blood as plasma, PET liver as
+# hepatocytes, muscle within the fast tissue pool). The two 10-minute tests also carry an assumption that their passage
+# had from an earlier use; a claim takes its passage's assumptions and that cannot be dropped here.
 # Decided by hand on 2026-12-28. Apply with: mech decide-by-hand <this file>
 assumptions:
 - id: assume-bridge-hand-initial-plasma-radioactivity-as-the-dose
@@ -15,6 +20,20 @@ assumptions:
     the model has it.'
   standing: Unexamined. Written when the time for plasma label to fall to a tenth (PMID:5548560) was made a test; the tissue rates were fitted to the same
     reading of that measurement.
+- id: assume-bridge-hand-whole-blood-label-as-plasma-label
+  claim: 'Labelled copper measured in whole blood after an intravenous dose, as a share of the dose, is the model''s label in plasma: the label is in plasma
+    and not in red cells.'
+  alternative: Red cells take up part of the label, more as time passes, so whole blood holds more of the dose than plasma does and reading it as plasma
+    label overstates plasma, by little in the first minutes and by more over hours.
+  standing: 'Supported for the first 90 minutes: whole-blood activity is about 55% of plasma activity per volume, the plasma share of blood, and rises slowly
+    (PMID:32556736). Not examined at 6 and 20 hours.'
+- id: assume-bridge-hand-skeletal-muscle-within-the-fast-tissue-pool
+  claim: Label that PET finds in skeletal muscle in the first minutes after an intravenous dose is within the model's fast tissue pool, so that pool holds
+    at least the share measured in muscle.
+  alternative: Much of the early muscle signal is label in the blood within muscle, or copper bound at the capillary wall that never leaves the plasma space;
+    then it belongs to the model's plasma and the fast tissue pool need not hold it.
+  standing: Unexamined. Written when the share of a dose in muscle at 2 minutes (PMID:37886434) was made a test. The paper says its organ shares do not
+    allow for blood within organs.
 claims:
 - claim: claim-11eeda3414
   spec:
@@ -57,6 +76,7 @@ claims:
       this point.
     assumptions:
     - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-whole-blood-label-as-plasma-label
 - claim: claim-b5388ee80d
   spec:
     model:
@@ -84,9 +104,13 @@ claims:
       interval_days: 6.944444444444444e-05
     mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
       the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. The liver''s
-      share is the label in hepatocytes; the PET value includes the blood within the liver, which the model does not count there. This point was left out
-      of the fit of the tissue exchange rates, so it is an independent test of them. The band is the mean plus or minus two SD: 12.86 +/- 6.52% of the dose,
-      0.0634 to 0.1938.'
+      share is the label in hepatocytes. The paper says its organ shares do not allow for blood within the organ, so the PET value includes the label in
+      the blood within the liver, which the model does not count there: what the hepatocytes held is below the measured share. Blood held 42% of the dose
+      at 2 minutes, so the part of the liver''s 12.86% that was in its blood is not small. The band''s top is therefore too high for hepatocytes, and the
+      model''s excess over what they held is larger than the comparison shows: the gap it reports, 0.0004 of the dose when this was written, is a lower
+      bound and not a near miss. Muscle held 40 to 45% of the dose at the same moment, which has its own test: plasma too high, liver too high and tissue
+      about half is one misfit seen three ways. This point was left out of the fit of the tissue exchange rates, so it is an independent test of them. The
+      band is the mean plus or minus two SD: 12.86 +/- 6.52% of the dose, 0.0634 to 0.1938.'
     comparison:
       kind: value_range
       observable: label_hepatocyte
@@ -98,6 +122,7 @@ claims:
       less.
     assumptions:
     - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-worker-bridge-pet-liver-64cu-as-label-hepatocyte
 - claim: claim-5342cec8eb
   spec:
     model:
@@ -139,6 +164,7 @@ claims:
       out of it.'
     assumptions:
     - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-whole-blood-label-as-plasma-label
 - claim: claim-f3964b1ee3
   spec:
     model:
@@ -166,7 +192,8 @@ claims:
       interval_days: 0.0003472222222222222
     mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
       the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. The liver''s
-      share is the label in hepatocytes; the PET value includes the blood within the liver, which the model does not count there. This point is among those
+      share is the label in hepatocytes. The paper says its organ shares do not allow for blood within the organ, so the PET value includes the label in
+      the blood within the liver, which the model does not count there: what the hepatocytes held is below the measured share. This point is among those
       the tissue exchange rates were fitted to, so agreement here is what the fit leaves and not an independent test. The band is the mean plus or minus
       two SD: 25.22 +/- 19.70% of the dose, 0.0552 to 0.4492. It is wide because the controls varied.'
     comparison:
@@ -179,7 +206,8 @@ claims:
     could_have_disagreed: Hardly. The band spans a factor of eight and the point was fitted; only a gross change to hepatic uptake would leave it.
     assumptions:
     - assume-bridge-hand-label-as-fraction-of-dose
-- claim: claim-058cfbbf8c
+    - assume-bridge-worker-bridge-pet-liver-64cu-as-label-hepatocyte
+- claim: claim-2f381edb48
   spec:
     model:
     - copper-brain-copper
@@ -224,3 +252,47 @@ claims:
     assumptions:
     - assume-bridge-hand-label-as-fraction-of-dose
     - assume-bridge-hand-initial-plasma-radioactivity-as-the-dose
+- claim: claim-377cfe6614
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.001388888888888889
+      interval_days: 6.944444444444444e-05
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. Skeletal
+      muscle is read against the model''s fast tissue pool, which stands for all the tissue outside liver and blood that exchanges copper with plasma quickly.
+      Muscle is part of it, so the pool should hold at least what muscle held; the bound is the lower end of the stated 40 to 45%, and there is no upper
+      bound. The paper''s organ shares include the blood within the organ, so muscle cells held somewhat less than the bound; the test is to that extent
+      hard on the model, and the mapping says so and does not correct for it, because the paper gives no blood volume for muscle. The 2-minute value for
+      muscle is given as this range in the text, for all groups together. This point was left out of the fit of the tissue exchange rates, so it is an independent
+      test of them. '
+    comparison:
+      kind: value_range
+      observable: label_tissue
+      arm: perturbed
+      low: 0.4
+      reading: 40 to 45% of the dose in skeletal muscle at 2 minutes is read as label in the fast tissue pool of at least 0.40 of the dose.
+    could_have_disagreed: Yes. The tissue rates were fitted to blood and liver from 10 minutes on and never to a tissue share; a faster tissue space would
+      pass.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-skeletal-muscle-within-the-fast-tissue-pool
