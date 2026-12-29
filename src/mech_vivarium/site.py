@@ -51,7 +51,8 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
         if not conditions or not set(test["run"]["inputs"]["spec"]["model"]) <= set(ids):
             continue
         perturbation = conditions.get("perturbation") or []
-        if conditions.get("reference") or conditions.get("history_days") is not None:  # the time courses are drawn against the model as written, from its start
+        # The time courses are drawn against the model as written, from its start, under one set of settings.
+        if conditions.get("reference") or conditions.get("history_days") is not None or conditions.get("periods") is not None:
             continue
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
         entry = found.setdefault(key, {"perturbation": perturbation, "duration": conditions["duration_days"], "tests": []})

@@ -172,18 +172,31 @@ def build_document(root, components, perturbation=(), change=(), interval=1.0, r
 SLACK = 1e-6  # of one coupling interval; see run
 
 
-def _apply_after_history(arm_state: dict, components: list[dict], settings: list[dict], interval: float) -> None:
-    """Apply settings to the running processes of one arm, and give them the interval of the period that follows."""
+def _apply_at_period_start(arm_state: dict, components: list[dict], settings: list[dict], interval: float, restore: dict) -> None:
+    """Apply a period's settings to the running processes of one arm, and give them the period's interval.
+
+    A period's settings are in force for that period only. ``restore`` holds, for each parameter an earlier period
+    set, the value it had before any period touched it; those values are put back first. The period's own settings
+    are then applied to what is running: values set, then factors multiplied, as at the start of a run. A setting
+    may name a species: its amount is set or scaled once, when the period starts (a dose given), and is not put back.
+    """
     known = {component["id"] for component in components}
     for setting in settings:
         if setting["component"] not in known:
             raise KeyError(f"multiplier targets {setting['component']!r}, which is not in the model")
     for component in components:
         runner = arm_state[component["id"]]["instance"].runner
+        held = restore.setdefault(component["id"], {})
+        parameters, species = runner.model.getGlobalParameterIds(), runner.model.getFloatingSpeciesIds()
         mine = [setting for setting in settings if setting["component"] == component["id"]]
         for setting in mine:
-            if setting["parameter"] not in runner.model.getGlobalParameterIds():
-                raise KeyError(f"{setting['parameter']!r} is not a parameter of {ref(component)}")
+            if setting["parameter"] not in parameters and setting["parameter"] not in species:
+                raise KeyError(f"{setting['parameter']!r} is not a parameter or a species of {ref(component)}")
+        for name, value in held.items():
+            runner[name] = value
+        for setting in mine:
+            if setting["parameter"] in parameters:
+                held.setdefault(setting["parameter"], float(runner[setting["parameter"]]))
         for setting in mine:  # set first, then multiply, as at the start of a run
             if setting.get("value") is not None:
                 runner[setting["parameter"]] = float(setting["value"])
@@ -215,41 +228,121 @@ def current_settings(components: list[dict], settings) -> list[dict]:
     return current
 
 
-def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0, reference=(), history=None) -> dict:
+PERIOD_FIELDS = {"days", "interval_days", "perturbation", "reference"}
+
+
+def check_periods(periods, read_at=None) -> list[float]:
+    """Raise unless the periods and the times to read at are well formed; returns the times, in days from the start.
+
+    A period is ``{"days", "interval_days"}`` with, optionally, the settings in force during it for each arm
+    (``perturbation``, ``reference``). With no time stated the run is read once, at the end of the last period.
+    """
+    if not isinstance(periods, list) or not periods:
+        raise ValueError("periods is a list of at least one period")
+    for period in periods:
+        if not isinstance(period, dict) or set(period) - PERIOD_FIELDS or not {"days", "interval_days"} <= set(period):
+            raise ValueError(f"a period is {sorted(PERIOD_FIELDS)} with days and interval_days, got {period}")
+        days, interval = float(period["days"]), float(period["interval_days"])
+        if days <= 0 or interval <= 0:
+            raise ValueError(f"a period's days and interval_days must be positive, got {days} and {interval}")
+        if abs(days / interval - round(days / interval)) > SLACK:
+            # As for a history: the processes step in whole intervals, and the next period's settings would be
+            # applied at the last step before this one's end.
+            raise ValueError(f"a period of {days} days is not a whole number of its {interval}-day intervals")
+        for setting in [*(period.get("perturbation") or []), *(period.get("reference") or [])]:
+            if setting.get("after_history"):
+                raise ValueError("a setting in a period is in force during that period; after_history does not apply")
+    total = sum(float(period["days"]) for period in periods)
+    times = [total] if read_at is None else [float(time) for time in read_at]
+    for time in times:
+        start = 0.0
+        for period in periods:
+            days, interval = float(period["days"]), float(period["interval_days"])
+            if time <= start + days + interval * SLACK:
+                steps = (time - start) / interval
+                # A time on the boundary of two periods is the end of the earlier one.
+                if time <= start or abs(steps - round(steps)) > SLACK:
+                    raise ValueError(f"a run can be read only at the end of a coupling interval, and {time:g} days is not one")
+                break
+            start += days
+        else:
+            raise ValueError(f"cannot read at {time:g} days: the periods end at {total:g}")
+    return times
+
+
+def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0, reference=(), history=None,
+        periods=None, read_at=None):
     """Final observables of both arms after ``duration`` (model time units).
 
     ``history`` is ``(days, interval)``: the person's past, run first at its own, usually coarser, interval. A setting
     marked ``after_history`` is applied when the history ends, as a dose given or a treatment started in someone
     who has had a disease for years; the others hold from the start. ``duration`` then counts from the end of the
     history.
+
+    ``periods`` states the run instead as an ordered list of periods, each ``{"days", "interval_days"}`` with the
+    settings in force during it (``perturbation`` for the second arm, ``reference`` for the first): a dose, a washout
+    and a second dose; a treatment started and later stopped. ``perturbation`` and ``reference`` then hold through
+    every period, and a period's own settings are applied on top of them when it starts and taken off when it ends.
+    ``duration``, ``interval`` and ``history`` are not used. With ``read_at``, a list of times in days from the start
+    of the first period, the result is a list with the observables of both arms at each of those times, in the order
+    given; without it, the observables at the end of the last period.
     """
     perturbation, reference = current_settings(components, perturbation), current_settings(components, reference)
     late = {"healthy": [s for s in reference if s.get("after_history")], "perturbed": [s for s in perturbation if s.get("after_history")]}
-    if history is None:
+    if periods is not None:
+        if history is not None or late["healthy"] or late["perturbed"]:
+            raise ValueError("a run in periods has no history and no setting marked after_history: state the history as the first period")
+        times = check_periods(periods, read_at)
+        stages = [(float(period["days"]), float(period["interval_days"]),
+                   {"healthy": current_settings(components, period.get("reference") or []),
+                    "perturbed": current_settings(components, period.get("perturbation") or [])}) for period in periods]
+    elif read_at is not None:
+        raise ValueError("read_at is for a run in periods")
+    elif history is None:
         if late["healthy"] or late["perturbed"]:
             raise ValueError("a setting is marked after_history and the run has no history")
-        composite = Composite({"state": build_document(root, components, perturbation, change, interval, reference)}, core=make_core())
-        # As below: steps that should add up to the run's length can overshoot it by a rounding error, and the last
-        # one would then be left out.
-        composite.run(duration + interval * SLACK)
-        return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
-    days, coarse = history
-    if abs(days / coarse - round(days / coarse)) > SLACK:
-        # The processes step in whole intervals. A history that is not a whole number of them ends between two
-        # steps, and what is held back for the end of the history would be applied at the last step before it:
-        # a dose given up to one interval early, with nothing to show for it.
-        raise ValueError(f"a history of {days} days is not a whole number of its {coarse}-day intervals")
-    document = build_document(root, components, [s for s in perturbation if not s.get("after_history")], change, coarse,
+        stages, times = [(duration, interval, {arm: [] for arm in ARMS})], [duration]
+    else:
+        days, coarse = history
+        if abs(days / coarse - round(days / coarse)) > SLACK:
+            # The processes step in whole intervals. A history that is not a whole number of them ends between two
+            # steps, and what is held back for the end of the history would be applied at the last step before it:
+            # a dose given up to one interval early, with nothing to show for it.
+            raise ValueError(f"a history of {days} days is not a whole number of its {coarse}-day intervals")
+        # A history is a first period, and the settings held back are those of the second.
+        stages, times = [(days, coarse, {arm: [] for arm in ARMS}), (duration, interval, late)], [days + duration]
+
+    document = build_document(root, components, [s for s in perturbation if not s.get("after_history")], change, stages[0][1],
                               [s for s in reference if not s.get("after_history")])
     composite = Composite({"state": document}, core=make_core())
-    # A process takes a step only if it ends by the end of the run, and steps that should add up to the run's
-    # length can overshoot it by a rounding error. Without the slack the last step of the history may be left
-    # out, and the held-back settings would then reach a process still a whole coarse interval in the past.
-    composite.run(days + coarse * SLACK)
-    for arm in ARMS:
-        _apply_after_history(composite.state[arm], components, late[arm], interval)
-    composite.run(duration + interval * SLACK)
-    return {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
+    restore = {arm: {} for arm in ARMS}
+    read, start = {}, 0.0
+    for index, (days, step, settings) in enumerate(stages):
+        if index or settings["healthy"] or settings["perturbed"]:
+            for arm in ARMS:
+                _apply_at_period_start(composite.state[arm], components, settings[arm], step, restore[arm])
+        if not index:
+            # Settings of the first period are in force from the start, so the stores start from the model as set:
+            # a downstream component would otherwise read, for its first interval, values from before them.
+            for arm in ARMS:
+                for component in components:
+                    if any(setting["component"] == component["id"] for setting in settings[arm]):
+                        runner = composite.state[arm][component["id"]]["instance"].runner
+                        composite.state[arm]["observables"].update({port["name"]: float(runner[port["name"]]) for port in component["outputs"]})
+        # A process takes a step only if it ends by the end of the run, and steps that should add up to the run's
+        # length can overshoot it by a rounding error. Without the slack the last step of a period may be left
+        # out, and the next period's settings would then reach a process still a whole interval in the past.
+        done = 0.0
+        for time in sorted({time for time in times if start < time <= start + days + step * SLACK and time < start + days - step * SLACK}):
+            composite.run(time - start - done + step * SLACK)
+            done = time - start
+            read[time] = {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
+        composite.run(days - done + step * SLACK)
+        start += days
+        for time in times:
+            if abs(time - start) <= step * SLACK:
+                read[time] = {arm: dict(composite.state[arm]["observables"]) for arm in ARMS}
+    return [read[time] for time in times] if read_at is not None else read[times[0]]
 
 
 def trajectory(root, components, perturbation=(), duration=1.0, points=60) -> dict:

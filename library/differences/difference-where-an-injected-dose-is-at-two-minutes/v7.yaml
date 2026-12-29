@@ -1,0 +1,61 @@
+id: difference-where-an-injected-dose-is-at-two-minutes
+version: 7
+target:
+  kind: components
+  id: copper-hepatic-systemic
+  part: flux:tissue_uptake
+kind: value
+model: Two minutes after a bolus the model has 44% of the dose in plasma and 15% in liver. Tissue takes
+  the fast form at 148 per day.
+literature: PET has 42% of the dose in blood and 13% in liver at 2 minutes in healthy controls; muscle
+  is given 34%. The organ shares add to about 120% at 2 minutes, because blood inside organs is counted
+  twice.
+citations:
+- citation-7e55e3165f@v8
+standing: open
+size: Blood 1.03 and liver 1.20 times the measured share at 2 minutes. By 10 minutes both are within a
+  tenth.
+reconcile: A tissue space that fills within a minute or two and gives back within ten, such as copper
+  on albumin spreading into tissue fluid. PET's muscle uptake constant, 0.14 mL per mL per minute in controls
+  and 0.19 pooled, over 30 L of muscle and an assumed 5 L of blood, is about 1210 to 1640 per day of the
+  blood pool, with a return of 0.76 per minute (citation-e847bcb9f4). It was tried before the dose was
+  a bolus and not adopted; it should be tried again now.
+written_by: hand
+created: '2026-12-28'
+read_from: copper
+runs:
+- name: healthy, 2 min after a dose
+  perturbation:
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 0.001388888888888889
+  interval_days: 6.944444444444444e-05
+  history_days: 3650.0
+  history_interval_days: 10.0
+readings:
+- name: plasma label at 2 min
+  units: '% of dose'
+  run: healthy, 2 min after a dose
+  observable: label_plasma
+  scale: 100
+  measured: 42.49
+  value: 43.86124164095595
+- name: liver label at 2 min
+  units: '% of dose'
+  run: healthy, 2 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 12.86
+  value: 15.427830646320423
+- name: k_tissue_in
+  units: as in the model
+  component: copper-hepatic-systemic
+  parameter: k_tissue_in
+  value: 148.0
+templates:
+  model: Two minutes after a bolus the model has {v[0]:.0f}% of the dose in plasma and {v[1]:.0f}% in
+    liver. Tissue takes the fast form at {v[2]:.3g} per day.
+  size: Blood {r[0]:.2f} and liver {r[1]:.2f} times the measured share at 2 minutes. By 10 minutes both
+    are within a tenth.

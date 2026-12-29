@@ -1,0 +1,111 @@
+id: prediction-dose-response
+version: 5
+statement: 'About 30% of normal ATP7B function is enough for near-normal copper handling (liver copper
+  1.9 times normal, urinary copper 38 microgram a day, ceruloplasmin 24 mg/dL); at 10% liver copper is
+  4 times normal. At 10% the plasma tracer ratio (48 hours over 2 hours) is 0.38, just under the cut-off
+  of 0.395 that one series uses to separate Wilson disease (PMID:41251113), so the ratio would pick out
+  a patient with a tenth of normal function only narrowly. That last part is fragile: the ratio at 10%
+  has moved between 0.38 and 0.46 as the tissue rates and pools were set four ways, all through plasma
+  label at 2 hours, and the model''s healthy ratio is higher than measured.'
+kind: perturbation
+runs:
+- name: ATP7B 0.3
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.3
+  duration_days: 3650.0
+  interval_days: 10.0
+- name: ATP7B 0.1
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.1
+  duration_days: 3650.0
+  interval_days: 10.0
+- name: 0.1, 2 h
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.1
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 0.08333333333333333
+  interval_days: 0.003472222222222222
+  history_days: 3650.0
+  history_interval_days: 10.0
+- name: 0.1, 48 h
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.1
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+  duration_days: 2.0
+  interval_days: 0.05
+  history_days: 3650.0
+  history_interval_days: 10.0
+readings:
+- name: liver copper, ATP7B 0.3
+  units: times healthy
+  run: ATP7B 0.3
+  observable: Cu_hepatocyte
+  over:
+    run: ATP7B 0.3
+    arm: healthy
+    observable: Cu_hepatocyte
+  predicted: 1.9186108236799528
+- name: ceruloplasmin, ATP7B 0.3
+  units: mg/dL
+  run: ATP7B 0.3
+  observable: Cp_serum
+  predicted: 23.63885471861132
+- name: urinary copper, ATP7B 0.3
+  units: microgram/day
+  run: ATP7B 0.3
+  observable: J_urinary
+  scale: 1000
+  predicted: 38.27378838225173
+- name: liver copper, ATP7B 0.1
+  units: times healthy
+  run: ATP7B 0.1
+  observable: Cu_hepatocyte
+  over:
+    run: ATP7B 0.1
+    arm: healthy
+    observable: Cu_hepatocyte
+  predicted: 4.037375119204984
+- name: ceruloplasmin, ATP7B 0.1
+  units: mg/dL
+  run: ATP7B 0.1
+  observable: Cp_serum
+  predicted: 14.55998671642415
+- name: urinary copper, ATP7B 0.1
+  units: microgram/day
+  run: ATP7B 0.1
+  observable: J_urinary
+  scale: 1000
+  predicted: 92.42930066379694
+- name: plasma label at 48 hours over 2 hours, ATP7B 0.1
+  units: ratio
+  run: 0.1, 48 h
+  observable: label_plasma
+  over:
+    run: 0.1, 2 h
+    observable: label_plasma
+  predicted: 0.37816376324520523
+rests_on:
+- assumptions/assume-param-copper-hepatic-systemic-k-atp7b-cp
+- assumptions/assume-struct-hand-fast-tissue-space-hepatic-systemic
+test: Residual function of patients' variants against liver copper and the tracer ratio; share of corrected
+  hepatocytes against copper handling in animals.
+standing: unchecked
+citations:
+- citation-25432d885a@v2
+model: copper
+written_by: hand
+created: '2026-12-28'

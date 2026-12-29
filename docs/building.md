@@ -14,6 +14,13 @@ How a change to the model library goes in, now that more than one builder can wo
 3. Stay inside one partition (below). A change that must cross partitions says so in the pull request.
 4. Open the pull request with the template. Say what it costs as well as what it gains.
 
+## What adoption carries forward
+
+- `mech accept` keeps the component's description and adds a section to it: a line `From vN. Changed by <proposal> on <date>. Model taken from <alternative>@vM.` and under it the alternative's own text. Nothing earlier versions said has to be restored with `mech amend` afterwards.
+- So write an alternative's description as what it changes and why. Do not copy the base's text into it: it would be there twice.
+- A parameter basis the alternative does not restate stays as the base has it now, also when it was corrected on the base after the alternative was written. A basis the alternative words itself is the alternative's.
+- `mech amend` is still how a description is corrected or shortened; it replaces the whole text.
+
 ## Say what the model gives as a reading, not a sentence
 
 - A citation or a difference that states a number the model produces carries a reading beside the words: the run and the observable, or the parameter. `mech cite` works the value out and stores it.
@@ -38,6 +45,59 @@ How a change to the model library goes in, now that more than one builder can wo
   readings:
   - {name: liver label at 6 h, units: "% of dose", run: 6 h, observable: label_hepatocyte, scale: 100, measured: 44.58}
 ```
+
+## A protocol with more than one change is stated as periods
+
+- A test, or a run under a citation, difference or prediction, may state `periods` in place of `duration_days` and `interval_days`: an ordered list, each with its length, its coupling interval and the settings in force during it. Use it for a dose, a washout and a second dose, or a treatment started and later stopped.
+- Settings at the top hold through every period. A period's own settings are applied when it starts and taken off when it ends. In a period, a value replaces what the top set for that parameter and a factor multiplies it.
+- A period's setting may name a pool. Its amount is set (or multiplied) once, when the period starts, and is not put back: that is how a second dose is given.
+- Times are days from the start of the first period, and have to fall at the end of a coupling interval. A test reads its second arm at `read_at_days` (by default the end) and its first at `reference_read_at_days` (by default when the second is read). A reading under a record takes `at_days`, so one run serves readings at several times.
+- A history is the first period. `history_days` and `after_history` still work and mean what they did; they cannot be mixed with `periods` in one run.
+- A test in periods whose observable depends on more than one component needs at least 40 coupling intervals before it is read, and is refused otherwise. `mech refine-coupling` does not touch such tests.
+
+```yaml
+conditions:
+  perturbation: [{component: copper-hepatic-systemic, parameter: ATP7B_activity, factor: 0.05}]
+  reference: [{component: copper-hepatic-systemic, parameter: ATP7B_activity, factor: 0.05}]
+  periods:
+  - {days: 3650, interval_days: 10}                                   # the disease alone
+  - days: 365                                                         # a year of treatment
+    interval_days: 5
+    perturbation: [{component: copper-chelation, parameter: chelator_clearance, factor: 30}]
+  - {days: 90, interval_days: 5}                                      # treatment stopped
+  read_at_days: 4105            # the treated patient three months after stopping
+  reference_read_at_days: 3650  # against the same patient before treatment
+
+# under a citation: one run, read twice
+runs:
+- name: two doses
+  periods:
+  - {days: 1, interval_days: 0.0125, perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0}]}
+  - {days: 13, interval_days: 0.25}
+  - days: 1
+    interval_days: 0.0125
+    perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0},
+                   {component: copper-hepatic-systemic, parameter: label_iv_dose, value: 1.0}]
+readings:
+- {name: liver label a day after the first dose, units: "% of dose", run: two doses, at_days: 1, observable: label_hepatocyte, scale: 100}
+- {name: liver label a day after the second, units: "% of dose", run: two doses, observable: label_hepatocyte, scale: 100}
+```
+
+## Numbers from a paper's tables
+
+```bash
+uv run mech lit tables 37886434 --table "Table 2" --quotes
+```
+
+- Prints each table of a kept full text under its caption, in rows and columns. Read a table this way, not from `mech lit read --full`, before taking a number from it.
+- What it can do depends on how the paper was kept. Nothing new is fetched.
+- **Open full text (PubMed Central).** The table is rebuilt from the row lines of the kept text. Limits come from that text: a column is named by the last line of its heading, a heading with no name is `column N`, and empty cells were dropped. Where column names repeat (Mean, SD, Mean, SD) and a row has cells missing, the row is printed as `NOT IN COLUMNS` with its cells named; it is not guessed into place.
+- **Added from a PDF.** The table is the lines after its caption on the page as printed, columns as the page sets them. On a page of two columns, text of the other column can run through the table. `--lines` shows more or fewer lines.
+- A PDF added before this was built has only its running text, and the command says so. Add it again to get its tables: `uv run mech lit add <PMID> --file <pdf>`, or the whole collection with `mech lit add-bib`. The running text does not change, so quotes already recorded still check.
+- **Quoting a cell.** `--quotes` prints, under each row, the text to give as the `quote` of a citation.
+  - Open full text: the row's line, from its start through the cell you need. It is a line of the paper's text and is checked like any quote.
+  - PDF: the row as printed with single spaces, alone or together with the lines just above it in the same table (a group heading and the row under it). It is checked against the page as printed, within that table only. Prose is still quoted from the running text.
+- A row of bare numbers says little by itself. Quote enough of the table to show what the numbers are, and say the column in `says`.
 
 ## Partitions
 

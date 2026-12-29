@@ -104,8 +104,8 @@ def main(argv=None):
     cmd.add_argument("decisions", type=Path)
     cmd = commands.add_parser("define-fluxes", help="record what each flux of a model's components is, and make each readable")
     cmd.add_argument("definitions", type=Path)
-    cmd = commands.add_parser("lit", help="read the literature: search PubMed, or print a paper's abstract or open full text")
-    cmd.add_argument("action", choices=["search", "read", "add", "add-bib"])
+    cmd = commands.add_parser("lit", help="read the literature: search PubMed, or print a paper's abstract, full text or tables")
+    cmd.add_argument("action", choices=["search", "read", "tables", "add", "add-bib"])
     cmd.add_argument("what", help="a PubMed query, a PMID, or for add-bib a BibTeX file")
     cmd.add_argument("--papers", type=Path, help="add-bib: the folder that holds the PDFs, searched with its subfolders")
     cmd.add_argument("--file", type=Path, help="add: the paper's full text as a PDF or plain text file")
@@ -114,6 +114,9 @@ def main(argv=None):
     cmd.add_argument("--full", action="store_true", help="read: the open full text from PubMed Central, not the abstract")
     cmd.add_argument("--grep", help="read --full: only lines matching this regular expression, case ignored")
     cmd.add_argument("--around", type=int, default=0, help="read --full --grep: lines of context either side")
+    cmd.add_argument("--table", help="tables: only the table with this label, as 'Table 2'")
+    cmd.add_argument("--quotes", action="store_true", help="tables: under each row, the text to give as the quote of a citation that rests on it")
+    cmd.add_argument("--lines", type=int, help="tables, for a paper added from a PDF: how many lines to show after each caption")
     cmd = commands.add_parser("cite", help="record citations and differences from a findings file, checking each quote against its paper")
     cmd.add_argument("findings", type=Path)
     cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"], help="who found them: a person, the worker, or a literature reader")
@@ -315,6 +318,9 @@ def main(argv=None):
             kept = literature.add_fulltext(root, args.what, args.file, args.sure)
             source = f"kept from {kept['added_from']}" if kept["added_from"] else "in the open full text already kept; the file was not used"
             print(f"PMID:{args.what.removeprefix('PMID:')}  {len(kept['text'].split())} words {source}  {kept['title']}")
+        elif args.action == "tables":
+            found = literature.tables(root, args.what, **({"lines": args.lines} if args.lines else {}))
+            print("\n".join(literature.render_tables(found, args.table, args.quotes)))
         else:
             found = literature.paper(root, args.what, "fulltext" if args.full else "abstract")
             print(found["title"])

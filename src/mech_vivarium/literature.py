@@ -5,7 +5,7 @@ passage bears on it. The thing is a component (or one parameter, pool, flux, inp
 it), an assumption, or a decision: a resolution or an accepted change. The quote is checked
 against the paper's abstract or open full text as fetched, and nothing is written for a quote
 that is not there word for word, so a citation never rests on what someone remembers a paper
-saying.
+saying. A row of a table is quoted as ``tables`` prints it (see ``in_paper``).
 
 A difference gathers citations that report something other than what the model has: another
 value, another structure, or something the model does not have at all. It is about how the model
@@ -216,8 +216,13 @@ def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
         if shutil.which("pdftotext") is None:
             raise RuntimeError("reading a PDF needs pdftotext (poppler); it is not installed")
         text = subprocess.run(["pdftotext", str(file), "-"], check=True, capture_output=True, text=True).stdout
+        # Read as running text, a table comes out one cell to a line, a column at a time, and which number belongs
+        # to which row is lost. The same file set out as on the page keeps each row on one line; it is kept beside
+        # the text, for tables only (see tables): its lines run across the columns of a page, so it is not prose.
+        layout = subprocess.run(["pdftotext", "-layout", str(file), "-"], check=True, capture_output=True, text=True).stdout
+        layout = "\n".join(line.rstrip() for line in layout.replace("\x0c", "\n").split("\n"))
     else:
-        text = file.read_text()
+        text, layout = file.read_text(), None
     text = "\n".join(line.rstrip() for line in text.replace("\x0c", "\n").split("\n"))
     if len(text.split()) < 300:
         raise ValueError(f"{file.name} gives only {len(text.split())} words of text; a scanned PDF needs text recognition first")
@@ -227,7 +232,8 @@ def add_fulltext(root, pmid: str, file: Path, sure: bool = False) -> dict:
     if not sure and words and len(found) < 0.6 * len(words):
         raise ValueError(f"{file.name} does not look like PMID:{pmid} ({title!r}): only {len(found)} of {len(words)} title "
                          "words are in it")
-    return _store(root, pmid, "fulltext", {"title": title, "text": text, "pmcid": None, "added_from": file.name})
+    return _store(root, pmid, "fulltext", {"title": title, "text": text, "pmcid": None, "added_from": file.name,
+                                           **({"layout": layout} if layout else {})})
 
 
 def matching_lines(text: str, pattern: str, around: int = 0) -> list[str]:
@@ -236,6 +242,157 @@ def matching_lines(text: str, pattern: str, around: int = 0) -> list[str]:
     hits = [index for index, line in enumerate(lines) if re.search(pattern, line, re.IGNORECASE)]
     wanted = sorted({near for index in hits for near in range(max(0, index - around), min(len(lines), index + around + 1))})
     return [lines[index] for index in wanted]
+
+
+# --- tables --------------------------------------------------------------------
+
+# A row of a table in an open full text, as pubmed.render_table wrote it: ``Table 1 (caption) :: row :: column = value; ...``.
+_ROW = re.compile(r"^(?P<label>\S+(?: \S+){0,3}) \((?P<caption>.*?)\) :: (?P<row>.*?) :: (?P<values>.*)$")
+# Where a table starts in a page set out as printed: "Table 3." or "TABLE IV" at the start of a line or of a column.
+_CAPTION = re.compile(r"(?:^|\s{3,})(?P<label>(?:Table|TABLE)\s+(?:\d+|[IVX]+))\b[.:]?\s*(?P<caption>.*)$")
+TABLE_LINES = 45  # of a page set out as printed, how many lines after a caption are shown at most
+
+
+def tables(root, pmid: str, lines: int = TABLE_LINES, read=paper) -> dict:
+    """A paper's tables, from its kept full text: ``{"title", "from", "tables"}``.
+
+    What can be had depends on what was kept, and nothing is fetched beyond what reading the full text fetches.
+
+    - An open full text was rendered from the publisher's markup with one line to a table row. Its tables are put
+      back together from those lines: ``{"label", "caption", "columns", "rows"}``, a row being ``{"name", "cells",
+      "aligned", "quote"}`` with one cell to a column. The rendering left out empty cells and named a column by the
+      last line of its heading, so where column names repeat (Mean, SD, Mean, SD) and a row has fewer cells than
+      there are columns, which cells are missing cannot be told: the row is given as it stands with ``aligned``
+      false, and is never guessed into columns.
+    - A paper added from a PDF has its pages kept set out as printed. Each table is the lines that follow its
+      caption, as they are: ``{"label", "caption", "lines", "at"}``. Columns are those of the page, and text of a
+      neighbouring column of the page may run through them.
+
+    Raises ``LookupError`` if there are no tables to be found, or the paper was added before layouts were kept.
+    """
+    pmid = str(pmid).removeprefix("PMID:")
+    source = read(root, pmid, "fulltext")
+    if source.get("pmcid"):
+        found = _rendered_tables(source["text"])
+        origin = f"open full text, PMC{str(source['pmcid']).removeprefix('PMC')}"
+    elif source.get("layout"):
+        found = _layout_tables(source["layout"], lines)
+        origin = f"pages of {source['added_from']} set out as printed"
+    else:
+        raise LookupError(f"PMID:{pmid} was added from {source.get('added_from') or 'a file'} as running text only, which does not keep "
+                          "the rows of a table. Add its PDF again: mech lit add <pmid> --file <pdf>")
+    if not found:
+        raise LookupError(f"no tables found in the {origin.split(',')[0]} of PMID:{pmid}")
+    return {"pmid": pmid, "title": source["title"], "from": origin, "tables": found}
+
+
+def _rendered_tables(text: str) -> list[dict]:
+    found: dict[tuple, dict] = {}
+    for line in text.split("\n"):
+        match = _ROW.match(line)
+        if not match:
+            continue
+        table = found.setdefault((match["label"], match["caption"]), {"label": match["label"], "caption": match["caption"], "rows": []})
+        cells = []
+        for piece in match["values"].split("; "):
+            name, equals, value = piece.partition(" = ")
+            if equals:
+                cells.append([name, value])
+            elif cells:  # a value with a semicolon in it
+                cells[-1][1] += "; " + piece
+            else:
+                cells.append(["", piece])
+        table["rows"].append({"name": match["row"], "given": cells, "quote": line})
+    for table in found.values():
+        fullest = max(table["rows"], key=lambda row: len(row["given"]))
+        names = [name for name, _ in fullest["given"]]
+        repeated = len(set(names)) < len(names)
+        table["columns"] = names
+        for row in table["rows"]:
+            given = row.pop("given")
+            own = [name for name, _ in given]
+            if own == names:
+                row["cells"], row["aligned"] = [value for _, value in given], True
+            elif not repeated and len(set(own)) == len(own) and set(own) <= set(names):
+                by_name = dict(given)
+                row["cells"], row["aligned"] = [by_name.get(name, "") for name in names], True
+            else:
+                # Its columns cannot be told from its names. Keep what it says, name by name.
+                row["cells"], row["aligned"] = [f"{name} = {value}" for name, value in given], False
+    return list(found.values())
+
+
+def _layout_tables(layout: str, lines: int) -> list[dict]:
+    page = layout.split("\n")
+    starts = [(index, match) for index, line in enumerate(page) if (match := _CAPTION.search(line))]
+    found = []
+    for position, (index, match) in enumerate(starts):
+        end = min(index + lines + 1, starts[position + 1][0] if position + 1 < len(starts) else len(page))
+        block, filled = [], 0
+        for offset, line in enumerate(page[index:end]):
+            # Two empty lines running, once there is something of a table, are taken as its end.
+            if filled >= 3 and not line.strip() and offset + 1 < end - index and not page[index + offset + 1].strip():
+                break
+            block.append(line)
+            filled += bool(line.strip())
+        while block and not block[-1].strip():
+            block.pop()
+        found.append({"label": " ".join(match["label"].split()), "caption": match["caption"].strip(), "lines": block, "at": index + 1})
+    return found
+
+
+def render_tables(found: dict, only: str | None = None, quotes: bool = False) -> list[str]:
+    """The tables of ``tables`` as lines to print: rows and columns under each caption.
+
+    ``only`` keeps the tables with that label ("Table 2"). With ``quotes``, each row is followed by the text to give
+    as the ``quote`` of a citation that rests on it.
+    """
+    wanted = [table for table in found["tables"] if only is None or table["label"].lower() == " ".join(only.split()).lower()]
+    if not wanted:
+        raise LookupError(f"PMID:{found['pmid']} has no {only!r}; it has {sorted({table['label'] for table in found['tables']})}")
+    out = [found["title"], f"PMID:{found['pmid']}, {found['from']}", ""]
+    for table in wanted:
+        out.append(f"{table['label']}. {table['caption']}".rstrip(". ") if table["caption"] else table["label"])
+        if "lines" in table:
+            out.append(f"  (line {table['at']} on; columns as on the page, and text of a neighbouring column may run through them."
+                       + (" A quote may run over lines that follow one another.)" if quotes else ")"))
+            for line in table["lines"][1:]:
+                out.append(line)
+                if quotes and len(passages.squash(line)) >= MIN_QUOTE:
+                    out.append(f"    quote: {passages.squash(line)}")
+        else:
+            grid = [["", *table["columns"]], *[[row["name"], *row["cells"]] for row in table["rows"] if row["aligned"]]]
+            widths = [max(len(line[column]) for line in grid if column < len(line)) for column in range(len(grid[0]))]
+            out.append(" | ".join(cell.ljust(width) for cell, width in zip(grid[0], widths)).rstrip())
+            for row in table["rows"]:
+                if row["aligned"]:
+                    out.append(" | ".join(cell.ljust(width) for cell, width in zip([row["name"], *row["cells"]], widths)).rstrip())
+                else:
+                    out.append(f"{row['name']} | NOT IN COLUMNS (cells are missing and column names repeat): " + "; ".join(row["cells"]))
+                if quotes:
+                    out.append(f"    quote: {row['quote']}")
+        out.append("")
+    return out[:-1]
+
+
+MIN_QUOTE = 20  # characters; anything shorter is too little to stand as evidence
+
+
+def in_paper(source: dict, quote: str) -> str | None:
+    """Where a quote is found in a paper as read: ``"text"``, ``"table"``, or None if it is not there word for word.
+
+    A quote is looked for in the paper's text with spacing squashed. In an open full text a table row is a line of
+    that text, so a cell is quoted as its row's line from the start through the cell wanted, and is found like any
+    other quote. In a paper added from a PDF the text has a table's cells one to a line, a column at a time, so a
+    row is quoted instead from the page set out as printed, spacing squashed: its line, or lines of one table that
+    follow one another, as a group heading and the row under it. Only within a table as ``tables`` finds it: lines
+    of the page elsewhere run across columns of prose, and joining them could make a sentence nobody wrote.
+    """
+    if quote in passages.squash(source["text"]):
+        return "table" if quote.startswith("Table") else "text"
+    if source.get("layout") and any(quote in passages.squash("\n".join(table["lines"])) for table in _layout_tables(source["layout"], TABLE_LINES)):
+        return "table"
+    return None
 
 
 # --- what a citation is about -------------------------------------------------
@@ -314,9 +471,9 @@ def checked(root, finding: dict, read=paper) -> tuple[dict, str, dict, str]:
     pmid = str(finding["pmid"]).removeprefix("PMID:")
     source = read(root, pmid, finding["where"])
     quote = passages.squash(finding["quote"])
-    if len(quote) < 20:
+    if len(quote) < MIN_QUOTE:
         raise ValueError(f"a quote of {len(quote)} characters is too short to stand as evidence: {quote!r}")
-    if quote not in passages.squash(source["text"]):
+    if in_paper(source, quote) is None:
         raise ValueError(f"not word for word in the {finding['where']} of PMID:{pmid}: {quote!r}")
     return target, pmid, source, quote
 
@@ -360,7 +517,7 @@ def cite(root, finding: dict, model: str | None, author: str, read=paper) -> tup
         root, quote, {"reference": f"PMID:{pmid}", "title": source["title"]},
         {"resource": WHERE[finding["where"]], "cited_for": target_text(target), "relation": finding["relation"],
          "evidence_source": finding["evidence_source"], "organism": finding.get("organism") or "not stated",
-         **({"pmcid": f"PMC{source['pmcid']}", "where": "table" if quote.startswith("Table") else "text"}
+         **({"pmcid": f"PMC{source['pmcid']}", "where": in_paper(source, quote)}
             if finding["where"] == "fulltext" else {}),
          "explanation": f"Found by a literature search made to source the model, and quoted from the paper's "
                         f"{'open-access full text' if finding['where'] == 'fulltext' else 'abstract; the paper itself was not read'}."},

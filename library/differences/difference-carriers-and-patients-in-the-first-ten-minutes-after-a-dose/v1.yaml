@@ -1,0 +1,116 @@
+id: difference-carriers-and-patients-in-the-first-ten-minutes-after-a-dose
+version: 1
+target:
+  kind: components
+  id: copper-hepatic-systemic
+  part: input:ATP7B_function
+kind: value
+model: With ATP7B at 2% the liver holds 13.9% of an injected dose at 2 minutes and 18.9% at 10 minutes;
+  with ATP7B at 0.5 it holds 15.4% and 20.6%.
+literature: By PET patients' liver holds 9.55% of the dose at 2 minutes (SD 1.51) and 23.20% at 10 minutes
+  (SD 3.88); carriers' holds 13.04% (SD 2.14) and 27.83% (SD 3.54). Nine patients, five carriers.
+citations:
+- citation-dcaefa087d@v1
+- citation-ed55a81436@v1
+standing: open
+reconcile: 'Two figures are two SDs or more from measured: the patients'' liver at 2 minutes, 2.9 SD above,
+  and the carriers'' liver at 10 minutes, 2.0 SD below. The first was 5.3 SD above before the fast tissue
+  space and is still out; PET''s liver includes blood, so the gap in liver tissue is larger. The second
+  is the cost of the space: it was 1.0 SD below before. The model''s liver takes label at the same rate
+  in every arm in the first minutes; in the data patients'' liver has less than carriers'' at 2 minutes
+  (9.6% against 13.0%) and the paper''s K1 for liver is lower in patients (0.58 against 0.89 in carriers
+  and 0.77 in controls, not significant). Uptake that falls with liver copper is recorded as its own difference
+  (hepatic uptake in a copper-loaded liver) and would lower the patients'' figure; nothing here raises
+  the carriers'' liver at 10 minutes without losing blood at 2 minutes.'
+read_from: copper
+runs:
+- name: ATP7B 0.02, 2 min after a dose
+  duration_days: 0.001388888888888889
+  interval_days: 6.944444444444444e-05
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.02
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+- name: ATP7B 0.02, 10 min after a dose
+  duration_days: 0.006944444444444444
+  interval_days: 0.0003472222222222222
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.02
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+- name: ATP7B 0.5, 2 min after a dose
+  duration_days: 0.001388888888888889
+  interval_days: 6.944444444444444e-05
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.5
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+- name: ATP7B 0.5, 10 min after a dose
+  duration_days: 0.006944444444444444
+  interval_days: 0.0003472222222222222
+  history_days: 3650.0
+  history_interval_days: 10.0
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.5
+  - component: copper-hepatic-systemic
+    parameter: tracer_iv
+    value: 1.0
+    after_history: true
+readings:
+- name: liver label at 2 min, ATP7B 0.02
+  units: '% of dose'
+  run: ATP7B 0.02, 2 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 9.55
+  value: 13.947883215848888
+- name: liver label at 10 min, ATP7B 0.02
+  units: '% of dose'
+  run: ATP7B 0.02, 10 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 23.2
+  value: 18.856927199286854
+- name: liver label at 2 min, ATP7B 0.5
+  units: '% of dose'
+  run: ATP7B 0.5, 2 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 13.04
+  value: 15.388386799602799
+- name: liver label at 10 min, ATP7B 0.5
+  units: '% of dose'
+  run: ATP7B 0.5, 10 min after a dose
+  observable: label_hepatocyte
+  scale: 100
+  measured: 27.83
+  value: 20.61764153624975
+templates:
+  model: With ATP7B at 2% the liver holds {v[0]:.3g}% of an injected dose at 2 minutes and {v[1]:.3g}%
+    at 10 minutes; with ATP7B at 0.5 it holds {v[2]:.3g}% and {v[3]:.3g}%.
+  size: 'Model over measured: patients'' liver {r[0]:.2f} at 2 minutes and {r[1]:.2f} at 10; carriers''
+    liver {r[2]:.2f} at 2 minutes and {r[3]:.2f} at 10.'
+size: 'Model over measured: patients'' liver 1.46 at 2 minutes and 0.81 at 10; carriers'' liver 1.18 at
+  2 minutes and 0.74 at 10.'
+written_by: hand
+created: '2026-12-29'

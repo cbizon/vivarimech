@@ -6,7 +6,9 @@ Accepting is three steps, recorded together as one ``changes`` record:
    justifies the change is always about the versions being replaced.
 2. Write new versions. A parameter change is the next version of the component with
    the value edited in its model file. A swap makes the alternative's model the next
-   version of the base component. Assumptions follow: the ones the new version drops
+   version of the base component; the description keeps what it said and adds what the
+   alternative says, and bases the alternative does not restate stay as the base has them.
+   Assumptions follow: the ones the new version drops
    stop applying to the component, the ones it brings start applying, and parameter
    assumptions are brought in line with the new model.
 3. Reconcile. Tests that depend on a replaced version are stale. Each is re-run from its
@@ -128,6 +130,39 @@ def _apply_parameter(root, change: dict, note: str) -> dict:
     return written
 
 
+def _carried_description(base: dict, alternative: dict, note: str) -> str:
+    """What the component says once an alternative is adopted: all it said before, then what this adoption changes.
+
+    An alternative describes itself as a difference from one version of its base ("Same as ... v34 except ..."), so its
+    text alone drops everything earlier versions said. The description stays one text: the earlier description as it
+    stood, a blank line, one line naming the version, the proposal and the alternative, and under it the alternative's
+    own text. Each adoption adds one such section at the end, so the next adoption extends the result the same way.
+    """
+    return (f"{base['description'].rstrip()}\n\nFrom v{base['version'] + 1}. {note} Model taken from {records.ref(alternative)}.\n"
+            f"{alternative['description'].strip()}")
+
+
+def _carried_parameters(root, base: dict, alternative: dict) -> list[dict]:
+    """The alternative's parameters, with the base's present basis for each one the alternative does not restate.
+
+    An alternative copies the entries of the parameters it keeps from the base as the base stood when it was written.
+    A basis corrected on the base after that would be lost at adoption. A basis is unrestated when it is word for word
+    one that some version of the base has carried; the base's present basis then stands, provided the two models give
+    the parameter the same value, since a basis describes a value. Anything else is the alternative's own statement.
+    """
+    present = {p["name"]: p["basis"] for p in base["parameters"]}
+    carried = {(p["name"], p["basis"]) for version in records.versions(root, "components", base["id"])
+               for p in records.read(root, "components", base["id"], version)["parameters"]}
+    parameters = []
+    for parameter in alternative["parameters"]:
+        name = parameter["name"]
+        unrestated = (name, parameter["basis"]) in carried and parameter["basis"] != present.get(name, parameter["basis"])
+        if unrestated and composite.parameter_value(root, alternative, name) == composite.parameter_value(root, base, name):
+            parameter = {**parameter, "basis": present[name]}
+        parameters.append(parameter)
+    return parameters
+
+
 def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
     base = records.read(root, "components", change["replace"])
     alternative = records.read(root, "components", change["with"])
@@ -136,8 +171,8 @@ def _apply_swap(root, change: dict, note: str) -> tuple[dict, list[str]]:
     text = composite.model_path(root, alternative).read_text()
     written = _write_component(
         root, base, text,
-        name=alternative["name"], description=alternative["description"], inputs=alternative["inputs"],
-        outputs=alternative["outputs"], parameters=alternative["parameters"],
+        name=alternative["name"], description=_carried_description(base, alternative, note), inputs=alternative["inputs"],
+        outputs=alternative["outputs"], parameters=_carried_parameters(root, base, alternative),
         evidence=[*(base.get("evidence") or []), f"{note} Model taken from {records.ref(alternative)}."],
         # Settings that earlier structures took and this one, or one before it, replaced: stored tests still use them.
         replaced_settings=[*(base.get("replaced_settings") or []), *(alternative.get("replaced_settings") or [])],
