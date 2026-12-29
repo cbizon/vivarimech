@@ -1,0 +1,66 @@
+# A component written by hand. Add it with: mech add-component examples/zinc/components/plasma-and-balance.yaml --model zinc
+name: plasma and balance
+adds: >-
+  Serum zinc as a concentration, split between albumin and alpha-2-macroglobulin, and zinc balance as urinary zinc over net absorbed zinc.
+claims: []
+description: |-
+  What is measured in a person, worked out from the pools and fluxes of the zinc model: serum zinc as a
+  concentration, the part of it carried on alpha-2-macroglobulin and the part on albumin, and zinc balance. Balance is dietary
+  zinc less faecal and urinary zinc; it is written as a ratio, urinary zinc over net absorbed zinc, which is 1 in
+  balance, above 1 when the body is losing zinc and below 1 when it is gaining.
+  Zinc on alpha-2-macroglobulin is held at one concentration; everything else in serum is counted as on albumin, so
+  all change in serum zinc is change in albumin-bound zinc.
+  It has no pools and no rates. It does not model the binding of zinc to either protein, the small share on amino
+  acids, changes in albumin or plasma volume, or losses other than stool and urine.
+reason: |-
+  WHY IT IS NEEDED
+  - Studies report serum zinc as a concentration and intake against excretion as a balance. The body component has
+    masses and fluxes. This turns one into the other so that those reports can be compared with the model.
+  VALUES IN HEALTH
+  - Serum zinc 100 x 3.25 / 3.0 = 108.3 microgram/dL, or 1000 x 3.25 / (3.0 x 65.38) = 16.57 micromol/L.
+  - On alpha-2-macroglobulin 2.4 micromol/L; on albumin 16.57 - 2.4 = 14.17 micromol/L, 85.5% of the total.
+  - Balance: net absorbed 10 - 9.500 = 0.500 mg/day, urine 0.500 mg/day, ratio 1.
+  WHY A RATIO
+  - A balance in mg/day is 0 in health, and the check a new component has to pass compares each output with
+    itself as a proportion, which a value of 0 cannot pass. The ratio carries the same information.
+model: |
+  // Serum zinc concentrations and zinc balance from the zinc model's pools and fluxes. Masses in mg, volume in L.
+  // Written by hand.
+  model zinc_plasma_and_balance()
+    Zn_plasma = 3.25;          // input from zinc-systemic: plasma zinc, mg
+    J_Zn_net_absorbed = 0.5;   // input from copper-intestinal-zinc-absorption: dietary zinc less faecal zinc, mg/day
+    J_Zn_urine = 0.5;          // input from zinc-systemic: urinary zinc, mg/day
+    V_plasma_Zn = 3.0;         // plasma volume, L
+    Zn_molar_mass = 65.38;     // g/mol
+    Zn_a2M_molar = 2.4;        // zinc carried on alpha-2-macroglobulin, micromol/L; the same in everyone
+
+    Zn_serum := 100 * Zn_plasma / V_plasma_Zn;                           // microgram/dL
+    Zn_serum_molar := 1000 * Zn_plasma / (V_plasma_Zn * Zn_molar_mass);  // micromol/L
+    Zn_serum_a2M_molar := Zn_a2M_molar;                                  // micromol/L
+    Zn_serum_albumin_molar := Zn_serum_molar - Zn_a2M_molar;             // micromol/L
+    Zn_albumin_share := (Zn_serum_molar - Zn_a2M_molar) / Zn_serum_molar;  // fraction of serum zinc on albumin
+    Zn_balance_ratio := J_Zn_urine / J_Zn_net_absorbed;                  // urinary zinc over net absorbed zinc; 1 in balance, above 1 when losing zinc
+  end
+inputs: [Zn_plasma, J_Zn_net_absorbed, J_Zn_urine]
+outputs:
+- {name: Zn_serum, units: microgram/dL, description: Serum zinc concentration}
+- {name: Zn_serum_molar, units: micromol/L, description: Serum zinc concentration in molar units}
+- {name: Zn_serum_a2M_molar, units: micromol/L, description: Serum zinc carried on alpha-2-macroglobulin}
+- {name: Zn_serum_albumin_molar, units: micromol/L, description: Serum zinc carried on albumin}
+- {name: Zn_albumin_share, units: fraction, description: Share of serum zinc carried on albumin}
+- {name: Zn_balance_ratio, units: ratio, description: 'Urinary zinc over net absorbed zinc (dietary less faecal); 1 in balance, above 1 when the body is losing zinc'}
+parameters:
+- {name: V_plasma_Zn, units: L, basis: "Guess. About 3 L in a 70 kg adult, from general knowledge; no source checked. The copper model's plasma concentrations component uses the same value under its own name, because a parameter of one component cannot be read by another."}
+- {name: Zn_molar_mass, units: g/mol, basis: "A physical constant: the standard atomic weight of zinc, 65.38."}
+- {name: Zn_a2M_molar, units: micromol/L, basis: "2.4 micromol/L: the mean zinc bound to alpha-2-macroglobulin in the sera of 134 healthy adults, remarkably constant between people (PMID:6206098, abstract). See its citation."}
+assumptions:
+- claim: Zinc on alpha-2-macroglobulin is the same concentration whatever the serum zinc, and the rest of serum zinc is on albumin.
+  alternative: Alpha-2-macroglobulin zinc falls in deficiency or rises with loading, or a share is on amino acids and other proteins. Then the albumin share would move less with serum zinc than the model gives.
+  standing: Cited for healthy adults across their normal range. Not examined outside it.
+- claim: Plasma volume is 3 L and does not change.
+  alternative: Plasma volume differs with body size, sex and pregnancy. Then the same plasma zinc mass would read as a different concentration.
+  standing: A stated simplification, and a guess for the value.
+- claim: Zinc balance is dietary zinc less faecal and urinary zinc.
+  alternative: Skin, sweat, hair and semen carry zinc out too, and a balance that counts them is lower by what they carry.
+  standing: A stated simplification that follows from the body component, which has no such losses.
+condition: A healthy adult with serum zinc above the alpha-2-macroglobulin share and faecal zinc below dietary zinc; constant plasma volume.
