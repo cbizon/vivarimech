@@ -1,0 +1,58 @@
+# Corrections to what the zinc records say, after the review of pull request 25. No model text changes.
+# Apply with: uv run mech amend examples/zinc/amendments.yaml
+id: amendment-zinc-after-review-25
+reason: >-
+  The review of pull request 25 found that the body component's records overstated what the deep
+  store rests on, and did not say which runs its numbers come from. The secretion and deep-store
+  rates were also worked out again when the gut's uptake fraction changed.
+components:
+- id: zinc-systemic
+  description: |-
+    Zinc in the body of a healthy adult once it has left the gut wall. Plasma zinc (mg) exchanges with three tissue
+    pools: a fast one that turns over many times a day (liver is the main part of it in the published models), a slow
+    one that turns over in about a day, and a deep store that holds nine tenths of the model's body zinc and turns
+    over in months (muscle and bone). Zinc leaves plasma into the gut lumen with digestive secretions, and into urine.
+    A tracer given into a vein is followed through the same pools as a fraction of the dose.
+    It reads absorbed zinc from the gut component, and writes the zinc secreted into the gut for that component to read.
+    It is not a model of zinc inside cells, of red cells, of zinc bound to particular proteins, of losses through skin,
+    sweat, hair and semen, or of growth, pregnancy or lactation. No rate in it responds to zinc status: every exchange
+    and loss is a fixed fraction of the pool it leaves.
+    Written by hand.
+    WHY IT IS NEEDED
+    - Zinc is the library's second system. The gut zinc component stood alone, feeding enterocyte zinc to copper
+      absorption, with no body for the absorbed zinc to enter and nothing to return zinc to the gut.
+    STRUCTURE, AND WHERE IT COMES FROM
+    - Human tracer studies resolve plasma zinc and two tissue pools that exchange with it within days. The plasma
+      zinc, the two pool sizes and the two return rates are quoted from three such studies of different people
+      (young men, older men, women) and cited on the parameters. Uptake rates follow from steady state.
+    - The deep store is not measured. One study says its tracer pools (plasma, red cells and liver, over five days,
+      in patients) held a tenth of body zinc. That share is applied here to different pools, plasma and two tissue
+      pools from ten days of plasma kinetics, which gives a deep store of 1048 mg and a body zinc of 1164 mg. No
+      measured body zinc was in the abstracts read, so 1164 mg is compared with nothing. Treat the store's size as a
+      guess.
+    - k_deep_return is then set so that a label leaves the body with the measured half-time of 378 days. It is fixed
+      by that half-time only given three other things: the guessed size of the deep store, the guessed urinary loss,
+      and the fraction of secreted zinc the gut takes back.
+    - The derived values come out of examples/zinc/fits/healthy_state.py.
+    HEALTHY STATE (dietary zinc 10 mg/day)
+    - Absorbed 5.920 mg/day reaches plasma: 3.839 from the diet and 2.081 of secreted zinc taken back.
+    - Secreted into the gut 1.66777326 x 3.25 = 5.420 mg/day; urine 0.1538461538 x 3.25 = 0.500 mg/day; 5.420 + 0.500 = 5.920.
+    - Fast pool: 87.14153846 x 3.25 = 22.3 x 12.7 = 283.2 mg/day each way. Slow pool: 46.07538462 x 3.25 = 1.49 x 100.5
+      = 149.7 mg/day. Deep store: 1.258387227 x 3.25 = 0.00390225513 x 1048.05 = 4.090 mg/day.
+    - Plasma zinc turns over 87.14 + 46.08 + 1.26 + 1.67 + 0.15 = 136.3 times a day. That this is near the 127 and
+      131 per day measured rests on the mix of three studies, not on one fit.
+    THE TRACER
+    - The label is a trace: it adds no zinc and moves with the same fractional rates. Label secreted into the gut is
+      taken back in the fraction the gut component gives (frac_Zn_absorbed) at once; the rest counts as lost in stool.
+      The hours a label spends in the gut are left out.
+    WHICH RUN A NUMBER COMES FROM
+    - This component reads the gut zinc component, which reads plasma copper. So every run that includes it pulls in
+      the copper components as well, and every run of the copper model pulls this component in, although the copper
+      model record does not list it. Values stored as readings are from such runs.
+  bases:
+    k_deep_return: "Worked out by examples/zinc/fits/healthy_state.py so that the slowest phase of a label's loss from the body has a half-time of 378 days, the whole-body half-time of 65Zn in 36 patients on their usual diet (PMID:7078417). The half-time fixes it only given the guessed size of the deep store (1048 mg), the guessed urinary loss (0.5 mg/day) and the fraction of secreted zinc taken back (0.384). Worked out again on 2026-12-29 when that fraction's derivation changed."
+    k_deep_uptake: "Not a free value, and it rests on a guess. k_deep_return x 1048.05 / 3.25: what keeps the deep store at nine times the exchangeable zinc. The nine tenths is one study's statement about its own tracer pools (plasma, red cells and liver over five days, PMID:495783), applied here to different pools; no measured body zinc was in hand to check the 1164 mg that results."
+    k_secretion: "Not a free value. 5.4203 / 3.25: zinc secreted into the gut in health over plasma zinc. The secretion follows from balance: what is absorbed has to equal what is secreted plus urine, with secreted zinc taken back like dietary zinc. Worked out by examples/zinc/fits/healthy_state.py. That zinc is secreted into the gut and largely reabsorbed is cited; the amount is not taken from a source and is about twice the measurements cited (2.79 mg/day secreted in women eating 7 mg/day, PMID:9174477; endogenous faecal zinc 1.3 to 2.3 mg/day at 5 to 8 mg/day, PMID:8602591)."
+assumptions:
+- id: assume-struct-hand-systemic-4
+  standing: 'Written by hand with the component. A stated simplification, and its size is a guess: the nine tenths comes from a study of other pools (plasma, red cells and liver over five days), and the body zinc of 1164 mg that results was not compared with a measured value. The published model splits this compartment into muscle and bone.'

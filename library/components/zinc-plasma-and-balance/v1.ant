@@ -1,0 +1,17 @@
+// Serum zinc concentrations and zinc balance from the zinc model's pools and fluxes. Masses in mg, volume in L.
+// Written by hand.
+model zinc_plasma_and_balance()
+  Zn_plasma = 3.25;          // input from zinc-systemic: plasma zinc, mg
+  J_Zn_net_absorbed = 0.5;   // input from copper-intestinal-zinc-absorption: dietary zinc less faecal zinc, mg/day
+  J_Zn_urine = 0.5;          // input from zinc-systemic: urinary zinc, mg/day
+  V_plasma_Zn = 3.0;         // plasma volume, L
+  Zn_molar_mass = 65.38;     // g/mol
+  Zn_a2M_molar = 2.4;        // zinc carried on alpha-2-macroglobulin, micromol/L; the same in everyone
+
+  Zn_serum := 100 * Zn_plasma / V_plasma_Zn;                           // microgram/dL
+  Zn_serum_molar := 1000 * Zn_plasma / (V_plasma_Zn * Zn_molar_mass);  // micromol/L
+  Zn_serum_a2M_molar := Zn_a2M_molar;                                  // micromol/L
+  Zn_serum_albumin_molar := Zn_serum_molar - Zn_a2M_molar;             // micromol/L
+  Zn_albumin_share := (Zn_serum_molar - Zn_a2M_molar) / Zn_serum_molar;  // fraction of serum zinc on albumin
+  Zn_balance_ratio := J_Zn_urine / J_Zn_net_absorbed;                  // urinary zinc over net absorbed zinc; 1 in balance, above 1 when losing zinc
+end

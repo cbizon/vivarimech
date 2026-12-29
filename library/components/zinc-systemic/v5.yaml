@@ -1,0 +1,219 @@
+id: zinc-systemic
+version: 5
+name: Systemic
+description: |-
+  Zinc in the body of a healthy adult once it has left the gut wall. Plasma zinc (mg) exchanges with three tissue
+  pools: a fast one that turns over many times a day (liver is the main part of it in the published models), a slow
+  one that turns over in about a day, and a deep store that holds nine tenths of the model's body zinc and turns
+  over in months (muscle and bone). Zinc leaves plasma into the gut lumen with digestive secretions, and into urine.
+  A tracer given into a vein is followed through the same pools as a fraction of the dose.
+  It reads absorbed zinc from the gut component, and writes the zinc secreted into the gut for that component to read.
+  It is not a model of zinc inside cells, of red cells, of zinc bound to particular proteins, of losses through skin,
+  sweat, hair and semen, or of growth, pregnancy or lactation. No rate in it responds to zinc status: every exchange
+  and loss is a fixed fraction of the pool it leaves.
+  Written by hand.
+  WHY IT IS NEEDED
+  - Zinc is the library's second system. The gut zinc component stood alone, feeding enterocyte zinc to copper
+    absorption, with no body for the absorbed zinc to enter and nothing to return zinc to the gut.
+  STRUCTURE, AND WHERE IT COMES FROM
+  - Human tracer studies resolve plasma zinc and two tissue pools that exchange with it within days. The plasma
+    zinc, the two pool sizes and the two return rates are quoted from three such studies of different people
+    (young men, older men, women) and cited on the parameters. Uptake rates follow from steady state.
+  - The deep store is not measured. One study says its tracer pools (plasma, red cells and liver, over five days,
+    in patients) held a tenth of body zinc. That share is applied here to different pools, plasma and two tissue
+    pools from ten days of plasma kinetics, which gives a deep store of 1048 mg and a body zinc of 1164 mg. No
+    measured body zinc was in the abstracts read, so 1164 mg is compared with nothing. Treat the store's size as a
+    guess.
+  - k_deep_return is then set so that a label leaves the body with the measured half-time of 378 days. It is fixed
+    by that half-time only given three other things: the guessed size of the deep store, the guessed urinary loss,
+    and the fraction of secreted zinc the gut takes back.
+  - The derived values come out of examples/zinc/fits/healthy_state.py.
+  HEALTHY STATE (dietary zinc 10 mg/day)
+  - Absorbed 5.920 mg/day reaches plasma: 3.839 from the diet and 2.081 of secreted zinc taken back.
+  - Secreted into the gut 1.66777326 x 3.25 = 5.420 mg/day; urine 0.1538461538 x 3.25 = 0.500 mg/day; 5.420 + 0.500 = 5.920.
+  - Fast pool: 87.14153846 x 3.25 = 22.3 x 12.7 = 283.2 mg/day each way. Slow pool: 46.07538462 x 3.25 = 1.49 x 100.5
+    = 149.7 mg/day. Deep store: 1.258387227 x 3.25 = 0.00390225513 x 1048.05 = 4.090 mg/day.
+  - Plasma zinc turns over 87.14 + 46.08 + 1.26 + 1.67 + 0.15 = 136.3 times a day. That this is near the 127 and
+    131 per day measured rests on the mix of three studies, not on one fit.
+  THE TRACER
+  - The label is a trace: it adds no zinc and moves with the same fractional rates. Label secreted into the gut is
+    taken back in the fraction the gut component gives (frac_Zn_absorbed) at once; the rest counts as lost in stool.
+    The hours a label spends in the gut are left out.
+  WHICH RUN A NUMBER COMES FROM
+  - This component reads the gut zinc component, which reads plasma copper. So every run that includes it pulls in
+    the copper components as well, and every run of the copper model pulls this component in, although the copper
+    model record does not list it. Values stored as readings are from such runs.
+written_by: hand
+written_for: []
+model:
+  file: v5.ant
+  format: antimony
+  sha256: de2a1aaaa21beb8b94dc067b5bc308a9e260d0e8f34d97c97bb8c14ca5d5cfdf
+inputs:
+- name: J_Zn_absorbed
+  units: mg/day
+  description: Read from the model.
+- name: frac_Zn_absorbed
+  units: fraction
+  description: Read from the model.
+outputs:
+- name: Zn_plasma
+  units: mg
+  description: Plasma zinc
+- name: Zn_fast
+  units: mg
+  description: Tissue zinc that exchanges with plasma within hours; liver is the main part in the published
+    models
+- name: Zn_slow
+  units: mg
+  description: Tissue zinc that exchanges with plasma within days
+- name: Zn_deep
+  units: mg
+  description: Zinc that exchanges with plasma over months; muscle and bone
+- name: Zn_exchangeable
+  units: mg
+  description: 'Plasma, fast and slow pools together: the zinc a tracer reaches within days'
+- name: Zn_body
+  units: mg
+  description: All the zinc the model holds
+- name: Zn_plasma_turnover
+  units: 1/day
+  description: How many times a day plasma zinc is replaced
+- name: J_Zn_secreted
+  units: mg/day
+  description: Zinc secreted from plasma into the gut lumen
+- name: J_Zn_urine
+  units: mg/day
+  description: Urinary zinc
+- name: J_Zn_fast_uptake
+  units: mg/day
+  description: Zinc moving from plasma to the fast pool
+- name: J_Zn_fast_return
+  units: mg/day
+  description: Zinc returning from the fast pool to plasma
+- name: J_Zn_slow_uptake
+  units: mg/day
+  description: Zinc moving from plasma to the slow pool
+- name: J_Zn_slow_return
+  units: mg/day
+  description: Zinc returning from the slow pool to plasma
+- name: J_Zn_deep_uptake
+  units: mg/day
+  description: Zinc moving from plasma to the deep store
+- name: J_Zn_deep_return
+  units: mg/day
+  description: Zinc returning from the deep store to plasma
+- name: Zn_label_plasma
+  units: fraction of dose
+  description: Labelled zinc in plasma
+- name: Zn_label_fast
+  units: fraction of dose
+  description: Labelled zinc in the fast pool
+- name: Zn_label_slow
+  units: fraction of dose
+  description: Labelled zinc in the slow pool
+- name: Zn_label_deep
+  units: fraction of dose
+  description: Labelled zinc in the deep store
+- name: Zn_label_exchangeable
+  units: fraction of dose
+  description: Labelled zinc in plasma and the fast and slow pools
+- name: Zn_label_body
+  units: fraction of dose
+  description: Labelled zinc still in the body
+- name: Zn_label_urine
+  units: fraction of dose
+  description: Labelled zinc lost in urine so far
+- name: Zn_label_fecal
+  units: fraction of dose
+  description: Labelled zinc lost in stool so far
+- name: J_Zn_label_inject
+  units: fraction of dose/day
+  description: Labelled zinc entering plasma from the injected dose
+- name: J_Zn_label_fast_uptake
+  units: fraction of dose/day
+  description: Labelled zinc moving from plasma to the fast pool
+- name: J_Zn_label_fast_return
+  units: fraction of dose/day
+  description: Labelled zinc returning from the fast pool
+- name: J_Zn_label_slow_uptake
+  units: fraction of dose/day
+  description: Labelled zinc moving from plasma to the slow pool
+- name: J_Zn_label_slow_return
+  units: fraction of dose/day
+  description: Labelled zinc returning from the slow pool
+- name: J_Zn_label_deep_uptake
+  units: fraction of dose/day
+  description: Labelled zinc moving from plasma to the deep store
+- name: J_Zn_label_deep_return
+  units: fraction of dose/day
+  description: Labelled zinc returning from the deep store
+- name: J_Zn_label_fecal
+  units: fraction of dose/day
+  description: Labelled zinc lost in stool
+- name: J_Zn_label_urine
+  units: fraction of dose/day
+  description: Labelled zinc lost in urine
+parameters:
+- name: k_fast_return
+  units: 1/day
+  basis: 'Written by hand. 22.3 per day: the fractional turnover of the fast tissue pool in a compartmental
+    model of six healthy women (PMID:9174477, abstract). See its citation.'
+- name: k_slow_return
+  units: 1/day
+  basis: 'Written by hand. 1.49 per day: the fractional turnover of the slow tissue pool in the same model
+    (PMID:9174477, abstract). See its citation.'
+- name: k_fast_uptake
+  units: 1/day
+  basis: 'Written by hand. Not a free value. 22.3 x 12.7 / 3.25: what keeps the fast pool at 12.7 mg with
+    plasma zinc at 3.25 mg. The 12.7 mg is the second exchangeable pool of late-middle-aged men on placebo
+    (PMID:16002807) and the 3.25 mg the plasma zinc of young men (PMID:11533268); see the citations on
+    the pools.'
+- name: k_slow_uptake
+  units: 1/day
+  basis: 'Written by hand. Not a free value. 1.49 x 100.5 / 3.25: what keeps the slow pool at 100.5 mg
+    (PMID:16002807) with plasma zinc at 3.25 mg.'
+- name: k_deep_return
+  units: 1/day
+  basis: Worked out by examples/zinc/fits/healthy_state.py so that the slowest phase of a label's loss
+    from the body has a half-time of 378 days, the whole-body half-time of 65Zn in 36 patients on their
+    usual diet (PMID:7078417). The half-time fixes it only given the guessed size of the deep store (1048
+    mg), the guessed urinary loss (0.5 mg/day) and the fraction of secreted zinc taken back (0.384). Worked
+    out again on 2026-12-29 when that fraction's derivation changed.
+- name: k_deep_uptake
+  units: 1/day
+  basis: 'Not a free value, and it rests on a guess. k_deep_return x 1048.05 / 3.25: what keeps the deep
+    store at nine times the exchangeable zinc. The nine tenths is one study''s statement about its own
+    tracer pools (plasma, red cells and liver over five days, PMID:495783), applied here to different
+    pools; no measured body zinc was in hand to check the 1164 mg that results.'
+- name: k_secretion
+  units: 1/day
+  basis: 'Not a free value. 5.4203 / 3.25: zinc secreted into the gut in health over plasma zinc. The
+    secretion follows from balance: what is absorbed has to equal what is secreted plus urine, with secreted
+    zinc taken back like dietary zinc. Worked out by examples/zinc/fits/healthy_state.py. That zinc is
+    secreted into the gut and largely reabsorbed is cited; the amount is not taken from a source and is
+    about twice the measurements cited (2.79 mg/day secreted in women eating 7 mg/day, PMID:9174477; endogenous
+    faecal zinc 1.3 to 2.3 mg/day at 5 to 8 mg/day, PMID:8602591).'
+- name: k_urine
+  units: 1/day
+  basis: Written by hand. Guess. 0.5 mg/day over 3.25 mg of plasma zinc. The 0.5 mg/day is from general
+    knowledge of urinary zinc in adults; no source was checked.
+- name: tracer_iv
+  units: switch
+  basis: Written by hand. A setting, not a measurement. 1 gives one intravenous dose of labelled zinc
+    at the start of the run; 0 gives none.
+- name: k_inject
+  units: 1/day
+  basis: 'Written by hand. A bolus: half the dose is in plasma within 3 seconds. Not from a source; the
+    same value the copper model uses for an intravenous bolus.'
+- name: label_floor
+  units: fraction of dose
+  basis: Written by hand. Numerical. Below a billionth of the dose the injection slows so that the dose
+    pool cannot be pushed below zero. No physical meaning.
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: A healthy adult in zinc balance on a mixed diet; not growth, pregnancy, lactation or inflammation.
+evidence: []
+created: '2026-12-29'
