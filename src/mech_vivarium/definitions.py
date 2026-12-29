@@ -49,6 +49,9 @@ def check(fluxes: list[dict], needed: set[str], readable: set[str]) -> None:
             problems.append(f"the definition of flux {name} lacks {empty}")
         elif defined[name]["readable_as"] not in readable:
             problems.append(f"flux {name} is to be read as {defined[name]['readable_as']}, which the component neither writes nor reads")
+    for name, flux in sorted(defined.items()):
+        if "leaves_body" in flux and not (isinstance(flux["leaves_body"], str) and flux["leaves_body"].strip()):
+            problems.append(f"flux {name} gives leaves_body as {flux['leaves_body']!r}; it names the substance carried out, such as 'copper'")
     if problems:
         raise ValueError("; ".join(problems))
 
