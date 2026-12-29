@@ -1828,3 +1828,66 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   arms; the fit script names the component version it ran against but is not pinned to it.
 - Checks: 188 tests pass; 1433 tests replay with none differing; 278 readings in 108 records,
   none moved, no difference out of step.
+
+## The two misfits of the liver against an injected dose (2026-12-28)
+
+- **What was asked.** Two misfits were left after the tissue rates were fitted: the first two
+  minutes, and liver label over hours. Each had a suspected cause written into the record: a
+  tissue space that fills within two minutes, and a pool that gives label back over hours. Both
+  were taken to the sources before anything was built.
+- **The first two minutes: built and adopted.** Liver component v42 (v43 with the record carried
+  forward).
+  - The 2023 PET paper's own kinetic analysis has a compartment in skeletal muscle that exchanges
+    with blood within a minute or two (K1 0.14 mL per mL per minute, k2 0.72 per minute in
+    controls). The model's fastest tissue pool took copper at 0.10 per minute.
+  - The model now has a tissue space beside its two slower pools. Its return rate is PET's k2
+    for muscle, 1037 per day, not fitted. Its uptake rate, 590 per day, is fitted alone by
+    `examples/copper/fits/tissue_space.py`; blood and liver at 2 minutes decide it. It is about
+    half of what PET's K1 gives over 30 L of muscle, one SD of K1 below its mean.
+  - In health at 2 minutes: blood 0.439 of the dose (0.425 measured, 0.602 before), liver 0.154
+    (0.129 measured, 0.194 before). The three slower rates were not set again: with all five
+    free they move from 148, 50 and 56 to about 140, 45 and 57.
+  - What it costs: the liver at 10 minutes is 0.207 (0.252 measured, 0.243 before) and at 90
+    minutes 0.377 (0.422 measured, 0.390 before); plasma label falls to a tenth in 27 minutes
+    (22 measured, 23 before). Nothing moves from 6 hours on.
+  - Carriers and patients gain and lose the same way: blood at 2 minutes 44% and 45% where it
+    was 60% and 62% (33% and 32% measured, with SDs of 11 and 14), liver at 90 minutes 38% and
+    37% where it was 40% and 38% (46% and 43% measured).
+  - Regression: 447 dependent tests unchanged. No stored test reads the model before an hour.
+- **The hours scale: not built, because the sources do not support it.**
+  - The record said both studies have liver label still rising at 6 hours. They do not show
+    that. Both scanned at 1.5, 6 and 20 hours only, and "peaks at 6 hours" is the highest of
+    three scans. The model's liver is also higher at 6 hours than at 90 minutes; its highest
+    value is at about 4 hours, a time nobody scanned.
+  - A pool that gives label back over hours is not what the tissue data show. PET's muscle and
+    fat hold 26.5% of the dose at 90 minutes and 25.6% at 6 hours. The model's tissue already
+    gives back about 7 points over those hours, and its liver rises by 4.5 points where the
+    measured mean rises by 2.4.
+  - What is low is the level: 0.377 against 0.422 at 90 minutes, 0.423 against 0.446 and 0.47 at
+    6 hours. The model sends more of a dose to deep tissue (48% at 6 hours) than PET finds
+    outside the liver (35%, with 12 to 15% of the dose not found). Lowering that would raise the
+    liver at 20 hours too, where the model matches. Recorded as a new difference, "liver label
+    from 90 minutes to 6 hours"; the stored test of the second study's 47% still disagrees and
+    its resolution is rewritten.
+- **PET's muscle rates were not all taken.** With PET's K1 as measured the space takes too much
+  (blood 0.35 at 2 minutes). PET's k4 for muscle would empty its second compartment within
+  hours, while the same paper's scans have muscle holding 17 to 18% of the dose from 90 minutes
+  to 20 hours. PET has the slower compartment behind the fast one; here all three pools draw on
+  plasma, and that order was not tested.
+- **One prediction changed sides again.** With ATP7B at 10% the plasma tracer ratio (48 hours
+  over 2 hours) is 0.38, under the cut-off of about 0.4, where it was 0.41. It has now been 0.38,
+  0.46, 0.41 and 0.38 under four settings of the tissue pools.
+- **Brought along.** 26 citations and 4 differences restated by `mech readings --restate`; 10
+  citations and 4 differences written or rewritten by hand (`examples/copper/citations/fast-tissue-space.yaml`);
+  two predictions re-recorded; the fit script for the three slower rates now says its stated
+  results are those of the model before the space.
+- **What would decide what is left.** The blood curve between 10 and 90 minutes (Figure 2A of
+  the 2023 paper, not digitised) for the time to a tenth; a scan between 1.5 and 6 hours, or the
+  second study's dynamic liver curve, for where liver label is highest.
+- **Left stale, and why.** `difference-plasma-clearance-of-injected-copper-in-health` still says in
+  its reconciliation that the model reaches a tenth "at about 23 minutes"; it is 27. Its numbers
+  are restated, but a difference that was `changed` cannot have its plain sentences rewritten
+  once its citation no longer says `differs`.
+- Checks: 188 tests pass; 1433 tests replay with none differing; outcomes 368 of 1433 agreeing
+  before and after, none changed; 303 readings in 113 records, none moved, no difference out of
+  step.

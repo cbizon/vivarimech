@@ -28,6 +28,19 @@ What the runs show, so that a reader need not rerun them to know:
   with the liver at 10 minutes.
 
 The fit is started from several places and the best is kept; the starts and where each ends are printed.
+
+Since liver v42 the model also has a fast tissue space (k_space_in, k_space_out; its fit is tissue_space.py). The
+results above are those of the model before the space was added, when the three rates here were adopted; the script
+reads the latest model text, so run now it fits them with the space in place and gives different numbers:
+- with --with-other-studies no start ends below the adopted rates, which score 0.166 on those twelve points; the best
+  of the six starts stops at 0.172 near 105, 36 and 56, and the others stall higher;
+- on the PET points alone the best start ends near 137, 95 and 58, sum of squares 0.099, against 0.133 for the adopted
+  rates;
+- with --with-two-minutes every start ends near 188, 144 and 57.5, sum of squares 0.132 against 0.167 for the adopted
+  rates, and the 2-minute points are met without the 650 and 396 they asked for before.
+So the PET points still pull the two faster rates up and the time to a tenth still holds them down, as before the
+space. The three rates were not set again when the space was added: tissue_space.py with --all-five lets them move
+with the space's rates, and they end at 139 to 143, 44 to 46 and 57.
 """
 
 import math

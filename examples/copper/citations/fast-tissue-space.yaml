@@ -1,0 +1,425 @@
+# What the fast tissue space of the liver and plasma component rests on (liver v42), what is left of the difference at
+# two minutes, and why no pool returning label over hours was built. Recorded with:  uv run mech cite <this file>
+model: copper
+
+citations:
+- key: muscle-k2-controls
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:k_space_out"}
+  pmid: 37886434
+  where: fulltext
+  quote: "Table 3 (Kinetic parameters K1, k2, k3 and k4.) :: Healthy controls :: K1ˆ = 0.14 ± 0.07; k2⊗ = 0.72 ± 0.29; k3⊗ = 0.016 ± 0.014; k4⊗ = 0.0054 ± 0.0077"
+  says: In eight healthy controls PET's two-compartment fit of skeletal muscle gave a return from the fast muscle compartment to blood, k2, of 0.72 per minute (SD 0.29).
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+  organism: "adults: 8 healthy controls"
+  source_value: "k2 0.72 per minute, 1037 per day. The quoted row is the healthy-controls row of the skeletal-muscle block of Table 3; the table rows as stored do not carry the organ, and the paper's running text gives the same four numbers after 'Skeletal muscle ... Healthy controls'."
+  templates:
+    model_value: "k_space_out {v[0]:.4g} per day"
+    comparable: "Taken from the source and not fitted: model over measured {r[0]:.2f}. The paper reads the fast compartment as likely the myocyte cytosol; the model does not say what its space is."
+  readings:
+  - {name: k_space_out, units: per day, component: copper-hepatic-systemic, parameter: k_space_out, measured: 1036.8}
+
+- key: muscle-k1-controls
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:k_space_in"}
+  pmid: 37886434
+  where: fulltext
+  quote: "Table 3 (Kinetic parameters K1, k2, k3 and k4.) :: Healthy controls :: K1ˆ = 0.14 ± 0.07; k2⊗ = 0.72 ± 0.29; k3⊗ = 0.016 ± 0.014; k4⊗ = 0.0054 ± 0.0077"
+  says: In eight healthy controls PET's fit of skeletal muscle gave a clearance from blood into the fast muscle compartment, K1, of 0.14 mL of blood per mL of muscle per minute (SD 0.07).
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: "adults: 8 healthy controls"
+  source_value: "K1 0.14 mL of blood per mL of muscle per minute; 1109 per day of plasma copper for 30 L of muscle, 3 L of plasma and a haematocrit of 0.45. The quoted row is the healthy-controls row of the skeletal-muscle block of Table 3; the table rows as stored do not carry the organ, and the paper's running text gives the same four numbers after 'Skeletal muscle ... Healthy controls'."
+  templates:
+    model_value: "k_space_in {v[0]:.3g} per day, fitted to blood and liver label (examples/copper/fits/tissue_space.py)"
+    comparable: "Model over measured {r[0]:.2f}. The measured figure is K1 over 30 L of muscle (the paper's volume), 3 L of plasma and a haematocrit of 0.45 (assumed, as for k_hepatic_uptake). The SD of K1 is half its mean, so the fitted rate is about one SD below it. With the measured rate in the model blood holds 35% of the dose at 2 minutes against 42.5% measured."
+  readings:
+  - {name: k_space_in, units: per day, component: copper-hepatic-systemic, parameter: k_space_in, measured: 1108.8}
+
+- key: two-minutes
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:tissue_uptake"}
+  passage: passage-2bfc42df6e
+  says: Two minutes after the bolus, healthy controls had 42.5% of the dose in blood and 12.9% in liver.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+  organism: "adults: 8 healthy controls, 5 carriers, 9 treated Wilson disease patients off treatment for 3 days"
+  source_value: blood 42.49% (SD 3.39), liver 12.86% (SD 3.26) of dose at 2 min in controls
+  templates:
+    model_value: "plasma label at 2 min {v[0]:.3g}%; liver label at 2 min {v[1]:.3g}%; label in the fast tissue space {v[2]:.3g}% (worked out from the model)"
+    comparable: "Model over measured: plasma label at 2 min {r[0]:.2f} ({v[0]:.3g} against {m[0]:g}); liver label at 2 min {r[1]:.2f} ({v[1]:.3g} against {m[1]:g}). These two points decide k_space_in, so the agreement is what the fit leaves, not a test. Before the space was added the model had 60.2% and 19.4%. What is outside blood and liver cannot be read off as the remainder: the paper's organ shares for controls add to about 120% at 2 minutes, which it puts down to how organ volumes and blood within organs were handled. Liver includes the blood within it."
+  runs:
+  - &two {name: "healthy, 2 min after a dose", duration_days: 0.001388888888888889, interval_days: 6.944444444444444e-05, history_days: 3650.0, history_interval_days: 10.0, perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]}
+  readings:
+  - {name: plasma label at 2 min, units: "% of dose", run: "healthy, 2 min after a dose", observable: label_plasma, scale: 100, measured: 42.49}
+  - {name: liver label at 2 min, units: "% of dose", run: "healthy, 2 min after a dose", observable: label_hepatocyte, scale: 100, measured: 12.86}
+  - {name: label in the fast tissue space at 2 min, units: "% of dose", run: "healthy, 2 min after a dose", observable: label_tissue_space, scale: 100}
+
+- key: muscle-pooled
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:tissue_uptake"}
+  passage: passage-df17128065
+  says: Muscle clears non-ceruloplasmin copper from 5.7 L of blood a minute, five times the liver, and returns 76% of its fast pool each minute.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  templates:
+    model_value: "k_space_in {v[0]:.3g} per day; k_space_out {v[1]:.4g} per day; k_tissue_in {v[2]:.3g} per day; k_tissue_out {v[3]:.3g} per day; k_deep_in {v[4]:.3g} per day (worked out from the model)"
+    comparable: "PET's pooled muscle constants, K1 0.19 mL per mL per minute and k2 0.76 per minute, are 1505 and 1094 per day of plasma copper for 30 L of muscle, 3 L of plasma and a haematocrit of 0.45; the controls' 0.14 and 0.72 are 1109 and 1037. The model's fast space takes copper at {r[0]:.2f} of the pooled uptake and returns it at {r[1]:.2f} of the pooled return. PET's second muscle compartment is fed from the first (k3 0.015 per minute, 22 per day; k4 0.0045 per minute, 6.5 per day); the model's slower pools are fed from plasma. Versions of this record before the space was added set the constants over an assumed 5 L of blood, 1210 to 1640 per day. The source constants describe the first 90 minutes only."
+  readings:
+  - {name: k_space_in, units: per day, component: copper-hepatic-systemic, parameter: k_space_in, measured: 1504.8}
+  - {name: k_space_out, units: per day, component: copper-hepatic-systemic, parameter: k_space_out, measured: 1094.4}
+  - {name: k_tissue_in, units: per day, component: copper-hepatic-systemic, parameter: k_tissue_in}
+  - {name: k_tissue_out, units: per day, component: copper-hepatic-systemic, parameter: k_tissue_out}
+  - {name: k_deep_in, units: per day, component: copper-hepatic-systemic, parameter: k_deep_in}
+
+- key: muscle-and-fat-keep-their-label
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:tissue_return"}
+  pmid: 37886434
+  where: fulltext
+  quote: "90 min7.48 ± 3.556.68 ± 1.608.60 ± 4.2816.49 ± 3.5314.86 ± 1.6117.89 ± 5.166 h5.01 ± 2.314.33 ± 1.497.97 ± 5.6214.50 ± 1.7913.92 ± 2.3717.58 ± 4.7520 h2.78 ± 1.272.68 ± 0.695.90 ± 3.67∗13.83 ± 4.7714.79 ± 2.6516.75 ± 5.29"
+  says: In healthy controls skeletal muscle held 17.9% of the dose at 90 minutes, 17.6% at 6 hours and 16.8% at 20 hours, and subcutaneous fat 8.6%, 8.0% and 5.9%. Between 90 minutes and 6 hours the two together gave back under one point of the dose.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: "adults: 8 healthy controls, 5 carriers, 9 treated Wilson disease patients off treatment for 3 days"
+  source_value: "muscle plus fat 26.5% of dose at 90 min, 25.6% at 6 h, 22.7% at 20 h in controls (the quote is the fat and muscle columns of Table 2 as the full text runs them together: patients, carriers, controls for fat, then the same for muscle)"
+  templates:
+    model_value: "label in the hour-scale tissue pool {v[0]:.3g}% of the dose at 90 min and {v[1]:.3g}% at 6 h; in deep tissue {v[2]:.3g}% and {v[3]:.3g}%; in the fast space {v[4]:.3g}% and {v[5]:.3g}%"
+    comparable: "The model's tissue outside the liver gives label back between 90 minutes and 6 hours, several points of the dose on balance (the hour-scale pool and the space empty; deep tissue takes part of it and the liver the rest). PET's muscle and fat give back 0.9 points over the same hours, and all the organs it measures outside liver, blood and gut 0.8 (35.3% then 34.5%). So the model already returns more label over hours than the measured tissues do. It also holds more outside the liver at 90 minutes than PET finds there: 35% in measured organs, with 15% of the dose not found in any."
+  runs:
+  - &ninety {name: "healthy, 90 min after a dose", duration_days: 0.0625, interval_days: 0.003125, history_days: 3650.0, history_interval_days: 10.0, perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]}
+  - &six {name: "healthy, 360 min after a dose", duration_days: 0.25, interval_days: 0.0125, history_days: 3650.0, history_interval_days: 10.0, perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]}
+  readings:
+  - {name: label in the hour-scale tissue pool at 90 min, units: "% of dose", run: "healthy, 90 min after a dose", observable: label_tissue, scale: 100}
+  - {name: label in the hour-scale tissue pool at 6 h, units: "% of dose", run: "healthy, 360 min after a dose", observable: label_tissue, scale: 100}
+  - {name: label in deep tissue at 90 min, units: "% of dose", run: "healthy, 90 min after a dose", observable: label_tissue_deep, scale: 100}
+  - {name: label in deep tissue at 6 h, units: "% of dose", run: "healthy, 360 min after a dose", observable: label_tissue_deep, scale: 100}
+  - {name: label in the fast space at 90 min, units: "% of dose", run: "healthy, 90 min after a dose", observable: label_tissue_space, scale: 100}
+  - {name: label in the fast space at 6 h, units: "% of dose", run: "healthy, 360 min after a dose", observable: label_tissue_space, scale: 100}
+
+- key: scans-at-three-times-2020
+  target: {kind: components, id: copper-hepatic-systemic}
+  pmid: 32556736
+  where: fulltext
+  quote: "This was followed by three consecutive whole-body PET/CT scans (top of skull to mid-thigh; 6 bed positions) performed at 1.5, 6, and 20 h after tracer administration"
+  says: After the 90-minute dynamic scan the liver was imaged at 1.5, 6 and 20 hours only. The paper's "peaking at 6 h" is the highest of those three scans; it does not show whether the liver was still rising at 6 hours.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  organism: "adults: 4 healthy people given intravenous 64Cu"
+  templates:
+    model_value: "liver label {v[0]:.3g}% of the dose at 90 min, {v[1]:.3g}% at 4 h and {v[2]:.3g}% at 6 h"
+    comparable: "The model's liver label is also higher at 6 hours than at 90 minutes and lower again at 20 hours. Its highest value is at about 4 hours, a time neither PET study scanned."
+  runs:
+  - *ninety
+  - &four {name: "healthy, 240 min after a dose", duration_days: 0.16666666666666666, interval_days: 0.008333333333333333, history_days: 3650.0, history_interval_days: 10.0, perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]}
+  - *six
+  readings:
+  - {name: liver label at 90 min, units: "% of dose", run: "healthy, 90 min after a dose", observable: label_hepatocyte, scale: 100}
+  - {name: liver label at 4 h, units: "% of dose", run: "healthy, 240 min after a dose", observable: label_hepatocyte, scale: 100}
+  - {name: liver label at 6 h, units: "% of dose", run: "healthy, 360 min after a dose", observable: label_hepatocyte, scale: 100}
+
+- key: scans-at-three-times-2022
+  target: {kind: components, id: copper-hepatic-systemic}
+  pmid: 34773664
+  where: fulltext
+  quote: "followed by three consecutive static PET (one time point, whole body) scans at 1.5, 6, and 20 h"
+  says: The second PET series, whose liver data the 2023 paper says it reuses, also imaged the liver at 1.5, 6 and 20 hours only after the dynamic scan. Its statement that liver 64Cu peaked at 6 hours in controls and carriers is again the highest of three scans.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  organism: "adults: healthy controls, carriers and Wilson disease patients"
+
+# Records that spoke of two tissue pools, restated for three; and the citation the difference below still rests on.
+- key: tissue-at-ten-minutes
+  target:
+    kind: components
+    id: copper-hepatic-systemic
+    part: flux:tissue_uptake
+  passage: passage-750bdbf99f
+  says: Ten minutes after injection skeletal muscle held 48% of the dose in controls and subcutaneous fat 11%.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  organism: 'adults: 8 healthy controls, 5 carriers, 9 treated Wilson disease patients off treatment for 3 days'
+  source_value: muscle 47.65 +/- 17.51% and fat 11.21 +/- 5.01% of dose at 10 min in controls (right and left blocks of the row)
+  templates:
+    model_value: label in the fast tissue space at 10 min {v[0]:.3g}%; in the hour-scale tissue pool {v[1]:.3g}%; in deep tissue {v[2]:.3g}% (worked out from the model)
+    comparable: 'Not the same thing: muscle and fat are two organs, and the paper''s organ shares add to 130% at 10 minutes, which it puts down to its organ volumes and to blood counted within organs. The
+      model''s three tissue pools stand for everything outside blood and liver. Together they hold about as much at 10 minutes as muscle and fat are given (59%).'
+  runs:
+  - name: healthy, 10 min after a dose
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.006944444444444444
+    interval_days: 0.0003472222222222222
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: label in the fast tissue space at 10 min
+    units: '% of dose'
+    run: healthy, 10 min after a dose
+    observable: label_tissue_space
+    scale: 100
+  - name: label in the hour-scale tissue pool at 10 min
+    units: '% of dose'
+    run: healthy, 10 min after a dose
+    observable: label_tissue
+    scale: 100
+  - name: label in deep tissue at 10 min
+    units: '% of dose'
+    run: healthy, 10 min after a dose
+    observable: label_tissue_deep
+    scale: 100
+- key: outside-the-liver-at-ninety-minutes
+  target:
+    kind: components
+    id: copper-hepatic-systemic
+    part: flux:tissue_uptake
+  passage: passage-73ff614cb2
+  says: At 90 minutes more than half of the dose was still outside the liver.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+  organism: 'adults: 8 healthy controls, 5 carriers, 9 treated Wilson disease patients off treatment for 3 days'
+  source_value: over 50% of dose in extrahepatic tissues at 90 min
+  templates:
+    model_value: label in the fast tissue space at 90 min {v[0]:.3g}%; in the hour-scale tissue pool {v[1]:.3g}%; in deep tissue {v[2]:.3g}%; plasma label at 90 min {v[3]:.3g}% (worked out from the model)
+    comparable: 'Totals agree. The split does not: muscle and fat together held 26.5% in controls, about half of what the model''s three tissue pools hold, the rest being in kidneys, marrow, gut wall and
+      other organs, with 15% of the dose not found in any organ measured.'
+  runs:
+  - name: healthy, 90 min after a dose
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.0625
+    interval_days: 0.003125
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: label in the fast tissue space at 90 min
+    units: '% of dose'
+    run: healthy, 90 min after a dose
+    observable: label_tissue_space
+    scale: 100
+  - name: label in the hour-scale tissue pool at 90 min
+    units: '% of dose'
+    run: healthy, 90 min after a dose
+    observable: label_tissue
+    scale: 100
+  - name: label in deep tissue at 90 min
+    units: '% of dose'
+    run: healthy, 90 min after a dose
+    observable: label_tissue_deep
+    scale: 100
+  - name: plasma label at 90 min
+    units: '% of dose'
+    run: healthy, 90 min after a dose
+    observable: label_plasma
+    scale: 100
+- key: liver-at-twenty-hours
+  target:
+    kind: components
+    id: copper-hepatic-systemic
+  passage: passage-ff81467c72
+  says: Twenty hours after a dose the liver holds 39% of it in controls and 65% in patients with Wilson disease; blood holds 4.0% and 1.4%.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: adults
+  source_value: liver 39.24 +/- 12.09 % in controls, 64.93 in patients
+  templates:
+    model_value: liver label at 20 h {v[0]:.3g}%; liver label at 6 h {v[1]:.3g}%; liver label at 20 h, ATP7B 0.02 {v[2]:.3g}% (worked out from the model)
+    comparable: 'Model over measured: liver label at 20 h {r[0]:.2f} ({v[0]:.3g} against {m[0]:g}); liver label at 6 h {r[1]:.2f} ({v[1]:.3g} against {m[1]:g}); liver label at 20 h, ATP7B 0.02 {r[2]:.2f}
+      ({v[2]:.3g} against {m[2]:g}). The two health values are among the points the tissue rates were fitted to. The difference is in the patients, whose liver label at 20 hours the model has more than
+      two SDs below (SD 7.7).'
+  runs:
+  - name: healthy, 1200 min after a dose
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.8333333333333334
+    interval_days: 0.04166666666666667
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: healthy, 360 min after a dose
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.25
+    interval_days: 0.0125
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: ATP7B 0.02, 1200 min after a dose
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.8333333333333334
+    interval_days: 0.04166666666666667
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: liver label at 20 h
+    units: '% of dose'
+    run: healthy, 1200 min after a dose
+    observable: label_hepatocyte
+    scale: 100
+    measured: 39.24
+  - name: liver label at 6 h
+    units: '% of dose'
+    run: healthy, 360 min after a dose
+    observable: label_hepatocyte
+    scale: 100
+    measured: 44.58
+  - name: liver label at 20 h, ATP7B 0.02
+    units: '% of dose'
+    run: ATP7B 0.02, 1200 min after a dose
+    observable: label_hepatocyte
+    scale: 100
+    measured: 64.93
+
+differences:
+- id: where an injected dose is at two minutes
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:tissue_uptake"}
+  kind: value
+  standing: changed
+  cites: [muscle-k1-controls]
+  model: written from the readings below, by the template
+  templates:
+    model: "Two minutes after a bolus the model has {v[0]:.0f}% of the dose in plasma and {v[1]:.0f}% in liver. A tissue space takes the fast form at {v[2]:.3g} per day and returns it at {v[3]:.4g}; the slower tissue pool takes it at {v[4]:.3g} per day."
+    size: "Blood {r[0]:.2f} and liver {r[1]:.2f} times the measured share at 2 minutes. The space's uptake rate is {r[2]:.2f} of PET's K1 for muscle in controls."
+  literature: PET has 42% of the dose in blood and 13% in liver at 2 minutes in healthy controls (SD 3.4 and 3.3); muscle is given 34% and fat 7%. The organ shares add to about 120% at 2 minutes, because blood inside organs is counted twice. PET's fit of muscle gives a fast compartment with K1 0.14 mL per mL per minute and k2 0.72 per minute in controls.
+  reconcile: What is left is the size of the space. Its return rate is PET's k2 for muscle; its uptake rate is fitted to blood and liver and comes out at about half of PET's K1 taken over 30 L of muscle and 3 L of plasma, which is one SD of K1 below its mean. With PET's K1 as measured the model takes too much (blood 35% at 2 minutes). The liver at 2 minutes is still a fifth above PET, inside one SD.
+  explanation: "Changed on 2026-12-28 (proposal-adopt-fast-tissue-space): a tissue space that fills within a minute or two was added. Blood at 2 minutes was 60% of the dose in the model and liver 19%; they are 44% and 15%. The cost is the liver at 10 and 90 minutes and the time for plasma label to fall to a tenth, which have their own records."
+  runs: [*two]
+  readings:
+  - {name: plasma label at 2 min, units: "% of dose", run: "healthy, 2 min after a dose", observable: label_plasma, scale: 100, measured: 42.49}
+  - {name: liver label at 2 min, units: "% of dose", run: "healthy, 2 min after a dose", observable: label_hepatocyte, scale: 100, measured: 12.86}
+  - {name: k_space_in, units: per day, component: copper-hepatic-systemic, parameter: k_space_in, measured: 1108.8}
+  - {name: k_space_out, units: per day, component: copper-hepatic-systemic, parameter: k_space_out}
+  - {name: k_tissue_in, units: per day, component: copper-hepatic-systemic, parameter: k_tissue_in}
+  of_model: copper
+
+- id: speed and order of tissue uptake
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:tissue_uptake"}
+  kind: structure
+  standing: changed
+  cites: [muscle-pooled]
+  model: written from the readings below, by the template
+  templates:
+    model: "The fast form of plasma copper feeds three tissue pools side by side: a space at {v[0]:.3g} per day (returning at {v[1]:.4g} per day), a pool at {v[2]:.3g} per day (returning at {v[3]:.3g} per day) and a deep pool at {v[4]:.3g} per day."
+    size: "The space takes copper at {r[0]:.2f} of PET's pooled muscle uptake and returns it at {r[1]:.2f} of PET's return. PET's second muscle compartment is fed from the first at 22 per day and returns at 6.5 per day; the model's second pool is fed from plasma at {v[2]:.3g} and returns at {v[3]:.3g}."
+  literature: "PET: muscle clears 5.7 L of blood a minute and returns 76% of its fast pool a minute; a deeper pool is fed from the fast one at 22 per day and returns at 6.5 per day. Muscle and fat hold 59% of the dose at 10 min, 26.5% at 90 minutes and 25.6% at 6 hours."
+  reconcile: The speed is now in the model. The order is not. PET's muscle model puts the slower compartment behind the fast one; here all three pools draw on plasma. PET's own k4 for muscle, 6.5 to 7.8 per day, would empty the second compartment within hours, and its static scans have muscle holding the same 17 to 18% of the dose from 90 minutes to 20 hours, so the source's rates for the second compartment were not taken. Fitting muscle's own time course, which the model does not read, would say whether the slower pools sit behind the space.
+  explanation: "Changed on 2026-12-28 (proposal-adopt-fast-tissue-space): the model has a tissue space that fills within a minute or two, with PET's return rate for muscle. It was restated on 2026-12-27 after proposal-adopt-plasma-copper-two-forms."
+  readings:
+  - {name: k_space_in, units: per day, component: copper-hepatic-systemic, parameter: k_space_in, measured: 1504.8}
+  - {name: k_space_out, units: per day, component: copper-hepatic-systemic, parameter: k_space_out, measured: 1094.4}
+  - {name: k_tissue_in, units: per day, component: copper-hepatic-systemic, parameter: k_tissue_in}
+  - {name: k_tissue_out, units: per day, component: copper-hepatic-systemic, parameter: k_tissue_out}
+  - {name: k_deep_in, units: per day, component: copper-hepatic-systemic, parameter: k_deep_in}
+  of_model: copper
+
+- id: liver label from 90 minutes to 6 hours
+  target: {kind: components, id: copper-hepatic-systemic}
+  kind: value
+  standing: open
+  cites: [muscle-and-fat-keep-their-label]
+  tests: [test-d80f6b6761@v15]
+  model: written from the readings below, by the template
+  templates:
+    model: "Liver label is {v[0]:.3g}% of the dose at 90 minutes, {v[1]:.3g}% at 4 hours, where it is highest, and {v[2]:.3g}% at 6 hours. Label in the hour-scale tissue pool falls from {v[4]:.3g}% to {v[5]:.3g}% between 90 minutes and 6 hours."
+    size: "Model over measured: liver at 90 minutes {r[0]:.2f}, at 6 hours {r[2]:.2f} against the study of eight and {r[3]:.2f} against the study of four."
+  literature: "By PET the liver holds 42.2% of the dose at 90 minutes and 44.6% at 6 hours in eight controls (SD 6.4 and 7.6), and 47% at 6 hours in four people in a second study (SD 1.35). Both studies scanned at 1.5, 6 and 20 hours only: 'peaks at 6 hours' is the highest of three scans, and neither shows the liver still rising at 6 hours. Muscle and fat together hold 26.5% of the dose at 90 minutes and 25.6% at 6 hours."
+  reconcile: "Not a tissue pool that gives label back over hours. That was the suspicion, and the sources do not support it: the measured tissues give back under one point of the dose between 90 minutes and 6 hours, and the model's tissue already gives back more than that. The model's liver also rises more between the two scans than the measured mean does. What is low is the level, from 90 minutes on, and the model holds more label outside the liver at 90 minutes than PET finds in the organs it measures (35%, with 15% of the dose not found). Taking less into deep tissue would raise the liver at 6 hours and at 20 hours together, and the model is already at the measured 20-hour value; so that alone would not close it. The liver would also have to lose label faster between 6 and 20 hours than it does here (5.3 points of the dose measured in the study of eight, 3.5 in the model). The stored test of the second study's 47% stays disagreeing. A whole-body scan between 1.5 and 6 hours, or the dynamic liver curve of the second study (its Figure 2), would say where the liver's label is highest."
+  runs: [*ninety, *four, *six]
+  readings:
+  - {name: liver label at 90 min, units: "% of dose", run: "healthy, 90 min after a dose", observable: label_hepatocyte, scale: 100, measured: 42.15}
+  - {name: liver label at 4 h, units: "% of dose", run: "healthy, 240 min after a dose", observable: label_hepatocyte, scale: 100}
+  - {name: liver label at 6 h, units: "% of dose", run: "healthy, 360 min after a dose", observable: label_hepatocyte, scale: 100, measured: 44.58}
+  - {name: liver label at 6 h against the second study, units: "% of dose", run: "healthy, 360 min after a dose", observable: label_hepatocyte, scale: 100, measured: 47.0}
+  - {name: label in the hour-scale tissue pool at 90 min, units: "% of dose", run: "healthy, 90 min after a dose", observable: label_tissue, scale: 100}
+  - {name: label in the hour-scale tissue pool at 6 h, units: "% of dose", run: "healthy, 360 min after a dose", observable: label_tissue, scale: 100}
+  of_model: copper
+
+- id: early distribution of an injected dose
+  target:
+    kind: components
+    id: copper-hepatic-systemic
+  kind: value
+  standing: changed
+  cites:
+  - liver-at-twenty-hours
+  model: written from the readings below, by the template
+  templates:
+    model: Ten minutes after an intravenous bolus blood holds {v[0]:.0f}% of the dose and the liver {v[1]:.0f}%; the healthy liver holds {v[2]:.0f}% at 6 hours and {v[3]:.0f}% at 20 hours.
+    size: 'Model over measured: blood at 10 minutes {r[0]:.2f}; liver at 10 minutes {r[1]:.2f}, at 6 hours {r[2]:.2f}, at 20 hours {r[3]:.2f}.'
+  literature: PET gives 21% in blood at 10 minutes, and a healthy liver share falling from 45% at 6 hours to 39% at 20 hours.
+  reconcile: 'The 10-minute excess in blood was the dose entering over minutes in the model; as a bolus it is gone. Since the fast tissue space was added (liver v42) the liver at 10 minutes is a fifth below
+    PET, 20.7% against 25.2% with an SD of 9.9: that is what meeting the 2-minute points cost, and it is inside one SD. The liver at 6 and 20 hours did not move. In health nothing here is outside PET''s
+    spread; the citation still reports a difference for patients'' liver at 20 hours.'
+  explanation: 'Changed on 2026-12-27 (proposal-adopt-plasma-copper-two-forms): blood at 10 minutes 31% where it was 41% (PET 21%); liver 45% then 42% (PET 45% then 39%). Changed on 2026-12-28 (proposal-adopt-bolus-dose):
+    the dose is a bolus, and blood at 10 minutes is 23% against 21% measured. Numbers restated on 2026-12-28 for the refitted tissue rates (proposal-adopt-tissue-rates-refitted). Changed on 2026-12-28 (proposal-adopt-fast-tissue-space):
+    the liver at 10 minutes is 21% where it was 24% (PET 25%).'
+  runs:
+  - name: healthy, 10 min after a dose
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.006944444444444444
+    interval_days: 0.0003472222222222222
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: healthy, 360 min after a dose
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.25
+    interval_days: 0.0125
+    history_days: 3650.0
+    history_interval_days: 10.0
+  - name: healthy, 1200 min after a dose
+    perturbation:
+    - component: copper-hepatic-systemic
+      parameter: tracer_iv
+      value: 1.0
+      after_history: true
+    duration_days: 0.8333333333333334
+    interval_days: 0.04166666666666667
+    history_days: 3650.0
+    history_interval_days: 10.0
+  readings:
+  - name: plasma label at 10 min
+    units: '% of dose'
+    run: healthy, 10 min after a dose
+    observable: label_plasma
+    scale: 100
+    measured: 21.24
+  - name: liver label at 10 min
+    units: '% of dose'
+    run: healthy, 10 min after a dose
+    observable: label_hepatocyte
+    scale: 100
+    measured: 25.22
+  - name: liver label at 6 h
+    units: '% of dose'
+    run: healthy, 360 min after a dose
+    observable: label_hepatocyte
+    scale: 100
+    measured: 44.58
+  - name: liver label at 20 h
+    units: '% of dose'
+    run: healthy, 1200 min after a dose
+    observable: label_hepatocyte
+    scale: 100
+    measured: 39.24
+  of_model: copper
