@@ -6,7 +6,7 @@ What is fitted: k_space_in of copper-hepatic-systemic (its latest version, or th
 with the starting amount of the space following from it so that the healthy state is kept. Everything else in the
 model is held, the three slower tissue rates included. k_space_out is not fitted: it is 0.72 per minute, borrowed from
 the k2 that PET's kinetic analysis gives for skeletal muscle in healthy controls (Table 3 of PMID:37886434). The space
-is not skeletal muscle (see below), so that rate is a convention and not a measurement of this pool.
+is not identified with skeletal muscle (see below), so that rate is a convention and not a measurement of this pool.
 
 What it is fitted to: thirteen points in healthy people, each with the same weight, each judged by the log of the
 model's value over the measured one. Twelve are from Table 2 of PMID:37886434, eight controls after an intravenous
@@ -41,7 +41,7 @@ What the runs show, so that a reader need not rerun them to know:
 - --in-series, all five rates free with the hour-scale pool behind the space: sum of squares 0.160 to 0.161, the same
   as side by side. The space again holds 0.56 to 0.60 of what plasma holds; the pool behind it is fed at 245 to 261
   per day of the space and returns at 46 to 49. Blood and liver label cannot tell the two orders apart.
-- the space is not skeletal muscle. Measured muscle holds 0.335 of the dose at 2 minutes and 0.477 at 10; the space
+- the space is not identified with skeletal muscle. Measured muscle holds 0.335 of the dose at 2 minutes and 0.477 at 10; the space
   holds 0.242 and then 0.136, falling with plasma. The space and the hour-scale pool together (0.360, 0.437, 0.189 at
   2, 10 and 90 minutes) follow measured muscle (0.335, 0.477, 0.179) and then empty where muscle keeps 0.17 to 20
   hours. Every run prints this comparison; it is not fitted.

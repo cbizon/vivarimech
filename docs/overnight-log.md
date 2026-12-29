@@ -1950,3 +1950,32 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
 - **Left.** The wrong group sizes are also in the attachment that the first citation wrote on
   `passage-0ba29fd23c`; a new version of that passage here would collide with the one pull
   request 24 writes. 32 other citations carry the same organism line and were not touched.
+
+### Main merged in; the second review of pull request 26 answered (2026-12-29)
+
+- **Merged `origin/main`** (pull requests 23 and 24) into the branch with no conflicts. No
+  reading moved: the space does not change the healthy state, and the several hundred readings
+  that came with pull request 24 are from steady-state runs.
+- **The six early-point tests from pull request 24 against the new liver.** Two newly agree and
+  none newly disagrees: 374 of 1439 agree, where main has 372.
+  - Blood at 2 minutes (`test-0f54d00135`): disagreed at 0.602, agrees at 0.439.
+  - Liver at 2 minutes (`test-72a4e6d6a9`): disagreed at 0.194, agrees at 0.154.
+  - Blood and liver at 10 minutes, plasma at 22 minutes, muscle at 2 minutes: agree before and
+    after (0.222 to 0.216; 0.243 to 0.207; 0.104 to 0.116; 0.146 to 0.118).
+  - The muscle test reads the hour-scale pool alone. With the space in the model that pool
+    holds less at 2 minutes and the test moves toward the bottom of its band (0.096); the space
+    and the pool together hold 0.36 against a measured 0.335. The test's mapping is not mine to
+    change.
+- **Second review, four small findings.**
+  - A: "it is not skeletal muscle" said more than the evidence carries. The model text, the
+    basis of `k_space_out` and the structural assumption now say "not identified with skeletal
+    muscle" (liver v47; no equation or value changed; 453 dependent tests unchanged).
+  - B: what is outside the liver at 90 minutes is `context`, not a second `basis`; the two
+    records of the 22-minute figure point to each other.
+  - C: the arms at 90 minutes report a difference (blood a third above measured in both) and are
+    in the arms difference with readings.
+  - D: the difference on what the space is has the three 2-minute tests in its `tests` field,
+    the muscle one being `test-7d9595a27f`.
+- **The passage follow-up.** `passage-0ba29fd23c` now carries an attachment with the right group
+  sizes (9, 5, 8). Attachments are only ever added, so the wrong line from the first reading is
+  still in the list beside it.
