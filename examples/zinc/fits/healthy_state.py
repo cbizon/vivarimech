@@ -9,7 +9,8 @@ weight (each is met exactly).
 Taken from sources (see the citations of zinc-systemic and copper-intestinal-zinc-absorption):
 - dietary zinc 10 mg/day; plasma zinc 3.25 mg; fast and slow exchanging tissue pools 12.7 and 100.5 mg, returning
   to plasma at 22.3 and 1.49 per day; pools a tracer reaches within days are a tenth of body zinc;
-- the gut passes on at most 6 mg/day, and takes 93% of luminal zinc into the mucosa when there is very little;
+- the gut passes on at most 6 mg/day; the mucosa takes up all luminal zinc (93% and "essentially 100%" absorbed at
+  very low intakes are lower bounds on uptake, since what is absorbed has first to be taken up);
 - 36.1% of zinc is absorbed from meals giving 11 mg/day by men at their usual state;
 - whole-body 65Zn is lost with a half-time of 378 days.
 Guessed, and labelled so in the component: urinary zinc 0.5 mg/day.
@@ -29,7 +30,7 @@ import numpy as np
 
 DIET = 10.0            # mg/day
 ZN_ENTEROCYTE = 0.6944444  # mg, healthy mucosal zinc as the gut component had it
-F_UPTAKE = 0.93        # share of luminal zinc taken into the mucosa
+F_UPTAKE = 1.0         # share of luminal zinc taken into the mucosa: all of it
 VMAX_EXPORT = 6.0      # mg/day
 FRACTION_AT_11 = 0.361  # absorbed from 11 mg/day meals at the usual state
 PLASMA, FAST, SLOW = 3.25, 12.7, 100.5  # mg

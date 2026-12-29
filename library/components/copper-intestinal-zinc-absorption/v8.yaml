@@ -1,0 +1,176 @@
+id: copper-intestinal-zinc-absorption
+version: 8
+name: Intestinal zinc absorption, copper-inhibited zinc uptake, saturable transfer and secreted zinc,
+  uptake never above luminal zinc
+description: |-
+  Alternative to copper-intestinal-zinc-absorption written by hand: uptake never above luminal zinc. WHAT IT IS
+  - Zinc in the gut wall, shared by the copper and zinc models. Zinc in the lumen is dietary zinc plus the zinc the
+    body secretes into the gut. The mucosa takes all of it up. What the mucosa passes on to blood is limited:
+    transfer saturates at 6 mg/day. What is not passed on is held in the mucosal cells and returns to the lumen.
+    Enterocyte zinc, which copper absorption reads, therefore goes on rising with the zinc dose while absorbed zinc
+    levels off.
+  - It is not a model of meals or of phytate and other inhibitors, of metallothionein as a protein (copper
+    absorption has that), of zinc transporters one by one, or of any response of absorption to the body's zinc status.
+  WHAT CHANGED FROM THE VERSION BEFORE (v7), AND WHY
+  - A fault. Uptake was 0.93 x luminal zinc x a factor for plasma copper that reaches 1.53 when plasma copper outside
+    ceruloplasmin is low. Below 0.124 mg of that copper the mucosa took up more zinc than the lumen held: 174 mg/day
+    from a lumen of 155.5 in a healthy adult on 150 mg/day. Zinc treatment is exactly where that copper falls.
+    Uptake is now luminal zinc times the smaller of 1 and f_Zn_uptake x the copper factor, so it cannot pass what is
+    in the lumen. Low plasma copper no longer raises zinc uptake; high plasma copper lowers it as before.
+  - f_Zn_uptake is 1, where it was 0.93. The 93% was a fraction absorbed, and what is absorbed has first to be taken
+    up, so it is a lower bound on uptake and not its value; with 0.93 the model could not reach 93% absorbed at that
+    intake (it gave 0.84) nor "essentially 100%" in the other depletion study (0.87). With 1 it gives 0.92 and 0.97
+    at steady state with plasma copper held healthy.
+  - K_Zn_export and k_Zn_shed were worked out again for the same healthy state.
+  WHERE THE LIMIT SITS, AND WHAT SPEAKS FOR AND AGAINST
+  - The limit could be at uptake from the lumen or at transfer to blood. The published absorption model has a
+    carrier in the lumen, and the library holds four records that the brush-border importer ZIP4 is removed as zinc
+    rises: in people 25 mg/day for 14 days made it undetectable in ileal mucosa (citation-64efcaf176, and
+    citation-316d8129f2, citation-86cb2d8161, citation-c02b826eeb in cells and mice).
+  - For transfer: the same human study found the basolateral exporter ZnT1 cut 1.8-fold; in perfused rat gut only
+    about 3% of mucosal zinc was in the pool passed on within 40 minutes (citation-2835bfc79e); mice without
+    metallothionein passed 2.3 times more of an oral dose to serum (citation-f07b2e4962); a second, low-affinity
+    route carries zinc into the mucosa at excess zinc (citation-6c715641ae, citation-f9e5020fe6).
+  - What decides it for copper is whether mucosal zinc rises many-fold on zinc treatment. If the limit were at
+    uptake, and what is taken up were passed on or returned in fixed shares, enterocyte zinc would follow uptake,
+    and uptake could rise to no more than the limit over its healthy value: 6/5.92 = 1.01 times, or 8.5/5.92 = 1.44
+    times with the earlier published limit. Duodenal metallothionein rises sixteen-fold on zinc treatment and
+    correlates with duodenal zinc (PMID:10022625), but the abstract gives no size for the rise in zinc, so the
+    many-fold rise in mucosal zinc is inferred from metallothionein and is not measured.
+  - The limit is left on transfer. Both are probably true at once: less zinc enters per transporter as zinc rises,
+    and what enters is held. The model has only the second. This is carried as an open difference
+    (difference-zinc-uptake-saturates-and-its-transporters-fall-as-zinc-rises) and as an assumption.
+  WHAT IS A GUESS
+  - Enterocyte zinc in health, 0.6944444 mg. It was 5/7.2 from guessed rates in the first version and is kept only
+    so that copper absorption, which reads enterocyte zinc relative to that value, stays where it was. K_Zn_export
+    and k_Zn_shed have meaning only relative to it: what matters is that transfer is 98.7% of its limit in health.
+  - K_Cu_Zn, the plasma copper at which zinc uptake is halved.
+  THE 6 MG/DAY LIMIT IS APPLIED TO MORE THAN ITS SOURCE MEASURED
+  - The source's limit is on dietary zinc absorbed. Here it is on everything the mucosa passes on, dietary zinc and
+    reabsorbed secreted zinc together. In health 2.08 of the 5.92 mg/day passed on is secreted zinc. The two agree
+    only at high intake, where secreted zinc is a small share of the lumen: at 150 mg/day dietary zinc absorbed is
+    5.78 mg/day. At ordinary intakes the model's ceiling on dietary zinc is lower than 6 by the secreted zinc
+    reabsorbed.
+  HEALTHY STATE (dietary zinc 10 mg/day), from examples/zinc/fits/healthy_state.py
+  - Luminal zinc 10 + 5.420263093 = 15.420263 mg/day, all taken up.
+  - Transfer 6.0 x 0.6944444 / (0.009353106001 + 0.6944444) = 5.920263 mg/day; returned to the lumen
+    13.68000088 x 0.6944444 = 9.500000 mg/day; 5.920263 + 9.500000 = 15.420263.
+  - frac_Zn_absorbed 5.920263 / 15.420263 = 0.3839. Dietary zinc absorbed 3.839 mg/day; secreted zinc lost in stool
+    (1 - 0.3839) x 5.4203 = 3.339 mg/day; faecal zinc 9.500 mg/day.
+  HOW IT BEHAVES, AND WHICH RUN A NUMBER COMES FROM
+  - With plasma copper held at its healthy value (the fit script's arithmetic, not a run of the library): fraction
+    absorbed 0.62, 0.38, 0.27 and 0.039 at 4, 10, 16.5 and 150 mg/day; enterocyte zinc 0.37, 1, 1.68 and 15.7 times
+    healthy.
+  - A run of the library is different in one way. This component reads plasma copper, so every run pulls in the
+    copper components, whichever model record names it, and a run of the copper model pulls in zinc-systemic. On
+    zinc treatment plasma copper falls; since uptake cannot pass luminal zinc, that no longer changes enterocyte
+    zinc. The values stored as readings on citations and predictions are from such runs.
+  Meant to differ in health: J_Zn_uptake. The mucosa now takes up all luminal zinc, 15.4 mg/day; it was 93% of it, 14.3.
+  Meant to differ in health: J_Zn_shed. It is everything taken up and not passed on, 9.50 mg/day; it was 8.42.
+written_by: worker
+written_for:
+- claim-a0c21032b4@v1
+model:
+  file: v8.ant
+  format: antimony
+  sha256: 34ece1d79c19630490c97a3bb23d5dcd854ce78201d22267ef50638382f411b7
+inputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Read from the model.
+- name: J_Zn_secreted
+  units: mg/day
+  description: Read from the model.
+outputs:
+- name: Zn_enterocyte
+  units: mg
+  description: Zinc held in enterocytes
+- name: J_Zn_absorbed
+  units: mg/day
+  description: Zinc exported from enterocytes to portal blood
+- name: J_Zn_fecal_gut
+  units: mg/day
+  description: Unabsorbed dietary zinc plus zinc lost in shed enterocytes, leaving in feces
+- name: frac_Zn_absorbed
+  units: fraction
+  description: J_Zn_absorbed divided by diet_Zn. This is the quantity the claim reports (38%). In health
+    the model gives 0.417.
+- name: J_Zn_uptake
+  units: mg/day
+  description: Zinc taken from the gut lumen into enterocytes.
+- name: J_Zn_shed
+  units: mg/day
+  description: Zinc lost when enterocytes are shed into the gut.
+- name: Zn_lumen
+  units: mg/day
+  description: 'Zinc presented to the gut wall each day: dietary zinc plus zinc secreted into the gut'
+- name: J_Zn_absorbed_diet
+  units: mg/day
+  description: 'Dietary zinc absorbed: the fraction absorbed times dietary zinc'
+- name: J_Zn_fecal_endogenous
+  units: mg/day
+  description: 'Secreted zinc not taken back: endogenous faecal zinc'
+- name: J_Zn_net_absorbed
+  units: mg/day
+  description: 'Dietary zinc less faecal zinc: net (apparent) absorption'
+parameters:
+- name: diet_Zn
+  units: mg/day
+  basis: Written by the worker. Set to 10. Guess at a typical adult zinc intake, from general knowledge.
+    No source checked. It does not affect frac_Zn_absorbed, because the kinetics are linear.
+- name: K_Cu_Zn
+  units: mg
+  basis: Written by the worker. A guess with no source. It is set near the healthy Cu_plasma_NCC (0.3
+    mg), so a 1.77x rise in NCC cuts zinc uptake to about 0.72x. The misfit (test-8ed02d4725) needs only
+    K_Cu_Zn below about 1.77 mg, based on a hand-estimated NCC of about 0.53 mg at 180 days under ATP7B
+    x0.01. Nothing in the material constrains the size of the effect.
+- name: Cu_NCC_ref
+  units: mg
+  basis: 'Changed by proposal-correct-zinc-reference-plasma-copper on 2026-12-24. Was 0.158901; before
+    that: Changed by proposal-correct-zinc-reference-plasma-copper on 2026-12-24. Was 0.158901; before
+    that: Changed by proposal-correct-zinc-reference-plasma-copper on 2026-12-24. Was 0.299954; before
+    that: Written by the worker. Not a free value. It is the healthy Cu_plasma_NCC (0.2999540382), given
+    here as 0.29995404. It makes the copper factor exactly 1 in health, so f_Zn_uptake keeps its meaning
+    and value. The NCC pool size behind it comes from hand-set parameters in copper-hepatic-systemic.'
+- name: Vmax_Zn_export
+  units: mg/day
+  basis: 'Written by hand. 6.0: the published absorption model fitted to whole-day isotope studies currently
+    gives a maximal absorption in adults of approximately 6 mg/day (PMID:20200254, abstract). Taken as
+    the most the mucosa passes on to blood in a day. See its citation; an earlier fit gave 8.5 mg/day
+    and a single dose in water more, and both are recorded as differences.'
+- name: f_Zn_uptake
+  units: fraction
+  basis: 'Written by hand. 1: the mucosa takes up all luminal zinc at healthy plasma copper. Not a measured
+    uptake. Men absorbed 93% of dietary zinc at 12 micromol/day (PMID:2000832, abstract) and essentially
+    all of it at 0.23 mg/day (PMID:11451726, abstract); what is absorbed has first been taken up, so both
+    are lower bounds on uptake, and 1 is the simplest value at or above them. It was 0.93, which read
+    the 93% as uptake itself. Evidence that less is taken up as zinc rises (ZIP4 removed from the brush
+    border) is recorded as a difference.'
+- name: K_Zn_export
+  units: mg
+  basis: Written by hand. Worked out by examples/zinc/fits/healthy_state.py, with k_Zn_shed, so that with
+    enterocyte zinc at 0.6944444 mg the fraction absorbed from 11 mg/day is 36.1%, as measured in nine
+    men from adequate-zinc meals (PMID:18469243, abstract). Its size has meaning only relative to the
+    0.6944444 mg, which is a guess kept from the first version; what it fixes is that transfer is 98.7%
+    of its limit in health.
+- name: k_Zn_shed
+  units: 1/day
+  basis: 'Written by hand. Worked out by examples/zinc/fits/healthy_state.py together with K_Zn_export
+    (see there). It is the rate at which zinc held in the mucosa returns to the lumen, 13.7 per day, a
+    residence of under two hours, relative to a guessed enterocyte zinc. It is not the rate at which cells
+    are shed, which is 0.2 to 0.3 per day: nearly all of this zinc returns in some other way that the
+    model does not name.'
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Meant to hold in healthy human adults on an ordinary mixed diet at steady state, near usual
+    zinc intake. It is not meant for zinc deficiency, high zinc supplementation, or diets high in absorption
+    inhibitors.
+evidence:
+- 'Changed on 2026-12-23: fluxes made readable as J_Zn_uptake, J_Zn_shed. Nothing else changed.'
+- Changed by proposal-adopt-copper-inhibited-zinc-uptake on 2026-12-23. Model taken from copper-intestinal-zinc-absorption-copper-inhibited-zinc-uptake@v4.
+- Changed by proposal-adopt-gut-saturable-transfer on 2026-12-28. Model taken from copper-intestinal-zinc-absorption-saturable-transfer-and-secreted-zinc@v1.
+- Changed by proposal-adopt-gut-uptake-within-lumen on 2026-12-29. Model taken from copper-intestinal-zinc-absorption-uptake-never-above-luminal-zinc@v1.
+created: '2026-12-29'
+replaced_settings: []

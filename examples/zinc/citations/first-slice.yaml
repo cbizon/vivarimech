@@ -1,6 +1,6 @@
 # What the zinc components rest on, and where they differ from what is published. Every quote is from a PubMed
 # abstract; none of these papers has open full text, so no full text was read (see docs/papers-wanted-zinc.md).
-# Each difference names the tests that disagree because of it.
+# Each difference names the tests that disagree because of it. Revised after the review of pull request 25.
 # Record with: uv run mech cite examples/zinc/citations/first-slice.yaml
 model: zinc
 citations:
@@ -282,13 +282,15 @@ citations:
   where: abstract
   quote: The tracer data, however, account for only 10% of total body zinc, the remaining 90% in tissues whose kinetics are too slow to be resolved from a 5-day study.
   says: Pools a tracer reaches within five days hold a tenth of body zinc; nine tenths turns over too slowly to see.
-  relation: basis
+  relation: context
   evidence_source: HUMAN_CLINICAL
   organism: 17 patients with smell or taste dysfunction
   source_value: 90% of body zinc in slow tissues
   templates:
     model_value: the deep store holds {v[0]:.3g} of the model's body zinc
-    comparable: Model over measured {r[0]:.2f}. The deep store was set to nine times the exchangeable zinc.
+    comparable: 'Model over measured {r[0]:.2f} by construction, but the tenth is not the same tenth. The source''s pools are plasma, red cells and liver over five days in patients; the model applies the
+      share to plasma and two tissue pools from ten days of plasma kinetics in other men, with no red cells. The body zinc that results, 1164 mg, is not compared with any measured body zinc: none was in
+      the abstracts read. The store''s size is a guess shaped by this passage, not a value taken from it.'
   runs:
   - *id001
   readings:
@@ -652,8 +654,9 @@ citations:
   organism: five men
   source_value: 93 +/- 1% absorbed at 0.8 mg/day
   templates:
-    model_value: f_Zn_uptake {v[0]:.2f}; the model absorbs {v[1]:.2f} of luminal zinc after 15 days at 0.8 mg/day
-    comparable: 'Model over measured {r[1]:.2f}: transfer is not yet free of its limit at that intake, because secreted zinc is in the lumen too.'
+    model_value: f_Zn_uptake {v[0]:.3g}; the model absorbs {v[1]:.2f} of luminal zinc after 15 days at 0.8 mg/day
+    comparable: 'The 93% is a fraction absorbed, so a lower bound on the share taken up and not its value: f_Zn_uptake is {r[0]:.2f} times it. With all luminal zinc taken up the model absorbs {r[1]:.2f}
+      of the measured fraction at that intake; with 0.93 it gave 0.84 and could not reach it.'
   runs:
   - *id003
   - name: then 0.8 mg/day, 15 days
@@ -719,6 +722,9 @@ citations:
   source_value: about 6 mg/day
   templates:
     model_value: Vmax_Zn_export {v[0]:.3g} mg/day; at 150 mg/day of dietary zinc {v[1]:.3g} mg/day of it is absorbed
+    comparable: 'Not quite the same quantity. The source''s maximum is of dietary zinc absorbed. The model''s limit is on everything the mucosa passes on: in health {v[3]:.3g} mg/day, of which only {v[2]:.3g}
+      is dietary zinc and the rest secreted zinc taken back. The two meet at high intake, where dietary zinc absorbed approaches the limit; at ordinary intakes the model''s ceiling on dietary zinc is lower
+      than the source''s by the secreted zinc reabsorbed.'
   runs:
   - name: 150 mg/day for 180 days
     perturbation:
@@ -737,6 +743,16 @@ citations:
     units: mg/day
     run: 150 mg/day for 180 days
     observable: J_Zn_absorbed_diet
+  - name: dietary zinc absorbed in health
+    units: mg/day
+    run: 150 mg/day for 180 days
+    arm: healthy
+    observable: J_Zn_absorbed_diet
+  - name: passed on in health
+    units: mg/day
+    run: 150 mg/day for 180 days
+    arm: healthy
+    observable: J_Zn_absorbed
 - key: amax-miller
   target:
     kind: components
@@ -746,13 +762,14 @@ citations:
   where: abstract
   quote: The parameters of the model, A(MAX), K(R), and K(P), were estimated to have values of 0.13, 0.10, and 1.2 mmol/d, respectively.
   says: The first fit of the absorption model gave a maximal absorption of 0.13 mmol/day, 8.5 mg/day.
-  relation: differs
+  relation: supports
   evidence_source: HUMAN_CLINICAL
   organism: model fitted to 21 mean values from human whole-day absorption studies
   source_value: 0.13 mmol/day = 8.5 mg/day
   templates:
     model_value: Vmax_Zn_export {v[0]:.3g} mg/day
-    comparable: Model over measured {r[0]:.2f}. The later fit of the same model gives about 6.
+    comparable: Model over measured {r[0]:.2f}, inside the 30% band. The later fit of the same model gives about 6. Both are limits on dietary zinc absorbed; the model applies its limit to dietary and reabsorbed
+      secreted zinc together.
   readings:
   - name: Vmax_Zn_export
     units: mg/day
@@ -983,11 +1000,11 @@ citations:
   pmid: '10022625'
   where: abstract
   quote: A significant correlation was found between metallothionein and duodenal zinc concentrations.
-  says: Duodenal zinc rose with duodenal metallothionein in patients treated with zinc.
-  relation: supports
+  says: Duodenal zinc was correlated with duodenal metallothionein in patients and controls.
+  relation: context
   evidence_source: HUMAN_CLINICAL
   organism: 15 Wilson disease patients and 17 controls with dyspepsia
-  source_value: significant correlation
+  source_value: significant correlation; no size for the rise in zinc
   templates:
     model_value: enterocyte zinc at 150 mg/day is {v[0]:.3g} times its value at 10 mg/day
   runs:
@@ -1007,7 +1024,9 @@ citations:
       run: 150 mg/day for 180 days
       arm: healthy
       observable: Zn_enterocyte
-  note: Wilson disease patients on zinc sulphate against controls; the abstract gives no size for the rise in zinc.
+  comparable: A correlation with no size cannot support or contradict the many-fold rise the model gives. The same abstract has metallothionein up 1500% on zinc; that mucosal zinc rises to match is inferred,
+    not measured.
+  note: Wilson disease patients on zinc sulphate against controls. Full text wanted for the duodenal zinc values.
 - key: diet-10
   target:
     kind: components
@@ -1081,7 +1100,8 @@ citations:
   source_value: 26% at 12.2 mg/day; essentially 100% at 0.23 mg/day
   templates:
     model_value: fraction absorbed {v[0]:.2f} at 12.2 mg/day and {v[1]:.2f} after 5 weeks at 0.23 mg/day
-    comparable: Model over measured {r[0]:.2f} and {r[1]:.2f}. The model cannot exceed f_Zn_uptake, 0.93.
+    comparable: Model over measured {r[0]:.2f} and {r[1]:.2f}. Since the review the model takes up all luminal zinc, with this finding as one of two lower bounds on uptake, so the second value is no longer
+      independent of it.
   runs:
   - *id005
   - *id006
@@ -1359,11 +1379,76 @@ citations:
   where: abstract
   quote: Plasma, whole blood, urinary, fecal, and seminal zinc decreased significantly by the end of the depletion period.
   says: Plasma, urinary and faecal zinc fell over four to nine weeks at 0.28 mg/day.
-  relation: supports
+  relation: context
   evidence_source: HUMAN_CLINICAL
   organism: six healthy young men
-  source_value: decreased significantly
-  model_value: plasma and urinary zinc fall by about 15% in five weeks at 0.28 mg/day; faecal zinc falls to a twentieth
+  source_value: decreased significantly; no size given
+  templates:
+    model_value: after five weeks at 0.28 mg/day plasma zinc is {v[0]:.2f} of its value at 15.7 mg/day
+    comparable: 'Direction only: the passage gives no size, so it neither supports nor contradicts the size of the model''s fall. The study at 0.23 mg/day for five weeks measured a fall to 0.35, which the
+      model misses by more than two-fold (citation on the same pool).'
+  runs:
+  - &id011
+    name: 15.7 mg/day, 7 days
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      value: 15.7
+    duration_days: 7
+    interval_days: 0.1
+  - &id012
+    name: then 0.28 mg/day, 35 days
+    perturbation:
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      value: 15.7
+    - component: copper-intestinal-zinc-absorption
+      parameter: diet_Zn
+      value: 0.28
+      after_history: true
+    duration_days: 35
+    interval_days: 0.5
+    history_days: 7
+    history_interval_days: 0.5
+  readings:
+  - name: plasma zinc, depleted over baseline
+    units: ratio
+    run: then 0.28 mg/day, 35 days
+    observable: Zn_plasma
+    over:
+      run: 15.7 mg/day, 7 days
+      observable: Zn_plasma
+- key: baer-loss
+  target:
+    kind: components
+    id: zinc-systemic
+    part: flux:secretion
+  pmid: '6711466'
+  where: abstract
+  quote: The endogenous zinc loss averaged 2.2 mg/day; addition of the loss occasioned by one seminal emission would bring the total to 2.8 mg/day.
+  says: On 0.28 mg/day men still lost 2.2 mg of endogenous zinc a day.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: six healthy young men
+  source_value: endogenous loss 2.2 mg/day on a diet almost free of zinc
+  templates:
+    model_value: after five weeks at 0.28 mg/day the model loses {v[0]:.2f} mg/day in stool and {v[1]:.2f} mg/day in urine
+    comparable: 'Stool and urine together are about half the measured 2.2 mg/day: model over measured {r[0]:.2f} and {r[1]:.2f} if the loss were split evenly, which the abstract does not say. The model
+      takes back nearly all secreted zinc when the lumen is almost empty; men lost more.'
+  runs:
+  - *id011
+  - *id012
+  readings:
+  - name: faecal zinc
+    units: mg/day
+    run: then 0.28 mg/day, 35 days
+    observable: J_Zn_fecal_gut
+    measured: 1.1
+  - name: urinary zinc
+    units: mg/day
+    run: then 0.28 mg/day, 35 days
+    observable: J_Zn_urine
+    measured: 1.1
 - key: johnson-plasma
   target:
     kind: components
@@ -1448,6 +1533,35 @@ citations:
     run: healthy
     observable: Zn_albumin_share
     measured: 0.837
+- key: limit-zip4
+  target: &id013
+    kind: assumptions
+    id: assume-struct-hand-uptake-never-above-luminal-zinc-intestinal-zinc-absorption
+  passage: passage-d0e35ace6f
+  says: In people, 25 mg zinc a day for 14 days made ZIP4 protein undetectable in ileal mucosa and cut ZnT1 protein 1.8-fold.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: 18 adults with ileostomy
+  source_value: ZIP4 undetectable; ZnT1 down 1.8-fold
+  templates:
+    model_value: f_Zn_uptake {v[0]:.3g} at any zinc intake
+  comparable: 'Against taking up all luminal zinc at every dose: the brush-border importer is gone within two weeks of a modest supplement. The fall in the exporter, in the same biopsies, speaks for a limit
+    on transfer.'
+  readings:
+  - name: f_Zn_uptake
+    units: fraction
+    component: copper-intestinal-zinc-absorption
+    parameter: f_Zn_uptake
+- key: limit-pool
+  target: *id013
+  passage: passage-8754a57cf5
+  says: Only about 3% of mucosal 65Zn is in the pool that is passed to blood within 40 minutes; the rate of transfer from that pool falls as metallothionein rises.
+  relation: supports
+  evidence_source: MODEL_ORGANISM
+  organism: rats
+  source_value: about 3% of mucosal zinc in the transported pool; transfer inverse to metallothionein
+  model_value: the mucosa holds zinc it does not pass on, and what it passes on is limited
+  comparable: Rat perfused intestine. Supports a limit on transfer with zinc held in the mucosa; the model has no bound pool and no metallothionein in this component.
 differences:
 - id: zinc plasma mass between studies
   target:
@@ -1571,10 +1685,10 @@ differences:
     part: parameter:Vmax_Zn_export
   kind: value
   cites:
-  - amax-miller
   - amax-tran
-  model: At most 6 mg/day passes from the gut wall to blood.
-  literature: The first fit of the published absorption model gave 8.5 mg/day, and single fasting doses in water are absorbed up to about 13 mg.
+  model: At most 6 mg/day passes from the gut wall to blood, dietary and reabsorbed secreted zinc together.
+  literature: Single fasting doses in water are absorbed up to about 13 mg. The first fit of the published absorption model gave 8.5 mg/day of dietary zinc, which is within 30% of the model and is cited
+    as support.
   reconcile: A limit that is higher at first and comes down over weeks would fit the single doses and the adapted diets together.
 - id: zinc absorption does not adapt
   target:
@@ -1618,4 +1732,25 @@ differences:
   - test-f957507668@v1
   - test-77f20d220b@v1
   - test-83de7da923@v1
-  - test-f7b07b6b49@v1
+- id: where the limit on zinc absorption sits
+  target: *id013
+  kind: structure
+  cites:
+  - limit-zip4
+  model: The mucosa takes up all luminal zinc at any dose and the limit is on transfer to blood.
+  literature: 'ZIP4, the brush-border zinc importer, is removed as zinc rises: undetectable in human ileal mucosa after 25 mg/day for 14 days, and endocytosed or degraded within hours in cells and mice.
+    The published absorption model puts its limit at a carrier in the lumen.'
+  reconcile: 'Both may hold: less zinc enters through ZIP4 as zinc rises, a low-affinity route carries zinc in at treatment doses, and metallothionein holds it. What would settle it for copper is duodenal
+    zinc content on and off zinc treatment (PMID:10022625, full text wanted). See also difference-zinc-uptake-saturates-and-its-transporters-fall-as-zinc-rises on the component.'
+- id: zinc lost on a diet almost free of zinc
+  target:
+    kind: components
+    id: zinc-systemic
+    part: flux:secretion
+  kind: value
+  cites:
+  - baer-loss
+  model: After five weeks at 0.28 mg/day the model loses about 1 mg/day in stool and urine together.
+  literature: Men lost 2.2 mg/day of endogenous zinc on 0.28 mg/day.
+  size: About half.
+  reconcile: The model takes back nearly all secreted zinc when the lumen is almost empty. A share of secreted zinc that cannot be reabsorbed, or losses by other routes, would raise it.

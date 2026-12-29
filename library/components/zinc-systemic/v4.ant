@@ -1,0 +1,80 @@
+// Body zinc after absorption: plasma, two exchanging tissue pools and a deep store, with losses into the gut and
+// urine, and an intravenous tracer. Amounts in mg, time in days; labelled zinc as a fraction of the dose.
+// Written by hand. Derived values come out of examples/zinc/fits/healthy_state.py.
+model zinc_systemic()
+  compartment plasma = 1;
+  compartment tissue = 1;
+  species Zn_plasma in plasma; Zn_plasma = 3.25;      // plasma zinc, mg
+  species Zn_fast in tissue; Zn_fast = 12.7;          // tissue zinc that exchanges with plasma within hours (liver and other), mg
+  species Zn_slow in tissue; Zn_slow = 100.5;         // tissue zinc that exchanges with plasma within days, mg
+  species Zn_deep in tissue; Zn_deep = 1048.05;       // zinc that exchanges over months (muscle and bone), mg
+
+  J_Zn_absorbed = 5.919665977;     // input from copper-intestinal-zinc-absorption: zinc passed from the gut wall to blood, mg/day
+  frac_Zn_absorbed = 0.3839036452; // input from copper-intestinal-zinc-absorption: fraction of luminal zinc absorbed
+  k_fast_uptake = 87.14153846;     // plasma to the fast pool, /day
+  k_fast_return = 22.3;            // fast pool to plasma, /day
+  k_slow_uptake = 46.07538462;     // plasma to the slow pool, /day
+  k_slow_return = 1.49;            // slow pool to plasma, /day
+  k_deep_uptake = 1.258387227;      // plasma to the deep store, /day
+  k_deep_return = 0.00390225513;  // deep store to plasma, /day
+  k_secretion = 1.66777326;       // plasma zinc secreted into the gut lumen, /day
+  k_urine = 0.1538461538;          // plasma zinc lost in urine, /day
+
+  absorb: -> Zn_plasma; J_Zn_absorbed;
+  fast_uptake: Zn_plasma -> Zn_fast; k_fast_uptake * Zn_plasma;
+  fast_return: Zn_fast -> Zn_plasma; k_fast_return * Zn_fast;
+  slow_uptake: Zn_plasma -> Zn_slow; k_slow_uptake * Zn_plasma;
+  slow_return: Zn_slow -> Zn_plasma; k_slow_return * Zn_slow;
+  deep_uptake: Zn_plasma -> Zn_deep; k_deep_uptake * Zn_plasma;
+  deep_return: Zn_deep -> Zn_plasma; k_deep_return * Zn_deep;
+  secretion: Zn_plasma -> ; k_secretion * Zn_plasma;
+  urine: Zn_plasma -> ; k_urine * Zn_plasma;
+
+  J_Zn_secreted := k_secretion * Zn_plasma;   // zinc secreted into the gut lumen, mg/day
+  J_Zn_urine := k_urine * Zn_plasma;          // urinary zinc, mg/day
+  J_Zn_fast_uptake := k_fast_uptake * Zn_plasma;
+  J_Zn_fast_return := k_fast_return * Zn_fast;
+  J_Zn_slow_uptake := k_slow_uptake * Zn_plasma;
+  J_Zn_slow_return := k_slow_return * Zn_slow;
+  J_Zn_deep_uptake := k_deep_uptake * Zn_plasma;
+  J_Zn_deep_return := k_deep_return * Zn_deep;
+  Zn_exchangeable := Zn_plasma + Zn_fast + Zn_slow;   // zinc a tracer reaches within days, mg
+  Zn_body := Zn_plasma + Zn_fast + Zn_slow + Zn_deep; // all the zinc the model holds, mg
+  // How many times a day plasma zinc is replaced: everything leaving plasma over what is in it.
+  Zn_plasma_turnover := k_fast_uptake + k_slow_uptake + k_deep_uptake + k_secretion + k_urine;
+
+  // An intravenous dose of labelled zinc, as a fraction of the dose. With tracer_iv at 0 no dose is given.
+  species Zn_label_dose in plasma; Zn_label_dose = 1;       // the dose, not yet injected
+  species Zn_label_plasma in plasma; Zn_label_plasma = 0;   // label in plasma
+  species Zn_label_fast in tissue; Zn_label_fast = 0;       // label in the fast pool
+  species Zn_label_slow in tissue; Zn_label_slow = 0;       // label in the slow pool
+  species Zn_label_deep in tissue; Zn_label_deep = 0;       // label in the deep store
+  species Zn_label_urine in plasma; Zn_label_urine = 0;     // label lost in urine so far
+  species Zn_label_fecal in plasma; Zn_label_fecal = 0;     // label lost in stool so far
+  tracer_iv = 0;        // setting: 1 gives one intravenous dose of labelled zinc at the start, 0 gives none
+  k_inject = 20000;     // rate at which the dose enters plasma, /day: a bolus, half of it in within 3 seconds
+  label_floor = 1e-9;   // below this fraction of the dose, what is left of the dose empties more slowly (numerical)
+
+  label_inject: Zn_label_dose -> Zn_label_plasma; tracer_iv * k_inject * Zn_label_dose * abs(Zn_label_dose) / (abs(Zn_label_dose) + label_floor);
+  label_fast_uptake: Zn_label_plasma -> Zn_label_fast; k_fast_uptake * Zn_label_plasma;
+  label_fast_return: Zn_label_fast -> Zn_label_plasma; k_fast_return * Zn_label_fast;
+  label_slow_uptake: Zn_label_plasma -> Zn_label_slow; k_slow_uptake * Zn_label_plasma;
+  label_slow_return: Zn_label_slow -> Zn_label_plasma; k_slow_return * Zn_label_slow;
+  label_deep_uptake: Zn_label_plasma -> Zn_label_deep; k_deep_uptake * Zn_label_plasma;
+  label_deep_return: Zn_label_deep -> Zn_label_plasma; k_deep_return * Zn_label_deep;
+  // Label secreted into the gut is taken back in the fraction the gut absorbs; only the rest is lost.
+  label_fecal_loss: Zn_label_plasma -> Zn_label_fecal; k_secretion * (1 - frac_Zn_absorbed) * Zn_label_plasma;
+  label_urine_loss: Zn_label_plasma -> Zn_label_urine; k_urine * Zn_label_plasma;
+
+  Zn_label_exchangeable := Zn_label_plasma + Zn_label_fast + Zn_label_slow;   // label in the pools a tracer reaches within days
+  Zn_label_body := Zn_label_plasma + Zn_label_fast + Zn_label_slow + Zn_label_deep;  // label still in the body
+  J_Zn_label_inject := tracer_iv * k_inject * Zn_label_dose * abs(Zn_label_dose) / (abs(Zn_label_dose) + label_floor);
+  J_Zn_label_fast_uptake := k_fast_uptake * Zn_label_plasma;
+  J_Zn_label_fast_return := k_fast_return * Zn_label_fast;
+  J_Zn_label_slow_uptake := k_slow_uptake * Zn_label_plasma;
+  J_Zn_label_slow_return := k_slow_return * Zn_label_slow;
+  J_Zn_label_deep_uptake := k_deep_uptake * Zn_label_plasma;
+  J_Zn_label_deep_return := k_deep_return * Zn_label_deep;
+  J_Zn_label_fecal := k_secretion * (1 - frac_Zn_absorbed) * Zn_label_plasma;
+  J_Zn_label_urine := k_urine * Zn_label_plasma;
+end
