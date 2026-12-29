@@ -26,7 +26,7 @@ import json
 from mech_vivarium import composite, records, runner
 
 ARMS = ("perturbed", "healthy")
-RUN_FIELDS = {"name", "perturbation", "reference", "duration_days", "interval_days", "history_days", "history_interval_days"}
+RUN_FIELDS = {"name", "perturbation", "reference", "duration_days", "interval_days", "history_days", "history_interval_days", "periods"}
 MOVED = 0.02  # a reading has moved when it differs from the stored value by more than this share of it
 WITHIN = 0.3  # a model value supports a measured one when their ratio is within this of 1; see the relations in literature.py
 STORED = {"predictions": "predicted", "citations": "value", "differences": "value"}  # where each kind keeps the value it found
@@ -44,8 +44,13 @@ def check_shape(runs: list[dict], readings: list[dict]) -> None:
     if len(set(names)) != len(names) or not all(names):
         raise ValueError(f"runs need distinct names, got {names}")
     for run in runs:
-        if set(run) - RUN_FIELDS or not {"name", "duration_days", "interval_days"} <= set(run):
-            raise ValueError(f"a run is {sorted(RUN_FIELDS)} with name, duration_days and interval_days, got {sorted(run)}")
+        # One period, with or without a history, or a list of periods (composite.run); never both.
+        if set(run) - RUN_FIELDS or ("periods" in run) == bool({"duration_days", "interval_days"} & set(run)) \
+                or ("periods" not in run and not {"duration_days", "interval_days"} <= set(run)) \
+                or ("periods" in run and {"history_days", "history_interval_days"} & set(run)):
+            raise ValueError(f"a run is {sorted(RUN_FIELDS)} with name and either duration_days and interval_days or periods, got {sorted(run)}")
+        if "periods" in run:
+            composite.check_periods(run["periods"])
     if not readings:
         raise ValueError("at least one reading is needed")
     for reading in readings:
@@ -58,6 +63,12 @@ def check_shape(runs: list[dict], readings: list[dict]) -> None:
         for part in (reading, *parts(reading, "over"), *parts(reading, "times")):
             if part.get("run") not in names or part.get("arm", "perturbed") not in ARMS or not part.get("observable"):
                 raise ValueError(f"a reading names a run of the record, an arm in {ARMS} and an observable, got {part}")
+            if part.get("at_days") is not None:
+                # When in the run it is read, in days from the start of the first period; by default the run's end.
+                run = runs[names.index(part["run"])]
+                if "periods" not in run:
+                    raise ValueError(f"at_days is for a run stated as periods, and {part['run']!r} is not; got {part}")
+                composite.check_periods(run["periods"], [part["at_days"]])
 
 
 def model_components(root, model_id: str) -> list[dict]:
@@ -76,18 +87,27 @@ def values(root, model_id: str, runs: list[dict], readings: list[dict], cache: d
     components = None
     results = {}
     for run in runs:
-        if not any(part.get("run") == run["name"] for reading in readings for part in (reading, *parts(reading, "over"), *parts(reading, "times"))):
+        reading_it = [part for reading in readings for part in (reading, *parts(reading, "over"), *parts(reading, "times"))
+                      if part.get("run") == run["name"]]
+        if not reading_it:
             continue
-        key = (model_id, json.dumps({k: v for k, v in run.items() if k != "name"}, sort_keys=True))
+        # A run in periods is made once and read at every time its readings ask for; None stands for its end.
+        end = sum(float(period["days"]) for period in run["periods"]) if "periods" in run else None
+        times = sorted({float(part["at_days"]) if part.get("at_days") is not None else end for part in reading_it}) if "periods" in run else []
+        key = (model_id, json.dumps([{k: v for k, v in run.items() if k != "name"}, times], sort_keys=True))
         if key not in cache:
             components = components or model_components(root, model_id)
-            cache[key] = composite.run(
-                root, components, perturbation=run.get("perturbation") or [], reference=run.get("reference") or [],
-                duration=float(run["duration_days"]), interval=float(run["interval_days"]), history=runner.history_of(run))
+            settings = {"perturbation": run.get("perturbation") or [], "reference": run.get("reference") or []}
+            if "periods" in run:
+                cache[key] = dict(zip(times, composite.run(root, components, **settings, periods=run["periods"], read_at=times)))
+                cache[key][None] = cache[key][end]
+            else:
+                cache[key] = {None: composite.run(root, components, **settings, duration=float(run["duration_days"]),
+                                                  interval=float(run["interval_days"]), history=runner.history_of(run))}
         results[run["name"]] = cache[key]
 
     def read(part: dict) -> float:
-        arm = results[part["run"]][part.get("arm", "perturbed")]
+        arm = results[part["run"]][None if part.get("at_days") is None else float(part["at_days"])][part.get("arm", "perturbed")]
         if part["observable"] not in arm:
             raise ValueError(f"run {part['run']} writes no {part['observable']!r}")
         return float(arm[part["observable"]])
