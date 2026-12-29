@@ -2702,3 +2702,20 @@ def test_a_difference_follows_its_citations(root):
     assert records.read(root, "differences", difference["id"])["citations"] == [records.ref(restated)] and literature.difference_faults(root) == []
     literature.cite(root, finding(relation="context"), None, "hand", read_paper)
     assert literature.refresh_differences(root) == {"refreshed": [], "emptied": [records.ref(records.read(root, "differences", difference["id"]))]}
+
+
+def test_a_flux_definition_names_the_substance_that_leaves_the_body():
+    from mech_vivarium import definitions
+    flux = {"reaction": "bile", "readable_as": "J_biliary", "label": "bile", "meaning": "copper excreted in bile", "from": "liver",
+            "to": "stool", "units": "mg/day", "measured_as": "faecal copper"}
+    definitions.check([{**flux, "leaves_body": "copper"}], {"bile"}, {"J_biliary"})
+    with pytest.raises(ValueError, match="names the substance"):
+        definitions.check([{**flux, "leaves_body": True}], {"bile"}, {"J_biliary"})
+
+
+def test_site_counts_a_model_with_the_components_it_reads_from(tested):
+    # The liver reads what the intestine absorbs. A model record that lists only the liver still runs with the intestine.
+    records.append(tested, "models", {"id": "liver-only", "name": "Liver", "components": [HEPATIC], "created": "2026-12-29"})
+    data = site.build_data(tested, "liver-only")
+    assert data["model_listed"] == [HEPATIC]
+    assert {reference.rpartition("@v")[0] for reference in data["model"]} == {INTESTINE, HEPATIC}

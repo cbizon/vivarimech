@@ -32,13 +32,13 @@ def _all_versions(root, kind: str) -> dict:
 
 
 def _base_model(root, model_id: str | None = None) -> list[dict]:
-    """The components of the model under test: the named ``models`` record, or the library's
-    first one, or failing that every component that is neither a named alternative nor an
+    """The components of the model under test: those of the named ``models`` record, or of the library's
+    first one, together with the components they read from; or failing that every component that is neither a named alternative nor an
     unmodified import."""
     model_id = model_id or worker.default_model(root)
-    if model_id:
-        return [records.read(root, "components", component_id)
-                for component_id in records.read(root, "models", model_id)["components"]]
+    if model_id:  # with the components its own read from, as every run of it has them
+        return composite.with_providers(root, [records.read(root, "components", component_id)
+                                               for component_id in records.read(root, "models", model_id)["components"]])
     return [c for c in records.latest(root, "components") if not c.get("alternative_to") and not c.get("source")]
 
 
@@ -124,6 +124,7 @@ def build_data(root, model_id: str | None = None) -> dict:
         "records": all_records,
         "model": [records.ref(component) for component in model],
         "model_id": model_id or worker.default_model(root),
+        "model_listed": records.read(root, "models", model_id or worker.default_model(root))["components"] if model_id or worker.default_model(root) else None,
         "models": [{"id": m["id"], "name": m["name"], "components": len(m["components"])} for m in records.latest(root, "models")],
         "model_source": {records.ref(c): composite.model_text(root, c) for c in components},
         "structure": structures,
