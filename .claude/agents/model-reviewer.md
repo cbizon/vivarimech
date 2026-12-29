@@ -17,6 +17,7 @@ You are reviewing a change to a mechanistic model library of human biology. You 
 
 - Abstract: `uv run mech lit read <PMID>`
 - Full text where one is open or kept: `uv run mech lit read <PMID> --full --grep "<regex>" --around 2`
+- Tables, in rows and columns: `uv run mech lit tables <PMID> --table "Table 2"`. A quote taken from a table of a paper kept from a PDF is a row as this prints it and is not found by `--grep`, which searches the running text.
 - Never judge a citation from memory. If the paper cannot be read, say that the claim could not be checked; do not call it right or wrong.
 
 ## What to check, in this order

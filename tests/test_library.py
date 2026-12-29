@@ -4,7 +4,9 @@ Each test works in a copy of the repository's ``library/`` so nothing here write
 the real record store.
 """
 
+import hashlib
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -444,6 +446,137 @@ def test_a_history_runs_first_and_held_back_settings_start_when_it_ends(root):
         run_test(root, dict(year, conditions={**year["conditions"], "perturbation": held["conditions"]["perturbation"]}))
 
 
+# --- runs in several periods -------------------------------------------------
+
+def decaying(tmp_path):
+    """A library of one component: a pool that only empties, at k per day, with a slower second pool beside it."""
+    text = ("model decay()\n  compartment c = 1; species A in c; species B in c; A = 1; B = 1; k = 0.5; m = 0.1;\n"
+            "  loss: A -> ; k * A;\n  slow: B -> ; m * B;\nend\n")
+    directory = records.record_path(tmp_path, "components", "decay", 1).parent
+    directory.mkdir(parents=True)
+    (directory / "v1.ant").write_text(text)
+    return records.append(tmp_path, "components", {
+        "id": "decay", "name": "Decay", "description": "A pool that empties.", "inputs": [],
+        "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
+        "outputs": [{"name": name, "units": "amount", "description": "What is left."} for name in ("A", "B")],
+        "parameters": [{"name": "k", "units": "1/day", "basis": "Made up."}, {"name": "m", "units": "1/day", "basis": "Made up."}],
+        "context": {}, "created": "2026-12-28"})
+
+
+def test_a_period_has_its_own_settings_and_they_end_with_it(tmp_path):
+    """Three periods: a setting made in the second is in force there and nowhere else; the first arm has none."""
+    import math
+    component = decaying(tmp_path)
+    faster = [{"component": "decay", "parameter": "k", "factor": 4.0}]
+    periods = [{"days": 1.0, "interval_days": 0.1}, {"days": 1.0, "interval_days": 0.05, "perturbation": faster}, {"days": 2.0, "interval_days": 0.5}]
+    arms = composite.run(tmp_path, [component], periods=periods)
+    assert arms["healthy"]["A"] == pytest.approx(math.exp(-0.5 * 4), rel=1e-3)
+    assert arms["perturbed"]["A"] == pytest.approx(math.exp(-0.5 * (1 + 4 + 2)), rel=1e-3)  # left on, it would be 1 + 4 + 8
+    # The same setting in two periods running is the setting held, not applied twice; one made at the top holds throughout.
+    twice = composite.run(tmp_path, [component], periods=[{**period, "perturbation": faster} for period in periods])
+    held = composite.run(tmp_path, [component], perturbation=faster, periods=[{k: v for k, v in period.items() if k != "perturbation"} for period in periods])
+    assert twice["perturbed"]["A"] == pytest.approx(math.exp(-0.5 * 4 * 4), rel=1e-3) and held["perturbed"] == pytest.approx(twice["perturbed"], rel=1e-9)
+    # A period's value replaces a setting made at the top for as long as the period lasts; its factor multiplies it.
+    over = composite.run(tmp_path, [component], perturbation=faster, periods=[
+        {"days": 1.0, "interval_days": 0.1, "perturbation": [{"component": "decay", "parameter": "k", "value": 0.25}]},
+        {"days": 1.0, "interval_days": 0.1, "perturbation": [{"component": "decay", "parameter": "k", "factor": 0.5}]}])
+    assert over["perturbed"]["A"] == pytest.approx(math.exp(-0.25 - 0.5 * 4 * 0.5), rel=1e-3)
+
+
+def test_a_second_dose_is_a_pool_set_when_its_period_starts(tmp_path):
+    """A dose, a washout and a second dose: a period may set the amount in a pool, once, when it starts."""
+    import math
+    component = decaying(tmp_path)
+    dose = [{"component": "decay", "parameter": "A", "value": 1.0}]
+    periods = [{"days": 2.0, "interval_days": 0.1}, {"days": 4.0, "interval_days": 0.5}, {"days": 2.0, "interval_days": 0.1, "perturbation": dose}]
+    arms = composite.run(tmp_path, [component], periods=periods)
+    assert arms["perturbed"]["A"] == pytest.approx(math.exp(-0.5 * 2), rel=1e-3) and arms["healthy"]["A"] == pytest.approx(math.exp(-0.5 * 8), rel=1e-3)
+    assert [arms[arm]["B"] for arm in ("perturbed", "healthy")] == pytest.approx([math.exp(-0.1 * 8)] * 2, rel=1e-3)  # the other pool is left alone
+    # Given in the first period it is there from the start, and what is read at time zero's first step shows it.
+    early = composite.run(tmp_path, [component], periods=[{"days": 1.0, "interval_days": 0.1, "perturbation": [{**dose[0], "value": 3.0}]}])
+    assert early["perturbed"]["A"] == pytest.approx(3 * math.exp(-0.5), rel=1e-3)
+    with pytest.raises(KeyError, match="not a parameter or a species"):
+        composite.run(tmp_path, [component], periods=[{"days": 1.0, "interval_days": 0.1, "perturbation": [{**dose[0], "parameter": "nothing"}]}])
+
+
+def test_a_run_in_periods_is_read_at_stated_times(tmp_path):
+    import math
+    component = decaying(tmp_path)
+    faster = [{"component": "decay", "parameter": "k", "factor": 4.0}]
+    periods = [{"days": 1.0, "interval_days": 0.1}, {"days": 1.0, "interval_days": 0.05, "perturbation": faster}, {"days": 2.0, "interval_days": 0.5}]
+    whole = composite.run(tmp_path, [component], periods=periods)
+    late, early, boundary, end = composite.run(tmp_path, [component], periods=periods, read_at=[2.5, 0.3, 1.0, 4.0])
+    assert [reading["perturbed"]["A"] for reading in (early, boundary, late)] == pytest.approx(
+        [math.exp(-0.15), math.exp(-0.5), math.exp(-0.5 * (1 + 4 + 0.5))], rel=1e-3)
+    assert all(end[arm] == pytest.approx(whole[arm], rel=1e-9) for arm in end)  # stopping to read on the way changes nothing
+    for times, problem in (([0.33], "end of a coupling interval"), ([2.25], "end of a coupling interval"), ([4.5], "periods end at 4"), ([0.0], "end of a coupling interval")):
+        with pytest.raises(ValueError, match=problem):
+            composite.run(tmp_path, [component], periods=periods, read_at=times)
+    for bad, problem in (([], "at least one period"), ([{"days": 1.0}], "with days and interval_days"), ([{"days": 1.0, "interval_days": 0.3}], "whole number"),
+                         ([{"days": 1.0, "interval_days": 0.1, "dose": 1}], "with days and interval_days"), ([{"days": -1.0, "interval_days": 0.1}], "must be positive"),
+                         ([{"days": 1.0, "interval_days": 0.1, "perturbation": [{**faster[0], "after_history": True}]}], "after_history does not apply")):
+        with pytest.raises(ValueError, match=problem):
+            composite.run(tmp_path, [component], periods=bad)
+    with pytest.raises(ValueError, match="state the history as the first period"):
+        composite.run(tmp_path, [component], periods=periods, history=(10.0, 1.0))
+    with pytest.raises(ValueError, match="read_at is for a run in periods"):
+        composite.run(tmp_path, [component], duration=1.0, interval=0.1, read_at=[0.5])
+
+
+def test_a_history_is_the_first_of_two_periods(root, components):
+    """A history with settings held back and the same thing written as two periods are one run, to the last digit."""
+    held = {"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}
+    slower = [{"component": HEPATIC, "parameter": "k_urine", "factor": 0.5}]
+    old = composite.run(root, components, perturbation=[*slower, {**held, "after_history": True}], duration=365.0, interval=5.0, history=(3650.0, 25.0))
+    new = composite.run(root, components, perturbation=slower, periods=[{"days": 3650.0, "interval_days": 25.0},
+                                                                        {"days": 365.0, "interval_days": 5.0, "perturbation": [held]}])
+    assert new == old
+
+
+def test_a_test_can_be_stated_in_periods(root):
+    """A treatment started after years of disease and later stopped, each arm read at its own time."""
+    plain = spec("wilson-hepatic-copper")  # ATP7B at 5% for 3650 days; reads hepatocyte copper
+    excreting = [{"component": HEPATIC, "parameter": "k_urine", "factor": 30.0}]
+    periods = [{"days": 3650, "interval_days": 25}, {"days": 730, "interval_days": 5, "perturbation": excreting, "reference": excreting},
+               {"days": 3650, "interval_days": 25}]
+
+    def stated(**conditions):
+        return dict(plain, conditions={"perturbation": plain["conditions"]["perturbation"], "reference": plain["conditions"]["perturbation"],
+                                       "periods": periods, **conditions})
+
+    # Both arms are patients. The second is read as treatment ends, the first before it began.
+    treated = run_test(root, dict(stated(read_at_days=4380, reference_read_at_days=3650),
+                                  comparison={**plain["comparison"], "expected": "decreased"}))
+    assert treated["outcome"] == "agrees" and treated["prediction"]["ratio"] < 0.9
+    # Read ten years after it was stopped, against the same patient then: the treatment is no longer in force.
+    stopped = run_test(root, dict(stated(), comparison={**plain["comparison"], "expected": "unchanged"}))
+    assert stopped["prediction"]["ratio"] == pytest.approx(1.0, abs=1e-9)
+    relapsed = run_test(root, dict(stated(reference_read_at_days=3650), comparison={**plain["comparison"], "expected": "unchanged"}))
+    assert relapsed["outcome"] == "agrees" and relapsed["prediction"]["ratio"] != 1.0
+    assert len({treated["id"], stopped["id"], relapsed["id"], run_test(root, plain)["id"]}) == 4
+    assert all(replay(root, test)["prediction"] == test["prediction"] for test in (treated, stopped, relapsed))
+    assert coarsely_coupled(root) == []
+    assert identity("c", plain) == identity("c", dict(plain, conditions={**plain["conditions"], "periods": None}))  # older tests keep theirs
+
+    for conditions, problem in (({"duration_days": 3650}, "do not also have"), ({"history_days": 365}, "do not also have"),
+                                ({"read_at_days": 3662}, "end of a coupling interval"), ({"reference_read_at_days": 9000}, "periods end at")):
+        with pytest.raises(ValueError, match=problem):
+            run_test(root, stated(**conditions))
+    with pytest.raises(ValueError, match="stated as periods"):
+        run_test(root, dict(plain, conditions={**plain["conditions"], "read_at_days": 365}))
+    with pytest.raises(ValueError, match="at least 40 are needed"):
+        run_test(root, dict(plain, conditions={"perturbation": plain["conditions"]["perturbation"], "periods": [{"days": 3650, "interval_days": 365}]}))
+
+
+def test_a_swap_carries_a_period_s_settings_across(root):
+    periods = [{"days": 1825, "interval_days": 25}, {"days": 1825, "interval_days": 25, "perturbation": [{"component": HEPATIC, "parameter": "k_urine", "factor": 3.0}]}]
+    plain = spec("wilson-hepatic-copper")
+    test = run_test(root, dict(plain, conditions={"perturbation": plain["conditions"]["perturbation"], "periods": periods}))
+    report = regress(root, swap(SATURABLE))
+    (entry,) = [entry for entry in report["tests"] if entry["test"] == records.ref(test)]
+    assert entry["after"]["value"] == pytest.approx(entry["before"]["value"], rel=0.05)
+
+
 def test_a_pool_that_empties_completely_does_not_stall_the_run(tmp_path):
     """With nothing flowing in, a pool decays until its amount underflows; the process calls it empty before that."""
     import antimony
@@ -593,6 +726,46 @@ def test_accepting_a_swap_moves_assumptions(tested):
     assert applies("assume-param-copper-hepatic-systemic-vmax-cp-load") == [HEPATIC]
     assert all(entry["as_regression_predicted"] for entry in change["reconciled"])
     assert conflicts(tested) == []
+
+
+def test_adoption_keeps_the_description_and_adds_to_it(root):
+    """Each adoption leaves what the component said and adds a section; a second adoption extends the first's result."""
+    before = records.read(root, "components", HEPATIC)
+    saturable, limited = (records.read(root, "components", alternative) for alternative in (SATURABLE, LIMITED))
+    accept(root, swap(SATURABLE))
+    first = records.read(root, "components", HEPATIC)
+    assert first["description"].startswith(before["description"].rstrip() + "\n\nFrom v2. Changed by proposal-swap on ")
+    assert first["description"].endswith(f"Model taken from {SATURABLE}@v1.\n{saturable['description'].strip()}")
+    accept(root, swap(LIMITED, "proposal-second"))
+    second = records.read(root, "components", HEPATIC)
+    assert second["description"].startswith(first["description"] + "\n\nFrom v3. Changed by proposal-second on ")
+    assert second["description"].endswith(f"Model taken from {LIMITED}@v1.\n{limited['description'].strip()}")
+    assert [second["description"].count(text) for text in (before["description"].rstrip(), saturable["description"].strip())] == [1, 1]
+
+
+def test_adoption_keeps_a_basis_the_alternative_does_not_restate(root):
+    """A basis corrected on the base after the alternative was written is not lost; one the alternative restates is its own."""
+    alternative = records.read(root, "components", SATURABLE)
+    shared = [p["name"] for p in alternative["parameters"] if p in records.read(root, "components", HEPATIC)["parameters"]]
+    corrected, restated, moved = shared[:3]
+    amend(root, {"reason": "A review found the bases misstated.", "components": [
+        {"id": HEPATIC, "bases": {name: f"Corrected basis of {name}." for name in (corrected, restated, moved)}}]})
+    # The alternative says something of its own about one parameter, and gives another a value the base does not have.
+    text = composite.model_text(root, alternative)
+    value = composite.parameter_value(root, alternative, moved)
+    pattern = re.compile(rf"^(\s*{moved}\s*=\s*)([^;]+)(;)", re.MULTILINE)
+    assert len(pattern.findall(text)) == 1
+    directory = records.record_path(root, "components", SATURABLE, 2).parent
+    (directory / "v2.ant").write_text(pattern.sub(rf"\g<1>{value * 1.0001!r}\g<3>", text))
+    records.append(root, "components", {**alternative, "model": {**alternative["model"], "file": "v2.ant",
+        "sha256": hashlib.sha256((directory / "v2.ant").read_bytes()).hexdigest()}, "parameters": [
+        {**p, "basis": "The alternative's own basis."} if p["name"] == restated else p for p in alternative["parameters"]]})
+    accept(root, swap(SATURABLE))
+    bases = {p["name"]: p["basis"] for p in records.read(root, "components", HEPATIC)["parameters"]}
+    assert bases[corrected] == f"Corrected basis of {corrected}."
+    assert bases[restated] == "The alternative's own basis."
+    # The corrected basis describes a value this model does not carry, so the alternative's entry stands.
+    assert bases[moved] == next(p["basis"] for p in alternative["parameters"] if p["name"] == moved)
 
 
 def test_accept_refuses_while_tests_are_stale(tested):
@@ -2187,6 +2360,90 @@ def test_a_full_text_someone_obtained_is_kept_and_checked_against_the_title(tmp_
         literature.add_fulltext(root, "111", short)
 
 
+def test_tables_of_an_open_full_text_are_put_back_in_rows_and_columns(tmp_path):
+    from mech_vivarium import literature
+    text = "\n".join([
+        "Table 1 (Copper absorbed; by intake.) :: Low :: Absorbed, mg = 0.38; Lost = 0.45; Note = fed; then fasted",
+        "Table 1 (Copper absorbed; by intake.) :: High :: Absorbed, mg = 0.94",
+        "Table 2 (Status after six weeks) :: Serum copper :: Mean = 15.5; SD = 2.2; Mean = 13.9; SD = 1.7",
+        "Table 2 (Status after six weeks) :: Caeruloplasmin :: Mean = 0.28; Mean = 0.23; SD = 0.07",
+        "[Results] Absorption was 0.38 mg at the low intake :: and nothing here is a table."])
+    source = {"title": "Copper at three intakes", "text": text, "pmcid": "PMC77"}
+    found = literature.tables(tmp_path, "PMID:5", read=lambda root, pmid, where: source)
+    first, second = found["tables"]
+    assert (first["label"], first["caption"], first["columns"]) == ("Table 1", "Copper absorbed; by intake.", ["Absorbed, mg", "Lost", "Note"])
+    assert [(row["name"], row["cells"], row["aligned"]) for row in first["rows"]] == [
+        ("Low", ["0.38", "0.45", "fed; then fasted"], True), ("High", ["0.94", "", ""], True)]
+    # Column names repeat and a cell is missing: which one cannot be told, so the row is not put in columns.
+    assert second["columns"] == ["Mean", "SD", "Mean", "SD"] and second["rows"][0]["cells"] == ["15.5", "2.2", "13.9", "1.7"]
+    assert second["rows"][1] == {"name": "Caeruloplasmin", "cells": ["Mean = 0.28", "Mean = 0.23", "SD = 0.07"], "aligned": False,
+                                 "quote": "Table 2 (Status after six weeks) :: Caeruloplasmin :: Mean = 0.28; Mean = 0.23; SD = 0.07"}
+    printed = literature.render_tables(found, quotes=True)
+    assert printed[:2] == ["Copper at three intakes", "PMID:5, open full text, PMC77"]
+    assert "     | Absorbed, mg | Lost | Note" in printed and "Low  | 0.38         | 0.45 | fed; then fasted" in printed and "High | 0.94         |      |" in printed
+    assert any(line.startswith("Caeruloplasmin | NOT IN COLUMNS") for line in printed)
+    # Every row comes with a quote, and the quote is in the paper word for word.
+    quotes = [line.removeprefix("    quote: ") for line in printed if line.startswith("    quote: ")]
+    assert len(quotes) == 4 and all(literature.in_paper(source, quote) == "table" for quote in quotes)
+    assert literature.render_tables(found, only="table 2")[3] == "Table 2. Status after six weeks"
+    with pytest.raises(LookupError, match="has no 'Table 9'; it has"):
+        literature.render_tables(found, only="Table 9")
+    with pytest.raises(LookupError, match="no tables found"):
+        literature.tables(tmp_path, "5", read=lambda root, pmid, where: {**source, "text": text.split("\n")[-1]})
+    with pytest.raises(LookupError, match="as running text only"):
+        literature.tables(tmp_path, "5", read=lambda root, pmid, where: {"title": "t", "text": text, "pmcid": None, "added_from": "old.pdf"})
+
+
+def one_page_pdf(placed: list[tuple[int, int, str]]) -> bytes:
+    """A one-page PDF in a fixed-width face with each piece of text set where it says, as ``(x, y, text)``."""
+    stream = "BT /F1 9 Tf\n" + "".join(f"1 0 0 1 {x} {y} Tm ({text}) Tj\n" for x, y, text in placed) + "ET"
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+               f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>"]
+    out, offsets = "%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n"
+    out += (f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n" + "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+            + f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{len(out)}\n%%EOF\n")
+    return out.encode("latin-1")
+
+
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="reading a PDF needs pdftotext (poppler)")
+def test_a_table_in_a_pdf_keeps_its_rows_and_a_row_can_be_quoted(root, tmp_path):
+    """Read as running text a table comes out a column at a time; the page set out as printed is kept beside it for tables."""
+    cache = literature._cache(root)
+    (cache / "111.abstract.json").write_text(json.dumps({"title": "Biliary copper excretion in the cholestatic rat", "text": "An abstract."}))
+    prose = [f"Copper output fell to a tenth within two days of ligation in rat {number}." for number in range(40)]
+    rows = [["Table 2. Copper absorbed at three intakes"], ["", "Low", "Medium", "High"], ["Apparent absorption"],
+            ["  mg/d", "0.38", "0.72", "0.94"], ["Endogenous loss (mg/d)", "0.45", "0.81", "2.46"]]
+    placed = [(72, 760, "Biliary copper excretion in the cholestatic rat"), *[(72, 740 - 11 * index, line) for index, line in enumerate(prose)]]
+    placed += [(470, 740 - 11 * index, f"Bile flow was {index} ml.") for index in range(40)]  # a second column of the page
+    placed += [(72 if not column else 200 + 70 * column, 240 - 12 * index, cell) for index, row in enumerate(rows) for column, cell in enumerate(row) if cell]
+    file = tmp_path / "rat.pdf"
+    file.write_bytes(one_page_pdf(placed))
+    kept = literature.add_fulltext(root, "111", file)
+    assert "0.38 0.72 0.94" not in passages.squash(kept["text"])  # the running text has lost the row
+    (table,) = literature.tables(root, "111")["tables"]
+    assert (table["label"], table["caption"]) == ("Table 2", "Copper absorbed at three intakes")
+    assert [line.split() for line in table["lines"][1:]] == [["Low", "Medium", "High"], ["Apparent", "absorption"], ["mg/d", "0.38", "0.72", "0.94"],
+                                                            ["Endogenous", "loss", "(mg/d)", "0.45", "0.81", "2.46"]]
+    printed = literature.render_tables(literature.tables(root, "111"), quotes=True)
+    assert "    quote: Endogenous loss (mg/d) 0.45 0.81 2.46" in printed
+
+    # A row is quoted as its line, or with the heading over it; the citation is checked against the page as printed.
+    cited = finding(pmid="111", where="fulltext", quote="Apparent absorption mg/d 0.38 0.72 0.94", relation="context")
+    citation, _ = literature.cite(root, cited, None, "hand")
+    passage = records.read_ref(root, "passages", citation["passage"])
+    assert passage["text"] == "Apparent absorption mg/d 0.38 0.72 0.94" and passage["attachments"][0]["where"] == "table"
+    with pytest.raises(ValueError, match="not word for word"):
+        literature.cite(root, {**cited, "quote": "Apparent absorption mg/d 0.38 0.72 0.49"}, None, "hand")
+    # Lines of the page outside a table are not joined: only the running text speaks for prose.
+    joined = "two days of ligation in rat 7. Bile flow was 7 ml."
+    assert joined in passages.squash(kept["layout"]) and joined not in passages.squash(kept["text"]) and literature.in_paper(kept, joined) is None
+    assert literature.in_paper(kept, "Copper output fell to a tenth within two days of ligation in rat 7.") == "text"
+
+
 def test_a_history_that_does_not_end_on_a_step_is_refused(root):
     """A history must be a whole number of its intervals, or what follows it would start up to one interval early."""
     components = [records.read(root, "components", INTESTINE), records.read(root, "components", HEPATIC)]
@@ -2374,6 +2631,27 @@ def test_a_citation_can_carry_a_reading_and_a_changed_model_is_found_out(root):
         literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", runs=[run], readings=cited["readings"][:1]), None, "hand", read_paper)
     with pytest.raises(ValueError, match="names a run"):
         literature.cite(root, {**cited, "readings": [{"name": "x", "units": "mg", "run": "other", "observable": "Cu_hepatocyte"}]}, "copper", "hand", read_paper)
+
+
+def test_a_reading_can_be_taken_at_a_time_within_a_run_in_periods(root):
+    predicting(root)  # makes the model record
+    periods = [{"days": 1000.0, "interval_days": 25.0}, {"days": 500.0, "interval_days": 10.0, "perturbation": [{"component": HEPATIC, "parameter": "k_urine", "factor": 30.0}]}]
+    run = {"name": "treated", "perturbation": WILSON, "periods": periods}
+    liver = {"name": "liver", "units": "mg", "run": "treated", "observable": "Cu_hepatocyte"}
+    readings = [liver, {**liver, "name": "before", "at_days": 1000.0},
+                {**liver, "name": "fall", "units": "ratio", "over": {"run": "treated", "observable": "Cu_hepatocyte", "at_days": 1000.0}}]
+    end, before, fall = (reading["value"] for reading in model_readings.with_values(root, "copper", [run], readings))
+    assert end < 0.9 * before and fall == pytest.approx(end / before)
+    alone = composite.run(root, model_readings.model_components(root, "copper"), perturbation=WILSON, duration=1000.0, interval=25.0)
+    assert before == pytest.approx(alone["perturbed"]["Cu_hepatocyte"], rel=1e-9)
+    single = {"name": "one", "perturbation": WILSON, "duration_days": 1000.0, "interval_days": 25.0}
+    for runs, reading, problem in (([single], {**liver, "run": "one", "at_days": 500.0}, "at_days is for a run stated as periods"),
+                                   ([run], {**liver, "at_days": 1005.0}, "end of a coupling interval"),
+                                   ([{**run, "duration_days": 5.0, "interval_days": 1.0}], liver, "either duration_days and interval_days or periods"),
+                                   ([{**run, "history_days": 5.0}], liver, "either duration_days and interval_days or periods"),
+                                   ([{"name": "treated", "duration_days": 5.0}], liver, "either duration_days and interval_days or periods")):
+        with pytest.raises(ValueError, match=problem):
+            model_readings.check_shape(runs, [reading])
 
 
 def test_a_templated_record_restates_itself_when_the_model_moves(root):

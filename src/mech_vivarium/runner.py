@@ -22,6 +22,19 @@ claim was read as something the model can be compared to:
     could_have_disagreed: prose    # optional
     assumptions: [ids]             # beyond those the claim already carries
 
+A protocol with more than one change is stated as periods, in place of ``duration_days`` and
+``interval_days``. The settings under ``conditions`` hold throughout; a period's own are in
+force during that period only:
+
+    conditions:
+      perturbation: [{component: ..., parameter: ATP7B_activity, factor: 0.05}]
+      periods:
+      - {days: 3650, interval_days: 10}                                  # the disease alone
+      - {days: 365, interval_days: 5, perturbation: [{component: ..., parameter: k_urine, factor: 30}]}
+      - {days: 90, interval_days: 5}                                     # treatment stopped
+      read_at_days: 4105             # optional: from the start of the first period; by default its end
+      reference_read_at_days: 3650   # optional: the first arm read at another time
+
 A spec with ``uninformative_because`` instead of ``comparison`` records that the
 claim was examined and cannot test the model.
 
@@ -114,13 +127,14 @@ def _retarget(settings: list[dict], by_id: dict) -> list[dict]:
 
 
 def _components(root, references: list[str], perturbation: list[dict], reference: list[dict],
-                changes) -> tuple[list[dict], list, list, list]:
+                changes, periods=None) -> tuple[list[dict], list, list, list, list | None]:
     """The pinned components with proposed changes applied: swaps first, then parameters.
 
     A change is ``{"component", "parameter", "value"}`` or ``{"replace", "with"}``.
     After a swap, settings of either arm and parameter changes that name the replaced
     component apply to its replacement, which is what it would become if accepted.
-    Changes aimed at components the test does not use are ignored.
+    Changes aimed at components the test does not use are ignored. The settings of ``periods`` follow a swap as
+    those of the arms do.
     """
     # A test's stored run pins every component of its model, also those its observable did not depend on, and
     # those may be versions behind. A proposed change can make them matter: a swap that reads something only the
@@ -139,7 +153,9 @@ def _components(root, references: list[str], perturbation: list[dict], reference
                    for change in changes if "parameter" in change and change["component"] in by_id]
     for multiplier, change in zip(multipliers, [c for c in changes if "parameter" in c and c["component"] in by_id]):
         multiplier["component"] = by_id[change["component"]]["id"]
-    return components, perturbation, reference, multipliers
+    periods = periods and [{**period, **{arm: _retarget(period[arm], by_id) for arm in ("perturbation", "reference") if period.get(arm)}}
+                           for period in periods]
+    return components, perturbation, reference, multipliers, periods
 
 
 # How close to a bound counts as on it. The solver is good to about this much, so a value
@@ -209,6 +225,30 @@ def history_of(conditions: dict) -> tuple[float, float] | None:
     return days, float(interval) if interval is not None else days / math.ceil(days / 30.0)
 
 
+SINGLE_PERIOD_FIELDS = ("duration_days", "interval_days", "history_days", "history_interval_days", "reference_duration_days")
+
+
+def periods_of(conditions: dict) -> tuple[list[dict], list[float]] | None:
+    """The periods a test states and when each arm is read: ``(periods, [first arm, second arm])``, or None.
+
+    Times are in days from the start of the first period. The second arm is read at ``read_at_days``, by default the
+    end of the last period; the first at ``reference_read_at_days``, by default when the second is. A test stated in
+    periods has no ``duration_days`` or history: the periods say all of it.
+    """
+    if conditions.get("periods") is None:
+        if conditions.get("read_at_days") is not None or conditions.get("reference_read_at_days") is not None:
+            raise ValueError("read_at_days and reference_read_at_days are for conditions stated as periods")
+        return None
+    mixed = [field for field in SINGLE_PERIOD_FIELDS if conditions.get(field) is not None]
+    if mixed:
+        raise ValueError(f"conditions stated as periods do not also have {mixed}")
+    periods = conditions["periods"]
+    at = conditions.get("read_at_days")
+    (at,) = composite.check_periods(periods, None if at is None else [at])
+    earlier = conditions.get("reference_read_at_days")
+    return periods, composite.check_periods(periods, [at if earlier is None else earlier, at])
+
+
 def execute(root, inputs: dict, changes=()) -> dict:
     """Prediction and outcome from stored inputs, optionally under proposed changes."""
     spec = inputs["spec"]
@@ -218,8 +258,14 @@ def execute(root, inputs: dict, changes=()) -> dict:
     conditions = spec["conditions"]
     # The reference arm has its own settings, and may be read at its own time: the same person
     # earlier, or an untreated patient against a treated one.
-    components, perturbation, reference, multipliers = _components(
-        root, inputs["components"], conditions.get("perturbation") or [], conditions.get("reference") or [], changes)
+    stated = periods_of(conditions)
+    components, perturbation, reference, multipliers, periods = _components(
+        root, inputs["components"], conditions.get("perturbation") or [], conditions.get("reference") or [], changes,
+        stated and stated[0])
+    if stated:
+        first, second = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
+                                      periods=periods, read_at=stated[1])
+        return _judged_result(comparison, first["healthy"], second["perturbed"])
     duration, interval = float(conditions["duration_days"]), float(conditions["interval_days"])
     history = history_of(conditions)
     result = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
@@ -229,8 +275,12 @@ def execute(root, inputs: dict, changes=()) -> dict:
         first = composite.run(root, components, perturbation=perturbation, change=multipliers, reference=reference,
                               duration=float(earlier), interval=min(interval, float(earlier) / MIN_INTERVALS), history=history)
         result = {"healthy": first["healthy"], "perturbed": result["perturbed"]}
+    return _judged_result(comparison, result["healthy"], result["perturbed"])
+
+
+def _judged_result(comparison: dict, first_arm: dict, second_arm: dict) -> dict:
     observable = comparison["observable"]
-    healthy, perturbed = result["healthy"][observable], result["perturbed"][observable]
+    healthy, perturbed = first_arm[observable], second_arm[observable]
     extra, agrees = _judge(comparison, healthy, perturbed)
     return {
         "prediction": {"observable": observable, "healthy": healthy, "perturbed": perturbed,
@@ -332,6 +382,10 @@ def identity(claim_id: str, spec: dict) -> str:
         "duration": number(conditions.get("duration_days")),
         "interval": number(conditions.get("interval_days")),
         **({"history": [number(value) for value in history_of(conditions)]} if conditions.get("history_days") is not None else {}),
+        # Left out when there are none, so tests of one period keep their identity.
+        **({"periods": [[number(period["days"]), number(period["interval_days"]), _in_order(period.get("perturbation") or []),
+                         _in_order(period.get("reference") or [])] for period in conditions["periods"]],
+            "read_at": periods_of(conditions)[1]} if conditions.get("periods") is not None else {}),
         "comparison": [comparison.get("kind", "direction") if comparison else None, comparison.get("observable"),
                        comparison.get("expected"), number(comparison.get("low")), number(comparison.get("high")),
                        comparison.get("arm"), number(comparison.get("tolerance"))],
@@ -396,6 +450,18 @@ def run_test(root, spec: dict, result: dict | None = None) -> dict:
     claim = records.read(root, "claims", spec["claim"])
     components, inputs = inputs_for(root, spec)
     comparison = spec.get("comparison")
+    stated = periods_of(spec.get("conditions") or {})
+    if stated and comparison and len(composite.depends_on(components, comparison["observable"])) > 1:
+        # Nothing refines the intervals of a test in periods afterwards (see refine_coupling), so it is held to the
+        # minimum when it is written. Counted up to the later of the two readings.
+        periods, times = stated
+        steps, start = 0.0, 0.0
+        for period in periods:
+            steps += max(0.0, min(float(period["days"]), max(times) - start)) / float(period["interval_days"])
+            start += float(period["days"])
+        if steps < MIN_INTERVALS - composite.SLACK:
+            raise ValueError(f"{comparison['observable']} depends on more than one component and the periods give {steps:g} coupling "
+                             f"intervals before it is read; at least {MIN_INTERVALS} are needed for an effect to cross between components")
     result = result or execute(root, inputs)
 
     record = {
@@ -455,7 +521,8 @@ def coarsely_coupled(root) -> list[dict]:
     found = []
     for test in records.latest(root, "tests"):
         conditions = test["context"]["conditions"]
-        if not test["prediction"] or len(test["run"]["depends_on"]) < 2:
+        # A test stated in periods is held to the minimum when it is written; see run_test.
+        if not test["prediction"] or len(test["run"]["depends_on"]) < 2 or conditions.get("periods") is not None:
             continue
         if float(conditions["duration_days"]) / float(conditions["interval_days"]) < MIN_INTERVALS:
             found.append(test)

@@ -1,0 +1,74 @@
+id: difference-cytochrome-c-oxidase-holds-better-than-the-model-where-brain-copper-is-low-in-mice
+version: 1
+target:
+  kind: components
+  id: copper-brain-copper
+  part: parameter:K_CCO
+kind: value
+model: With K_CCO 10 mg, brain cytochrome c oxidase activity is 0.54 of normal at 0.40 of healthy brain
+  copper and 0.31 at 0.20.
+literature: Adult macular mice held brain copper at about 40% of control and their cytochrome c oxidase
+  reached a level equal to controls by 180 days (PMID:1656807). In developing mice with brain copper down
+  80% or more, activity was 29 to 53% of control (PMID:8391562).
+citations:
+- citation-9827424d99@v3
+- citation-ba77da883f@v4
+standing: open
+size: Model over measured 0.54 in the adult mouse; at or below the bottom of the measured 0.29 to 0.53
+  in the developing mouse.
+reconcile: 'K_CCO was raised from 2 to 10 mg on rat pups made deficient before birth, in whom the enzyme
+  was never built. A brain that loses copper after it is grown may keep its enzyme. One constant cannot
+  follow both: either a separate value for the grown brain, or an enzyme pool that is built with copper
+  and then holds it.'
+read_from: copper
+runs:
+- name: healthy, steady
+  duration_days: 3650.0
+  interval_days: 10.0
+  perturbation: []
+- name: brain copper near 0.40 of healthy
+  duration_days: 3650.0
+  interval_days: 10.0
+  perturbation:
+  - component: copper-brain-copper
+    parameter: k_barrier_uptake
+    factor: 0.2549
+- name: brain copper near 0.20 of healthy
+  duration_days: 3650.0
+  interval_days: 10.0
+  perturbation:
+  - component: copper-brain-copper
+    parameter: k_barrier_uptake
+    factor: 0.1154
+readings:
+- name: K_CCO
+  units: as in the model
+  component: copper-brain-copper
+  parameter: K_CCO
+  value: 10.0
+- name: brain copper over healthy
+  units: ratio
+  run: brain copper near 0.40 of healthy
+  observable: Cu_brain
+  over:
+    run: healthy, steady
+    observable: Cu_brain
+  value: 0.39999321282548217
+- name: cytochrome c oxidase activity at 0.40 of healthy brain copper
+  units: relative
+  run: brain copper near 0.40 of healthy
+  observable: CCO_activity_brain
+  measured: 1.0
+  value: 0.5446891302101436
+- name: cytochrome c oxidase activity at 0.20 of healthy brain copper
+  units: relative
+  run: brain copper near 0.20 of healthy
+  observable: CCO_activity_brain
+  value: 0.3096694017243214
+templates:
+  model: With K_CCO {v[0]:g} mg, brain cytochrome c oxidase activity is {v[2]:.2f} of normal at {v[1]:.2f}
+    of healthy brain copper and {v[3]:.2f} at 0.20.
+  size: Model over measured {r[2]:.2f} in the adult mouse; at or below the bottom of the measured 0.29
+    to 0.53 in the developing mouse.
+written_by: reader
+created: '2026-12-29'
