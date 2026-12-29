@@ -83,6 +83,60 @@ readings:
 - {name: liver label a day after the second, units: "% of dose", run: two doses, observable: label_hepatocyte, scale: 100}
 ```
 
+## Conditions and phenotype rules
+
+A condition ties a setting of the model to a disease term. A phenotype rule ties a reading to a phenotype term. From the two, `mech phenotypes` says which annotated phenotypes of each disease the model shows.
+
+```bash
+uv run mech phenotype examples/copper/phenotypes/first-set.yaml   # record conditions, rules and their citations
+uv run mech phenotypes --model copper                              # run every condition and compare
+uv run mech phenotypes --model copper --condition condition-wilson-disease --markdown
+```
+
+- **A condition** has its MONDO term, the disease's ids in the annotation file (`xrefs`: OMIM, Orphanet; the file does not use MONDO ids), its `settings` as a perturbation list, the `run` that brings the model to it, and `chosen`: how the settings were picked. Use the settings the library's tests of the disease already use, and say so.
+- **A condition the model cannot be set to yet** is still recorded: `settable: false`, no settings, and `needs` saying what would have to be settable and where (a flux or parameter of a component).
+- **A rule** has its HP term, a `reading` of the run named `condition` (an observable, alone or over the healthy arm), `comparison` (`absolute`, in the reading's units, or `ratio_to_healthy`), `direction` (`above` or `below`), `threshold`, and `basis`.
+- **Every condition and every rule needs a citation of relation `basis`** in the same file: the quote a setting or a threshold rests on. A reference range or a diagnostic cut-off from a paper or guideline; quote a table row with `mech lit tables --quotes`. Do not write a rule for a threshold you cannot quote. A rule without a source is not used.
+- **A term with no rule** is recorded too, as `no_rule` with a reason: `needs_threshold` when the model writes something that would show it and no sourced threshold was found (name the `observable`), or `not_attempted` for a term left alone on purpose, which covers every term under it.
+- **Nothing is stored about what a condition shows.** It is worked out from the records and the model as they are, like the result of a test. A new rule or a changed component never means rewriting a condition, and two branches never collide on it.
+- **What the comparison calls each annotated term:** a hit (shown), a miss (a rule for that term exists and it is not shown), not attempted, readable with no sourced threshold, or nothing in the model could show it (listed by organ system: what to build next). A shown term the disease is not annotated with is a false alarm. A false alarm or a miss is a question, not a verdict: the annotation file has gaps and errors of its own.
+- **Qualifiers.** A term annotated `NOT`, or with a frequency of none, is one the disease is said not to have: showing it is listed apart. A term seen in under 30% of patients on every row is not a miss when it is not shown. Onset is printed and not used. A term limited to one sex is listed apart and not compared.
+- **A more specific term answers a more general one.** A rule for low serum copper shows an annotation of abnormal serum copper. A miss needs a rule for the annotated term itself.
+- `--check` fails when a condition or rule has no source, a term or a disease id is not in the recorded HPO release, a term has two rules, or a rule is shown in the healthy arm. It is not yet part of the `checks` workflow: run it before opening a pull request that touches conditions, rules or a component.
+- The HPO release is two dataset records (`dataset-hpo-annotations`, `dataset-hpo-ontology`). A newer release is recorded with `uv run mech import-hpo --release v2026-12-09`.
+
+```yaml
+model: copper
+conditions:
+- id: condition-wilson-disease
+  name: Wilson disease
+  mondo: {id: "MONDO:0010200", label: Wilson disease}
+  xrefs: ["OMIM:277900", "ORPHA:905"]
+  settable: true
+  settings: [{component: copper-gene-function, parameter: ATP7B_germline, factor: 0.02}]
+  run: {duration_days: 3650.0, interval_days: 30.0}
+  chosen: Body-wide ATP7B function at 2% for ten years, as the library's tests of the disease use.
+phenotypes:
+- id: phenotype-low-serum-copper
+  hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
+  reading: {name: serum copper, units: microgram/dL, run: condition, observable: Cu_serum}
+  comparison: absolute
+  direction: below
+  threshold: 70
+  basis: The lower end of the reference range for total serum copper, 70 to 155 microgram/dL.
+- id: phenotype-not-attempted-iron
+  hp: {id: "HP:0011031", label: Abnormality of iron homeostasis}
+  no_rule: {reason: not_attempted, why: The iron-copper pathway is outside what this library builds.}
+citations:
+- target: {kind: phenotypes, id: phenotype-low-serum-copper}
+  pmid: "37296680"
+  where: fulltext
+  quote: "Table 1 (...) :: Serum total copper :: Measurement = ...; Reference Range = 70–155 μg/dL"
+  says: The reference range of total serum copper is 70 to 155 microgram/dL.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+```
+
 ## Numbers from a paper's tables
 
 ```bash
@@ -111,7 +165,7 @@ Builders are divided by component, not by disease, because two changes to one co
 | Brain | `copper-brain-copper` |
 | Person | `copper-oestrogen-status` |
 | Genes and treatment | `copper-gene-function`, `copper-ceruloplasmin-gene`, `copper-chelation` |
-| Records only | citations, differences, predictions, claims and tests that change no component; any number of these can run at once |
+| Records only | citations, differences, predictions, conditions, phenotype rules, claims and tests that change no component; any number of these can run at once |
 
 Two pull requests in different partitions can be open together. Their test results do not collide, because results are derived from the records and not stored in them.
 

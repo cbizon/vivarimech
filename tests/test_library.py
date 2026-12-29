@@ -2692,3 +2692,366 @@ def test_a_difference_follows_its_citations(root):
     assert records.read(root, "differences", difference["id"])["citations"] == [records.ref(restated)] and literature.difference_faults(root) == []
     literature.cite(root, finding(relation="context"), None, "hand", read_paper)
     assert literature.refresh_differences(root) == {"refreshed": [], "emptied": [records.ref(records.read(root, "differences", difference["id"]))]}
+
+
+# --- conditions and phenotype rules ---------------------------------------------
+
+from mech_vivarium import datasets, hpo, phenotypes
+
+HPO_HEADER = "#description: test\n" + "\t".join(hpo.COLUMNS) + "\n"
+# A small ontology: copper terms under metabolism, one liver term, one sign nothing in the model reads.
+ONTOLOGY = """format-version: 1.2
+
+[Term]
+id: HP:0000118
+name: Phenotypic abnormality
+
+[Term]
+id: HP:0001939
+name: Abnormality of metabolism/homeostasis
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0010836
+name: Abnormal circulating copper concentration
+is_a: HP:0001939 ! Abnormality of metabolism/homeostasis
+
+[Term]
+id: HP:0011967
+name: Decreased circulating copper concentration
+is_a: HP:0010836 ! Abnormal circulating copper concentration
+
+[Term]
+id: HP:0032254
+name: Elevated circulating copper concentration
+is_a: HP:0010836 ! Abnormal circulating copper concentration
+
+[Term]
+id: HP:0010839
+name: Increased urinary copper concentration
+is_a: HP:0001939 ! Abnormality of metabolism/homeostasis
+
+[Term]
+id: HP:0025031
+name: Abnormality of the digestive system
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0001392
+name: Abnormality of the liver
+is_a: HP:0025031 ! Abnormality of the digestive system
+
+[Term]
+id: HP:0025321
+name: Copper accumulation in liver
+is_a: HP:0001392 ! Abnormality of the liver
+
+[Term]
+id: HP:0001394
+name: Cirrhosis
+is_a: HP:0001392 ! Abnormality of the liver
+
+[Term]
+id: HP:0000707
+name: Abnormality of the nervous system
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0001337
+name: Tremor
+is_a: HP:0000707 ! Abnormality of the nervous system
+
+[Term]
+id: HP:0000001
+name: Gone
+is_obsolete: true
+
+[Typedef]
+id: part_of
+name: part of
+"""
+
+
+def hpoa(*rows):
+    """An annotation file; each row is (disease, term, then any of qualifier, frequency, onset, sex, aspect by name)."""
+    lines = []
+    for disease, term, *more in rows:
+        cells = {"database_id": disease, "disease_name": "A disease", "hpo_id": term, "aspect": "P", **(more[0] if more else {})}
+        lines.append("\t".join(cells.get(column, "") for column in hpo.COLUMNS))
+    return HPO_HEADER + "\n".join(lines) + "\n"
+
+
+def with_hpo(root, annotations):
+    files = {"phenotype.hpoa": annotations.encode(), "hp.obo": ONTOLOGY.encode()}
+    return hpo.import_release(root, "v2026-01-01", fetch=lambda url: files[url.rpartition("/")[2]])
+
+
+WILSON_CONDITION = {"id": "condition-wilson", "name": "Wilson disease", "mondo": {"id": "MONDO:0010200", "label": "Wilson disease"},
+                    "xrefs": ["OMIM:277900"], "settable": True, "settings": WILSON, "run": {"duration_days": 3650.0, "interval_days": 10.0},
+                    "chosen": "ATP7B at a twentieth, as the tests of the disease use."}
+LIVER_RULE = {"id": "phenotype-liver-copper", "hp": {"id": "HP:0025321", "label": "Copper accumulation in liver"},
+              "reading": {"name": "liver copper over healthy", "units": "ratio", "run": "condition", "observable": "Cu_hepatocyte",
+                          "over": {"run": "condition", "arm": "healthy", "observable": "Cu_hepatocyte"}},
+              "comparison": "ratio_to_healthy", "direction": "above", "threshold": 2, "basis": "Twice normal, for the test."}
+URINE_RULE = {"id": "phenotype-urine-copper", "hp": {"id": "HP:0010839", "label": "Increased urinary copper concentration"},
+              "reading": {"name": "urinary copper", "units": "microgram/day", "run": "condition", "observable": "J_urinary", "scale": 1000},
+              "comparison": "absolute", "direction": "above", "threshold": 50, "basis": "The upper reference limit, for the test."}
+LOW_COPPER = {"id": "phenotype-low-copper", "hp": {"id": "HP:0011967", "label": "Decreased circulating copper concentration"},
+              "reading": {"name": "plasma copper", "units": "mg", "run": "condition", "observable": "Cu_plasma_total"},
+              "comparison": "absolute", "direction": "below", "threshold": 0.001, "basis": "Far below anything the model gives, for the test."}
+LIVER_LEFT = {"id": "phenotype-liver-left", "hp": {"id": "HP:0001392", "label": "Abnormality of the liver"},
+              "no_rule": {"reason": "not_attempted", "why": "Liver injury is not built."}}
+
+
+def basis(kind, record_id):
+    return finding(key=record_id, target={"kind": kind, "id": record_id}, relation="basis")
+
+
+def phenotype_file(root, **overrides):
+    predicting(root)  # makes the model record
+    return {"model": "copper", "conditions": [WILSON_CONDITION], "phenotypes": [LIVER_RULE, URINE_RULE, LOW_COPPER, LIVER_LEFT],
+            "citations": [basis("conditions", "condition-wilson"), *(basis("phenotypes", rule["id"]) for rule in (LIVER_RULE, URINE_RULE, LOW_COPPER))],
+            **overrides}
+
+
+def test_the_annotation_file_and_the_ontology_are_read_from_a_recorded_release(root):
+    (annotations, status), (ontology, _) = with_hpo(root, hpoa(("OMIM:277900", "HP:0001337"), ("OMIM:277900", "HP:0000007", {"aspect": "I"})))
+    assert status == "new" and annotations["id"] == hpo.ANNOTATIONS and hpo.release(annotations) == "v2026-01-01" and ontology["file"] == "hp.obo"
+    assert [row["hpo_id"] for row in hpo.annotations(root)] == ["HP:0001337", "HP:0000007"]
+    terms = hpo.ontology(root)
+    assert terms["HP:0025321"] == {"label": "Copper accumulation in liver", "parents": ["HP:0001392"], "obsolete": False}
+    assert terms["HP:0000001"]["obsolete"] and "part_of" not in terms
+    assert hpo.ancestors(terms, "HP:0011967") == {"HP:0011967", "HP:0010836", "HP:0001939", "HP:0000118"}
+    assert hpo.systems(terms, "HP:0025321") == ["Abnormality of the digestive system"]
+    assert with_hpo(root, hpoa(("OMIM:277900", "HP:0001337"), ("OMIM:277900", "HP:0000007", {"aspect": "I"})))[0][1] == "unchanged"
+    with pytest.raises(ValueError, match="named as"):
+        hpo.import_release(root, "latest")
+    with pytest.raises(ValueError, match="not a phenotype.hpoa file"):
+        hpo.parse_annotations("a\tb\n1\t2\n")
+    with pytest.raises(ValueError, match="not an hp.obo file"):
+        hpo.parse_ontology("format-version: 1.2\n\n[Term]\nid: HP:1\nname: x\n")
+
+
+@pytest.mark.parametrize("cell, share", [("", None), ("HP:0040281", (0.8, 0.99)), ("HP:0040285", (0.0, 0.0)), ("1/4", (0.25, 0.25)), ("12%", (0.12, 0.12))])
+def test_a_frequency_is_read_as_a_share_of_patients(cell, share):
+    assert hpo.frequency(cell) == share
+
+
+def test_a_frequency_that_is_none_of_the_three_forms_is_refused():
+    with pytest.raises(ValueError, match="a frequency is"):
+        hpo.frequency("often")
+
+
+def test_annotation_rows_for_one_term_are_put_together():
+    rows = hpo.parse_annotations(hpoa(
+        ("OMIM:1", "HP:0001337"), ("ORPHA:2", "HP:0001337", {"frequency": "HP:0040283"}),          # one row unqualified: expected
+        ("OMIM:1", "HP:0011967", {"frequency": "1/14"}), ("ORPHA:2", "HP:0011967", {"frequency": "HP:0040283", "onset": "HP:0003621"}),  # a minority
+        ("OMIM:1", "HP:0032254", {"qualifier": "NOT"}), ("OMIM:1", "HP:0010839", {"frequency": "0/3"}),  # both excluded
+        ("OMIM:1", "HP:0001394", {"qualifier": "NOT"}), ("ORPHA:2", "HP:0001394"),                  # excluded by one source only
+        ("OMIM:1", "HP:0025321", {"sex": "MALE"}), ("OMIM:1", "HP:0000007", {"aspect": "I"}), ("OMIM:9", "HP:0010836")))
+    found = phenotypes.annotated(rows, ["OMIM:1", "ORPHA:2"])
+    assert set(found) == {"HP:0001337", "HP:0011967", "HP:0032254", "HP:0010839", "HP:0001394", "HP:0025321"}
+    assert found["HP:0001337"]["often"] and not found["HP:0001337"]["excluded"] and found["HP:0001337"]["sources"] == ["OMIM:1", "ORPHA:2"]
+    assert not found["HP:0011967"]["often"] and not found["HP:0011967"]["excluded"] and found["HP:0011967"]["onset"] == ["HP:0003621"]
+    assert found["HP:0032254"]["excluded"] and found["HP:0010839"]["excluded"] and not found["HP:0001394"]["excluded"]
+    assert found["HP:0025321"]["sex"] == "MALE" and found["HP:0001337"]["sex"] is None
+
+
+def test_conditions_and_rules_are_recorded_with_what_they_rest_on(root):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321")))
+    actions, rejected = phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    assert rejected == [] and [a["wrote"] for a in actions].count("condition") == 1 and [a["wrote"] for a in actions].count("phenotype") == 4
+    condition, rule = records.read(root, "conditions", "condition-wilson"), records.read(root, "phenotypes", "phenotype-liver-copper")
+    assert condition["model"] == "copper" and condition["settings"] == WILSON and condition["version"] == 1
+    assert rule["threshold"] == 2 and "value" not in rule["reading"] and "model" not in rule  # nothing worked out is stored
+    assert phenotypes.sourced(root, "conditions", "condition-wilson") and phenotypes.sourced(root, "phenotypes", "phenotype-liver-copper")
+    assert phenotypes.faults(root) == []
+    assert phenotypes.record(root, phenotype_file(root), "hand", read_paper) == ([], [])  # the same file again writes nothing
+    again, _ = phenotypes.record(root, phenotype_file(root, phenotypes=[{**LIVER_RULE, "threshold": 3}], conditions=[], citations=[]), "hand", read_paper)
+    assert again == [{"wrote": "phenotype", "ref": "phenotype-liver-copper@v2"}]
+
+
+AE = {"id": "condition-ae", "name": "Acrodermatitis enteropathica", "mondo": {"id": "MONDO:0008713", "label": "acrodermatitis enteropathica"},
+      "settable": False, "settings": [], "chosen": "Loss of SLC39A4.",
+      "needs": [{"what": "SLC39A4 function as a setting", "target": {"kind": "components", "id": INTESTINE}}]}
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"conditions": [{**WILSON_CONDITION, "mondo": {"id": "OMIM:277900", "label": "Wilson disease"}}]}, "a term is"),
+    ({"conditions": [{**WILSON_CONDITION, "mondo": None}]}, "says so in its note"),
+    ({"conditions": [{**WILSON_CONDITION, "xrefs": ["MONDO:0010200"]}]}, "an xref names"),
+    ({"conditions": [{**WILSON_CONDITION, "settings": []}]}, "has settings and a run"),
+    ({"conditions": [{**WILSON_CONDITION, "settings": [{"component": HEPATIC, "parameter": "no_such", "factor": 0.1}]}]}, "no parameter 'no_such'"),
+    ({"conditions": [{**WILSON_CONDITION, "settings": [{"component": HEPATIC, "parameter": "ATP7B_activity"}]}]}, "a value or a factor"),
+    ({"conditions": [{**WILSON_CONDITION, "run": {"duration_days": 10.0}}]}, "a run is"),
+    ({"conditions": [{**WILSON_CONDITION, "run": {"duration_days": 10.0, "interval_days": 1.0, "perturbation": []}}]}, "a condition's run is"),
+    ({"conditions": [{**WILSON_CONDITION, "result": "hit"}]}, "unknown \\['result'\\]"),
+    ({"conditions": [{**AE, "needs": []}]}, "says what it needs"),
+    ({"conditions": [{**AE, "settings": WILSON}]}, "has no settings"),
+    ({"conditions": [{**AE, "needs": [{"what": "x", "target": {"kind": "components", "id": "no-such"}}]}]}, "no-such"),
+    ({"phenotypes": [{**LIVER_RULE, "hp": {"id": "HP:0025321", "label": "Liver copper"}}]}, "'Copper accumulation in liver' in the recorded ontology"),
+    ({"phenotypes": [{**LIVER_RULE, "hp": {"id": "HP:0000001", "label": "Gone"}}]}, "obsolete"),
+    ({"phenotypes": [{**LIVER_RULE, "hp": {"id": "HP:9999999", "label": "Nothing"}}]}, "not a term of"),
+    ({"phenotypes": [{**LIVER_RULE, "comparison": "absolute"}]}, "does not read the healthy arm"),
+    ({"phenotypes": [{**URINE_RULE, "comparison": "ratio_to_healthy"}]}, "over the same observable in the healthy arm"),
+    ({"phenotypes": [{**URINE_RULE, "direction": "high"}]}, "direction one of"),
+    ({"phenotypes": [{**URINE_RULE, "threshold": "50"}]}, "a number as its threshold"),
+    ({"phenotypes": [{**URINE_RULE, "basis": " "}]}, "what the threshold rests on"),
+    ({"phenotypes": [{**URINE_RULE, "reading": {**URINE_RULE["reading"], "run": "wilson"}}]}, "names a run"),
+    ({"phenotypes": [{**URINE_RULE, "reading": {**URINE_RULE["reading"], "value": 3.0}}]}, "stores no value"),
+    ({"phenotypes": [{**URINE_RULE, "no_rule": {"reason": "not_attempted", "why": "x"}}]}, "in place of a rule"),
+    ({"phenotypes": [{**LIVER_LEFT, "no_rule": {"reason": "too hard", "why": "x"}}]}, "reason one of"),
+    ({"phenotypes": [{"id": "phenotype-x", "hp": LIVER_RULE["hp"]}]}, "a rule is missing"),
+    ({"citations": []}, "no citation of relation 'basis'"),
+    ({"results": []}, "unknown \\['results'\\]"),
+])
+def test_a_condition_or_rule_that_is_not_well_formed_is_not_written(root, change, message):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321")))
+    with pytest.raises((ValueError, KeyError), match=message):
+        phenotypes.record(root, phenotype_file(root, **change), "hand", read_paper)
+    assert not records.latest(root, "conditions") and not records.latest(root, "phenotypes")
+
+
+def test_a_condition_that_cannot_be_set_yet_is_recorded_with_what_it_needs(root):
+    with_hpo(root, hpoa(("OMIM:201100", "HP:0001337")))
+    actions, _ = phenotypes.record(root, phenotype_file(root, conditions=[{**AE, "xrefs": ["OMIM:201100"]}], phenotypes=[], citations=[basis("conditions", "condition-ae")]), "hand", read_paper)
+    assert actions[0] == {"wrote": "condition", "ref": "condition-ae@v1"}
+    with pytest.raises(ValueError, match="cannot be set yet"):
+        phenotypes.evaluate(root, records.read(root, "conditions", "condition-ae"), [])
+    (found,) = phenotypes.comparison(root, "copper")
+    assert found["settable"] is False and found["annotated_terms"] == 1 and found["needs"][0]["what"] == "SLC39A4 function as a setting" and "groups" not in found
+    assert any("cannot be set yet; 1 annotated terms" in line for line in phenotypes.as_text([found]))
+
+
+def test_each_rule_is_read_under_a_condition_and_absolute_rules_in_health_too(root):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321")))
+    phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    result = composite.run(root, [records.read(root, "components", c) for c in (INTESTINE, HEPATIC)], perturbation=WILSON, duration=3650.0, interval=10.0)
+    found = {entry["hp"]["id"]: entry for entry in phenotypes.evaluate(root, records.read(root, "conditions", "condition-wilson"), records.latest(root, "phenotypes"))}
+    assert set(found) == {"HP:0025321", "HP:0010839", "HP:0011967"}  # a record that says why there is no rule is not read
+    liver, urine, low = found["HP:0025321"], found["HP:0010839"], found["HP:0011967"]
+    assert liver["value"] == pytest.approx(result["perturbed"]["Cu_hepatocyte"] / result["healthy"]["Cu_hepatocyte"]) and liver["shown"] and "healthy" not in liver
+    assert urine["value"] == pytest.approx(1000 * result["perturbed"]["J_urinary"]) and urine["healthy"] == pytest.approx(1000 * result["healthy"]["J_urinary"])
+    assert urine["shown"] == (urine["value"] > 50) and urine["shown_in_health"] is False
+    assert low["shown"] is False and low["status"] == "read"
+
+
+def test_a_rule_without_a_source_or_without_its_observable_is_not_worked_out(root):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321")))
+    phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    unsourced = records.append(root, "phenotypes", {**{k: v for k, v in LOW_COPPER.items()}, "id": "phenotype-unsourced", "hp": {"id": "HP:0032254", "label": "Elevated circulating copper concentration"},
+                                                    "written_by": "hand", "created": "2026-12-29"})
+    zinc = records.append(root, "phenotypes", {**URINE_RULE, "id": "phenotype-zinc", "reading": {**URINE_RULE["reading"], "observable": "Zn_serum"}, "written_by": "hand", "created": "2026-12-29"})
+    literature.cite(root, basis("phenotypes", "phenotype-zinc"), None, "hand", read_paper)
+    found = {entry["rule"]: entry for entry in phenotypes.evaluate(root, records.read(root, "conditions", "condition-wilson"), records.latest(root, "phenotypes"))}
+    assert found[records.ref(unsourced)]["status"] == "unsourced" and "value" not in found[records.ref(unsourced)]
+    assert found[records.ref(zinc)]["status"] == "not_readable" and found[records.ref(zinc)]["lacks"] == ["Zn_serum"]
+    assert any("phenotype-unsourced@v1: no citation" in fault for fault in phenotypes.faults(root))
+    assert any("HP:0010839 has more than one rule" in fault for fault in phenotypes.faults(root))
+
+
+def read_entry(rule, value, shown):
+    return {"rule": f"{rule['id']}@v1", "hp": rule["hp"], "units": rule["reading"]["units"], "threshold": rule["threshold"], "direction": rule["direction"],
+            "comparison": rule["comparison"], "status": "read", "value": value, "shown": shown}
+
+
+def groups_of(evaluated, rules, rows, xrefs=("OMIM:1",)):
+    terms = hpo.parse_ontology(ONTOLOGY)
+    stored = [{**rule, "version": 1} for rule in rules]
+    found = phenotypes.compare(evaluated, stored, phenotypes.annotated(hpo.parse_annotations(hpoa(*rows)), list(xrefs)), terms)
+    return {name: [entry["hp"]["id"] for entry in entries] for name, entries in found.items() if entries}
+
+
+def test_what_a_condition_shows_is_set_against_what_the_disease_is_annotated_with():
+    shown = [read_entry(LIVER_RULE, 12.0, True), read_entry(URINE_RULE, 300.0, True), read_entry(LOW_COPPER, 0.5, False)]
+    # annotated: liver copper (shown: hit), low copper (not shown: miss), tremor (nothing reads it), cirrhosis (left alone)
+    assert groups_of(shown, [LIVER_RULE, URINE_RULE, LOW_COPPER, LIVER_LEFT],
+                     [("OMIM:1", "HP:0025321"), ("OMIM:1", "HP:0011967"), ("OMIM:1", "HP:0001337"), ("OMIM:1", "HP:0001394")]) == {
+        "hit": ["HP:0025321"], "miss": ["HP:0011967"], "false_alarm": ["HP:0010839"], "nothing_to_read": ["HP:0001337"], "not_attempted": ["HP:0001394"]}
+
+
+def test_a_more_specific_term_shows_a_general_one_and_a_general_annotation_is_no_miss():
+    low = read_entry(LOW_COPPER, 0.0001, True)
+    # the disease is annotated with abnormal copper; the model shows low copper, which is a kind of it
+    assert groups_of([low], [LOW_COPPER], [("OMIM:1", "HP:0010836")]) == {"hit": ["HP:0010836"]}
+    quiet = read_entry(LOW_COPPER, 0.5, False)
+    found = groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0010836")])
+    assert found == {"nothing_to_read": ["HP:0010836"]}  # no rule for the general term itself, so not a miss
+    # a rule shown under an annotated general term's sibling line is a false alarm; under the term's own line it is not
+    assert groups_of([low], [LOW_COPPER], [("OMIM:1", "HP:0032254")]) == {"false_alarm": ["HP:0011967"], "nothing_to_read": ["HP:0032254"]}
+
+
+def test_qualified_annotations_are_not_plain_expected_terms():
+    quiet, loud = read_entry(LOW_COPPER, 0.5, False), read_entry(LOW_COPPER, 0.0001, True)
+    assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "HP:0040283"})]) == {"not_shown_in_a_minority": ["HP:0011967"]}
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "HP:0040283"})]) == {"hit": ["HP:0011967"]}
+    assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "HP:0040282"})]) == {"miss": ["HP:0011967"]}
+    assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"qualifier": "NOT"})]) == {"absent_as_annotated": ["HP:0011967"]}
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0010836", {"frequency": "0/2"})]) == {"shown_though_excluded": ["HP:0010836"]}
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0001337", {"qualifier": "NOT"})]) == {"false_alarm": ["HP:0011967"], "excluded_unread": ["HP:0001337"]}
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"sex": "FEMALE"})]) == {"sex_limited": ["HP:0011967"]}
+    assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"onset": "HP:0003621"})]) == {"miss": ["HP:0011967"]}  # onset is carried, not used
+    assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0001337")]) == {"nothing_to_read": ["HP:0001337"], "quiet": ["HP:0011967"]}
+
+
+def test_terms_without_a_rule_say_why():
+    wanting = {"id": "phenotype-high-copper", "hp": {"id": "HP:0032254", "label": "Elevated circulating copper concentration"},
+               "no_rule": {"reason": "needs_threshold", "why": "No upper limit found.", "observable": "Cu_plasma_total"}}
+    unsourced = {**read_entry(URINE_RULE, 0, False), "status": "unsourced"}
+    unreadable = {**read_entry(LOW_COPPER, 0, False), "status": "not_readable", "lacks": ["Cu_serum"]}
+    terms = hpo.parse_ontology(ONTOLOGY)
+    rows = hpo.parse_annotations(hpoa(("OMIM:1", "HP:0032254"), ("OMIM:1", "HP:0010839"), ("OMIM:1", "HP:0011967"), ("OMIM:1", "HP:0025321"), ("OMIM:1", "HP:0001337")))
+    found = phenotypes.compare([unsourced, unreadable], [{**wanting, "version": 1}, {**LIVER_LEFT, "version": 1}], phenotypes.annotated(rows, ["OMIM:1"]), terms)
+    assert found["needs_threshold"][0]["observable"] == "Cu_plasma_total" and found["unsourced"][0]["hp"]["id"] == "HP:0010839"
+    assert found["not_readable"][0]["lacks"] == ["Cu_serum"] and found["not_attempted"][0]["under"] == "Abnormality of the liver"
+    assert found["nothing_to_read"][0]["systems"] == ["Abnormality of the nervous system"]
+    assert phenotypes.by_system(found["nothing_to_read"]) == {"Abnormality of the nervous system": found["nothing_to_read"]}
+
+
+def test_a_condition_with_no_disease_to_look_up_lists_what_it_shows_and_calls_nothing_a_hit():
+    found = phenotypes.compare([read_entry(LIVER_RULE, 12.0, True), read_entry(LOW_COPPER, 0.5, False)], [], None, hpo.parse_ontology(ONTOLOGY))
+    assert [e["hp"]["id"] for e in found["shown_unannotated"]] == ["HP:0025321"] and [e["hp"]["id"] for e in found["quiet"]] == ["HP:0011967"]
+    assert not found["hit"] and not found["false_alarm"]
+
+
+def test_the_comparison_of_a_model_runs_each_condition_and_is_not_stored(root):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321"), ("OMIM:277900", "HP:0011967", {"frequency": "3/4"}), ("OMIM:277900", "HP:0001337"), ("OMIM:277900", "HP:0001394")))
+    phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    before = sorted(path.relative_to(root) for path in root.rglob("*.yaml"))
+    (wilson,) = phenotypes.comparison(root, "copper", "condition-wilson")
+    assert sorted(path.relative_to(root) for path in root.rglob("*.yaml")) == before  # worked out, nothing written
+    assert [e["hp"]["id"] for e in wilson["groups"]["hit"]] == ["HP:0025321"] and wilson["groups"]["hit"][0]["value"] > 2
+    assert [e["hp"]["id"] for e in wilson["groups"]["miss"]] == ["HP:0011967"] and wilson["groups"]["miss"][0]["frequency"] == ["3/4"]
+    assert [e["hp"]["id"] for e in wilson["groups"]["not_attempted"]] == ["HP:0001394"] and wilson["annotated_terms"] == 4 and wilson["shown_in_health"] == []
+    text, table = "\n".join(phenotypes.as_text([wilson])), phenotypes.as_markdown([wilson])
+    assert "Hits: 1" in text and "Copper accumulation in liver (HP:0025321)" in text and "times healthy, above 2 counts" in text and "[frequency 3/4]" in text
+    assert table[2].startswith("| Wilson disease | 4 | 1 | 1 |") and any(line.startswith("- Not attempted (1): Cirrhosis") for line in table)
+    with pytest.raises(KeyError, match="no condition"):
+        phenotypes.comparison(root, "copper", "condition-none")
+    # a rule that is shown in health is reported as a fault of the rule or the model
+    records.append(root, "phenotypes", {**LOW_COPPER, "threshold": 1000, "written_by": "hand", "created": "2026-12-29"})
+    (again,) = phenotypes.comparison(root, "copper")
+    assert [e["hp"]["id"] for e in again["shown_in_health"]] == ["HP:0011967"]
+
+
+def test_a_condition_or_rule_can_be_cited_and_a_stale_term_is_a_fault(root):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321")))
+    phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    citation, _ = literature.cite(root, finding(target={"kind": "phenotypes", "id": "phenotype-liver-copper"}, relation="supports"), None, "reader", read_paper)
+    assert citation["target"] == {"kind": "phenotypes", "id": "phenotype-liver-copper"}
+    records.append(root, "conditions", {**WILSON_CONDITION, "xrefs": ["OMIM:1"], "model": "copper", "written_by": "hand", "created": "2026-12-29"})
+    records.append(root, "phenotypes", {**LIVER_RULE, "hp": {"id": "HP:0025321", "label": "An older label"}, "written_by": "hand", "created": "2026-12-29"})
+    faults = phenotypes.faults(root)
+    assert any("no rows for OMIM:1" in fault for fault in faults) and any("is not 'An older label'" in fault for fault in faults)
+
+
+def test_the_library_s_conditions_and_rules_are_sourced_and_name_current_terms():
+    """The stored conditions and phenotypes, against the recorded release. Runs nothing."""
+    library = REPO / "library"
+    stored = records.latest(library, "datasets")
+    if not all(datasets.cache_path(library, d).exists() for d in stored if d["id"] in (hpo.ANNOTATIONS, hpo.ONTOLOGY)):
+        pytest.skip("the HPO release is not in the data cache here")
+    assert phenotypes.faults(library) == []
+    rules = [p for p in records.latest(library, "phenotypes") if "no_rule" not in p]
+    assert rules and all(len(literature.citations_of(library, "phenotypes", rule["id"])) >= 1 for rule in rules)
+    assert {c["id"] for c in records.latest(library, "conditions") if not c["settable"]} == {"condition-acrodermatitis-enteropathica"}

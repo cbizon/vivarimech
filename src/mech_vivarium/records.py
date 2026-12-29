@@ -110,6 +110,18 @@ FIELDS = {
         {"id", "version", "statement", "kind", "model", "runs", "readings", "standing", "rests_on", "test", "written_by", "created"},
         {"literature", "citations", "explanation", "note"},
     ),
+    # A disease or state by its MONDO term, with the settings that stand for it in a model, or what the model would
+    # need before it could be set. See phenotypes.py.
+    "conditions": (
+        {"id", "version", "name", "mondo", "model", "settable", "settings", "chosen", "written_by", "created"},
+        {"run", "xrefs", "needs", "note"},
+    ),
+    # An HP term with the reading that shows it and the threshold that counts as having it, or why there is no rule.
+    # What each condition shows is worked out from these, not stored. See phenotypes.py.
+    "phenotypes": (
+        {"id", "version", "hp", "written_by", "created"},
+        {"reading", "comparison", "direction", "threshold", "basis", "no_rule", "note"},
+    ),
 }
 
 ASSUMPTION_KINDS = {"data", "bridging", "parameter", "structural"}

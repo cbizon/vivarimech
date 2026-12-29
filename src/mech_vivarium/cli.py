@@ -94,6 +94,8 @@ def main(argv=None):
     cmd.add_argument("--limit", type=int, default=20)
     cmd = commands.add_parser("import-nhanes", help="record NHANES files as datasets and summary observations as passages")
     cmd.add_argument("--model")
+    cmd = commands.add_parser("import-hpo", help="record one release of the Human Phenotype Ontology as datasets: its disease annotations and its terms")
+    cmd.add_argument("--release", required=True, help="the release's name, as v2026-12-09")
     cmd = commands.add_parser("remap-germline", help="re-run tests of inherited defects with the body-wide gene dial")
     cmd.add_argument("--model", required=True)
     cmd = commands.add_parser("sort-needs", help="sort untestable claims into needs by rules written by hand")
@@ -127,6 +129,14 @@ def main(argv=None):
     cmd = commands.add_parser("predictions", help="list a model's predictions; with --check, work each out again and say which have moved")
     cmd.add_argument("--model", required=True)
     cmd.add_argument("--check", action="store_true", help="work each reading out again under the model as it is now")
+    cmd = commands.add_parser("phenotype", help="record conditions, phenotype rules and the citations they rest on from a file")
+    cmd.add_argument("file", type=Path)
+    cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"])
+    cmd = commands.add_parser("phenotypes", help="run each condition of a model and set the phenotype terms it shows against those its disease is annotated with")
+    cmd.add_argument("--model", required=True)
+    cmd.add_argument("--condition", help="only this condition")
+    cmd.add_argument("--check", action="store_true", help="exit 1 if a condition or rule has no source, a term or disease id is not in the recorded release, or a term is shown in health")
+    cmd.add_argument("--markdown", action="store_true", help="print the comparison as a markdown table with the terms of each group under it")
     cmd = commands.add_parser("outcomes", help="write every live test's outcome under the components as they are, as JSON")
     cmd.add_argument("--out", type=Path, required=True)
     cmd = commands.add_parser("outcome-diff", help="compare two outcome files: which tests changed outcome between a base and a branch")
@@ -267,6 +277,10 @@ def main(argv=None):
                  if args.command == "import-trial" else nhanes.import_nhanes(root, args.model))
         for action in found:
             print(f"  {action}")
+    elif args.command == "import-hpo":
+        from mech_vivarium import hpo
+        for dataset, status in hpo.import_release(root, args.release):
+            print(f"  {records.ref(dataset)}  {status}  {dataset['bytes']} bytes  {dataset['url']}")
     elif args.command == "remap-germline":
         from mech_vivarium import germline
         model = worker.current_model(root, args.model)
@@ -348,6 +362,28 @@ def main(argv=None):
                           f"{reading['now']:.4g} now ({reading['units']})")
         if args.check:
             print(f"{moved} readings have moved")
+    elif args.command == "phenotype":
+        from mech_vivarium import phenotypes
+        actions, rejected = phenotypes.record(root, yaml.safe_load(args.file.read_text()), args.by)
+        for action in actions:
+            print(f"  {action}")
+        for entry in rejected:
+            print(f"  TURNED AWAY {entry}")
+        print(f"{sum(1 for a in actions if a['wrote'] == 'condition')} conditions, {sum(1 for a in actions if a['wrote'] == 'phenotype')} phenotypes and "
+              f"{sum(1 for a in actions if a['wrote'] == 'citation')} citations written, {len(rejected)} turned away")
+        if rejected:
+            raise SystemExit(1)
+    elif args.command == "phenotypes":
+        from mech_vivarium import phenotypes
+        found = phenotypes.comparison(root, args.model, args.condition)
+        print("\n".join(phenotypes.as_markdown(found) if args.markdown else phenotypes.as_text(found)))
+        faults = phenotypes.faults(root) + [f"{entry['condition']}: {e['hp']['label']} is shown in health ({e['healthy']:.4g} {e['units']})"
+                                            for entry in found for e in entry.get("shown_in_health", [])]
+        for fault in faults:
+            print(f"  FAULT {fault}")
+        print(f"{len(found)} conditions, {sum(1 for entry in found if entry['settable'])} run; {len(faults)} faults")
+        if args.check and faults:
+            raise SystemExit(1)
     elif args.command == "outcomes":
         import json
         from mech_vivarium import review

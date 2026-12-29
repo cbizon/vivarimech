@@ -1,0 +1,293 @@
+# Conditions of the copper model, the phenotype rules, and what each rests on.
+# Recorded with: uv run mech phenotype examples/copper/phenotypes/first-set.yaml
+model: copper
+
+conditions:
+- id: condition-wilson-disease
+  name: Wilson disease
+  mondo: {id: "MONDO:0010200", label: Wilson disease}
+  xrefs: ["OMIM:277900", "ORPHA:905"]
+  settable: true
+  settings: [{component: copper-gene-function, parameter: ATP7B_germline, factor: 0.02}]
+  run: {duration_days: 3650.0, interval_days: 30.0}
+  chosen: >-
+    Body-wide ATP7B function at 2% of normal for ten years, the setting 110 of the library's tests of Wilson disease
+    use (assumptions/assume-bridge-hand-wilson-as-atp7b-2-percent). The 2% was fitted to cohort means of ceruloplasmin
+    and serum copper, so the two rules that read those are not independent of it. The person is the model's adult man,
+    untreated.
+- id: condition-menkes-disease
+  name: Menkes disease
+  mondo: {id: "MONDO:0010651", label: Menkes disease}
+  xrefs: ["OMIM:309400", "ORPHA:565"]
+  settable: true
+  settings: [{component: copper-gene-function, parameter: ATP7A_germline, factor: 0.0}]
+  run: {duration_days: 180.0, interval_days: 4.5}
+  chosen: >-
+    Body-wide ATP7A function at zero for 180 days, the setting the library's 23 tests of classic Menkes disease use
+    (assumptions/assume-bridge-hand-classic-menkes-as-no-atp7a). The model is an adult; the patients are infants.
+- id: condition-occipital-horn-syndrome
+  name: Occipital horn syndrome
+  mondo: {id: "MONDO:0010572", label: occipital horn syndrome}
+  xrefs: ["OMIM:304150", "ORPHA:198"]
+  settable: true
+  settings: [{component: copper-gene-function, parameter: ATP7A_germline, factor: 0.3}]
+  run: {duration_days: 180.0, interval_days: 4.5}
+  chosen: >-
+    Body-wide ATP7A function at 30% of normal, from the residual copper transport measured for an occipital horn
+    allele (about 33%) and the 36% of correctly spliced transcript in a second patient; run for 180 days as Menkes
+    disease is. This is not the setting the library's one earlier test of the syndrome used (intestinal ATP7A alone at
+    20%, which its assumption calls a guess). Other reports put the syndrome at 2 to 5% of correctly spliced
+    transcript, so 30% is the mild end.
+- id: condition-aceruloplasminemia
+  name: Aceruloplasminemia
+  mondo: {id: "MONDO:0011426", label: aceruloplasminemia}
+  xrefs: ["OMIM:604290", "ORPHA:48818"]
+  settable: true
+  settings: [{component: copper-ceruloplasmin-gene, parameter: CP_germline, factor: 0.02}]
+  run: {duration_days: 1095.0, interval_days: 30.0}
+  chosen: >-
+    The ceruloplasmin gene at 2% of normal for three years, the setting the library's 11 tests of aceruloplasminemia
+    use (assumptions/assume-bridge-hand-aceruloplasminemia-as-cp-2-percent-in-coupled-models, which calls the 2% and
+    the three years conventions). The disease is absent or defective ceruloplasmin; 2% stands for none.
+- id: condition-ctr1-deficiency
+  name: Neurodegeneration and seizures due to copper transport defect (CTR1 deficiency)
+  mondo: {id: "MONDO:0957211", label: neurodegeneration and seizures due to copper transport defect}
+  xrefs: ["OMIM:620306"]
+  settable: true
+  settings: [{component: copper-gene-function, parameter: CTR1_germline, factor: 0.05}]
+  run: {duration_days: 365.0, interval_days: 9.125}
+  chosen: >-
+    Body-wide CTR1 function at 5% of normal for a year, the setting the library's six tests of CTR1 deficiency use.
+    The reported patients carry missense variants whose residual function was not measured; 5% is a convention.
+- id: condition-zinc-induced-copper-deficiency
+  name: Zinc-induced copper deficiency
+  mondo: null
+  settable: true
+  settings: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, factor: 15}]
+  run: {duration_days: 365.0, interval_days: 9.125}
+  chosen: >-
+    Dietary zinc at 15 times normal (about 150 mg a day, the dose the library's tests of zinc treatment use) for a
+    year (assumptions/assume-bridge-worker-bridge-zinc-induced-deficiency-history-one-year). Reported patients took
+    zinc in amounts and for times that are mostly not stated.
+  note: >-
+    An acquired state. MONDO has no term named copper deficiency (the name is a synonym of the HP term Decreased
+    circulating copper concentration), and the HPO annotation file annotates only OMIM, Orphanet and DECIPHER
+    diseases, so there is nothing to compare what this condition shows with.
+
+phenotypes:
+- id: phenotype-low-ceruloplasmin
+  hp: {id: "HP:0010837", label: Decreased circulating ceruloplasmin concentration}
+  reading: {name: serum ceruloplasmin, units: mg/dL, run: condition, observable: Cp_serum}
+  comparison: absolute
+  direction: below
+  threshold: 25
+  basis: >-
+    The lower end of the reference range for serum ceruloplasmin, 25 to 45 mg/dL by either assay. The same table
+    gives below 20 mg/dL as the cut-off for Wilson disease; the reference range is used because the term means
+    below normal, not diagnostic of one disease. Read as all ceruloplasmin protein, with and without copper.
+- id: phenotype-low-serum-copper
+  hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
+  reading: {name: serum copper, units: microgram/dL, run: condition, observable: Cu_serum}
+  comparison: absolute
+  direction: below
+  threshold: 70
+  basis: The lower end of the reference range for total serum copper, 70 to 155 microgram/dL.
+- id: phenotype-high-serum-copper
+  hp: {id: "HP:0032254", label: Elevated circulating copper concentration}
+  reading: {name: serum copper, units: microgram/dL, run: condition, observable: Cu_serum}
+  comparison: absolute
+  direction: above
+  threshold: 155
+  basis: The upper end of the reference range for total serum copper, 70 to 155 microgram/dL.
+- id: phenotype-high-non-ceruloplasmin-copper
+  hp: {id: "HP:0010838", label: High nonceruloplasmin-bound serum copper}
+  reading: {name: serum copper outside ceruloplasmin, units: microgram/L, run: condition, observable: Cu_serum_NCC}
+  comparison: absolute
+  direction: above
+  threshold: 150
+  basis: >-
+    The upper end of the reference range for copper not bound to ceruloplasmin, 150 microgram/L. The same table
+    gives above 250 microgram/L as the cut-off for Wilson disease.
+- id: phenotype-high-urinary-copper
+  hp: {id: "HP:0010839", label: Increased urinary copper concentration}
+  reading: {name: urinary copper in 24 hours, units: microgram/day, run: condition, observable: Cu_urine_24h}
+  comparison: absolute
+  direction: above
+  threshold: 50
+  basis: >-
+    The upper end of the reference range for copper in a 24-hour urine collection, 50 microgram. The same table
+    gives above 100 microgram as the cut-off for Wilson disease. The term says concentration; the clinical measure,
+    and the model's, is the amount in a day.
+- id: phenotype-copper-accumulation-in-liver
+  hp: {id: "HP:0025321", label: Copper accumulation in liver}
+  reading: {name: liver copper, units: microgram/g dry weight, run: condition, observable: Cu_liver_dry}
+  comparison: absolute
+  direction: above
+  threshold: 50
+  basis: >-
+    The upper end of the reference range for copper in a liver sample, given as 40 to 50 microgram/g dry weight.
+    The same table gives above 250 as the cut-off for Wilson disease.
+- id: phenotype-low-serum-zinc
+  hp: {id: "HP:0031831", label: Decreased serum zinc}
+  reading: {name: serum zinc, units: microgram/dL, run: condition, observable: Zn_serum}
+  comparison: absolute
+  direction: below
+  threshold: 80
+  basis: >-
+    A Japanese practice guideline: below 60 microgram/dL is zinc deficiency and 60 to 80 marginal deficiency, so 80
+    is where it puts the lower end of normal. Cut-offs from the United States survey are lower and depend on sex,
+    fasting and time of day; the paper that derives them does not give the numbers in its abstract.
+
+# Terms the model writes something for, with no sourced threshold found.
+- id: phenotype-aceruloplasminemia-finding
+  hp: {id: "HP:0025498", label: Aceruloplasminemia}
+  no_rule: {reason: needs_threshold, observable: Cp_serum, why: "Sources say undetectable or very low ceruloplasmin and give no number; a detection limit or a stated bound is needed."}
+- id: phenotype-copper-accumulation-in-brain
+  hp: {id: "HP:0012676", label: Copper accumulation in brain}
+  no_rule: {reason: needs_threshold, observable: Cu_brain_wet, why: "No reference range for brain copper content was found; the one kept statement is that it may reach 10 to 15 times control in Wilson disease."}
+- id: phenotype-low-csf-copper
+  hp: {id: "HP:0034823", label: Decreased CSF copper concentration}
+  no_rule: {reason: needs_threshold, observable: Cu_CSF, why: "One abstract gives a normal CSF copper of 22 +/- 6 ng/mL without saying where normal ends."}
+- id: phenotype-low-urinary-copper
+  hp: {id: "HP:0045035", label: Decreased urinary copper concentration}
+  no_rule: {reason: needs_threshold, observable: Cu_urine_24h, why: "The reference range found for urinary copper has an upper end only."}
+- id: phenotype-high-serum-zinc
+  hp: {id: "HP:0011424", label: Increased serum zinc}
+  no_rule: {reason: needs_threshold, observable: Zn_serum, why: "No upper reference limit for serum zinc was found in a source fit to rest a rule on."}
+- id: phenotype-high-urinary-zinc
+  hp: {id: "HP:0025639", label: Increased urinary zinc level}
+  no_rule: {reason: needs_threshold, observable: J_Zn_urine, why: "No reference range for urinary zinc was found in the kept papers."}
+- id: phenotype-high-crp
+  hp: {id: "HP:0011227", label: Elevated circulating C-reactive protein concentration}
+  no_rule: {reason: needs_threshold, observable: CRP_serum, why: "Not looked for: none of the conditions recorded so far changes it."}
+
+# Left alone on purpose, with every term under them.
+- id: phenotype-not-attempted-liver
+  hp: {id: "HP:0001392", label: Abnormality of the liver}
+  no_rule: {reason: not_attempted, why: "Liver injury from copper and its markers are outside what this library builds. Copper content of the liver has its own rule."}
+- id: phenotype-not-attempted-liver-function
+  hp: {id: "HP:0025155", label: Abnormal hepatobiliary system physiology}
+  no_rule: {reason: not_attempted, why: "Liver failure and loss of liver function are outside what this library builds."}
+- id: phenotype-not-attempted-transaminases
+  hp: {id: "HP:0430135", label: Abnormal circulating hepatic transaminase concentration}
+  no_rule: {reason: not_attempted, why: "A marker of liver injury."}
+- id: phenotype-not-attempted-bilirubin
+  hp: {id: "HP:0002904", label: Hyperbilirubinemia}
+  no_rule: {reason: not_attempted, why: "A marker of liver injury."}
+- id: phenotype-not-attempted-albumin
+  hp: {id: "HP:0003073", label: Hypoalbuminemia}
+  no_rule: {reason: not_attempted, why: "A marker of liver injury in these diseases."}
+- id: phenotype-not-attempted-ascites
+  hp: {id: "HP:0001541", label: Ascites}
+  no_rule: {reason: not_attempted, why: "A consequence of liver injury in these diseases."}
+- id: phenotype-not-attempted-varix
+  hp: {id: "HP:0002040", label: Esophageal varix}
+  no_rule: {reason: not_attempted, why: "A consequence of liver injury in these diseases."}
+- id: phenotype-not-attempted-splenomegaly
+  hp: {id: "HP:0001744", label: Splenomegaly}
+  no_rule: {reason: not_attempted, why: "A consequence of liver injury in these diseases."}
+- id: phenotype-not-attempted-iron
+  hp: {id: "HP:0011031", label: Abnormality of iron homeostasis}
+  no_rule: {reason: not_attempted, why: "The iron-copper pathway is outside what this library builds."}
+- id: phenotype-not-attempted-ferritin
+  hp: {id: "HP:0040133", label: Abnormal circulating ferritin concentration}
+  no_rule: {reason: not_attempted, why: "The iron-copper pathway is outside what this library builds."}
+- id: phenotype-not-attempted-brain-iron
+  hp: {id: "HP:0012675", label: Iron accumulation in brain}
+  no_rule: {reason: not_attempted, why: "The iron-copper pathway is outside what this library builds."}
+
+citations:
+- target: {kind: conditions, id: condition-wilson-disease}
+  pmid: "16644258"
+  where: abstract
+  quote: Wilson disease is an autosomal recessive disorder of copper transport, caused by the reduced or absent function of the Wilson disease gene ATP7B on chromosome 13.
+  says: Wilson disease is reduced or absent function of ATP7B.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-menkes-disease}
+  pmid: "9587146"
+  where: abstract
+  quote: Patients with Menkes syndrome are predicted to have little or no MNK activity, whereas patients with occipital horn syndrome have less severe mutations and some residual MNK activity is predicted.
+  says: Menkes disease is little or no ATP7A (MNK) activity; occipital horn syndrome keeps some.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-menkes-disease}
+  passage: passage-c35fbcbea5
+  says: The ATP7A disorders are ordered by residual ATP7A function, least in Menkes disease.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-occipital-horn-syndrome}
+  pmid: "17108763"
+  where: abstract
+  quote: The findings suggest that neurologic sparing in untreated occipital horn syndrome is associated with approximately 30% residual functional activity of ATP7A.
+  says: Occipital horn syndrome goes with about 30% residual ATP7A function, from a yeast assay of one allele (33%) and the spliced transcript of a second patient (36%).
+  relation: basis
+  evidence_source: IN_VITRO
+- target: {kind: conditions, id: condition-aceruloplasminemia}
+  pmid: "18282164"
+  where: abstract
+  quote: Aceruloplasminemia is an autosomal recessive disorder characterized by a ceruloplasmin gene mutation and defective or absent ceruloplasmin function.
+  says: Aceruloplasminemia is defective or absent function of the ceruloplasmin gene.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-ctr1-deficiency}
+  passage: passage-126c4dbabe
+  says: The disease was first described in twins homozygous for a missense variant of CTR1, with brain copper deficiency.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-zinc-induced-copper-deficiency}
+  pmid: "40786321"
+  where: abstract
+  quote: Zinc-induced copper deficiency is an underdiagnosed condition that can lead to systemic manifestations of hypocupremia, including anemia, neutropenia, ataxic myelopathy, spastic paresis, alopecia, and skin depigmentation.
+  says: Excess zinc intake causes copper deficiency with low serum copper.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-low-ceruloplasmin}
+  pmid: "37296680"
+  where: fulltext
+  quote: "Table 1 (Major biochemical tests for Wilson’s disease.) :: Ceruloplasmin nephelometric assay :: Measurement = Concentration of apo- and holo-ceruloplasmin in serum. Test based on monoclonal antibodies; Reference Range = 25–45 mg/dL; Cut-off Values for Wilson’s Disease = <20 mg/dL [32]"
+  says: The reference range of serum ceruloplasmin by the assay that counts protein with and without copper is 25 to 45 mg/dL (column Reference Range); the Wilson cut-off is below 20.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-low-serum-copper}
+  pmid: "37296680"
+  where: fulltext
+  quote: "Table 1 (Major biochemical tests for Wilson’s disease.) :: Serum total copper :: Measurement = Serum copper concentration by atomic absorption spectroscopy; Reference Range = 70–155 μg/dL"
+  says: The reference range of total serum copper is 70 to 155 microgram/dL (column Reference Range).
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-serum-copper}
+  pmid: "37296680"
+  where: fulltext
+  quote: "Table 1 (Major biochemical tests for Wilson’s disease.) :: Serum total copper :: Measurement = Serum copper concentration by atomic absorption spectroscopy; Reference Range = 70–155 μg/dL"
+  says: The reference range of total serum copper is 70 to 155 microgram/dL (column Reference Range).
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-non-ceruloplasmin-copper}
+  pmid: "37296680"
+  where: fulltext
+  quote: "Table 1 (Major biochemical tests for Wilson’s disease.) :: Non ceruloplasmin bound copper (NCC) :: Measurement = Estimation by subtraction the CP-Cu concentration from the total serum copper concentration (calculated NCC [cNCC]); Reference Range = ≤15 µg/dL or ≤150 µg/L; Cut-off Values for Wilson’s Disease = >25 µg/dL or 250 µg/L [39]"
+  says: The reference range of serum copper not bound to ceruloplasmin is up to 150 microgram/L (column Reference Range); the Wilson cut-off is above 250.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-urinary-copper}
+  pmid: "37296680"
+  where: fulltext
+  quote: "Table 1 (Major biochemical tests for Wilson’s disease.) :: Urinary copper excretion :: Measurement = Copper in a 24-h urine collection; Reference Range = <50 µg/24 h; Cut-off Values for Wilson’s Disease = >100 µg/24 h [86]"
+  says: The reference range of copper in a 24-hour urine is below 50 microgram (column Reference Range); the Wilson cut-off is above 100.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-copper-accumulation-in-liver}
+  pmid: "37296680"
+  where: fulltext
+  quote: "Table 1 (Major biochemical tests for Wilson’s disease.) :: Copper concentration in the liver :: Measurement = Copper concentration in liver sample; Reference Range = 40–50 µg/g dry weight; Cut-off Values for Wilson’s Disease = >250 µg/g dry weight [100]"
+  says: The reference range of liver copper is given as 40 to 50 microgram/g dry weight (column Reference Range); the Wilson cut-off is above 250.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-low-serum-zinc}
+  pmid: "32331308"
+  where: abstract
+  quote: Serum zinc <60 μg/dL and 60-80 μg/dL indicate zinc deficiency and marginal deficiency, respectively.
+  says: A national practice guideline puts zinc deficiency below 60 microgram/dL of serum zinc and marginal deficiency at 60 to 80.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
