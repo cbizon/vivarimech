@@ -446,6 +446,137 @@ def test_a_history_runs_first_and_held_back_settings_start_when_it_ends(root):
         run_test(root, dict(year, conditions={**year["conditions"], "perturbation": held["conditions"]["perturbation"]}))
 
 
+# --- runs in several periods -------------------------------------------------
+
+def decaying(tmp_path):
+    """A library of one component: a pool that only empties, at k per day, with a slower second pool beside it."""
+    text = ("model decay()\n  compartment c = 1; species A in c; species B in c; A = 1; B = 1; k = 0.5; m = 0.1;\n"
+            "  loss: A -> ; k * A;\n  slow: B -> ; m * B;\nend\n")
+    directory = records.record_path(tmp_path, "components", "decay", 1).parent
+    directory.mkdir(parents=True)
+    (directory / "v1.ant").write_text(text)
+    return records.append(tmp_path, "components", {
+        "id": "decay", "name": "Decay", "description": "A pool that empties.", "inputs": [],
+        "model": {"file": "v1.ant", "format": "antimony", "sha256": hashlib.sha256(text.encode()).hexdigest()},
+        "outputs": [{"name": name, "units": "amount", "description": "What is left."} for name in ("A", "B")],
+        "parameters": [{"name": "k", "units": "1/day", "basis": "Made up."}, {"name": "m", "units": "1/day", "basis": "Made up."}],
+        "context": {}, "created": "2026-12-28"})
+
+
+def test_a_period_has_its_own_settings_and_they_end_with_it(tmp_path):
+    """Three periods: a setting made in the second is in force there and nowhere else; the first arm has none."""
+    import math
+    component = decaying(tmp_path)
+    faster = [{"component": "decay", "parameter": "k", "factor": 4.0}]
+    periods = [{"days": 1.0, "interval_days": 0.1}, {"days": 1.0, "interval_days": 0.05, "perturbation": faster}, {"days": 2.0, "interval_days": 0.5}]
+    arms = composite.run(tmp_path, [component], periods=periods)
+    assert arms["healthy"]["A"] == pytest.approx(math.exp(-0.5 * 4), rel=1e-3)
+    assert arms["perturbed"]["A"] == pytest.approx(math.exp(-0.5 * (1 + 4 + 2)), rel=1e-3)  # left on, it would be 1 + 4 + 8
+    # The same setting in two periods running is the setting held, not applied twice; one made at the top holds throughout.
+    twice = composite.run(tmp_path, [component], periods=[{**period, "perturbation": faster} for period in periods])
+    held = composite.run(tmp_path, [component], perturbation=faster, periods=[{k: v for k, v in period.items() if k != "perturbation"} for period in periods])
+    assert twice["perturbed"]["A"] == pytest.approx(math.exp(-0.5 * 4 * 4), rel=1e-3) and held["perturbed"] == pytest.approx(twice["perturbed"], rel=1e-9)
+    # A period's value replaces a setting made at the top for as long as the period lasts; its factor multiplies it.
+    over = composite.run(tmp_path, [component], perturbation=faster, periods=[
+        {"days": 1.0, "interval_days": 0.1, "perturbation": [{"component": "decay", "parameter": "k", "value": 0.25}]},
+        {"days": 1.0, "interval_days": 0.1, "perturbation": [{"component": "decay", "parameter": "k", "factor": 0.5}]}])
+    assert over["perturbed"]["A"] == pytest.approx(math.exp(-0.25 - 0.5 * 4 * 0.5), rel=1e-3)
+
+
+def test_a_second_dose_is_a_pool_set_when_its_period_starts(tmp_path):
+    """A dose, a washout and a second dose: a period may set the amount in a pool, once, when it starts."""
+    import math
+    component = decaying(tmp_path)
+    dose = [{"component": "decay", "parameter": "A", "value": 1.0}]
+    periods = [{"days": 2.0, "interval_days": 0.1}, {"days": 4.0, "interval_days": 0.5}, {"days": 2.0, "interval_days": 0.1, "perturbation": dose}]
+    arms = composite.run(tmp_path, [component], periods=periods)
+    assert arms["perturbed"]["A"] == pytest.approx(math.exp(-0.5 * 2), rel=1e-3) and arms["healthy"]["A"] == pytest.approx(math.exp(-0.5 * 8), rel=1e-3)
+    assert [arms[arm]["B"] for arm in ("perturbed", "healthy")] == pytest.approx([math.exp(-0.1 * 8)] * 2, rel=1e-3)  # the other pool is left alone
+    # Given in the first period it is there from the start, and what is read at time zero's first step shows it.
+    early = composite.run(tmp_path, [component], periods=[{"days": 1.0, "interval_days": 0.1, "perturbation": [{**dose[0], "value": 3.0}]}])
+    assert early["perturbed"]["A"] == pytest.approx(3 * math.exp(-0.5), rel=1e-3)
+    with pytest.raises(KeyError, match="not a parameter or a species"):
+        composite.run(tmp_path, [component], periods=[{"days": 1.0, "interval_days": 0.1, "perturbation": [{**dose[0], "parameter": "nothing"}]}])
+
+
+def test_a_run_in_periods_is_read_at_stated_times(tmp_path):
+    import math
+    component = decaying(tmp_path)
+    faster = [{"component": "decay", "parameter": "k", "factor": 4.0}]
+    periods = [{"days": 1.0, "interval_days": 0.1}, {"days": 1.0, "interval_days": 0.05, "perturbation": faster}, {"days": 2.0, "interval_days": 0.5}]
+    whole = composite.run(tmp_path, [component], periods=periods)
+    late, early, boundary, end = composite.run(tmp_path, [component], periods=periods, read_at=[2.5, 0.3, 1.0, 4.0])
+    assert [reading["perturbed"]["A"] for reading in (early, boundary, late)] == pytest.approx(
+        [math.exp(-0.15), math.exp(-0.5), math.exp(-0.5 * (1 + 4 + 0.5))], rel=1e-3)
+    assert all(end[arm] == pytest.approx(whole[arm], rel=1e-9) for arm in end)  # stopping to read on the way changes nothing
+    for times, problem in (([0.33], "end of a coupling interval"), ([2.25], "end of a coupling interval"), ([4.5], "periods end at 4"), ([0.0], "end of a coupling interval")):
+        with pytest.raises(ValueError, match=problem):
+            composite.run(tmp_path, [component], periods=periods, read_at=times)
+    for bad, problem in (([], "at least one period"), ([{"days": 1.0}], "with days and interval_days"), ([{"days": 1.0, "interval_days": 0.3}], "whole number"),
+                         ([{"days": 1.0, "interval_days": 0.1, "dose": 1}], "with days and interval_days"), ([{"days": -1.0, "interval_days": 0.1}], "must be positive"),
+                         ([{"days": 1.0, "interval_days": 0.1, "perturbation": [{**faster[0], "after_history": True}]}], "after_history does not apply")):
+        with pytest.raises(ValueError, match=problem):
+            composite.run(tmp_path, [component], periods=bad)
+    with pytest.raises(ValueError, match="state the history as the first period"):
+        composite.run(tmp_path, [component], periods=periods, history=(10.0, 1.0))
+    with pytest.raises(ValueError, match="read_at is for a run in periods"):
+        composite.run(tmp_path, [component], duration=1.0, interval=0.1, read_at=[0.5])
+
+
+def test_a_history_is_the_first_of_two_periods(root, components):
+    """A history with settings held back and the same thing written as two periods are one run, to the last digit."""
+    held = {"component": HEPATIC, "parameter": "ATP7B_activity", "factor": 0.05}
+    slower = [{"component": HEPATIC, "parameter": "k_urine", "factor": 0.5}]
+    old = composite.run(root, components, perturbation=[*slower, {**held, "after_history": True}], duration=365.0, interval=5.0, history=(3650.0, 25.0))
+    new = composite.run(root, components, perturbation=slower, periods=[{"days": 3650.0, "interval_days": 25.0},
+                                                                        {"days": 365.0, "interval_days": 5.0, "perturbation": [held]}])
+    assert new == old
+
+
+def test_a_test_can_be_stated_in_periods(root):
+    """A treatment started after years of disease and later stopped, each arm read at its own time."""
+    plain = spec("wilson-hepatic-copper")  # ATP7B at 5% for 3650 days; reads hepatocyte copper
+    excreting = [{"component": HEPATIC, "parameter": "k_urine", "factor": 30.0}]
+    periods = [{"days": 3650, "interval_days": 25}, {"days": 730, "interval_days": 5, "perturbation": excreting, "reference": excreting},
+               {"days": 3650, "interval_days": 25}]
+
+    def stated(**conditions):
+        return dict(plain, conditions={"perturbation": plain["conditions"]["perturbation"], "reference": plain["conditions"]["perturbation"],
+                                       "periods": periods, **conditions})
+
+    # Both arms are patients. The second is read as treatment ends, the first before it began.
+    treated = run_test(root, dict(stated(read_at_days=4380, reference_read_at_days=3650),
+                                  comparison={**plain["comparison"], "expected": "decreased"}))
+    assert treated["outcome"] == "agrees" and treated["prediction"]["ratio"] < 0.9
+    # Read ten years after it was stopped, against the same patient then: the treatment is no longer in force.
+    stopped = run_test(root, dict(stated(), comparison={**plain["comparison"], "expected": "unchanged"}))
+    assert stopped["prediction"]["ratio"] == pytest.approx(1.0, abs=1e-9)
+    relapsed = run_test(root, dict(stated(reference_read_at_days=3650), comparison={**plain["comparison"], "expected": "unchanged"}))
+    assert relapsed["outcome"] == "agrees" and relapsed["prediction"]["ratio"] != 1.0
+    assert len({treated["id"], stopped["id"], relapsed["id"], run_test(root, plain)["id"]}) == 4
+    assert all(replay(root, test)["prediction"] == test["prediction"] for test in (treated, stopped, relapsed))
+    assert coarsely_coupled(root) == []
+    assert identity("c", plain) == identity("c", dict(plain, conditions={**plain["conditions"], "periods": None}))  # older tests keep theirs
+
+    for conditions, problem in (({"duration_days": 3650}, "do not also have"), ({"history_days": 365}, "do not also have"),
+                                ({"read_at_days": 3662}, "end of a coupling interval"), ({"reference_read_at_days": 9000}, "periods end at")):
+        with pytest.raises(ValueError, match=problem):
+            run_test(root, stated(**conditions))
+    with pytest.raises(ValueError, match="stated as periods"):
+        run_test(root, dict(plain, conditions={**plain["conditions"], "read_at_days": 365}))
+    with pytest.raises(ValueError, match="at least 40 are needed"):
+        run_test(root, dict(plain, conditions={"perturbation": plain["conditions"]["perturbation"], "periods": [{"days": 3650, "interval_days": 365}]}))
+
+
+def test_a_swap_carries_a_period_s_settings_across(root):
+    periods = [{"days": 1825, "interval_days": 25}, {"days": 1825, "interval_days": 25, "perturbation": [{"component": HEPATIC, "parameter": "k_urine", "factor": 3.0}]}]
+    plain = spec("wilson-hepatic-copper")
+    test = run_test(root, dict(plain, conditions={"perturbation": plain["conditions"]["perturbation"], "periods": periods}))
+    report = regress(root, swap(SATURABLE))
+    (entry,) = [entry for entry in report["tests"] if entry["test"] == records.ref(test)]
+    assert entry["after"]["value"] == pytest.approx(entry["before"]["value"], rel=0.05)
+
+
 def test_a_pool_that_empties_completely_does_not_stall_the_run(tmp_path):
     """With nothing flowing in, a pool decays until its amount underflows; the process calls it empty before that."""
     import antimony
@@ -2416,6 +2547,27 @@ def test_a_citation_can_carry_a_reading_and_a_changed_model_is_found_out(root):
         literature.cite(root, finding(pmid="222", where="fulltext", quote="Table 1 (uptake) :: men :: uptake = 55% of dose", runs=[run], readings=cited["readings"][:1]), None, "hand", read_paper)
     with pytest.raises(ValueError, match="names a run"):
         literature.cite(root, {**cited, "readings": [{"name": "x", "units": "mg", "run": "other", "observable": "Cu_hepatocyte"}]}, "copper", "hand", read_paper)
+
+
+def test_a_reading_can_be_taken_at_a_time_within_a_run_in_periods(root):
+    predicting(root)  # makes the model record
+    periods = [{"days": 1000.0, "interval_days": 25.0}, {"days": 500.0, "interval_days": 10.0, "perturbation": [{"component": HEPATIC, "parameter": "k_urine", "factor": 30.0}]}]
+    run = {"name": "treated", "perturbation": WILSON, "periods": periods}
+    liver = {"name": "liver", "units": "mg", "run": "treated", "observable": "Cu_hepatocyte"}
+    readings = [liver, {**liver, "name": "before", "at_days": 1000.0},
+                {**liver, "name": "fall", "units": "ratio", "over": {"run": "treated", "observable": "Cu_hepatocyte", "at_days": 1000.0}}]
+    end, before, fall = (reading["value"] for reading in model_readings.with_values(root, "copper", [run], readings))
+    assert end < 0.9 * before and fall == pytest.approx(end / before)
+    alone = composite.run(root, model_readings.model_components(root, "copper"), perturbation=WILSON, duration=1000.0, interval=25.0)
+    assert before == pytest.approx(alone["perturbed"]["Cu_hepatocyte"], rel=1e-9)
+    single = {"name": "one", "perturbation": WILSON, "duration_days": 1000.0, "interval_days": 25.0}
+    for runs, reading, problem in (([single], {**liver, "run": "one", "at_days": 500.0}, "at_days is for a run stated as periods"),
+                                   ([run], {**liver, "at_days": 1005.0}, "end of a coupling interval"),
+                                   ([{**run, "duration_days": 5.0, "interval_days": 1.0}], liver, "either duration_days and interval_days or periods"),
+                                   ([{**run, "history_days": 5.0}], liver, "either duration_days and interval_days or periods"),
+                                   ([{"name": "treated", "duration_days": 5.0}], liver, "either duration_days and interval_days or periods")):
+        with pytest.raises(ValueError, match=problem):
+            model_readings.check_shape(runs, [reading])
 
 
 def test_a_templated_record_restates_itself_when_the_model_moves(root):

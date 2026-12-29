@@ -46,6 +46,43 @@ How a change to the model library goes in, now that more than one builder can wo
   - {name: liver label at 6 h, units: "% of dose", run: 6 h, observable: label_hepatocyte, scale: 100, measured: 44.58}
 ```
 
+## A protocol with more than one change is stated as periods
+
+- A test, or a run under a citation, difference or prediction, may state `periods` in place of `duration_days` and `interval_days`: an ordered list, each with its length, its coupling interval and the settings in force during it. Use it for a dose, a washout and a second dose, or a treatment started and later stopped.
+- Settings at the top hold through every period. A period's own settings are applied when it starts and taken off when it ends. In a period, a value replaces what the top set for that parameter and a factor multiplies it.
+- A period's setting may name a pool. Its amount is set (or multiplied) once, when the period starts, and is not put back: that is how a second dose is given.
+- Times are days from the start of the first period, and have to fall at the end of a coupling interval. A test reads its second arm at `read_at_days` (by default the end) and its first at `reference_read_at_days` (by default when the second is read). A reading under a record takes `at_days`, so one run serves readings at several times.
+- A history is the first period. `history_days` and `after_history` still work and mean what they did; they cannot be mixed with `periods` in one run.
+- A test in periods whose observable depends on more than one component needs at least 40 coupling intervals before it is read, and is refused otherwise. `mech refine-coupling` does not touch such tests.
+
+```yaml
+conditions:
+  perturbation: [{component: copper-hepatic-systemic, parameter: ATP7B_activity, factor: 0.05}]
+  reference: [{component: copper-hepatic-systemic, parameter: ATP7B_activity, factor: 0.05}]
+  periods:
+  - {days: 3650, interval_days: 10}                                   # the disease alone
+  - days: 365                                                         # a year of treatment
+    interval_days: 5
+    perturbation: [{component: copper-chelation, parameter: chelator_clearance, factor: 30}]
+  - {days: 90, interval_days: 5}                                      # treatment stopped
+  read_at_days: 4105            # the treated patient three months after stopping
+  reference_read_at_days: 3650  # against the same patient before treatment
+
+# under a citation: one run, read twice
+runs:
+- name: two doses
+  periods:
+  - {days: 1, interval_days: 0.0125, perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0}]}
+  - {days: 13, interval_days: 0.25}
+  - days: 1
+    interval_days: 0.0125
+    perturbation: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0},
+                   {component: copper-hepatic-systemic, parameter: label_iv_dose, value: 1.0}]
+readings:
+- {name: liver label a day after the first dose, units: "% of dose", run: two doses, at_days: 1, observable: label_hepatocyte, scale: 100}
+- {name: liver label a day after the second, units: "% of dose", run: two doses, observable: label_hepatocyte, scale: 100}
+```
+
 ## Partitions
 
 Builders are divided by component, not by disease, because two changes to one component's model text cannot be merged.
