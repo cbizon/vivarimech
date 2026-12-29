@@ -14,6 +14,13 @@ How a change to the model library goes in, now that more than one builder can wo
 3. Stay inside one partition (below). A change that must cross partitions says so in the pull request.
 4. Open the pull request with the template. Say what it costs as well as what it gains.
 
+## What adoption carries forward
+
+- `mech accept` keeps the component's description and adds a section to it: a line `From vN. Changed by <proposal> on <date>. Model taken from <alternative>@vM.` and under it the alternative's own text. Nothing earlier versions said has to be restored with `mech amend` afterwards.
+- So write an alternative's description as what it changes and why. Do not copy the base's text into it: it would be there twice.
+- A parameter basis the alternative does not restate stays as the base has it now, also when it was corrected on the base after the alternative was written. A basis the alternative words itself is the alternative's.
+- `mech amend` is still how a description is corrected or shortened; it replaces the whole text.
+
 ## Say what the model gives as a reading, not a sentence
 
 - A citation or a difference that states a number the model produces carries a reading beside the words: the run and the observable, or the parameter. `mech cite` works the value out and stores it.

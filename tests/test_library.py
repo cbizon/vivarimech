@@ -4,7 +4,9 @@ Each test works in a copy of the repository's ``library/`` so nothing here write
 the real record store.
 """
 
+import hashlib
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -593,6 +595,46 @@ def test_accepting_a_swap_moves_assumptions(tested):
     assert applies("assume-param-copper-hepatic-systemic-vmax-cp-load") == [HEPATIC]
     assert all(entry["as_regression_predicted"] for entry in change["reconciled"])
     assert conflicts(tested) == []
+
+
+def test_adoption_keeps_the_description_and_adds_to_it(root):
+    """Each adoption leaves what the component said and adds a section; a second adoption extends the first's result."""
+    before = records.read(root, "components", HEPATIC)
+    saturable, limited = (records.read(root, "components", alternative) for alternative in (SATURABLE, LIMITED))
+    accept(root, swap(SATURABLE))
+    first = records.read(root, "components", HEPATIC)
+    assert first["description"].startswith(before["description"].rstrip() + "\n\nFrom v2. Changed by proposal-swap on ")
+    assert first["description"].endswith(f"Model taken from {SATURABLE}@v1.\n{saturable['description'].strip()}")
+    accept(root, swap(LIMITED, "proposal-second"))
+    second = records.read(root, "components", HEPATIC)
+    assert second["description"].startswith(first["description"] + "\n\nFrom v3. Changed by proposal-second on ")
+    assert second["description"].endswith(f"Model taken from {LIMITED}@v1.\n{limited['description'].strip()}")
+    assert [second["description"].count(text) for text in (before["description"].rstrip(), saturable["description"].strip())] == [1, 1]
+
+
+def test_adoption_keeps_a_basis_the_alternative_does_not_restate(root):
+    """A basis corrected on the base after the alternative was written is not lost; one the alternative restates is its own."""
+    alternative = records.read(root, "components", SATURABLE)
+    shared = [p["name"] for p in alternative["parameters"] if p in records.read(root, "components", HEPATIC)["parameters"]]
+    corrected, restated, moved = shared[:3]
+    amend(root, {"reason": "A review found the bases misstated.", "components": [
+        {"id": HEPATIC, "bases": {name: f"Corrected basis of {name}." for name in (corrected, restated, moved)}}]})
+    # The alternative says something of its own about one parameter, and gives another a value the base does not have.
+    text = composite.model_text(root, alternative)
+    value = composite.parameter_value(root, alternative, moved)
+    pattern = re.compile(rf"^(\s*{moved}\s*=\s*)([^;]+)(;)", re.MULTILINE)
+    assert len(pattern.findall(text)) == 1
+    directory = records.record_path(root, "components", SATURABLE, 2).parent
+    (directory / "v2.ant").write_text(pattern.sub(rf"\g<1>{value * 1.0001!r}\g<3>", text))
+    records.append(root, "components", {**alternative, "model": {**alternative["model"], "file": "v2.ant",
+        "sha256": hashlib.sha256((directory / "v2.ant").read_bytes()).hexdigest()}, "parameters": [
+        {**p, "basis": "The alternative's own basis."} if p["name"] == restated else p for p in alternative["parameters"]]})
+    accept(root, swap(SATURABLE))
+    bases = {p["name"]: p["basis"] for p in records.read(root, "components", HEPATIC)["parameters"]}
+    assert bases[corrected] == f"Corrected basis of {corrected}."
+    assert bases[restated] == "The alternative's own basis."
+    # The corrected basis describes a value this model does not carry, so the alternative's entry stands.
+    assert bases[moved] == next(p["basis"] for p in alternative["parameters"] if p["name"] == moved)
 
 
 def test_accept_refuses_while_tests_are_stale(tested):
