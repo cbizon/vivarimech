@@ -1,0 +1,293 @@
+# Answers to the second pass of the review of pull request 24: two restated differences get back a figure they had lost,
+# now worked from readings, and one citation names the paper it quotes correctly.
+# Apply with: mech cite --by reader <this file>
+model: copper
+citations:
+- key: f6ad7eff71
+  target:
+    kind: components
+    id: copper-oestrogen-status
+    part: parameter:V_plasma_pregnancy
+  passage: passage-2ddcfcc61c
+  says: In 69 women measured from before conception, plasma volume rose 190 mL between 7 and 12 weeks and a further 1003 mL by 36 weeks (53% in all), while
+    the intravascular mass of albumin rose 19%; albumin concentration had already fallen 1.9 g/L by 7 weeks, before volume changed.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+  source_value: +190 mL at 12 weeks, +1193 mL (53%) at 36 weeks; intravascular albumin mass +19.5 g (19%) between 12 and 28 weeks; albumin concentration
+    -22% overall
+  organism: healthy pregnant women followed from before conception
+  templates:
+    model_value: 'V_plasma_pregnancy {v[0]:g}, the ceiling of a sigmoid in the week of gestation (half the expansion at week {v[1]:g}): plasma volume is
+      {v[2]:.2f} times non-pregnant at week 12 and {v[3]:.2f} at week 36'
+    comparable: 'Same quantity with a pre-conception baseline. Model over measured {r[3]:.2f} at week 36 ({v[3]:.2f} against 1.53), and the model''s course
+      is now gradual, as measured. The fall in albumin concentration (22%) is less than dilution alone would give (35% for a 53% rise in volume) because
+      the mass rises: a plasma protein''s concentration in pregnancy is mass over volume, both moving. This paper (PMID:8334096, 1993, 69 women) is not
+      itself among the ten studies pooled in the meta-analysis the model''s curve was fitted to (PMID:31856759). That analysis pools ''Whittaker, 1996'',
+      a different paper by the same group with the same number of women and the same pre-conception design, which looks like the same cohort; whether it
+      is has not been checked. If it is, this is not independent of the fit.'
+  runs:
+  - name: week 12
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 84.0
+    interval_days: 2.1
+  - name: week 36
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: female
+      value: 1.0
+    - component: copper-oestrogen-status
+      parameter: pregnant
+      value: 1.0
+    duration_days: 252.0
+    interval_days: 6.3
+  readings:
+  - name: V_plasma_pregnancy
+    units: as in the model
+    component: copper-oestrogen-status
+    parameter: V_plasma_pregnancy
+  - name: V_week_half
+    units: as in the model
+    component: copper-oestrogen-status
+    parameter: V_week_half
+  - name: plasma volume at week 12 over non-pregnant
+    units: ratio
+    run: week 12
+    observable: plasma_volume_factor
+  - name: plasma volume at week 36 over non-pregnant
+    units: ratio
+    run: week 36
+    observable: plasma_volume_factor
+    measured: 1.53
+- key: 339d3dac03
+  target:
+    kind: components
+    id: copper-brain-copper
+    part: parameter:CCO_reserve
+  passage: passage-312a6197b8
+  says: In rat synaptic mitochondria, cytochrome c oxidase activity could be cut by about 70% before oxygen use and ATP synthesis changed much.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  source_value: threshold at about 70% inhibition of complex IV, that is about 30% of normal activity
+  organism: rat brain synaptic mitochondria, in vitro
+  templates:
+    model_value: CCO_reserve {v[0]:g}
+    comparable: Reserve 0.3 against the model's {v[0]:g}. Synaptic mitochondria, rat, inhibitor titration.
+  runs: []
+  readings:
+  - name: CCO_reserve
+    units: as in the model
+    component: copper-brain-copper
+    parameter: CCO_reserve
+- key: 43eef62e3e
+  target:
+    kind: components
+    id: copper-brain-copper
+    part: parameter:CCO_reserve
+  passage: passage-aaeb7ffa54
+  says: In rat brain nonsynaptic mitochondria, cytochrome c oxidase activity could be cut by about 60% before respiration and ATP synthesis fell much.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  source_value: threshold at about 60% inhibition of complex IV, that is about 40% of normal activity
+  organism: rat brain mitochondria, in vitro
+  model_value: 'CCO_reserve 0.6: energy supply fails once activity is below 60% of normal'
+  comparable: The model starts injury at a 40% loss of activity; isolated mitochondria tolerate a 60% loss. Reserve 0.4 against 0.6. Titration with cyanide
+    in isolated rat mitochondria, not copper deficiency in a living brain.
+- key: a5a79a47c0
+  target:
+    kind: components
+    id: copper-brain-copper
+    part: parameter:CCO_reserve
+  passage: passage-d35c7acb16
+  says: In 12-day-old copper-deficient and brindled mice, brain ATP, ADP and AMP were normal despite much lower cytochrome c oxidase activity; only brain
+    lactate was raised.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  source_value: brain adenine nucleotides unchanged; brain lactate raised; cytochrome c oxidase much reduced
+  organism: 'suckling mice: dietary copper deficiency and brindled mutants'
+  comparable: Qualitative. ATP held in brains with large losses of the enzyme, so energy supply did not fail at the activity where the model starts neuron
+    loss. Raised lactate shows a metabolic shift without ATP loss.
+  templates:
+    model_value: 'CCO_reserve {v[0]:g}: energy supply fails as soon as activity is below 60%'
+  runs: []
+  readings:
+  - name: CCO_reserve
+    units: as in the model
+    component: copper-brain-copper
+    parameter: CCO_reserve
+- key: 25d15ec4e2
+  target:
+    kind: components
+    id: copper-oestrogen-status
+    part: parameter:Cp_per_ln_CRP
+  passage: passage-4d4c7a1c91
+  says: Twenty-four hours after turpentine the liver ceruloplasmin message was 6 to 10 times control in hamsters, rats and mice.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  source_value: liver CP mRNA 6-10 times control at 24 h (Northern blot, three species); 4-6 times in the timed dot-blot series
+  organism: Syrian hamster, Sprague-Dawley rat, C3HeB/FeJ mouse; turpentine
+  comparable: The model's message is scaled to synthesis and stays under 2-fold for any plausible signal. The measured message rises 4- to 10-fold after
+    a strong sterile stimulus. Rodents; the human liver in the same paper (one trauma death at 26 h) showed a rise with no fold given in the text.
+  templates:
+    model_value: CP_mRNA rises {v[0]:.2f} times at 100-fold interleukin-6 and {v[1]:.2f} times at 1000-fold
+  runs:
+  - name: interleukin-6 at 100 times
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 100.0
+  - name: interleukin-6 at 1000 times
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1000.0
+  readings:
+  - name: CP message at 100-fold interleukin-6 over baseline
+    units: ratio
+    run: interleukin-6 at 100 times
+    observable: CP_mRNA
+  - name: CP message at 1000-fold interleukin-6 over baseline
+    units: ratio
+    run: interleukin-6 at 1000 times
+    observable: CP_mRNA
+- key: 386531a0d2
+  target:
+    kind: components
+    id: copper-oestrogen-status
+    part: parameter:Cp_per_ln_CRP
+  passage: passage-6ea1aeb08e
+  says: Serum ceruloplasmin was 32 mg/dL in control hamsters, 87 mg/dL at 48 hours after turpentine, and stayed raised beyond 7 days.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  source_value: serum ceruloplasmin 32 mg/dL control, 87 mg/dL at 48 h (2.7 times), raised past 7 days; half-life of ceruloplasmin in these animals about
+    2 days
+  organism: Syrian hamster, turpentine 0.5 cm3 into the muscle
+  note: The quote is the second half of a sentence split by interleaved columns; the first half reads 'The serum ceruloplasmin concentration in control
+    hamsters was 32 mg/dl. This value increased'. Oxidase activity, checked immunologically at several points. The full serum curve is only in Fig. 7.
+  comparable: 'The abstract has no rise before 36 hours, so serum went from 1 to 2.7 times in 12 to 24 hours. With the hamster half-life of 2 days (0.35
+    per day) and a step in synthesis lasting one day, 2.7 = S - (S - 1) x exp(-0.35) gives S = 6.8: synthesis rose about as much as the message did (4-
+    to 10-fold), not the 1.5- to 1.8-fold the model allows. Hamster; the same paper says human serum ceruloplasmin rises about 2-fold in inflammation.'
+  templates:
+    model_value: ceruloplasmin synthesis rises with CP_mRNA, {v[1]:.2f} times at 100-fold interleukin-6 and {v[2]:.2f} times at 1000-fold; plasma pool turns
+      over at {v[0]:g} per day in the liver component
+  runs:
+  - name: interleukin-6 at 100 times
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 100.0
+  - name: interleukin-6 at 1000 times
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1000.0
+  readings:
+  - name: k_Cp_turnover
+    units: as in the model
+    component: copper-hepatic-systemic
+    parameter: k_Cp_turnover
+  - name: CP message at 100-fold interleukin-6 over baseline
+    units: ratio
+    run: interleukin-6 at 100 times
+    observable: CP_mRNA
+  - name: CP message at 1000-fold interleukin-6 over baseline
+    units: ratio
+    run: interleukin-6 at 1000 times
+    observable: CP_mRNA
+differences:
+- id: cytochrome-c-oxidase-reserve
+  target:
+    kind: components
+    id: copper-brain-copper
+    part: parameter:CCO_reserve
+  kind: value
+  literature: Rat brain mitochondria keep respiration and ATP synthesis until cytochrome c oxidase is inhibited by about 60% (nonsynaptic) or 70% (synaptic).
+    Copper-deficient mouse brain keeps normal ATP with much reduced enzyme activity.
+  standing: open
+  reconcile: Set CCO_reserve to 0.3 to 0.4. With the human Menkes value of 47% activity this would give no energy-driven neuron loss, so either brain activity
+    in untreated infants is lower than 47% or neuron loss in Menkes disease runs through other routes as well.
+  cites:
+  - 339d3dac03
+  - 43eef62e3e
+  - a5a79a47c0
+  model: placeholder
+  size: placeholder
+  templates:
+    model: Energy supply fails once cytochrome c oxidase activity is below {v[0]:g}% of normal.
+    size: Reserve of 0.3 to 0.4 against the model's {v[1]:g}; the model starts neuron loss {r[1]:.1f} to {r[2]:.1f} times too early.
+  runs: []
+  readings:
+  - name: activity below which energy supply fails
+    units: '% of normal'
+    component: copper-brain-copper
+    parameter: CCO_reserve
+    scale: 100
+  - name: CCO_reserve against the upper measured reserve
+    units: as in the model
+    component: copper-brain-copper
+    parameter: CCO_reserve
+    measured: 0.4
+  - name: CCO_reserve against the lower measured reserve
+    units: as in the model
+    component: copper-brain-copper
+    parameter: CCO_reserve
+    measured: 0.3
+- id: size-of-the-ceruloplasmin-response-to-a-strong-stimulus
+  target:
+    kind: components
+    id: copper-oestrogen-status
+    part: parameter:Cp_per_ln_CRP
+  kind: value
+  literature: After turpentine in rodents the liver message is 4 to 10 times control at 24 hours and serum ceruloplasmin 2.7 times control at 48 hours (32
+    to 87 mg/dL), which needs synthesis up about 7-fold for a day.
+  standing: open
+  reconcile: Keep 0.115 for the steady low-grade range it was fitted on, and do not use the model for acute injury without a steeper response at high interleukin-6.
+    A human serum ceruloplasmin time course after surgery with interleukin-6 or C-reactive protein measured alongside would settle the acute gain.
+  cites:
+  - 25d15ec4e2
+  - 386531a0d2
+  model: placeholder
+  size: placeholder
+  templates:
+    model: Ceruloplasmin message and synthesis rise {v[0]:.2f} times at 100-fold interleukin-6 and {v[1]:.2f} times at 1000-fold.
+    size: The measured message rose 4 to 10 times, against the model's {v[0]:.2f} to {v[1]:.2f}. Serum ceruloplasmin at 2.7 times control within a day or
+      so needs synthesis up about 7-fold; the model's most, {v[1]:.2f} times, is {r[1]:.2f} of that. Rodent against a human model; the same paper puts the
+      human serum rise at about 2-fold.
+  runs:
+  - name: interleukin-6 at 100 times
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 100.0
+  - name: interleukin-6 at 1000 times
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation:
+    - component: copper-oestrogen-status
+      parameter: IL6_relative
+      value: 1000.0
+  readings:
+  - name: CP message at 100-fold interleukin-6 over baseline
+    units: ratio
+    run: interleukin-6 at 100 times
+    observable: CP_mRNA
+  - name: CP message at 1000-fold interleukin-6 over baseline
+    units: ratio
+    run: interleukin-6 at 1000 times
+    observable: CP_mRNA
+    measured: 6.8

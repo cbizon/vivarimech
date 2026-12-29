@@ -1,0 +1,304 @@
+# Tests of the early points after an intravenous copper dose in healthy people: blood and liver at 2 and 10 minutes
+# (Table 2 of PMID:37886434) and plasma label down to a tenth at 22 minutes (Table II of PMID:5548560).
+# No stored test read the model before an hour after a dose, so a change to how fast a dose leaves plasma could not show
+# in the regression. Each mapping says whether the point was among those the tissue rates were fitted to
+# (examples/copper/fits/tissue_rates.py): the 10-minute and 22-minute points were, the 2-minute points were not.
+# The claims were drawn from their passages by hand with the library's split (passages.apply_split); the two claims the
+# 10-minute row already had are kept.
+# Revised on 2026-12-29 after the review of pull request 24: the liver test at 2 minutes says that its gap is a lower bound;
+# the 22-minute claim now rests on a quote that holds the number (the garbled table row), and the earlier claim is superseded;
+# muscle at 2 minutes is a sixth test (on the healthy controls' own value from Table 2, 33.53 +/- 11.98, after a second review
+# found that the 40 to 45% first used is the text's rounding over the two patient groups); each test names the bridge for its own observable (whole blood as plasma, PET liver as
+# hepatocytes, muscle within the fast tissue pool). The two 10-minute tests also carry an assumption that their passage
+# had from an earlier use; a claim takes its passage's assumptions and that cannot be dropped here.
+# Decided by hand on 2026-12-28. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-initial-plasma-radioactivity-as-the-dose
+  claim: Where a study of an injected copper dose gives plasma radioactivity as a share of its 'initial' value without defining it, the initial value is
+    the whole dose in plasma, so the share is the model's plasma label as a fraction of the dose.
+  alternative: 'The initial value is the first sample drawn. By then part of the dose has left plasma: PET finds 42% of a bolus in blood at two minutes
+    (PMID:37886434). A tenth of the first sample would then be about 4% of the dose, and the time to reach it would say that plasma clears more slowly than
+    the model has it.'
+  standing: Unexamined. Written when the time for plasma label to fall to a tenth (PMID:5548560) was made a test; the tissue rates were fitted to the same
+    reading of that measurement.
+- id: assume-bridge-hand-whole-blood-label-as-plasma-label
+  claim: 'Labelled copper measured in whole blood after an intravenous dose, as a share of the dose, is the model''s label in plasma: the label is in plasma
+    and not in red cells.'
+  alternative: Red cells take up part of the label, more as time passes, so whole blood holds more of the dose than plasma does and reading it as plasma
+    label overstates plasma, by little in the first minutes and by more over hours.
+  standing: 'Supported for the first 90 minutes: whole-blood activity is about 55% of plasma activity per volume, the plasma share of blood, and rises slowly
+    (PMID:32556736). Not examined at 6 and 20 hours.'
+- id: assume-bridge-hand-skeletal-muscle-within-the-fast-tissue-pool
+  claim: Label that PET finds in skeletal muscle in the first minutes after an intravenous dose is read against the model's fast tissue pool. (Restated
+    since by amendment-after-second-review-of-pull-request-24, which says why the deep pool is left out.)
+  alternative: Much of the early muscle signal is label in the blood within muscle, or copper bound at the capillary wall that never leaves the plasma space;
+    then it belongs to the model's plasma and the fast tissue pool need not hold it.
+  standing: Unexamined. Written when the share of a dose in muscle at 2 minutes (PMID:37886434) was made a test. The paper says its organ shares do not
+    allow for blood within organs.
+claims:
+- claim: claim-11eeda3414
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.001388888888888889
+      interval_days: 6.944444444444444e-05
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. Blood
+      is read as the label in plasma: the study counted whole blood, and nearly all blood label is in plasma in the companion study (PMID:32556736). This
+      point was left out of the fit of the tissue exchange rates, so it is an independent test of them. The band is the mean plus or minus two SD: 42.49
+      +/- 6.78% of the dose, 0.3571 to 0.4927.'
+    comparison:
+      kind: value_range
+      observable: label_plasma
+      arm: perturbed
+      low: 0.3571
+      high: 0.4927
+      reading: 42.49 +/- 3.39 %ID in blood at 2 minutes is read as label in plasma of 0.3571 to 0.4927 of the dose.
+    could_have_disagreed: Yes. How much has left plasma in two minutes depends on the three rates out of the fast plasma form, none of which was set against
+      this point.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-whole-blood-label-as-plasma-label
+- claim: claim-b5388ee80d
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.001388888888888889
+      interval_days: 6.944444444444444e-05
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. The liver''s
+      share is the label in hepatocytes. The paper says its organ shares do not allow for blood within the organ, so the PET value includes the label in
+      the blood within the liver, which the model does not count there: what the hepatocytes held is below the measured share. Blood held 42% of the dose
+      at 2 minutes, so the part of the liver''s 12.86% that was in its blood is not small. The band''s top is therefore too high for hepatocytes, and the
+      model''s excess over what they held is larger than the comparison shows: the gap it reports, 0.0004 of the dose when this was written, is a lower
+      bound and not a near miss. Skeletal muscle held 33.53 +/- 11.98% of the dose in the same controls at the same moment and has its own test, which the
+      model passes inside a wide band: its fast tissue pool is below the measured mean and within the spread. So what the table shows at two minutes is
+      plasma too high and liver too high, with tissue low but not shown to be wrong. This point was left out of the fit of the tissue exchange rates, so
+      it is an independent test of them. The band is the mean plus or minus two SD: 12.86 +/- 6.52% of the dose, 0.0634 to 0.1938.'
+    comparison:
+      kind: value_range
+      observable: label_hepatocyte
+      arm: perturbed
+      low: 0.0634
+      high: 0.1938
+      reading: 12.86 +/- 3.26 %ID in liver at 2 minutes is read as label in hepatocytes of 0.0634 to 0.1938 of the dose.
+    could_have_disagreed: Yes. The liver's early share follows from its uptake rate against the tissue rates; a faster tissue space would leave the liver
+      less.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-worker-bridge-pet-liver-64cu-as-label-hepatocyte
+- claim: claim-5342cec8eb
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.006944444444444444
+      interval_days: 0.0003472222222222222
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. Blood
+      is read as the label in plasma: the study counted whole blood, and nearly all blood label is in plasma in the companion study (PMID:32556736). This
+      point is among those the tissue exchange rates were fitted to, so agreement here is what the fit leaves and not an independent test. The band is the
+      mean plus or minus two SD: 21.24 +/- 3.08% of the dose, 0.1816 to 0.2432.'
+    comparison:
+      kind: value_range
+      observable: label_plasma
+      arm: perturbed
+      low: 0.1816
+      high: 0.2432
+      reading: 21.24 +/- 1.54 %ID in blood at 10 minutes is read as label in plasma of 0.1816 to 0.2432 of the dose.
+    could_have_disagreed: 'Yes, though it is a fitted point: the band is narrow, and a later change to the rates or to the dose''s entry can take the model
+      out of it.'
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-whole-blood-label-as-plasma-label
+- claim: claim-f3964b1ee3
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.006944444444444444
+      interval_days: 0.0003472222222222222
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. The liver''s
+      share is the label in hepatocytes. The paper says its organ shares do not allow for blood within the organ, so the PET value includes the label in
+      the blood within the liver, which the model does not count there: what the hepatocytes held is below the measured share. This point is among those
+      the tissue exchange rates were fitted to, so agreement here is what the fit leaves and not an independent test. The band is the mean plus or minus
+      two SD: 25.22 +/- 19.70% of the dose, 0.0552 to 0.4492. It is wide because the controls varied.'
+    comparison:
+      kind: value_range
+      observable: label_hepatocyte
+      arm: perturbed
+      low: 0.0552
+      high: 0.4492
+      reading: 25.22 +/- 9.85 %ID in liver at 10 minutes is read as label in hepatocytes of 0.0552 to 0.4492 of the dose.
+    could_have_disagreed: Hardly. The band spans a factor of eight and the point was fitted; only a gross change to hepatic uptake would leave it.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-worker-bridge-pet-liver-64cu-as-label-hepatocyte
+- claim: claim-2f381edb48
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.015277777777777777
+      interval_days: 0.0007638888888888888
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. The measurement
+      is a time, 22.0 minutes with a standard error of 1.4 in three adults, and the test reads a level: the label in plasma 22 minutes after the dose, which
+      should be a tenth of it. ''Initial'' is taken to be the dose. The paper gives the spread in time and not in the level, so the band is not two SD of
+      anything measured: it is the tenth plus or minus 30%, the margin the library uses for a model value that supports a measured one. In time, two SD
+      of three adults is 17.2 to 26.8 minutes. This point is among those the tissue exchange rates were fitted to, so agreement here is what the fit leaves
+      and not an independent test. It is the one that decides them: the fit script gives a different answer without it.'
+    comparison:
+      kind: value_range
+      observable: label_plasma
+      arm: perturbed
+      low: 0.07
+      high: 0.13
+      reading: Plasma radioactivity at 10% of its initial value 22.0 minutes after the dose is read as label in plasma of 0.07 to 0.13 of the dose at 22
+        minutes.
+    could_have_disagreed: Yes, though it is a fitted point. Before it was added to the fit the model took about 33 minutes to fall to a tenth, and had 0.13
+      or more at 22 minutes.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-initial-plasma-radioactivity-as-the-dose
+- claim: claim-ff93c235da
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.001388888888888889
+      interval_days: 6.944444444444444e-05
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. Skeletal
+      muscle is read against the model''s fast tissue pool alone. Muscle fills within minutes and gives most of its label back over hours, as the fast pool
+      does; the deep pool returns copper over weeks. The model does not place either pool in an organ, so some of what is in muscle may be the deep pool''s,
+      and no single output gives the two together: when this was written the fast pool held 0.146 of the dose at 2 minutes and the deep pool 0.057, so the
+      reading is 0.44 of the measured mean and both pools together are 0.61 of it. Either is inside the band. The band is the mean plus or minus two SD,
+      as for the other points of this table: 33.53 +/- 23.96% of the dose, 0.0957 to 0.5749. It is wide because the controls varied, so agreement here is
+      weak: the model is well below the mean. The paper''s organ shares include the blood within the organ, so muscle cells held somewhat less than the
+      measured share, which brings the measurement towards the model. An earlier test of this point took 40 to 45% from a sentence that rounds over the
+      two patient groups and found a disagreement; the controls'' own value is lower and that test is replaced by this one. This point was left out of the
+      fit of the tissue exchange rates, so it is an independent test of them. '
+    comparison:
+      kind: value_range
+      observable: label_tissue
+      arm: perturbed
+      low: 0.0957
+      high: 0.5749
+      reading: 33.53 +/- 11.98 %ID in skeletal muscle at 2 minutes is read as label in the fast tissue pool of 0.0957 to 0.5749 of the dose.
+    could_have_disagreed: Hardly. The band spans a factor of six. A model with almost no fast tissue uptake, under a tenth of the dose at 2 minutes, would
+      fail it.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-skeletal-muscle-within-the-fast-tissue-pool
