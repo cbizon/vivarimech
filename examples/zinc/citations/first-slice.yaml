@@ -1,6 +1,6 @@
 # What the zinc components rest on, and where they differ from what is published. Every quote is from a PubMed
 # abstract; none of these papers has open full text, so no full text was read (see docs/papers-wanted-zinc.md).
-# Each difference names the tests that disagree because of it. Revised after the review of pull request 25.
+# Each difference names the tests that disagree because of it. Revised after the two reviews of pull request 25.
 # Record with: uv run mech cite examples/zinc/citations/first-slice.yaml
 model: zinc
 citations:
@@ -649,10 +649,10 @@ citations:
   where: abstract
   quote: an increase in the efficiency of zinc absorption from 38 +/- 3% to 93 +/- 1% after 15 d of zinic deprivation
   says: Absorption rose from 38% to 93% after 15 days at 0.8 mg/day.
-  relation: basis
+  relation: context
   evidence_source: HUMAN_CLINICAL
   organism: five men
-  source_value: 93 +/- 1% absorbed at 0.8 mg/day
+  source_value: 93 +/- 1% absorbed at 0.8 mg/day; a lower bound on uptake
   templates:
     model_value: f_Zn_uptake {v[0]:.3g}; the model absorbs {v[1]:.2f} of luminal zinc after 15 days at 0.8 mg/day
     comparable: 'The 93% is a fraction absorbed, so a lower bound on the share taken up and not its value: f_Zn_uptake is {r[0]:.2f} times it. With all luminal zinc taken up the model absorbs {r[1]:.2f}
@@ -1562,6 +1562,19 @@ citations:
   source_value: about 3% of mucosal zinc in the transported pool; transfer inverse to metallothionein
   model_value: the mucosa holds zinc it does not pass on, and what it passes on is limited
   comparable: Rat perfused intestine. Supports a limit on transfer with zinc held in the mucosa; the model has no bound pool and no metallothionein in this component.
+- key: limit-mt-null
+  target: *id013
+  pmid: '9566988'
+  where: abstract
+  quote: The intestinal zinc content was higher in the metallothionein knockout mice, however, suggesting that metallothionein did not reduce zinc absorption by simply sequestering zinc in the mucosa.
+  says: Mice without metallothionein had more zinc in the intestine after an oral dose, not less, so metallothionein did not lower absorption simply by holding zinc in the mucosa.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  organism: mice with and without metallothionein, given an oral zinc dose
+  source_value: intestinal zinc higher without metallothionein
+  model_value: zinc that is not passed on is held in the mucosa; the rise of mucosal zinc on treatment is inferred from the rise in metallothionein
+  comparable: Mouse, one large dose. The same abstract has serum zinc 2.3 times higher without metallothionein, which the library cites for metallothionein slowing transfer. Together they say metallothionein
+    limits transfer by some means other than holding zinc in the mucosa, which weakens the inference that mucosal zinc rises with metallothionein.
 differences:
 - id: zinc plasma mass between studies
   target:
@@ -1633,7 +1646,7 @@ differences:
   reconcile: Make urinary and gut excretion rise more than in proportion to plasma zinc, and release from the deep store fall in depletion. The fall of 96% and 74% with plasma zinc down 65% gives the steepness.
   tests:
   - test-19c946d345@v1
-  - test-f36af5c9a4@v1
+  - test-f36af5c9a4@v2
   - test-0408aafbf7@v1
   - test-58dab657b5@v1
 - id: plasma zinc hardly moves with intake
@@ -1654,7 +1667,7 @@ differences:
   - test-e2e78378c3@v1
   - test-c150070ccb@v1
   - test-9c1c56b39e@v1
-  - test-392e84813b@v1
+  - test-392e84813b@v2
 - id: zinc lost through skin and semen
   target:
     kind: components
@@ -1704,7 +1717,7 @@ differences:
   tests:
   - test-9e58eb14b9@v1
   - test-b75d7c66fd@v1
-  - test-ce377050d8@v1
+  - test-ce377050d8@v2
 - id: zinc absorption without phytate
   target:
     kind: components
@@ -1737,11 +1750,13 @@ differences:
   kind: structure
   cites:
   - limit-zip4
+  - limit-mt-null
   model: The mucosa takes up all luminal zinc at any dose and the limit is on transfer to blood.
-  literature: 'ZIP4, the brush-border zinc importer, is removed as zinc rises: undetectable in human ileal mucosa after 25 mg/day for 14 days, and endocytosed or degraded within hours in cells and mice.
-    The published absorption model puts its limit at a carrier in the lumen.'
-  reconcile: 'Both may hold: less zinc enters through ZIP4 as zinc rises, a low-affinity route carries zinc in at treatment doses, and metallothionein holds it. What would settle it for copper is duodenal
-    zinc content on and off zinc treatment (PMID:10022625, full text wanted). See also difference-zinc-uptake-saturates-and-its-transporters-fall-as-zinc-rises on the component.'
+  literature: 'Mice lacking metallothionein had more intestinal zinc after an oral dose. ZIP4, the brush-border zinc importer, is removed as zinc rises: undetectable in human ileal mucosa after 25 mg/day
+    for 14 days, and endocytosed or degraded within hours in cells and mice. The published absorption model puts its limit at a carrier in the lumen.'
+  reconcile: 'In mice without metallothionein intestinal zinc after a dose was higher, not lower, so metallothionein does not simply hold zinc in the mucosa. Both placements may hold: less zinc enters through
+    ZIP4 as zinc rises, a low-affinity route carries zinc in at treatment doses, and metallothionein holds it. What would settle it for copper is duodenal zinc content on and off zinc treatment (PMID:10022625,
+    full text wanted). See also difference-zinc-uptake-saturates-and-its-transporters-fall-as-zinc-rises on the component.'
 - id: zinc lost on a diet almost free of zinc
   target:
     kind: components
