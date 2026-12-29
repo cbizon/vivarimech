@@ -1932,3 +1932,21 @@ Also: diagram tooltips are cards with a title, labelled rows and the equation se
   one of its rates, fitted the other to half the measured value, and still wrote the organ's
   name on the pool. I compared the pool with muscle only where it agreed (the total at 2 and 10
   minutes) and did not look at whether a clearance of that size into muscle was possible.
+
+### The space is kept, by the owner's decision; three items handed over (2026-12-29)
+
+- **Decided by the owner (decision dated 2026-12-28):** the fast tissue space stays as now
+  recorded, a fitted early distribution volume whose place in the body is not known. Recorded in
+  the standing of its structural assumption. No change to the model.
+- **Three liver items from the review of pull request 24.**
+  - Group sizes: `citation-5bf6ed0439` gave 8 patients and 9 controls; Table 1 has 9, 5 and 8.
+    Corrected. Its model value was from the first reading (96% of a dose still in plasma at 10
+    minutes); it now carries readings and is `context`, the same row being the basis of the
+    tissue rates elsewhere. The same wrong line on `citation-02adc61a6a` is corrected.
+  - Muscle label in the first minutes is recorded against the flux into the space
+    (`citation-c21790bee7`); the copy on the pool is `context`, so it is counted once.
+  - The open difference "what the fast tissue space is" names the 2-minute tests that pull
+    request 24 adds, in words, since they are not on this branch.
+- **Left.** The wrong group sizes are also in the attachment that the first citation wrote on
+  `passage-0ba29fd23c`; a new version of that passage here would collide with the one pull
+  request 24 writes. 32 other citations carry the same organism line and were not touched.
