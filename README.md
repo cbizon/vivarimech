@@ -175,9 +175,10 @@ uv run mech conflicts
 uv run mech queue
 uv run mech state
 
-# browse it: one HTML file with a page per record, the model's time courses,
-# sources, the trail and the next steps
-uv run mech site            # writes site/index.html; open it in a browser
+# browse it: one HTML file with the system drawn as modules, a page per record, the
+# lists grouped by module, sources, the trail and the work queue. Superseded versions go in
+# a folder beside it. Modules are declared in library/modules.yaml (docs/building.md)
+uv run mech site            # writes site/index.html and site/index-history/; open the page in a browser
 
 # the loop, by the worker (needs the `claude` CLI signed in)
 uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --items 5 --max-usd 5
