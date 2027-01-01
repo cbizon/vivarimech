@@ -1,8 +1,11 @@
-"""Build the library browser: one self-contained HTML file.
+"""Build the library browser: one HTML file, with the superseded record versions in files beside it.
 
-The page holds every record version as data and renders it in the browser, so there
-is nothing to serve and nothing to keep in step. It is derived from the library and
-is not part of it; build it again whenever the library changes.
+The page holds the current version of every live record as data and renders it in the browser, so there is nothing
+to serve. Versions that were superseded, and tests and claims that are history, are most of the library by size and
+are seldom read: they go in ``<page>-history/`` and the page loads the one file it needs when an old version is
+opened. The page works without that folder, except for those.
+
+It is derived from the library and is not part of it; build it again whenever the library changes.
 """
 
 import datetime
@@ -13,14 +16,15 @@ from pathlib import Path
 
 import antimony
 
-from mech_vivarium import compare, composite, records, worker
+from mech_vivarium import compare, composite, layout, modules, records, worker
 from mech_vivarium.changes import stale_tests
-from mech_vivarium.queue import queue
+from mech_vivarium.queue import bears_on, queue
 from mech_vivarium.records import FIELDS
 from mech_vivarium.resolutions import conflicts
 
 TEMPLATE = Path(__file__).parent / "site_template.html"
 MAX_SCENARIOS = 8
+SHARD_BYTES = 3_000_000  # of superseded records in one file
 
 
 def _all_versions(root, kind: str) -> dict:
@@ -32,18 +36,22 @@ def _all_versions(root, kind: str) -> dict:
 
 
 def _base_model(root, model_id: str | None = None) -> list[dict]:
-    """The components of the model under test: the named ``models`` record, or the library's
-    first one, or failing that every component that is neither a named alternative nor an
-    unmodified import."""
+    """The components of the system under test: everything coupled with the named ``models`` record, or the library's
+    first one (see ``modules.system``); or in a library with no model record every component that is neither a named
+    alternative nor an unmodified import."""
     model_id = model_id or worker.default_model(root)
     if model_id:
-        return [records.read(root, "components", component_id)
-                for component_id in records.read(root, "models", model_id)["components"]]
+        return modules.system(root, model_id)
     return [c for c in records.latest(root, "components") if not c.get("alternative_to") and not c.get("source")]
 
 
 def _scenarios(root, model: list[dict]) -> list[dict]:
-    """A time course for each distinct perturbation the stored tests ran against the model."""
+    """Time courses under the perturbations the stored tests ran against the model.
+
+    The most tested ones, and for each component the most tested one that perturbs it, so that a part of the system
+    with few tests can be looked at too. Unperturbed runs are left out unless there is nothing else: the healthy arm
+    of any scenario is the same run.
+    """
     ids = [component["id"] for component in model]
     found: dict[str, dict] = {}
     for test in records.latest(root, "tests"):
@@ -57,7 +65,10 @@ def _scenarios(root, model: list[dict]) -> list[dict]:
         key = json.dumps([perturbation, conditions["duration_days"]], sort_keys=True)
         entry = found.setdefault(key, {"perturbation": perturbation, "duration": conditions["duration_days"], "tests": []})
         entry["tests"].append(records.ref(test))
-    scenarios = sorted(found.values(), key=lambda entry: -len(entry["tests"]))[:MAX_SCENARIOS]
+    ranked = sorted((e for e in found.values() if e["perturbation"]), key=lambda entry: -len(entry["tests"])) or list(found.values())[:1]
+    perturbs = [{m["component"] for m in entry["perturbation"]} for entry in ranked]
+    first = {next((n for n, touched in enumerate(perturbs) if component_id in touched), 0) for component_id in ids}
+    scenarios = [entry for n, entry in enumerate(ranked) if n < MAX_SCENARIOS or n in first]
     for entry in scenarios:
         changes = ", ".join(composite.setting_text(m) for m in entry["perturbation"]) or "no perturbation"
         entry["label"] = f"{changes}, {entry['duration']:g} days"
@@ -110,6 +121,126 @@ def drawable(root, components: list[dict]) -> dict:
     return structures
 
 
+def _flows(system: list[dict], fluxes: dict, structures: dict, held: dict, crossed: list[dict], module_of: dict) -> list[dict]:
+    """What the top-level diagram draws: material passing between modules, entering the body and leaving it.
+
+    Each names the fluxes it stands for. Fluxes of one module that take one substance out by the same route (urinary
+    copper from two forms of plasma copper) are drawn as one. A labelled dose is left out: it follows the copper or
+    the zinc.
+    """
+    def label_of(component_id, reaction): return fluxes[component_id][reaction]["label"]
+    flows, routes = [], {}
+    between = {(c["component"], c["reaction"]) for c in crossed} | {(c["other"], mirror) for c in crossed for mirror in c["mirrors"]}
+    for c in crossed:
+        reaction = next(r for r in structures[c["component"]]["reactions"] if r["id"] == c["reaction"])
+        substance = held.get([*reaction["reactants"], *reaction["products"]][0])
+        if not modules.is_tracer(substance):
+            flows.append({"id": f"{c['component']}|{c['reaction']}", "from": c["from"], "to": c["to"], "substance": substance,
+                          "label": label_of(c["component"], c["reaction"]), "fluxes": [[c["component"], c["reaction"]]]})
+    for component in system:
+        for reaction in structures[component["id"]]["reactions"]:
+            flux = fluxes.get(component["id"], {}).get(reaction["id"])
+            substance = held.get([*reaction["reactants"], *reaction["products"]][0])
+            if not flux or not substance or modules.is_tracer(substance) or (component["id"], reaction["id"]) in between:
+                continue
+            here = module_of[component["id"]]
+            if flux.get("leaves_body"):
+                route = routes.get((here, substance, flux["to"]))
+                if route:
+                    route["fluxes"].append([component["id"], reaction["id"]])
+                    continue
+                route = {"id": f"out|{here}|{substance}|{flux['to']}", "from": here, "to": None, "substance": substance, "label": flux["to"],
+                         "fluxes": [[component["id"], reaction["id"]]]}
+                routes[here, substance, flux["to"]] = route
+                flows.append(route)
+            elif not reaction["reactants"]:
+                flows.append({"id": f"{component['id']}|{reaction['id']}", "from": None, "to": here, "substance": substance,
+                              "label": flux["label"], "fluxes": [[component["id"], reaction["id"]]]})
+    return flows
+
+
+def system_view(root, system: list[dict], structures: dict) -> dict:
+    """Everything the diagrams are drawn from: the modules and the rail at their places, what passes between them, and
+    the panels of each module and each component. ``structures`` is by reference (see ``drawable``)."""
+    placed = modules.placement(root, system)
+    module_of = modules.every_module(root, placed)
+    fluxes = {d["component"]: {f["reaction"]: f for f in d["fluxes"]} for d in records.latest(root, "definitions")}
+    shape = {component["id"]: structures[records.ref(component)] for component in system}
+    crossed = modules.crossings(system, shape, fluxes, module_of)
+    held = modules.substances(system, shape, fluxes, crossed)
+    rail_components = {i for entry in placed["rail"] for i in entry["components"]}
+    values = modules.values_between(system, module_of, crossed, fluxes)
+    flows = _flows(system, fluxes, shape, held, crossed, module_of)
+    by_id = {component["id"]: component for component in system}
+    for module in placed["modules"]:
+        pools = [s["id"] for i in module["components"] for s in shape[i]["species"]]
+        substances = [s for s in dict.fromkeys(held.get(p) for p in pools) if s and not modules.is_tracer(s)]
+        module["holds"] = [{"substance": s, "pools": [p for p in pools if held.get(p) == s]} for s in substances]
+    rail_ids = [entry["id"] for entry in placed["rail"]]
+    acts: dict[tuple, list] = {}
+    for value in values:
+        if value["from"] in rail_ids:
+            acts.setdefault((value["from"], value["to"]), [])
+            if value["name"] not in acts[value["from"], value["to"]]:
+                acts[value["from"], value["to"]].append(value["name"])
+    drawn = layout.system_layout([{**m, "holds": max(1, len(m["holds"])) + 1} for m in placed["modules"]], placed["rail"], flows, list(acts))
+    places = {m["id"]: m for m in placed["modules"]}
+
+    def panels_of(components, home): return modules.panels(components, shape, fluxes, crossed, held, places, home)
+    alone = {}
+    dials = modules.gene_dials(system, shape, placed["genes"], rail_components)
+    rail_parts = [by_id[i] for i in sorted(rail_components)]
+    for component in records.latest(root, "components"):
+        reference = records.ref(component)
+        if component["id"] not in by_id and reference in structures:
+            with_rail = {**shape, component["id"]: structures[reference]}
+            dials.update(modules.gene_dials([component, *rail_parts], with_rail, placed["genes"], rail_components))
+        if component["id"] in by_id:
+            alone[reference] = panels_of([component], module_of[component["id"]])
+        elif reference in structures and not component.get("adopted_as"):
+            own = {component["id"]: structures[reference]}
+            alone[reference] = modules.panels([component], own, fluxes, [], modules.substances([component], own, fluxes, []), {}, None)
+    return {
+        "modules": [{**m, "box": drawn["modules"][m["id"]]} for m in placed["modules"]],
+        "rail": [{**r, "box": drawn["rail"][r["id"]]} for r in placed["rail"]],
+        "flows": [{**f, **drawn["flows"][f["id"]]} for f in flows],
+        "acts": [{**line, "values": acts[line["from"], line["to"]]} for line in drawn["acts"]],
+        "size": [drawn["width"], drawn["height"]],
+        "values": values,
+        "substances": held,
+        "dials": dials,
+        "genes": placed["genes"],
+        "module_of": module_of,
+        "module_names": {entry["id"]: entry["name"] for source in (modules.read_mapping(root) or placed, placed) for entry in [*source["modules"], *source["rail"]]},
+        "panels": {entry["id"]: panels_of([by_id[i] for i in entry["components"]], entry["id"]) for entry in [*placed["modules"], *placed["rail"]]},
+        "component_panels": alone,
+    }
+
+
+def counts(root, system: list[dict]) -> dict:
+    """The numbers on the overview, from the live records alone.
+
+    ``tests`` divides every live test (the same ones ``review.outcomes`` gives): those of the system by outcome, and
+    those run against a component outside it. ``claims`` divides every live claim by whether a comparison has been
+    made of it, was tried and could not be, or has not been tried.
+    """
+    ids = {component["id"] for component in system}
+    tests, claims = records.latest(root, "tests"), records.latest(root, "claims")
+    mine = [t for t in tests if {r.rpartition("@v")[0] for r in t["compares"]["model"]} <= ids]
+    outcomes = {o: sum(t["outcome"] == o for t in mine) for o in ("agrees", "disagrees_unresolved", "uninformative")}
+    if sum(outcomes.values()) != len(mine):
+        raise ValueError(f"tests with an outcome the page does not show: {sorted({t['outcome'] for t in mine} - set(outcomes))}")
+    compared = {t["compares"]["claim"].rpartition("@v")[0] for t in tests if t["outcome"] != "uninformative"}
+    tried = {t["compares"]["claim"].rpartition("@v")[0] for t in tests}
+    return {
+        "tests": {"live": len(tests), "live_agree": sum(t["outcome"] == "agrees" for t in tests), **outcomes, "elsewhere": len(tests) - len(mine)},
+        "claims": {"live": len(claims), "compared": sum(c["id"] in compared for c in claims),
+                   "not_testable": sum(c["id"] in tried - compared for c in claims), "untried": sum(c["id"] not in tried for c in claims)},
+        **{kind: len(records.latest(root, kind)) for kind in ("assumptions", "citations", "differences", "predictions", "passages", "work")},
+        "open_differences": sum(d["standing"] == "open" for d in records.latest(root, "differences")),
+    }
+
+
 def build_data(root, model_id: str | None = None) -> dict:
     root = Path(root)
     all_records = {kind: _all_versions(root, kind) for kind in FIELDS}
@@ -118,13 +249,26 @@ def build_data(root, model_id: str | None = None) -> dict:
     model = _base_model(root, model_id)
     pending = {(item["kind"], item["target"]) for item in worker.pending(root)}
     commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+    shown = model_id or worker.default_model(root)
+    system = system_view(root, model, structures)
+    ids = {component["id"] for component in model}
+    own = [c for c in records.latest(root, "components") if not c.get("alternative_to")]
+    unread = [*(p for p in records.latest(root, "passages") if "split" not in p), *records.latest(root, "claims")]
+    # A model that is part of this system puts the modules its own components are in to the front.
+    models = [{"id": m["id"], "name": m["name"], "components": len(m["components"]), "in_system": set(m["components"]) <= ids,
+               "front": [e["id"] for e in [*system["modules"], *system["rail"]] if set(e["components"]) & set(m["components"])]}
+              for m in records.latest(root, "models")]
     return {
         "generated": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "commit": commit.stdout.strip() or None,
         "records": all_records,
         "model": [records.ref(component) for component in model],
-        "model_id": model_id or worker.default_model(root),
-        "models": [{"id": m["id"], "name": m["name"], "components": len(m["components"])} for m in records.latest(root, "models")],
+        "model_id": shown,
+        "model_listed": records.read(root, "models", shown)["components"] if shown else None,
+        "models": models,
+        "system": system,
+        "homes": modules.homes(root, system["module_of"], {r["id"]: bears_on(r, own) for r in unread}),
+        "counts": counts(root, model),
         "model_source": {records.ref(c): composite.model_text(root, c) for c in components},
         "structure": structures,
         "parameter_values": {records.ref(c): {p["name"]: composite.parameter_value(root, c, p["name"])
@@ -140,13 +284,55 @@ def build_data(root, model_id: str | None = None) -> dict:
     }
 
 
-def render(root, model_id: str | None = None) -> str:
-    data = json.dumps(build_data(root, model_id), default=str).replace("</", "<\\/")
-    return TEMPLATE.read_text().replace("/*DATA*/null", data)
+def split_history(data: dict) -> tuple[dict, list[dict]]:
+    """The page's data without what is superseded, and that in pieces of about ``SHARD_BYTES``.
+
+    The page keeps the latest version of every live record, in ``records``. ``history`` says which piece holds a
+    record's versions: every version of it, so that a piece read alone is enough. A test or claim that is itself
+    history (folded, replaced, retired, of a superseded claim) is only there, and so are the test-by-test results of
+    a regression report.
+    """
+    everything = data["records"]
+    superseded = {i for i, versions in everything["claims"].items() if "superseded_by" in versions[-1]}
+    def is_past(kind, record):
+        return kind == "claims" and record["id"] in superseded or kind == "tests" and (
+            any(key in record for key in ("duplicate_of", "replaced_by", "retired")) or record["compares"]["claim"].rpartition("@v")[0] in superseded)
+    current = {kind: {i: [versions[-1]] for i, versions in found.items() if not is_past(kind, versions[-1])} for kind, found in everything.items()}
+    # A regression report lists every test it re-ran. The page keeps its summary and which tests those were.
+    current["regressions"] = {i: [{**{k: v for k, v in latest.items() if k not in ("tests", "not_dependent")}, "reran": [t["test"].rpartition("@v")[0] for t in latest["tests"]]}]
+                              for i, (latest,) in current["regressions"].items()}
+    pieces, index, size = [], {kind: {} for kind in everything}, SHARD_BYTES
+    by_reference = ("model_source", "structure", "parameter_values")
+    for kind, found in everything.items():
+        for i, versions in found.items():
+            if len(versions) == 1 and i in current[kind] and kind != "regressions":
+                continue
+            if size >= SHARD_BYTES:
+                pieces.append({"records": {}, **{key: {} for key in by_reference}})
+                size = 0
+            index[kind][i] = len(pieces) - 1
+            pieces[-1]["records"].setdefault(kind, {})[i] = versions
+            size += len(json.dumps(versions, default=str))
+            if kind == "components":
+                for key in by_reference:
+                    pieces[-1][key].update({ref: data[key][ref] for ref in map(records.ref, versions) if ref in data[key]})
+    latest = {records.ref(versions[-1]) for versions in everything["components"].values()}
+    kept = {key: {ref: value for ref, value in data[key].items() if ref in latest} for key in by_reference}
+    return {**data, **kept, "records": current, "history": index}, pieces
+
+
+def _script(value) -> str:
+    return json.dumps(value, default=str, separators=(",", ":")).replace("</", "<\\/")
 
 
 def build(root, out: Path, model_id: str | None = None) -> Path:
     out = Path(out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(root, model_id))
+    page, pieces = split_history(build_data(root, model_id))
+    history = out.parent / f"{out.stem}-history"
+    history.mkdir(parents=True, exist_ok=True)
+    for old in history.glob("[0-9]*.js"):  # of an earlier build of this page
+        old.unlink()
+    for number, piece in enumerate(pieces):
+        (history / f"{number}.js").write_text(f"HISTORY({number},{_script(piece)});\n")
+    out.write_text(TEMPLATE.read_text().replace("/*DATA*/null", _script({**page, "history_folder": history.name})))
     return out

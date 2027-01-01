@@ -178,9 +178,9 @@ def main(argv=None):
                      help="take up items that a model's safeguards declined before; use with --ask-model to ask another model")
     cmd.add_argument("--target", nargs="+", help="only take items with these targets, as refs (passage-...@v1)")
 
-    cmd = commands.add_parser("site", help="build the library browser as one HTML file")
+    cmd = commands.add_parser("site", help="build the library browser: one HTML file, with superseded versions in a folder beside it")
     cmd.add_argument("--out", type=Path, default=Path("site/index.html"))
-    cmd.add_argument("--model", help="the models record to show (default: the library's first)")
+    cmd.add_argument("--model", help="the models record whose modules are in front (default: the library's first)")
 
     commands.add_parser("migrate-passages", help="one-off: turn whole-quote claims into passages and atomic claims")
 
