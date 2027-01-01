@@ -35,12 +35,14 @@ conditions:
   settable: true
   settings: [{component: copper-gene-function, parameter: ATP7A_germline, factor: 0.3}]
   run: {duration_days: 180.0, interval_days: 4.5}
+  patients: children
   chosen: >-
     Body-wide ATP7A function at 30% of normal, from the residual copper transport measured for an occipital horn
     allele (about 33%) and the 36% of correctly spliced transcript in a second patient; run for 180 days as Menkes
     disease is. This is not the setting the library's one earlier test of the syndrome used (intestinal ATP7A alone at
     20%, which its assumption calls a guess). One patient with the syndrome had 2 to 5% of the normal amount of
     correctly spliced transcript (Moller 2000, cited on this record), so 30% is the mild end of what is reported.
+    Onset is put at 3 to 10 years; the model is an adult and the reference ranges are not children's.
 - id: condition-aceruloplasminemia
   name: Aceruloplasminemia
   mondo: {id: "MONDO:0011426", label: aceruloplasminemia}
@@ -64,21 +66,40 @@ conditions:
     Body-wide CTR1 function at 5% of normal for a year, the setting the library's six tests of CTR1 deficiency use.
     The reported patients carry missense variants whose residual function was not measured; 5% is a convention.
 - id: condition-zinc-induced-copper-deficiency
-  name: Zinc-induced copper deficiency
+  name: Zinc-induced copper deficiency (zinc at 500 mg a day)
+  mondo: null
+  settable: true
+  settings: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, factor: 50}]
+  run: {duration_days: 365.0, interval_days: 9.125}
+  chosen: >-
+    Dietary zinc at 50 times normal, about 500 mg a day, for a year
+    (assumptions/assume-bridge-worker-bridge-zinc-induced-deficiency-history-one-year for the year). A review of 37
+    reported cases gives daily doses from about 50 mg to more than 1,500 mg, taken for weeks to years; 500 mg is a
+    convention inside that range and not a dose a named case took. Up to version 2 this condition was set to 150
+    mg a day, the dose the library's tests of zinc treatment use, and the model did not become copper deficient
+    there: that dose is now condition-zinc-150-mg-a-day. In the model, serum copper falls below 70 microgram/dL
+    after a year from about 260 mg a day (after ten years from about 230), and ceruloplasmin below 25 mg/dL from
+    about 210 mg a day (after ten years from about 190).
+  note: >-
+    An acquired state. MONDO has no term named copper deficiency (the name is a synonym of the HP term Decreased
+    circulating copper concentration), and the HPO annotation file annotates only OMIM, Orphanet and DECIPHER
+    diseases. What this condition shows is compared with the library's expectations for it alone.
+- id: condition-zinc-150-mg-a-day
+  name: Zinc at 150 mg a day for a year
   mondo: null
   settable: true
   settings: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, factor: 15}]
   run: {duration_days: 365.0, interval_days: 9.125}
   chosen: >-
-    Dietary zinc at 15 times normal (about 150 mg a day, the dose the library's tests of zinc treatment use) for a
-    year (assumptions/assume-bridge-worker-bridge-zinc-induced-deficiency-history-one-year). Reported patients took
-    zinc in amounts and for times that are mostly not stated. These settings do not bring the model to the state
-    the condition names: serum copper stays inside the reference range. The value reached is kept, as a reading, on
-    differences/difference-zinc-induced-copper-deficiency-does-not-reach-low-serum-copper.
+    Dietary zinc at 15 times normal, about 150 mg a day, the dose the library's tests of zinc treatment use, for a
+    year. In a trial, 150 mg a day for six weeks did not change plasma copper in healthy volunteers. Whether a
+    year at this dose makes a healthy adult copper deficient is not established by anything cited here, so no
+    finding is recorded as expected; single cases are reported at 135 mg a day after years
+    (differences/difference-zinc-at-150-mg-a-day-for-years-does-not-lower-serum-copper).
   note: >-
-    An acquired state. MONDO has no term named copper deficiency (the name is a synonym of the HP term Decreased
-    circulating copper concentration), and the HPO annotation file annotates only OMIM, Orphanet and DECIPHER
-    diseases. What this condition shows is compared with the library's expectations for it alone.
+    Not a disease: a stated intake, kept beside condition-zinc-induced-copper-deficiency so that the comparison
+    says at which dose the model does and does not become copper deficient. No MONDO term and no disease id in
+    the annotation file.
 
 phenotypes:
 - id: phenotype-low-ceruloplasmin
@@ -275,12 +296,89 @@ expectations:
   condition: condition-zinc-induced-copper-deficiency
   hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
   annotation_file: Nothing. The condition has no disease id in the annotation file.
+  note: >-
+    The cases behind this were collected as copper deficiency from zinc, so low serum copper is how they were
+    found. The expectation states what the condition should show; it is not evidence of how often people taking
+    zinc have low copper.
 - id: expectation-zinc-induced-copper-deficiency-low-ceruloplasmin
   condition: condition-zinc-induced-copper-deficiency
   hp: {id: "HP:0010837", label: Decreased circulating ceruloplasmin concentration}
   annotation_file: Nothing. The condition has no disease id in the annotation file.
+  note: >-
+    As for serum copper: the cases were collected as copper deficiency, so this states what the condition should
+    show and is not evidence of a rate.
+- id: expectation-occipital-horn-syndrome-low-serum-copper
+  condition: condition-occipital-horn-syndrome
+  hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
+  annotation_file: >-
+    Listed under OMIM:304150 with frequency 5/5 from one paper (PMID:7842019): five patients, at the line the
+    comparison draws for reading a count as a rate.
+  note: >-
+    Low in 20 of 28 reported patients. About three in ten had a normal level, so a patient with normal serum
+    copper is not unusual; reviews call the levels low to normal.
+- id: expectation-occipital-horn-syndrome-low-ceruloplasmin
+  condition: condition-occipital-horn-syndrome
+  hp: {id: "HP:0010837", label: Decreased circulating ceruloplasmin concentration}
+  annotation_file: Listed under OMIM:304150 with frequency 4/5 from one paper (PMID:7842019).
+  note: Low in 20 of 27 reported patients; about a quarter had a normal level.
 
 citations:
+- target: {kind: expectations, id: expectation-occipital-horn-syndrome-low-serum-copper}
+  pmid: "31336972"
+  where: fulltext
+  quote: "Low levels of serum copper and ceruloplasmin were found in two-thirds of cases, 20/28 (71%) and 20/27 (74%), respectively."
+  says: "In a review of published patients with occipital horn syndrome, serum copper was low in 20 of 28."
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-occipital-horn-syndrome-low-ceruloplasmin}
+  pmid: "31336972"
+  where: fulltext
+  quote: "Low levels of serum copper and ceruloplasmin were found in two-thirds of cases, 20/28 (71%) and 20/27 (74%), respectively."
+  says: "In a review of published patients with occipital horn syndrome, serum ceruloplasmin was low in 20 of 27."
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-occipital-horn-syndrome-low-serum-copper}
+  pmid: "21221114"
+  where: fulltext
+  quote: "Patients with this disease typically have serum copper levels that are only slightly below normal levels of this metal."
+  says: "Serum copper in occipital horn syndrome is typically only slightly below normal. A review."
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-occipital-horn-syndrome}
+  pmid: "21221114"
+  where: fulltext
+  quote: "However, since the neurological phenotype in OHS is mild (slight generalized muscle weakness, and dysautonomia that includes syncope, orthostatic hypotension and chronic diarrhea), affected individuals often escape detection until mid-childhood or later."
+  says: "Occipital horn syndrome is often not detected until mid-childhood or later; the same review's table puts onset at 3 to 10 years."
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-zinc-induced-copper-deficiency}
+  pmid: "42087025"
+  where: abstract
+  quote: "Zinc exposure most commonly resulted from oral supplements, denture adhesive creams, and coin ingestion, with reported daily elemental zinc doses ranging from approximately 50 mg to more than 1500 mg and exposure durations ranging from weeks to years."
+  says: "In 37 reported cases the daily dose of elemental zinc ran from about 50 mg to more than 1,500 mg, taken for weeks to years."
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-zinc-induced-copper-deficiency}
+  pmid: "38846187"
+  where: fulltext
+  quote: "The risk of zinc-induced copper metabolism disturbance begins to occur when zinc ingestions exceed 50 mg/day, although it typically arises when greater than 150 mg/day is consumed [7]."
+  says: "A case report says, citing another source, that the disturbance typically arises above 150 mg of zinc a day."
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-zinc-150-mg-a-day}
+  pmid: "3547053"
+  where: abstract
+  quote: "Our study also shows no detrimental effect of 150 mg of zinc a day on plasma copper levels in healthy volunteers over a period of six weeks."
+  says: "In a double-blind crossover trial in 47 healthy volunteers, 150 mg of zinc a day for six weeks did not change plasma copper."
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-zinc-150-mg-a-day}
+  pmid: "3365292"
+  where: abstract
+  quote: "In parallel with these changes in females, Zn supplements reduced the ferroxidase activity of serum caeruloplasmin (from 13.0 to 11.3 U/ml) and the antioxidant activity of erythrocyte superoxide dismutase (E-SOD) (from 4557 to 3638 U/g Hb) and CuZn E-SOD (from 2184 to 1672 U/g Hb)."
+  says: "In the same trial ceruloplasmin activity fell by about 13% in the women after six weeks at 150 mg a day; it did not in the men."
+  relation: context
+  evidence_source: HUMAN_CLINICAL
 - target: {kind: expectations, id: expectation-wilson-disease-copper-accumulation-in-liver}
   pmid: "16234011"
   where: abstract
