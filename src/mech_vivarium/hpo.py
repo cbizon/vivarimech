@@ -71,22 +71,41 @@ def parse_annotations(text: str) -> list[dict]:
     return rows
 
 
+def bare(value: str) -> str:
+    """A tag's value without what the OBO format lets follow it: a trailing modifier in braces and a ``!`` comment.
+
+    ``is_a: HP:0030991 {xref="PMID:3972225"} ! Sclerosing cholangitis`` has the value ``HP:0030991``. Any tag may
+    carry either, so every value that is used goes through here. A brace or ``!`` written with a backslash is text.
+    """
+    value = re.sub(r"(?<!\\)\s!(\s.*)?$", "", value)
+    return re.sub(r"\s*(?<!\\)\{[^{}]*\}\s*$", "", value).strip()
+
+
 def parse_ontology(text: str) -> dict[str, dict]:
-    """The terms of an ``hp.obo`` file: ``{id: {label, parents, obsolete}}``."""
+    """The terms of an ``hp.obo`` file: ``{id: {label, parents, obsolete}}``.
+
+    Raises if a term's id or a parent is not a term id, or a parent is not a term of the file: a parent that was
+    read wrongly would otherwise surface only when something asks for the ancestors of a term under it.
+    """
     terms = {}
     for stanza in text.split("\n[Term]\n")[1:]:
         stanza = stanza.split("\n[Typedef]")[0]
         fields: dict[str, list[str]] = {}
         for line in stanza.split("\n"):
             key, separator, value = line.partition(": ")
-            if separator:
-                fields.setdefault(key, []).append(value)
+            if separator and key in ("id", "name", "is_a", "is_obsolete"):
+                fields.setdefault(key, []).append(bare(value))
         if "id" not in fields or "name" not in fields:
             raise ValueError(f"a term of hp.obo has no id or no name: {stanza[:120]!r}")
-        terms[fields["id"][0]] = {"label": fields["name"][0], "parents": [parent.split(" ! ")[0] for parent in fields.get("is_a", [])],
-                                  "obsolete": fields.get("is_obsolete") == ["true"]}
+        not_ids = [value for value in (*fields["id"], *fields.get("is_a", [])) if not re.fullmatch(r"[A-Za-z_]+:\d+", value)]
+        if not_ids or fields.get("is_obsolete", ["true"])[0] not in ("true", "false"):
+            raise ValueError(f"a term of hp.obo has an id, parent or is_obsolete that cannot be read: {not_ids or fields['is_obsolete']} in {stanza[:120]!r}")
+        terms[fields["id"][0]] = {"label": fields["name"][0], "parents": fields.get("is_a", []), "obsolete": fields.get("is_obsolete") == ["true"]}
     if ROOT not in terms:
         raise ValueError(f"not an hp.obo file: it has no {ROOT}")
+    orphans = sorted({(term_id, parent) for term_id, term in terms.items() for parent in term["parents"] if parent not in terms})
+    if orphans:
+        raise ValueError(f"hp.obo names parents that are not terms of the file: {orphans[:5]}")
     return terms
 
 
@@ -107,7 +126,11 @@ def systems(terms: dict[str, dict], term_id: str) -> list[str]:
 
 
 def frequency(cell: str) -> tuple[float, float] | None:
-    """A frequency cell as the share of patients it stands for, ``(from, to)``; None when the cell is empty."""
+    """A frequency cell as the share of patients it stands for, ``(from, to)``; None when the cell is empty.
+
+    A count is given as the share it comes to whatever its denominator: ``examined`` says how many patients that
+    share rests on, which is what decides whether it can be read as a rate at all.
+    """
     if not cell:
         return None
     if cell in FREQUENCY_TERMS:
@@ -120,6 +143,12 @@ def frequency(cell: str) -> tuple[float, float] | None:
     if percent:
         return (float(percent.group(1)) / 100, float(percent.group(1)) / 100)
     raise ValueError(f"a frequency is an HP frequency term, a count as 7/13 or a percentage, got {cell!r}")
+
+
+def examined(cell: str) -> int | None:
+    """How many patients a count was taken among: 13 for ``7/13``. None for a cell that is not a count."""
+    count = re.fullmatch(r"\d+/(\d+)", cell)
+    return int(count.group(1)) if count else None
 
 
 # --- the recorded release -----------------------------------------------------------

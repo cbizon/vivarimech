@@ -1,39 +1,76 @@
-"""Conditions and phenotype rules: what ties a setting of the model to a disease, and a reading to a phenotype term.
+"""Conditions, phenotype rules and expectations: what ties a setting of the model to a disease, and a reading to a phenotype term.
 
 A **condition** is a disease or state by its MONDO term, with the settings that stand for it in a model (gene function,
 intake, treatment), the run that brings the model to it, and how the settings were chosen. A condition the model
-cannot be set to yet is still recorded, with ``settable: false`` and what it ``needs``.
+cannot be set to yet is still recorded, with ``settable: false`` and what it ``needs``. ``patients`` says who has the
+disease when that is not the model's adult (``infants``, ``children``).
 
 A **phenotype rule** is an HP term with the reading that shows it. The reading is one as ``readings.py`` defines them,
 of the run named ``condition`` (the run of whichever condition is being looked at): an observable, alone or over the
 healthy arm. ``comparison`` says which (``absolute``, in the reading's units, or ``ratio_to_healthy``), and the term is
 shown when the reading is ``above`` or ``below`` the ``threshold``. ``basis`` says what the threshold rests on, and a
-citation of the rule quotes it. A rule with no citation of relation ``basis`` is not used.
+citation of the rule quotes it. A rule with no citation of relation ``basis`` is not used. ``population`` says whose
+reference range the threshold is, as far as the source says.
 
 A phenotype record may instead say why there is no rule (``no_rule``): ``needs_threshold`` when the model writes
 something that would show the term and no sourced threshold was found, or ``not_attempted`` when the term and
 everything under it is left alone on purpose.
 
-``compare`` sets the terms a condition shows against the terms its disease is annotated with in the HPO annotation
-file. Nothing it finds is stored: like the result of a test, it is worked out from the records and the model as they
-are, so adding a rule or changing a component never means rewriting a condition.
+An **expectation** says that a finding is established for a condition on the strength of a cited source, whatever
+the HPO annotation file has: the file may lack the term, list it from one patient, or list the opposite. It names
+the condition and the HP term, and says in ``annotation_file`` what the file has. It needs a citation of relation
+``basis`` and is not used without one. A condition with no disease id in the file gets what it is compared with
+this way.
 
-How an annotation's qualifiers are handled:
+``compare`` sets what a condition shows against what is expected of it. Nothing it finds is stored: like the result
+of a test, it is worked out from the records and the model as they are.
 
-- only rows of aspect ``P`` (phenotypic abnormality) are terms to show; inheritance, course and modifiers are not;
-- ``NOT``, or a frequency of none, makes the term one the disease is annotated as not having. Showing it is counted
-  apart from a false alarm, because the annotation speaks against it;
-- a frequency below ``OFTEN`` on every row makes the term one seen in a minority of patients. The model is one typical
-  untreated patient, so not showing such a term is not counted as a miss; showing it is still a hit;
-- onset is printed beside the term and not used: a condition is run to its settled state and has no age;
-- a row limited to one sex makes the term sex-limited when every row for it is; such a term is listed apart and not
-  compared, because a condition's settings do not say which sex the person is.
+What is expected of a condition comes from two places, and each entry says which (``basis``):
 
-Every rule that could be read lands in some group, so the value of each is printed for each condition: a rule that
-is not shown and answers no annotated term is ``quiet``.
+- the annotation file, for the disease ids in the condition's ``xrefs``;
+- the library's expectations for the condition. Where the file and an expectation speak of the same term, the
+  expectation decides and what the file has is printed beside it.
 
-A rule's term answers an annotated term when it is the same term or a more specific one (showing low serum copper
-shows abnormal serum copper). A miss needs a rule for the annotated term itself.
+How an annotation's qualifiers are read (``annotated``). Only rows of aspect ``P`` are terms to show. Each term gets
+one standing from all its rows:
+
+- ``expected``: some row gives no frequency, or a frequency term, percentage or count that comes to ``OFTEN`` or more,
+  the count taken among at least ``FEW_EXAMINED`` patients;
+- ``reported``: the term is listed, and nothing says it is frequent: a rate below ``OFTEN``, or a count among fewer than
+  ``FEW_EXAMINED`` patients. One patient of one, or two of two, says the finding was seen, not how often it is. The
+  model is one typical untreated patient, so not showing such a term is not a miss;
+- ``not_seen``: every row is a count of none, as ``0/2``: looked for in that many patients and not found. That is an
+  observation about those patients and not a statement about the disease;
+- ``excluded``: every row denies the term, and one of them says so outright (``NOT``, or the frequency term Excluded).
+
+Onset is printed and not used. A row limited to one sex makes the term sex-limited when every row for it is; a
+rule decided by such a term is listed apart and not compared, because a condition's settings do not say which sex
+the person is.
+
+The output has two sets of groups, and each adds up (``adds_up``):
+
+- every rule of the library is in exactly one of ``RULE_GROUPS`` for each condition, with its value when it was read;
+- every expected term is either named under a rule (the term that decided the rule's group, or ``also`` on its line)
+  or in exactly one of ``TERM_GROUPS``, which say why no rule speaks to it.
+
+How a rule is set against the terms. A rule's term answers an expected term when it is the same term or a more
+specific one (showing low serum copper shows abnormal serum copper). The term that decides a rule's group is the
+expected term for the rule's own term if there is one; failing that the nearest expected term above it; failing that,
+for a rule that is not shown, the nearest below it (a general finding that is absent rules out the specific one).
+
+- shown, and the deciding term is expected or reported: ``shown_expected``;
+- shown, and the deciding term is excluded or not seen: ``shown_though_excluded``, ``shown_though_not_seen``;
+- shown, only a narrower term is expected: ``shown_broader``; nothing on its line: ``shown_not_annotated``. That is
+  not a false alarm: the file has gaps. It becomes ``shown_expected`` when an expectation is recorded for it;
+- not shown, and the rule's own term or a narrower one is expected: ``missed``. A miss is a shortfall of the model
+  or of the condition's settings, whichever source the expectation came from;
+- not shown, and the term is only reported: ``not_shown_reported``; only a broader term is expected:
+  ``not_shown_under_broader``; the term is excluded or not seen: ``not_shown_as_excluded``, ``not_shown_not_seen``;
+  nothing on its line: ``not_shown_not_annotated``.
+
+A condition is run for the time its record gives, which is a convention and not always long enough for the model to
+settle. Each reading is also taken earlier in the run, and is marked ``moving`` when it changed by more than
+``readings.MOVED`` over the last fifth.
 """
 
 import datetime
@@ -45,11 +82,18 @@ RUN = "condition"  # the name a rule's reading uses for the run of the condition
 COMPARISONS = ("absolute", "ratio_to_healthy")
 DIRECTIONS = ("above", "below")
 NO_RULE = ("needs_threshold", "not_attempted")
+PATIENTS = ("infants", "children", "adults")
+POPULATIONS = (*PATIENTS, "not_stated")
 OFTEN = 0.3  # the share of patients from which the ontology calls a phenotype Frequent rather than Occasional
+FEW_EXAMINED = 5  # a count among fewer patients than this says the term was seen, not how often: a case report or one family
+EARLIER = 0.8  # the share of a condition's run at which each reading is also taken, to see whether it is still moving
 RUN_FIELDS = readings.RUN_FIELDS - {"name", "perturbation", "reference"}
-GROUPS = ("hit", "miss", "false_alarm", "shown_though_excluded", "shown_unannotated", "absent_as_annotated",
-          "not_shown_in_a_minority", "sex_limited", "needs_threshold", "not_readable", "unsourced", "nothing_to_read",
-          "not_attempted", "excluded_unread", "quiet")
+STANDINGS = ("expected", "reported", "not_seen", "excluded")
+RULE_GROUPS = ("shown_expected", "missed", "shown_not_annotated", "shown_though_excluded", "shown_though_not_seen", "shown_broader",
+               "not_shown_reported", "not_shown_under_broader", "not_shown_as_excluded", "not_shown_not_seen", "sex_limited",
+               "not_shown_not_annotated", "not_readable", "unsourced")
+TERM_GROUPS = ("needs_threshold", "not_attempted", "excluded_no_rule", "nothing_to_read")
+GROUPS = (*RULE_GROUPS, *TERM_GROUPS)
 
 
 # --- recording ----------------------------------------------------------------------
@@ -62,7 +106,7 @@ def _term(given, prefix: str) -> dict:
 
 def check_condition(root, model_id: str, condition: dict) -> None:
     given = {"id", "name", "mondo", "settable", "settings", "chosen"}
-    allowed = given | {"run", "xrefs", "needs", "note"}
+    allowed = given | {"run", "xrefs", "needs", "note", "patients"}
     if set(condition) - allowed or not given <= set(condition):
         raise ValueError(f"a condition has {sorted(given)} and may have {sorted(allowed - given)}; "
                          f"missing {sorted(given - set(condition))}, unknown {sorted(set(condition) - allowed)}")
@@ -71,6 +115,8 @@ def check_condition(root, model_id: str, condition: dict) -> None:
             raise ValueError("a condition with no MONDO term says so in its note")
     else:
         _term(condition["mondo"], "MONDO")
+    if condition.get("patients", "adults") not in PATIENTS:
+        raise ValueError(f"patients is one of {PATIENTS}: who has the disease, got {condition['patients']!r}")
     if not str(condition["id"]).startswith("condition-") or not condition["name"] or not str(condition["chosen"]).strip():
         raise ValueError("a condition has an id starting 'condition-', a name, and says how its settings were chosen")
     for xref in condition.get("xrefs") or []:
@@ -104,23 +150,22 @@ def check_condition(root, model_id: str, condition: dict) -> None:
 
 def check_phenotype(root, phenotype: dict, terms: dict[str, dict]) -> None:
     rule = {"reading", "comparison", "direction", "threshold", "basis"}
-    if not {"id", "hp"} <= set(phenotype) or set(phenotype) - {"id", "hp", "no_rule", "note"} - rule:
+    if not {"id", "hp"} <= set(phenotype) or set(phenotype) - {"id", "hp", "no_rule", "note", "population"} - rule:
         raise ValueError(f"a phenotype has id and hp, and either {sorted(rule)} or no_rule; got {sorted(phenotype)}")
     term = _term(phenotype["hp"], "HP")
     if not str(phenotype["id"]).startswith("phenotype-"):
         raise ValueError("a phenotype's id starts 'phenotype-'")
-    if term["id"] not in terms or terms[term["id"]]["obsolete"] or terms[term["id"]]["label"] != term["label"]:
-        known = terms.get(term["id"])
-        raise ValueError(f"{term['id']} is {'not a term of' if known is None else 'obsolete in' if known['obsolete'] else repr(known['label']) + ' in'} "
-                         f"the recorded ontology, not {term['label']!r}")
+    _current(term, terms)
     if "no_rule" in phenotype:
         no_rule = phenotype["no_rule"]
-        if set(phenotype) & rule or not isinstance(no_rule, dict) or no_rule.get("reason") not in NO_RULE or not no_rule.get("why") \
+        if set(phenotype) & (rule | {"population"}) or not isinstance(no_rule, dict) or no_rule.get("reason") not in NO_RULE or not no_rule.get("why") \
                 or set(no_rule) - {"reason", "why", "observable"}:
             raise ValueError(f"no_rule is {{reason, why}} with reason one of {NO_RULE}, and stands in place of a rule; got {no_rule}")
         return
     if not rule <= set(phenotype):
         raise ValueError(f"a rule is missing {sorted(rule - set(phenotype))}")
+    if phenotype.get("population", "not_stated") not in POPULATIONS:
+        raise ValueError(f"population is one of {POPULATIONS}: whose reference range the threshold is, got {phenotype['population']!r}")
     reading = phenotype["reading"]
     readings.check_shape([{"name": RUN, "duration_days": 1.0, "interval_days": 1.0}], [reading])
     if "parameter" in reading or set(reading) & {"measured", "value", "predicted", "at_days"}:
@@ -140,6 +185,26 @@ def check_phenotype(root, phenotype: dict, terms: dict[str, dict]) -> None:
         raise ValueError("an absolute rule does not read the healthy arm")
 
 
+def check_expectation(root, expectation: dict, terms: dict[str, dict], conditions_in_file: set[str]) -> None:
+    given = {"id", "condition", "hp", "annotation_file"}
+    if set(expectation) - given - {"note"} or not given <= set(expectation):
+        raise ValueError(f"an expectation has {sorted(given)} and may have a note; missing {sorted(given - set(expectation))}, "
+                         f"unknown {sorted(set(expectation) - given - {'note'})}")
+    term = _term(expectation["hp"], "HP")
+    if not str(expectation["id"]).startswith("expectation-") or not str(expectation["annotation_file"]).strip():
+        raise ValueError("an expectation's id starts 'expectation-', and it says what the annotation file has for the term")
+    _current(term, terms)
+    if expectation["condition"] not in conditions_in_file:
+        records.read(root, "conditions", expectation["condition"])
+
+
+def _current(term: dict, terms: dict[str, dict]) -> None:
+    known = terms.get(term["id"])
+    if known is None or known["obsolete"] or known["label"] != term["label"]:
+        raise ValueError(f"{term['id']} is {'not a term of' if known is None else 'obsolete in' if known['obsolete'] else repr(known['label']) + ' in'} "
+                         f"the recorded ontology, not {term['label']!r}")
+
+
 def _append_if_new(root, kind: str, body: dict) -> tuple[dict, bool]:
     """Write the record unless its latest version already says the same."""
     if records.versions(root, kind, body["id"]):
@@ -150,36 +215,60 @@ def _append_if_new(root, kind: str, body: dict) -> tuple[dict, bool]:
 
 
 def record(root, given: dict, author: str, read=literature.paper) -> tuple[list[dict], list[dict]]:
-    """Record a file of conditions, phenotypes and the citations they rest on.
+    """Record a file of conditions, phenotypes, expectations and the citations they rest on.
 
-    ``given`` has ``model`` (the model the conditions belong to), ``conditions``, ``phenotypes`` and ``citations``.
-    Everything is checked before anything is written. A condition, or a phenotype with a rule, has to have a citation
-    of relation ``basis`` in the file or in the library already: where the setting or the threshold comes from.
+    ``given`` has ``model`` (the model the conditions belong to), ``conditions``, ``phenotypes``, ``expectations`` and
+    ``citations``. Everything is checked before anything is written, the citations included: each quote is looked for
+    in its paper first, and if any citation would be turned away nothing is written and the citations turned away
+    are returned. A condition, a phenotype with a rule, or an expectation has to have a citation of relation ``basis``
+    in the file or in the library already: where the setting, the threshold or the finding comes from.
     Returns the actions taken and the citations turned away. Running the same file again writes nothing.
     """
-    unknown = given.keys() - {"model", "conditions", "phenotypes", "citations"}
+    unknown = given.keys() - {"model", "conditions", "phenotypes", "expectations", "citations"}
     if unknown or "model" not in given:
-        raise ValueError(f"a file has model, conditions, phenotypes and citations; unknown {sorted(unknown)}")
+        raise ValueError(f"a file has model, conditions, phenotypes, expectations and citations; unknown {sorted(unknown)}")
     model_id = given["model"]
-    conditions, phenotypes, citations = (given.get(key) or [] for key in ("conditions", "phenotypes", "citations"))
-    terms = hpo.ontology(root) if phenotypes else {}
+    conditions, phenotypes, expectations, citations = (given.get(key) or [] for key in ("conditions", "phenotypes", "expectations", "citations"))
+    terms = hpo.ontology(root) if phenotypes or expectations else {}
     for condition in conditions:
         check_condition(root, model_id, condition)
     for phenotype in phenotypes:
         check_phenotype(root, phenotype, terms)
-    for kind, entries in (("conditions", conditions), ("phenotypes", [p for p in phenotypes if "no_rule" not in p])):
-        for entry in entries:
+    for expectation in expectations:
+        check_expectation(root, expectation, terms, {condition["id"] for condition in conditions})
+    entries = (("conditions", conditions, {"model": model_id}), ("phenotypes", phenotypes, {}), ("expectations", expectations, {}))
+    for kind, given_entries, _ in entries:
+        for entry in given_entries:
+            if kind == "phenotypes" and "no_rule" in entry:
+                continue
             in_file = any(c.get("target", {}).get("kind") == kind and c["target"].get("id") == entry["id"] and c.get("relation") == "basis" for c in citations)
             if not in_file and not sourced(root, kind, entry["id"]):
                 raise ValueError(f"{kind}/{entry['id']} has no citation of relation 'basis': say what it rests on")
+    # The citations are checked against their papers before anything is written, so that one turned away leaves
+    # no condition or rule behind without its basis. A target written by this file does not exist yet.
+    pending = {(kind, entry["id"]) for kind, given_entries, _ in entries for entry in given_entries}
+    rejected = []
+    for index, finding in enumerate(citations):
+        try:
+            if finding.get("relation") == "differs":
+                raise ValueError("a citation that reports a difference goes in a findings file with its difference (mech cite), not here")
+            literature.checked(root, finding, read, pending)
+            if finding.get("readings"):
+                readings.check_shape(finding.get("runs") or [], finding["readings"])
+        except (ValueError, LookupError, KeyError) as problem:
+            rejected.append({"citation": finding.get("key") or index, "pmid": finding.get("pmid"), "why": str(problem)})
+    if rejected:
+        return [], rejected
     actions = []
-    for kind, entries, extra in (("conditions", conditions, {"model": model_id}), ("phenotypes", phenotypes, {})):
-        for entry in entries:
+    for kind, given_entries, extra in entries:
+        for entry in given_entries:
             written, new = _append_if_new(root, kind, {**entry, **extra, "written_by": author})
             if new:
                 actions.append({"wrote": kind[:-1], "ref": records.ref(written)})
     done, rejected = literature.ingest(root, {"model": model_id, "citations": citations}, author, read) if citations else ([], [])
-    return [*actions, *done], rejected
+    if rejected:
+        raise RuntimeError(f"citations that passed their checks were turned away when written, after {len(actions)} records went in: {rejected}")
+    return [*actions, *done], []
 
 
 def sourced(root, kind: str, record_id: str) -> bool:
@@ -194,20 +283,38 @@ def _healthy(reading: dict) -> dict:
                                            for key in ("over", "times") if key in reading}}
 
 
+def _of_run(reading: dict, run: str) -> dict:
+    """The same reading taken of another run."""
+    return {**reading, "run": run, **{key: [{**part, "run": run} for part in readings.parts(reading, key)]
+                                      for key in ("over", "times") if key in reading}}
+
+
 def _shows(rule: dict, value: float) -> bool:
     return value > rule["threshold"] if rule["direction"] == "above" else value < rule["threshold"]
 
 
 def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None = None) -> list[dict]:
-    """Every rule read under one settable condition: its value, whether the term is shown, and whether it could be read.
+    """Every rule under one settable condition: its value, whether the term is shown, and whether it could be read.
 
     A rule is ``unsourced`` when nothing cited says where its threshold comes from, and ``not_readable`` when the
     condition's model does not write what it reads; neither is worked out. An absolute rule is also read in the
-    healthy arm: a term shown in health is a fault in the rule or in the model.
+    healthy arm: a term shown in health is a fault in the rule or in the model. A run given as a duration is made a
+    second time to ``EARLIER`` of its length, and a reading that differs between the two by more than
+    ``readings.MOVED`` is ``moving``: the run did not bring it to rest. ``limit`` is set where the rule's reference
+    range is not that of the condition's patients.
     """
     if not condition["settable"]:
         raise ValueError(f"{records.ref(condition)} cannot be set yet: {[need['what'] for need in condition['needs']]}")
     writes = {output["name"] for component in readings.model_components(root, condition["model"]) for output in component["outputs"]}
+    runs, earlier = [{"name": RUN, "perturbation": condition["settings"], **condition["run"]}], None
+    if "duration_days" in condition["run"]:
+        days, interval = float(condition["run"]["duration_days"]), float(condition["run"]["interval_days"])
+        steps = int(EARLIER * days / interval + 1e-9)
+        if 0 < steps * interval < days:
+            # The same run stopped earlier, at the end of one of its own intervals.
+            earlier = steps * interval
+            runs.append({**runs[0], "name": "earlier", "duration_days": earlier})
+    patients = condition.get("patients", "adults")
     found, wanted = [], []
     for rule in phenotypes:
         if "no_rule" in rule:
@@ -216,6 +323,8 @@ def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None =
         observables = {part["observable"] for part in (reading, *readings.parts(reading, "over"), *readings.parts(reading, "times"))}
         entry = {"rule": records.ref(rule), "hp": rule["hp"], "units": reading["units"], "threshold": rule["threshold"],
                  "direction": rule["direction"], "comparison": rule["comparison"]}
+        if patients != "adults" and rule["comparison"] == "absolute" and rule.get("population", "not_stated") != patients:
+            entry["limit"] = {"range_of": rule.get("population", "not_stated"), "patients": patients}
         if not sourced(root, "phenotypes", rule["id"]):
             found.append({**entry, "status": "unsourced"})
         elif not observables <= writes:
@@ -225,39 +334,54 @@ def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None =
             found.append(entry)
             wanted.append((entry, rule))
     asked = [reading for _, rule in wanted for reading in
-             (rule["reading"], *([_healthy(rule["reading"])] if rule["comparison"] == "absolute" else []))]
-    now = iter(readings.values(root, condition["model"], [{"name": RUN, "perturbation": condition["settings"], **condition["run"]}], asked, cache)) if asked else iter(())
+             (rule["reading"], *([_of_run(rule["reading"], "earlier")] if earlier else []),
+              *([_healthy(rule["reading"])] if rule["comparison"] == "absolute" else []))]
+    now = iter(readings.values(root, condition["model"], runs, asked, cache)) if asked else iter(())
     for entry, rule in wanted:
         entry["value"] = next(now)
         entry["shown"] = _shows(rule, entry["value"])
+        if earlier:
+            entry["earlier"], entry["earlier_days"] = next(now), earlier
+            entry["moving"] = readings.has_moved(entry["earlier"], entry["value"])
         if rule["comparison"] == "absolute":
             entry["healthy"] = next(now)
             entry["shown_in_health"] = _shows(rule, entry["healthy"])
     return found
 
 
-# --- what the disease is annotated with -------------------------------------------------
+# --- what is expected of the condition ---------------------------------------------------
 
 def annotated(rows: list[dict], xrefs: list[str]) -> dict[str, dict]:
-    """The phenotype terms a disease is annotated with under any of its ids, each with its qualifiers put together.
+    """The phenotype terms a disease is annotated with under any of its ids, each with its rows put together.
 
-    Rows from several sources are merged: a term is ``excluded`` only if every row excludes it, takes the highest
-    frequency any row gives (and none, meaning unqualified, if a row gives none), and is sex-limited only if every
-    row is limited to the same sex.
+    Each row is read as one of the ``STANDINGS`` (see the module text) and the term takes the strongest positive one
+    any row gives; it is ``excluded`` or ``not_seen`` only when no row is positive. ``examined`` is how many patients
+    the counts of none were taken among. A term is sex-limited only if every positive row is limited to the same sex.
     """
     by_term: dict[str, list[dict]] = {}
     for row in rows:
         if row["database_id"] in xrefs and row["aspect"] == "P":
             by_term.setdefault(row["hpo_id"], []).append(row)
+
+    def standing(row: dict) -> str:
+        share, among = hpo.frequency(row["frequency"]), hpo.examined(row["frequency"])
+        if row["qualifier"] == "NOT" or (share == (0.0, 0.0) and among is None):
+            return "excluded"
+        if share == (0.0, 0.0):
+            return "not_seen"
+        if share is None or (share[1] >= OFTEN and (among is None or among >= FEW_EXAMINED)):
+            return "expected"
+        return "reported"
+
     out = {}
     for term_id, found in by_term.items():
-        shares = [hpo.frequency(row["frequency"]) for row in found]
-        positive = [(row, share) for row, share in zip(found, shares) if row["qualifier"] != "NOT" and share != (0.0, 0.0)]
-        unqualified = any(share is None for _, share in positive)
-        top = max((share[1] for _, share in positive if share is not None), default=None)
-        sexes = {row["sex"] for row, _ in positive}
-        out[term_id] = {"excluded": not positive,
-                        "often": bool(positive) and (unqualified or top >= OFTEN),
+        standings = [standing(row) for row in found]
+        positive = [row for row, stood in zip(found, standings) if stood in ("expected", "reported")]
+        sexes = {row["sex"] for row in positive}
+        out[term_id] = {"standing": next(name for name in STANDINGS if name in standings) if positive else
+                        "excluded" if "excluded" in standings else "not_seen",
+                        "basis": "file",
+                        "examined": sum(hpo.examined(row["frequency"]) for row, stood in zip(found, standings) if stood == "not_seen"),
                         "frequency": sorted({row["frequency"] for row in found if row["frequency"]}),
                         "onset": sorted({row["onset"] for row in found if row["onset"]}),
                         "sex": sexes.pop() if len(sexes) == 1 and "" not in sexes else None,
@@ -265,69 +389,123 @@ def annotated(rows: list[dict], xrefs: list[str]) -> dict[str, dict]:
     return out
 
 
-def compare(evaluated: list[dict], phenotypes: list[dict], annotations: dict[str, dict] | None, terms: dict[str, dict]) -> dict:
-    """Set what a condition shows against what its disease is annotated with. Returns the terms by group.
+def expectations_of(root, condition_id: str) -> list[dict]:
+    """The library's sourced expectations for one condition."""
+    return [expectation for expectation in records.latest(root, "expectations")
+            if expectation["condition"] == condition_id and sourced(root, "expectations", expectation["id"])]
 
-    ``annotations`` is None for a condition with no disease id to look up: then what it shows is listed as
-    ``shown_unannotated`` and nothing is called a hit, a miss or a false alarm.
+
+def expected(annotations: dict[str, dict] | None, expectations: list[dict]) -> dict[str, dict]:
+    """What is expected of a condition, by term: the annotation file's terms with the library's expectations laid over them.
+
+    An expectation makes its term ``expected`` on the strength of the literature. What the file has for the term, if
+    anything, is kept beside it (``file``), with the expectation's own account of the file (``file_has``).
+    """
+    merged = {term_id: dict(annotation) for term_id, annotation in (annotations or {}).items()}
+    for expectation in expectations:
+        in_file = merged.get(expectation["hp"]["id"])
+        agrees = in_file is not None and in_file["standing"] == "expected"
+        merged[expectation["hp"]["id"]] = {
+            **(in_file or {"examined": 0, "frequency": [], "onset": [], "sex": None, "sources": []}),
+            "standing": "expected", "basis": "file and literature" if agrees else "literature",
+            "expectation": records.ref(expectation), "file_has": expectation["annotation_file"],
+            **({"file": in_file["standing"]} if in_file is not None else {})}
+    return merged
+
+
+def compare(evaluated: list[dict], phenotypes: list[dict], annotations: dict[str, dict] | None, terms: dict[str, dict],
+            expectations: list[dict] | tuple = ()) -> dict:
+    """Set what a condition shows against what is expected of it. Returns the rules and the terms by group.
+
+    ``annotations`` is None for a condition with no disease id to look up: then only the library's expectations
+    stand, and a rule they do not speak of is ``shown_not_annotated`` or ``not_shown_not_annotated``.
     """
     groups = {name: [] for name in GROUPS}
-    read = [entry for entry in evaluated if entry["status"] == "read"]
-    above = {entry["rule"]: hpo.ancestors(terms, entry["hp"]["id"]) for entry in evaluated}
+    merged = expected(annotations, list(expectations))
+    above = {term_id: hpo.ancestors(terms, term_id) for term_id in {*merged, *(entry["hp"]["id"] for entry in evaluated)}}
 
-    def described(term_id: str, annotation: dict | None = None, **more) -> dict:
-        qualifiers = {key: annotation[key] for key in ("frequency", "onset", "sex", "sources") if annotation and annotation[key]}
+    def described(term_id: str, **more) -> dict:
+        about = merged.get(term_id) or {}
+        qualifiers = {key: about[key] for key in ("standing", "basis", "frequency", "onset", "sex", "sources", "expectation", "file_has", "file") if about.get(key)}
         return {"hp": {"id": term_id, "label": terms[term_id]["label"]}, **qualifiers, **more}
 
-    def reading_of(entry: dict) -> dict:
-        return {key: entry[key] for key in ("rule", "value", "units", "threshold", "direction", "comparison") if key in entry}
+    def nearest(candidates: list[str], below: bool, first: tuple) -> str | None:
+        """Of the expected terms above (or below) a rule's term, one with no other between it and the rule."""
+        near = [t for t in candidates if not any(other != t and (t in above[other] if not below else other in above[t]) for other in candidates)]
+        return min(near, key=lambda t: (first.index(merged[t]["standing"]), t), default=None)
 
-    if annotations is None:
-        for entry in read:
-            groups["shown_unannotated" if entry["shown"] else "quiet"].append(described(entry["hp"]["id"], **reading_of(entry)))
-        return groups
-    no_rule = [phenotype for phenotype in phenotypes if "no_rule" in phenotype]
-    for term_id, annotation in sorted(annotations.items()):
-        answering = [entry for entry in read if term_id in above[entry["rule"]]]
-        shown = [entry for entry in answering if entry["shown"]]
-        exact = [entry for entry in read if entry["hp"]["id"] == term_id]
-        if annotation["excluded"]:
-            group = "shown_though_excluded" if shown else "absent_as_annotated" if exact else "excluded_unread"
-            groups[group].append(described(term_id, annotation, **(reading_of((shown or exact)[0]) if shown or exact else {})))
-        elif annotation["sex"]:
-            groups["sex_limited"].append(described(term_id, annotation))
-        elif shown:
-            groups["hit"].append(described(term_id, annotation, **reading_of(shown[0])))
-        elif exact:
-            groups["miss" if annotation["often"] else "not_shown_in_a_minority"].append(described(term_id, annotation, **reading_of(exact[0])))
-        else:
-            other = {status: [entry for entry in evaluated if entry["status"] == status and entry["hp"]["id"] == term_id]
-                     for status in ("not_readable", "unsourced")}
-            wanting = [p for p in no_rule if p["no_rule"]["reason"] == "needs_threshold" and p["hp"]["id"] == term_id]
-            left = [p for p in no_rule if p["no_rule"]["reason"] == "not_attempted" and p["hp"]["id"] in hpo.ancestors(terms, term_id)]
-            if wanting:
-                groups["needs_threshold"].append(described(term_id, annotation, why=wanting[0]["no_rule"]["why"],
-                                                           **({"observable": wanting[0]["no_rule"]["observable"]} if "observable" in wanting[0]["no_rule"] else {})))
-            elif other["not_readable"]:
-                groups["not_readable"].append(described(term_id, annotation, rule=other["not_readable"][0]["rule"], lacks=other["not_readable"][0]["lacks"]))
-            elif other["unsourced"]:
-                groups["unsourced"].append(described(term_id, annotation, rule=other["unsourced"][0]["rule"]))
-            elif left:
-                groups["not_attempted"].append(described(term_id, annotation, under=left[0]["hp"]["label"]))
+    answered: set[str] = set()
+    for entry in evaluated:
+        own = entry["hp"]["id"]
+        ups = sorted(t for t in above[own] if t != own and t in merged)
+        downs = sorted(t for t in merged if t != own and own in above[t])
+        reading = {key: entry[key] for key in ("rule", "value", "units", "threshold", "direction", "comparison", "earlier", "earlier_days", "moving", "limit", "lacks") if key in entry}
+        if entry["status"] != "read":
+            group, against, line = entry["status"], own if own in merged else None, []
+        elif entry["shown"]:
+            against = own if own in merged else nearest(ups, False, ("excluded", "not_seen", "expected", "reported"))
+            line = ups
+            if against is None:
+                against = nearest([t for t in downs if merged[t]["standing"] in ("expected", "reported")], True, STANDINGS)
+                group, line = ("shown_broader", downs) if against else ("shown_not_annotated", [])
             else:
-                narrower = sorted(entry["hp"]["label"] for entry in answering)
-                groups["nothing_to_read"].append(described(term_id, annotation, systems=hpo.systems(terms, term_id),
-                                                           **({"narrower_rules_not_shown": narrower} if narrower else {})))
-    expected = [term_id for term_id, annotation in annotations.items() if not annotation["excluded"]]
-    excluded = [term_id for term_id, annotation in annotations.items() if annotation["excluded"]]
-    for entry in read:
-        # A term on the same line as an annotated one, above or below it, is not against the annotation.
-        on_a_line = any(term_id in above[entry["rule"]] or entry["hp"]["id"] in hpo.ancestors(terms, term_id) for term_id in expected)
-        if entry["shown"] and not on_a_line and not any(term_id in above[entry["rule"]] for term_id in excluded):
-            groups["false_alarm"].append(described(entry["hp"]["id"], **reading_of(entry)))
-        elif not entry["shown"] and not any(term_id in above[entry["rule"]] for term_id in annotations):
-            groups["quiet"].append(described(entry["hp"]["id"], **reading_of(entry)))
+                group = {"expected": "shown_expected", "reported": "shown_expected", "excluded": "shown_though_excluded",
+                         "not_seen": "shown_though_not_seen"}[merged[against]["standing"]]
+        else:
+            line = [*ups, *downs]
+            positive_below = [t for t in downs if merged[t]["standing"] in ("expected", "reported")]
+            if own in merged:
+                against = own
+                group = {"expected": "missed", "reported": "not_shown_reported", "excluded": "not_shown_as_excluded", "not_seen": "not_shown_not_seen"}[merged[own]["standing"]]
+            elif positive_below:
+                against = nearest(positive_below, True, STANDINGS)
+                group = "missed" if merged[against]["standing"] == "expected" else "not_shown_reported"
+            elif ups or downs:
+                against = nearest(ups, False, STANDINGS) if ups else nearest(downs, True, STANDINGS)
+                group = {"expected": "not_shown_under_broader", "reported": "not_shown_under_broader", "excluded": "not_shown_as_excluded",
+                         "not_seen": "not_shown_not_seen"}[merged[against]["standing"]]
+            else:
+                group, against = "not_shown_not_annotated", None
+        if against and merged[against]["sex"] and group in ("shown_expected", "missed", "not_shown_reported", "shown_broader", "not_shown_under_broader"):
+            group = "sex_limited"
+        on_line = [t for t in ([own] if own in merged else []) + line if t != against]
+        answered.update([against] if against else [], on_line)
+        groups[group].append({"hp": entry["hp"], **reading, **({"against": described(against)} if against else {}),
+                              **({"also": [described(t) for t in on_line]} if on_line else {})})
+    no_rule = [phenotype for phenotype in phenotypes if "no_rule" in phenotype]
+    for term_id in sorted(set(merged) - answered):
+        wanting = [p for p in no_rule if p["no_rule"]["reason"] == "needs_threshold" and p["hp"]["id"] == term_id]
+        left = [p for p in no_rule if p["no_rule"]["reason"] == "not_attempted" and p["hp"]["id"] in above[term_id]]
+        if merged[term_id]["standing"] in ("excluded", "not_seen"):
+            groups["excluded_no_rule"].append(described(term_id))
+        elif wanting:
+            groups["needs_threshold"].append(described(term_id, why=wanting[0]["no_rule"]["why"],
+                                                       **({"observable": wanting[0]["no_rule"]["observable"]} if "observable" in wanting[0]["no_rule"] else {})))
+        elif left:
+            groups["not_attempted"].append(described(term_id, under=left[0]["hp"]["label"]))
+        else:
+            groups["nothing_to_read"].append(described(term_id, systems=hpo.systems(terms, term_id)))
     return groups
+
+
+def answered(groups: dict) -> list[str]:
+    """The expected terms a rule speaks to: the one that decided each rule's group and those also on its line."""
+    return sorted({term["hp"]["id"] for name in RULE_GROUPS for entry in groups[name] for term in ([entry["against"]] if "against" in entry else []) + entry.get("also", [])})
+
+
+def adds_up(entry: dict) -> list[str]:
+    """What does not add up in one condition's comparison; empty when every rule and every expected term is in one place."""
+    if not entry["settable"]:
+        return []
+    groups, found = entry["groups"], []
+    rules = [e["rule"] for name in RULE_GROUPS for e in groups[name]]
+    if len(rules) != entry["rules"] or len(set(rules)) != len(rules):
+        found.append(f"{entry['condition']}: {entry['rules']} rules, and the rule groups hold {len(rules)} entries for {len(set(rules))} rules")
+    by_rule, listed = answered(groups), [e["hp"]["id"] for name in TERM_GROUPS for e in groups[name]]
+    if len(set(listed)) != len(listed) or set(by_rule) & set(listed) or len(by_rule) + len(listed) != entry["expected_terms"]:
+        found.append(f"{entry['condition']}: {entry['expected_terms']} expected terms, {len(by_rule)} under a rule and {len(listed)} in the term groups "
+                     f"({len(set(by_rule) & set(listed))} in both)")
+    return found
 
 
 def comparison(root, model_id: str, condition_id: str | None = None) -> list[dict]:
@@ -338,34 +516,57 @@ def comparison(root, model_id: str, condition_id: str | None = None) -> list[dic
         raise KeyError(f"no condition {condition_id or ''} of model {model_id!r} in {root}")
     phenotypes = records.latest(root, "phenotypes")
     rows, terms = hpo.annotations(root), hpo.ontology(root)
+    differences = [d for d in records.latest(root, "differences") if d["standing"] == "open" and d["target"]["kind"] == "conditions"]
     cache, out = {}, []
     for condition in conditions:
         xrefs = condition.get("xrefs") or []
-        entry = {"condition": records.ref(condition), "name": condition["name"], "mondo": condition["mondo"], "xrefs": xrefs,
-                 "settable": condition["settable"], "sourced": sourced(root, "conditions", condition["id"])}
         annotations = annotated(rows, xrefs) if xrefs else None
-        entry["annotated_terms"] = None if annotations is None else len(annotations)
+        expectations = expectations_of(root, condition["id"])
+        entry = {"condition": records.ref(condition), "name": condition["name"], "mondo": condition["mondo"], "xrefs": xrefs,
+                 "settable": condition["settable"], "sourced": sourced(root, "conditions", condition["id"]),
+                 "patients": condition.get("patients", "adults"),
+                 "annotated_terms": None if annotations is None else len(annotations),
+                 "literature_terms": len(expectations), "expected_terms": len(expected(annotations, expectations)),
+                 "differences": [{"ref": records.ref(d), "model": d["model"], "literature": d["literature"]} for d in differences if d["target"]["id"] == condition["id"]]}
         if not condition["settable"]:
             out.append({**entry, "needs": condition["needs"]})
             continue
         evaluated = evaluate(root, condition, phenotypes, cache)
-        out.append({**entry, "groups": compare(evaluated, phenotypes, annotations, terms),
+        out.append({**entry, "rules": len(evaluated), "groups": compare(evaluated, phenotypes, annotations, terms, expectations),
                     "shown_in_health": [e for e in evaluated if e.get("shown_in_health")]})
     return out
 
 
 def faults(root) -> list[str]:
-    """What is wrong with the stored conditions and phenotypes as records, without running anything."""
+    """What is wrong with the stored conditions, phenotypes and expectations as records, without running anything."""
     found = []
-    phenotypes, conditions = records.latest(root, "phenotypes"), records.latest(root, "conditions")
-    terms = hpo.ontology(root) if phenotypes else {}
+    phenotypes, conditions, expectations = (records.latest(root, kind) for kind in ("phenotypes", "conditions", "expectations"))
+    terms = hpo.ontology(root) if phenotypes or expectations else {}
     ids = {row["database_id"] for row in hpo.annotations(root)} if conditions else set()
+    units: dict[str, set[str]] = {}
+    for component in records.latest(root, "components") if phenotypes else []:
+        for output in component["outputs"]:
+            units.setdefault(output["name"], set()).add(output["units"])
+    for record in (*phenotypes, *expectations):
+        term = terms.get(record["hp"]["id"])
+        if term is None or term["obsolete"] or term["label"] != record["hp"]["label"]:
+            found.append(f"{records.ref(record)}: {record['hp']['id']} is not {record['hp']['label']!r} in the recorded ontology")
     for phenotype in phenotypes:
-        term = terms.get(phenotype["hp"]["id"])
-        if term is None or term["obsolete"] or term["label"] != phenotype["hp"]["label"]:
-            found.append(f"{records.ref(phenotype)}: {phenotype['hp']['id']} is not {phenotype['hp']['label']!r} in the recorded ontology")
-        if "no_rule" not in phenotype and not sourced(root, "phenotypes", phenotype["id"]):
+        if "no_rule" in phenotype:
+            observable = phenotype["no_rule"].get("observable")
+            if observable and observable not in units:
+                found.append(f"{records.ref(phenotype)}: no component writes {observable!r}")
+            continue
+        if not sourced(root, "phenotypes", phenotype["id"]):
             found.append(f"{records.ref(phenotype)}: no citation says what its threshold rests on")
+        reading = phenotype["reading"]
+        for part in (reading, *readings.parts(reading, "over"), *readings.parts(reading, "times")):
+            if part["observable"] not in units:
+                found.append(f"{records.ref(phenotype)}: no component writes {part['observable']!r}")
+        # Only a reading taken as it is written can be held to the output's units: a scale or a ratio changes them.
+        plain = phenotype["comparison"] == "absolute" and not set(reading) & {"scale", "over", "times"}
+        if plain and reading["observable"] in units and reading["units"] not in units[reading["observable"]]:
+            found.append(f"{records.ref(phenotype)}: reads {reading['observable']} in {reading['units']}, and it is written in {sorted(units[reading['observable']])}")
     rules = [phenotype["hp"]["id"] for phenotype in phenotypes if "no_rule" not in phenotype]
     for term_id in sorted({term_id for term_id in rules if rules.count(term_id) > 1}):
         found.append(f"{term_id} has more than one rule")
@@ -375,32 +576,74 @@ def faults(root) -> list[str]:
         for xref in condition.get("xrefs") or []:
             if xref not in ids:
                 found.append(f"{records.ref(condition)}: the annotation file has no rows for {xref}")
+    about = [(expectation["condition"], expectation["hp"]["id"]) for expectation in expectations]
+    for expectation in expectations:
+        if expectation["condition"] not in {condition["id"] for condition in conditions}:
+            found.append(f"{records.ref(expectation)}: no condition {expectation['condition']!r}")
+        if not sourced(root, "expectations", expectation["id"]):
+            found.append(f"{records.ref(expectation)}: no citation says the finding is established")
+        if about.count((expectation["condition"], expectation["hp"]["id"])) > 1:
+            found.append(f"{records.ref(expectation)}: {expectation['condition']} has more than one expectation for {expectation['hp']['id']}")
     return found
 
 
 # --- saying it ------------------------------------------------------------------------
 
-TITLES = {"hit": "Hits", "miss": "Misses", "false_alarm": "False alarms", "shown_though_excluded": "Shown though annotated as excluded",
-          "shown_unannotated": "Shown (no annotations to compare with)", "absent_as_annotated": "Absent, as annotated",
-          "not_shown_in_a_minority": "Not shown, annotated in a minority of patients", "sex_limited": "Limited to one sex, not compared",
-          "needs_threshold": "Readable, no sourced threshold", "not_readable": "Rule exists, this model does not write its reading",
-          "unsourced": "Rule exists, without a source", "nothing_to_read": "Nothing in the model could show it",
-          "not_attempted": "Not attempted", "excluded_unread": "Annotated as excluded, no rule",
-          "quiet": "Not shown and not annotated"}
+TITLES = {"shown_expected": "Shown, as expected", "missed": "Not shown, though expected: a miss",
+          "shown_not_annotated": "Shown, not annotated", "shown_though_excluded": "Shown, though annotated as excluded",
+          "shown_though_not_seen": "Shown, though not seen in the patients examined",
+          "shown_broader": "Shown, and only a narrower term is expected",
+          "not_shown_reported": "Not shown; reported in a minority or in too few patients for a rate",
+          "not_shown_under_broader": "Not shown; only a broader term is expected",
+          "not_shown_as_excluded": "Not shown, as annotated (excluded)", "not_shown_not_seen": "Not shown, and not seen in the patients examined",
+          "sex_limited": "Limited to one sex, not compared", "not_shown_not_annotated": "Not shown and not annotated",
+          "not_readable": "Rule not read: this model does not write its reading", "unsourced": "Rule not read: it has no source",
+          "needs_threshold": "The model writes what would show it; no sourced threshold", "not_attempted": "Not attempted",
+          "excluded_no_rule": "Annotated as excluded or not seen, no rule", "nothing_to_read": "No rule reads it"}
+SHORT = {"shown_expected": "Shown, expected", "missed": "Missed", "shown_not_annotated": "Shown, not annotated",
+         "shown_though_excluded": "Shown, excluded", "shown_though_not_seen": "Shown, not seen in patients", "shown_broader": "Shown, narrower expected",
+         "not_shown_reported": "Not shown, only reported", "not_shown_under_broader": "Not shown, broader expected",
+         "not_shown_as_excluded": "Not shown, excluded", "not_shown_not_seen": "Not shown, not seen in patients", "sex_limited": "One sex",
+         "not_shown_not_annotated": "Not shown, not annotated", "not_readable": "Not readable", "unsourced": "No source",
+         "needs_threshold": "No threshold", "not_attempted": "Not attempted", "excluded_no_rule": "Excluded or not seen", "nothing_to_read": "No rule"}
+
+
+def _qualified(term: dict) -> str:
+    """What is known of an expected term, in brackets: where the expectation comes from and how strong it is."""
+    said = []
+    if term.get("basis", "file") != "file":
+        said.append(f"from the literature ({term['expectation']}){' and the file' if term['basis'] == 'file and literature' else ''}; the file has: {term['file_has']}")
+    elif term.get("standing") in ("reported", "not_seen"):
+        said.append({"reported": "reported", "not_seen": "not seen"}[term["standing"]])
+    said += [f"{key} {', '.join(term[key]) if isinstance(term[key], list) else term[key]}" for key in ("frequency", "onset", "sex") if term.get(key)]
+    return f" [{'; '.join(said)}]" if said else ""
 
 
 def _said(entry: dict) -> str:
-    """One term as a phrase: its label and id, the reading beside it, and its qualifiers."""
+    """One rule or term as a phrase: its label and id, the reading beside it, and what it is set against."""
     text = f"{entry['hp']['label']} ({entry['hp']['id']})"
     if "value" in entry:
         unit = "times healthy" if entry["comparison"] == "ratio_to_healthy" else entry["units"]
         text += f": {entry['value']:.3g} {unit}, {entry['direction']} {entry['threshold']:g} counts"
-    qualifiers = [f"{key} {', '.join(entry[key]) if isinstance(entry[key], list) else entry[key]}" for key in ("frequency", "onset", "sex") if entry.get(key)]
-    return text + (f" [{'; '.join(qualifiers)}]" if qualifiers else "")
+        if entry.get("moving"):
+            text += f", still moving ({entry['earlier']:.3g} at day {entry['earlier_days']:g})"
+        if entry.get("limit"):
+            whose = "a reference range whose population is not stated" if entry["limit"]["range_of"] == "not_stated" else f"a reference range of {entry['limit']['range_of']}"
+            text += f", {whose}, used for {entry['limit']['patients']}"
+    elif "lacks" in entry:
+        text += f": needs {', '.join(entry['lacks'])}"
+    if "against" in entry:
+        against = entry["against"]
+        text += ("" if against["hp"]["id"] == entry["hp"]["id"] else f", against {against['hp']['label']} ({against['hp']['id']})") + _qualified(against)
+    else:
+        text += _qualified(entry)
+    if entry.get("also"):
+        text += f"; also on its line: {', '.join(term['hp']['label'] for term in entry['also'])}"
+    return text
 
 
 def by_system(entries: list[dict]) -> dict[str, list[dict]]:
-    """Terms the model has nothing for, under the organ systems they belong to; a term under two is listed under both."""
+    """Terms no rule reads, under the organ systems they belong to; a term under two is listed under both."""
     out: dict[str, list[dict]] = {}
     for entry in entries:
         for system in entry["systems"] or ["(no system)"]:
@@ -408,41 +651,72 @@ def by_system(entries: list[dict]) -> dict[str, list[dict]]:
     return dict(sorted(out.items()))
 
 
+def _header(entry: dict) -> list[str]:
+    """What is expected of a condition and from where, and what is already known to differ."""
+    file = "no disease id to look up in the annotation file" if entry["annotated_terms"] is None else f"{entry['annotated_terms']} terms in the annotation file"
+    both = (entry["annotated_terms"] or 0) + entry["literature_terms"] - entry["expected_terms"]
+    lines = [f"{entry['expected_terms']} expected terms: {file}, {entry['literature_terms']} from the literature{f' ({both} of them in both)' if both else ''}"]
+    if entry["patients"] != "adults":
+        lines.append(f"The patients are {entry['patients']}; the model is an adult.")
+    lines.extend(f"Known difference ({d['ref']}): the model: {d['model']} The literature: {d['literature']}" for d in entry["differences"])
+    return lines
+
+
 def as_text(found: list[dict]) -> list[str]:
     lines = []
     for entry in found:
         lines.append(f"{entry['condition']}  {entry['name']}  {(entry['mondo'] or {'id': 'no MONDO term'})['id']}  {' '.join(entry['xrefs']) or 'no disease id to look up'}"
                      f"{'' if entry['sourced'] else '  UNSOURCED'}")
+        lines.extend(f"  {line}" for line in _header(entry))
         if not entry["settable"]:
-            lines.append(f"  cannot be set yet; {entry['annotated_terms']} annotated terms wait on:")
+            lines.append("  cannot be set yet; the expected terms wait on:")
             lines.extend(f"    {need['what']}" for need in entry["needs"])
             continue
-        lines.append(f"  {entry['annotated_terms'] if entry['annotated_terms'] is not None else 'no'} annotated terms")
-        for name in GROUPS:
-            terms = entry["groups"][name]
+        groups = entry["groups"]
+        lines.append(f"  {entry['rules']} rules:")
+        for name in RULE_GROUPS:
+            if groups[name]:
+                lines.append(f"    {TITLES[name]}: {len(groups[name])}")
+                lines.extend(f"      {_said(e)}" for e in groups[name])
+        rest = any(groups[name] for name in TERM_GROUPS)
+        lines.append(f"  of the {entry['expected_terms']} expected terms, {len(answered(groups))} are under the rules above{'; the rest:' if rest else ' and none is left'}")
+        for name in TERM_GROUPS:
+            terms = groups[name]
             if not terms:
                 continue
-            lines.append(f"  {TITLES[name]}: {len(terms)}")
+            lines.append(f"    {TITLES[name]}: {len(terms)}")
             if name == "nothing_to_read":
-                lines.extend(f"    {system}: {', '.join(e['hp']['label'] for e in under)}" for system, under in by_system(terms).items())
-            elif name in ("not_attempted", "excluded_unread", "sex_limited"):
-                lines.append(f"    {', '.join(e['hp']['label'] for e in terms)}")
+                lines.extend(f"      {system}: {', '.join(e['hp']['label'] for e in under)}" for system, under in by_system(terms).items())
+            elif name == "needs_threshold":
+                lines.extend(f"      {_said(e)}" for e in terms)
             else:
-                lines.extend(f"    {_said(e)}" for e in terms)
+                lines.append(f"      {', '.join(e['hp']['label'] for e in terms)}")
     return lines
 
 
 def as_markdown(found: list[dict]) -> list[str]:
-    columns = ("hit", "miss", "false_alarm", "shown_though_excluded", "needs_threshold", "nothing_to_read", "not_attempted")
-    lines = ["| Condition | Annotated terms | " + " | ".join(TITLES[name] for name in columns) + " |", "|---|---|" + "---|" * len(columns)]
+    run = [entry for entry in found if entry["settable"]]
+    columns = [name for name in RULE_GROUPS if name in ("shown_expected", "missed", "shown_not_annotated") or any(entry["groups"][name] for entry in run)]
+    lines = ["Each rule of the library, once per condition:", "",
+             "| Condition | Rules | " + " | ".join(SHORT[name] for name in columns) + " |", "|---|---|" + "---|" * len(columns)]
     for entry in found:
         if entry["settable"]:
-            counts = " | ".join(str(len(entry["groups"][name])) for name in columns)
-            lines.append(f"| {entry['name']} | {entry['annotated_terms'] if entry['annotated_terms'] is not None else 'none'} | {counts} |")
+            lines.append(f"| {entry['name']} | {entry['rules']} | " + " | ".join(str(len(entry["groups"][name])) for name in columns) + " |")
         else:
-            lines.append(f"| {entry['name']} | {entry['annotated_terms']} | " + " | ".join(["not settable"] + [""] * (len(columns) - 1)) + " |")
+            lines.append(f"| {entry['name']} | not settable |" + " |" * len(columns))
+    lines += ["", "Each expected term, once per condition:", "",
+              "| Condition | Expected terms | In the file | From the literature | In both | Under a rule | " + " | ".join(SHORT[name] for name in TERM_GROUPS) + " |",
+              "|---|---|---|---|---|---|" + "---|" * len(TERM_GROUPS)]
+    for entry in found:
+        start = f"| {entry['name']} | {entry['expected_terms']} | {entry['annotated_terms'] if entry['annotated_terms'] is not None else 'none'} | {entry['literature_terms']} | "
+        start += f"{(entry['annotated_terms'] or 0) + entry['literature_terms'] - entry['expected_terms']} | "
+        if entry["settable"]:
+            lines.append(start + f"{len(answered(entry['groups']))} | " + " | ".join(str(len(entry["groups"][name])) for name in TERM_GROUPS) + " |")
+        else:
+            lines.append(start + "not settable |" + " |" * len(TERM_GROUPS))
     for entry in found:
         lines += ["", f"**{entry['name']}** ({(entry['mondo'] or {'id': 'no MONDO term'})['id']}; {', '.join(entry['xrefs']) or 'no disease id in the annotation file'})", ""]
+        lines.extend(f"- {line}" for line in _header(entry))
         if not entry["settable"]:
             lines.extend(f"- Cannot be set yet: {need['what']}" for need in entry["needs"])
             continue
@@ -453,8 +727,9 @@ def as_markdown(found: list[dict]) -> list[str]:
             if name == "nothing_to_read":
                 lines.append(f"- {TITLES[name]} ({len(terms)}):")
                 lines.extend(f"  - {system}: {', '.join(e['hp']['label'] for e in under)}" for system, under in by_system(terms).items())
-            elif name in ("not_attempted", "excluded_unread", "sex_limited"):
+            elif name in ("not_attempted", "excluded_no_rule"):
                 lines.append(f"- {TITLES[name]} ({len(terms)}): {', '.join(e['hp']['label'] for e in terms)}")
             else:
-                lines.append(f"- {TITLES[name]} ({len(terms)}): {'; '.join(_said(e) for e in terms)}")
+                lines.append(f"- {TITLES[name]} ({len(terms)}):")
+                lines.extend(f"  - {_said(e)}" for e in terms)
     return lines

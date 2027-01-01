@@ -114,13 +114,19 @@ FIELDS = {
     # need before it could be set. See phenotypes.py.
     "conditions": (
         {"id", "version", "name", "mondo", "model", "settable", "settings", "chosen", "written_by", "created"},
-        {"run", "xrefs", "needs", "note"},
+        {"run", "xrefs", "needs", "note", "patients"},
     ),
     # An HP term with the reading that shows it and the threshold that counts as having it, or why there is no rule.
     # What each condition shows is worked out from these, not stored. See phenotypes.py.
     "phenotypes": (
         {"id", "version", "hp", "written_by", "created"},
-        {"reading", "comparison", "direction", "threshold", "basis", "no_rule", "note"},
+        {"reading", "comparison", "direction", "threshold", "basis", "no_rule", "note", "population"},
+    ),
+    # A finding established for a condition on the strength of a cited source, whatever the HPO annotation file has
+    # for it. The comparison counts it as expected, marked as resting on the literature. See phenotypes.py.
+    "expectations": (
+        {"id", "version", "condition", "hp", "annotation_file", "written_by", "created"},
+        {"note"},
     ),
 }
 

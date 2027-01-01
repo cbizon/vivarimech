@@ -83,26 +83,61 @@ readings:
 - {name: liver label a day after the second, units: "% of dose", run: two doses, observable: label_hepatocyte, scale: 100}
 ```
 
-## Conditions and phenotype rules
+## Conditions, phenotype rules and expectations
 
-A condition ties a setting of the model to a disease term. A phenotype rule ties a reading to a phenotype term. From the two, `mech phenotypes` says which annotated phenotypes of each disease the model shows.
+A condition ties a setting of the model to a disease term. A phenotype rule ties a reading to a phenotype term. An expectation says a finding is established for a condition. From the three, `mech phenotypes` says what each condition shows in the model and how that stands against what is expected of the disease.
 
 ```bash
-uv run mech phenotype examples/copper/phenotypes/first-set.yaml   # record conditions, rules and their citations
+uv run mech phenotype examples/copper/phenotypes/first-set.yaml   # record conditions, rules, expectations and their citations
 uv run mech phenotypes --model copper                              # run every condition and compare
 uv run mech phenotypes --model copper --condition condition-wilson-disease --markdown
 ```
 
-- **A condition** has its MONDO term, the disease's ids in the annotation file (`xrefs`: OMIM, Orphanet; the file does not use MONDO ids), its `settings` as a perturbation list, the `run` that brings the model to it, and `chosen`: how the settings were picked. Use the settings the library's tests of the disease already use, and say so.
+What is recorded:
+
+- **A condition** has its MONDO term, the disease's ids in the annotation file (`xrefs`: OMIM, Orphanet; the file does not use MONDO ids), its `settings` as a perturbation list, the `run` that brings the model to it, and `chosen`: how the settings were picked. Use the settings the library's tests of the disease already use, and say so. `patients` (`infants`, `children`) says who has the disease when it is not the model's adult.
 - **A condition the model cannot be set to yet** is still recorded: `settable: false`, no settings, and `needs` saying what would have to be settable and where (a flux or parameter of a component).
-- **A rule** has its HP term, a `reading` of the run named `condition` (an observable, alone or over the healthy arm), `comparison` (`absolute`, in the reading's units, or `ratio_to_healthy`), `direction` (`above` or `below`), `threshold`, and `basis`.
-- **Every condition and every rule needs a citation of relation `basis`** in the same file: the quote a setting or a threshold rests on. A reference range or a diagnostic cut-off from a paper or guideline; quote a table row with `mech lit tables --quotes`. Do not write a rule for a threshold you cannot quote. A rule without a source is not used.
+- **A rule** has its HP term, a `reading` of the run named `condition` (an observable, alone or over the healthy arm), `comparison` (`absolute`, in the reading's units, or `ratio_to_healthy`), `direction` (`above` or `below`), `threshold`, and `basis`. `population` says whose reference range the threshold is (`adults`, `children`, `infants`, or `not_stated` when the source does not say). Say in `basis` what kind of source it is, and in `note` anything about the range a reader should know.
 - **A term with no rule** is recorded too, as `no_rule` with a reason: `needs_threshold` when the model writes something that would show it and no sourced threshold was found (name the `observable`), or `not_attempted` for a term left alone on purpose, which covers every term under it.
-- **Nothing is stored about what a condition shows.** It is worked out from the records and the model as they are, like the result of a test. A new rule or a changed component never means rewriting a condition, and two branches never collide on it.
-- **What the comparison calls each annotated term:** a hit (shown), a miss (a rule for that term exists and it is not shown), not attempted, readable with no sourced threshold, or nothing in the model could show it (listed by organ system: what to build next). A shown term the disease is not annotated with is a false alarm. A false alarm or a miss is a question, not a verdict: the annotation file has gaps and errors of its own.
-- **Qualifiers.** A term annotated `NOT`, or with a frequency of none, is one the disease is said not to have: showing it is listed apart. A term seen in under 30% of patients on every row is not a miss when it is not shown. Onset is printed and not used. A term limited to one sex is listed apart and not compared.
-- **A more specific term answers a more general one.** A rule for low serum copper shows an annotation of abnormal serum copper. A miss needs a rule for the annotated term itself.
-- `--check` fails when a condition or rule has no source, a term or a disease id is not in the recorded HPO release, a term has two rules, or a rule is shown in the healthy arm. It is not yet part of the `checks` workflow: run it before opening a pull request that touches conditions, rules or a component.
+- **An expectation** says a finding is established for a condition whatever the annotation file has: `condition`, the HP term, and `annotation_file`, a sentence saying what the file has for it (nothing; the term from one patient; the opposite term). Record one when the model shows something the file lacks and the literature has it, when the file's only support is a case or two, or when the condition has no disease id in the file at all. Read the file's rows for the disease before writing it.
+- **Every condition, rule and expectation needs a citation of relation `basis`** in the same file: the quote a setting, a threshold or a finding rests on. Quote a table row with `mech lit tables --quotes`. Do not write a rule for a threshold you cannot quote. One without a source is not used.
+- **Nothing is written unless every citation checks.** The quotes are looked for in their papers first. If one is turned away, the command says which and writes nothing: correct the file and run it again.
+- **Nothing is stored about what a condition shows.** It is worked out from the records and the model as they are, like the result of a test. A new rule or a changed component never means rewriting a condition.
+- **A condition that does not reach the state it names** gets a difference record on the condition (`mech cite`, target `{kind: conditions, id: ...}`), with a reading of the value reached so that `mech readings --check` keeps the number current. The comparison prints it under the condition.
+
+What is expected of a condition, and how strongly:
+
+- From the annotation file, for the condition's `xrefs`, and from the library's expectations. Each entry in the output says which. Where both speak of a term the expectation decides and what the file has is printed beside it.
+- **Expected:** the file lists the term with no frequency, or with a frequency of 30% or more.
+- **Reported:** the file lists it, and nothing says it is frequent: a rate under 30%, or a count among fewer than 5 patients. `1/1` or `2/2` says the finding was seen in the patients of one report, not how often it is. Five is a convention (`FEW_EXAMINED`). If a finding that is only reported is in fact established, record an expectation.
+- **Not seen:** every row is a count of none, as `0/2`: looked for in two patients and not found. That is an observation about two patients.
+- **Excluded:** the file denies the term (`NOT`, or the frequency term Excluded).
+- Only rows of aspect `P` are used. Onset is printed and not used. A term limited to one sex is not compared.
+
+What the comparison calls each rule. Every rule of the library is in exactly one group for each condition, with its value:
+
+| Group | Meaning |
+|---|---|
+| Shown, as expected | The model shows it and the disease is expected or reported to have it. |
+| Not shown, though expected: a miss | The term, or a narrower one, is expected and the model does not show it. A shortfall of the model or of the condition's settings. |
+| Shown, not annotated | The model shows it and neither the file nor an expectation has it. A question, not a false alarm: look it up, and record an expectation if the literature has it. |
+| Shown, though annotated as excluded | The file denies the term. |
+| Shown, though not seen in the patients examined | The file has it as none of n patients. |
+| Shown, and only a narrower term is expected | The rule's term is general; the disease has a specific kind of it. |
+| Not shown; reported in a minority or in too few patients for a rate | No miss: one typical patient need not have it. |
+| Not shown; only a broader term is expected | No miss: another kind of the broad term could answer it. |
+| Not shown, as annotated (excluded) / Not shown, and not seen in the patients examined | The model agrees with the file. |
+| Limited to one sex, not compared | |
+| Not shown and not annotated | Nothing to say. |
+| Rule not read | The model does not write the reading, or the rule has no source. |
+
+- **A more specific term answers a more general one.** A rule for low serum copper shows an annotation of abnormal serum copper. The term that decides a rule's group is the expected term for the rule's own term, or failing that the nearest one above it.
+- **Every expected term** is either named under a rule or in one of four groups that say why no rule speaks to it: the model writes what would show it and no threshold is sourced, not attempted, excluded or not seen with no rule, or no rule reads it (listed by organ system: what to build next).
+- **The groups add up**, and `--check` fails if they do not: the rule groups hold each rule once, and the expected terms are those under a rule plus those in the four groups.
+- **A reading marked "still moving"** changed by more than 2% over the last fifth of the condition's run: the run length is a convention and did not bring it to rest.
+- **A reading marked with a range used for other patients** is an adult (or unstated) reference range applied to a disease of infants or children.
+- `--check` fails when a condition, rule or expectation has no source, a term or a disease id is not in the recorded HPO release, a term has two rules, a rule reads what no component writes or in other units than it is written in, a rule is shown in the healthy arm, or the groups do not add up. It is not part of the `checks` workflow, which would have to fetch the HPO files: run it before opening a pull request that touches conditions, rules, expectations or a component.
+- Not checked by the code: that a condition's `xrefs` are the ids MONDO gives for its term (MONDO is not recorded as a dataset), and the units of a rule whose reading is scaled. Check both by hand.
 - The HPO release is two dataset records (`dataset-hpo-annotations`, `dataset-hpo-ontology`). A newer release is recorded with `uv run mech import-hpo --release v2026-12-09`.
 
 ```yaml
@@ -123,11 +158,24 @@ phenotypes:
   comparison: absolute
   direction: below
   threshold: 70
-  basis: The lower end of the reference range for total serum copper, 70 to 155 microgram/dL.
+  population: not_stated
+  basis: The lower end of the reference range for total serum copper, 70 to 155 microgram/dL, from a review's table.
 - id: phenotype-not-attempted-iron
   hp: {id: "HP:0011031", label: Abnormality of iron homeostasis}
   no_rule: {reason: not_attempted, why: The iron-copper pathway is outside what this library builds.}
+expectations:
+- id: expectation-wilson-disease-low-serum-copper
+  condition: condition-wilson-disease
+  hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
+  annotation_file: No row for this term. The only serum copper row is Elevated circulating copper concentration, 1/1.
 citations:
+- target: {kind: expectations, id: expectation-wilson-disease-low-serum-copper}
+  pmid: "..."
+  where: abstract
+  quote: "..."
+  says: Serum copper is usually low in Wilson disease.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
 - target: {kind: phenotypes, id: phenotype-low-serum-copper}
   pmid: "37296680"
   where: fulltext

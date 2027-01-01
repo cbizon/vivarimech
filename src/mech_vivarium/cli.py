@@ -129,13 +129,13 @@ def main(argv=None):
     cmd = commands.add_parser("predictions", help="list a model's predictions; with --check, work each out again and say which have moved")
     cmd.add_argument("--model", required=True)
     cmd.add_argument("--check", action="store_true", help="work each reading out again under the model as it is now")
-    cmd = commands.add_parser("phenotype", help="record conditions, phenotype rules and the citations they rest on from a file")
+    cmd = commands.add_parser("phenotype", help="record conditions, phenotype rules, expectations and the citations they rest on from a file")
     cmd.add_argument("file", type=Path)
     cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"])
     cmd = commands.add_parser("phenotypes", help="run each condition of a model and set the phenotype terms it shows against those its disease is annotated with")
     cmd.add_argument("--model", required=True)
     cmd.add_argument("--condition", help="only this condition")
-    cmd.add_argument("--check", action="store_true", help="exit 1 if a condition or rule has no source, a term or disease id is not in the recorded release, or a term is shown in health")
+    cmd.add_argument("--check", action="store_true", help="exit 1 if a condition, rule or expectation has no source, a term or disease id is not in the recorded release, a rule reads what no component writes, a term is shown in health, or the groups do not add up")
     cmd.add_argument("--markdown", action="store_true", help="print the comparison as a markdown table with the terms of each group under it")
     cmd = commands.add_parser("outcomes", help="write every live test's outcome under the components as they are, as JSON")
     cmd.add_argument("--out", type=Path, required=True)
@@ -369,8 +369,8 @@ def main(argv=None):
             print(f"  {action}")
         for entry in rejected:
             print(f"  TURNED AWAY {entry}")
-        print(f"{sum(1 for a in actions if a['wrote'] == 'condition')} conditions, {sum(1 for a in actions if a['wrote'] == 'phenotype')} phenotypes and "
-              f"{sum(1 for a in actions if a['wrote'] == 'citation')} citations written, {len(rejected)} turned away")
+        print(", ".join(f"{sum(1 for a in actions if a['wrote'] == kind)} {kind}s" for kind in ("condition", "phenotype", "expectation", "citation"))
+              + f" written, {len(rejected)} turned away{'; nothing was written' if rejected else ''}")
         if rejected:
             raise SystemExit(1)
     elif args.command == "phenotypes":
@@ -378,7 +378,8 @@ def main(argv=None):
         found = phenotypes.comparison(root, args.model, args.condition)
         print("\n".join(phenotypes.as_markdown(found) if args.markdown else phenotypes.as_text(found)))
         faults = phenotypes.faults(root) + [f"{entry['condition']}: {e['hp']['label']} is shown in health ({e['healthy']:.4g} {e['units']})"
-                                            for entry in found for e in entry.get("shown_in_health", [])]
+                                            for entry in found for e in entry.get("shown_in_health", [])] \
+            + [fault for entry in found for fault in phenotypes.adds_up(entry)]
         for fault in faults:
             print(f"  FAULT {fault}")
         print(f"{len(found)} conditions, {sum(1 for entry in found if entry['settable'])} run; {len(faults)} faults")
