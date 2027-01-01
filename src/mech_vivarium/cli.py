@@ -129,6 +129,8 @@ def main(argv=None):
     cmd = commands.add_parser("predictions", help="list a model's predictions; with --check, work each out again and say which have moved")
     cmd.add_argument("--model", required=True)
     cmd.add_argument("--check", action="store_true", help="work each reading out again under the model as it is now")
+    cmd = commands.add_parser("import-mondo", help="record MONDO's exact matches to OMIM and Orphanet at one release as datasets: what a condition's MONDO term is checked against")
+    cmd.add_argument("--release", required=True, help="the release tag, as v2026-12-01")
     cmd = commands.add_parser("phenotype", help="record conditions, phenotype rules, expectations and the citations they rest on from a file")
     cmd.add_argument("file", type=Path)
     cmd.add_argument("--by", default="hand", choices=["hand", "worker", "reader"])
@@ -362,6 +364,10 @@ def main(argv=None):
                           f"{reading['now']:.4g} now ({reading['units']})")
         if args.check:
             print(f"{moved} readings have moved")
+    elif args.command == "import-mondo":
+        from mech_vivarium import mondo
+        for dataset, status in mondo.import_release(root, args.release):
+            print(f"{status}: {records.ref(dataset)}  {dataset['bytes']} bytes  {dataset['url']}")
     elif args.command == "phenotype":
         from mech_vivarium import phenotypes
         actions, rejected = phenotypes.record(root, yaml.safe_load(args.file.read_text()), args.by)

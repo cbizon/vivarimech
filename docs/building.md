@@ -109,7 +109,9 @@ What is expected of a condition, and how strongly:
 
 - From the annotation file, for the condition's `xrefs`, and from the library's expectations. Each entry in the output says which. Where both speak of a term the expectation decides and what the file has is printed beside it.
 - **Expected:** the file lists the term with no frequency, or with a frequency of 30% or more.
-- **Reported:** the file lists it, and nothing says it is frequent: a rate under 30%, or a count among fewer than 5 patients. `1/1` or `2/2` says the finding was seen in the patients of one report, not how often it is. Five is a convention (`FEW_EXAMINED`). If a finding that is only reported is in fact established, record an expectation.
+- **Reported:** the file lists it, and nothing says it is frequent: a rate under 30%, or a count among fewer than 5 patients. `1/1` or `2/2` says the finding was seen in the patients of one report, not how often it is.
+- **Counts are pooled first.** The patients with the term and the patients examined are summed over the papers that give a count for it, and the rule is applied to the sums: `3/3` and `4/4` from two papers are 7 of 7. A paper is counted once for a term, though it is often listed under both the OMIM and the Orphanet id; of several counts from one reference the one among the most patients is taken.
+- **Five is a convention with no source** (`FEW_EXAMINED`). So a standing that a count near it decides (from 3 to 9 patients examined, and nothing else in the file for the term) is marked where it is printed, and a miss that rests on one is named under the summary table. Do not leave a miss there: look the finding up and record an expectation, so that it rests on a source.
 - **Not seen:** every row is a count of none, as `0/2`: looked for in two patients and not found. That is an observation about two patients.
 - **Excluded:** the file denies the term (`NOT`, or the frequency term Excluded).
 - Only rows of aspect `P` are used. Onset is printed and not used. A term limited to one sex is not compared.
@@ -136,9 +138,11 @@ What the comparison calls each rule. Every rule of the library is in exactly one
 - **The groups add up**, and `--check` fails if they do not: the rule groups hold each rule once, and the expected terms are those under a rule plus those in the four groups.
 - **A reading marked "still moving"** changed by more than 2% over the last fifth of the condition's run: the run length is a convention and did not bring it to rest.
 - **A reading marked with a range used for other patients** is an adult (or unstated) reference range applied to a disease of infants or children.
-- `--check` fails when a condition, rule or expectation has no source, a term or a disease id is not in the recorded HPO release, a term has two rules, a rule reads what no component writes or in other units than it is written in, a rule is shown in the healthy arm, or the groups do not add up. It is not part of the `checks` workflow, which would have to fetch the HPO files: run it before opening a pull request that touches conditions, rules, expectations or a component.
-- Not checked by the code: that a condition's `xrefs` are the ids MONDO gives for its term (MONDO is not recorded as a dataset), and the units of a rule whose reading is scaled. Check both by hand.
+- `--check` fails when a condition, rule or expectation has no source, a term or a disease id is not in the recorded HPO release, a condition's MONDO term does not carry the label or exactly the OMIM and Orphanet ids the record gives, a term has two rules, a rule reads what no component writes or in other units than it is written in, a rule is shown in the healthy arm, or the groups do not add up. The `checks` workflow runs it for copper and zinc before the test suite.
+- Not checked by the code: the units of a rule whose reading is scaled, and the label of a MONDO term that has no exact OMIM or Orphanet match. Check both by hand.
 - The HPO release is two dataset records (`dataset-hpo-annotations`, `dataset-hpo-ontology`). A newer release is recorded with `uv run mech import-hpo --release v2026-12-09`.
+- MONDO's exact matches to OMIM and Orphanet are two dataset records (`dataset-mondo-omim`, `dataset-mondo-orphanet`), about 1.5 MB each, recorded with `uv run mech import-mondo --release v2026-12-01`. The whole ontology is not kept.
+- The tests of the stored conditions skip, with a line saying they did not check, when these files are not in the data cache; in CI a missing file fails them.
 
 ```yaml
 model: copper

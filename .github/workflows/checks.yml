@@ -35,6 +35,24 @@ jobs:
       - name: Derive test results for this branch
         # A fresh clone has none: they are worked out from the records, not stored in them.
         run: uv run mech reconcile | head -n 1
+      - name: Recorded HPO and MONDO files
+        # The comparison of conditions reads one HPO release (47 MB) and MONDO's mapping files. They are fetched from
+        # the urls in their dataset records on a miss, and checked against the recorded hashes either way.
+        uses: actions/cache@v4
+        with:
+          path: |
+            data-cache/dataset-hpo-annotations
+            data-cache/dataset-hpo-ontology
+            data-cache/dataset-mondo-omim
+            data-cache/dataset-mondo-orphanet
+          key: recorded-ontologies-${{ hashFiles('library/datasets/dataset-hpo-*/*.yaml', 'library/datasets/dataset-mondo-*/*.yaml') }}
+      - name: Conditions, rules and expectations hold to their sources, and the comparison adds up
+        # Before the test suite, which checks the stored records against the same files and fails here if they are missing.
+        run: |
+          for model in copper zinc; do
+            uv run mech phenotypes --model "$model" --check > "phenotypes-$model.log" || { grep "FAULT" "phenotypes-$model.log"; tail -n 1 "phenotypes-$model.log"; exit 1; }
+            tail -n 1 "phenotypes-$model.log"
+          done
       - name: Test suite
         run: uv run pytest -q
       - name: Every stored test reproduces from its stored inputs
@@ -66,6 +84,8 @@ jobs:
           name: check-reports
           path: |
             replay.log
+            phenotypes-copper.log
+            phenotypes-zinc.log
             head.json
             base.json
             outcome-diff.md

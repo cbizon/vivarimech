@@ -2706,7 +2706,9 @@ def test_a_difference_follows_its_citations(root):
 
 # --- conditions and phenotype rules ---------------------------------------------
 
-from mech_vivarium import datasets, hpo, phenotypes
+import os
+
+from mech_vivarium import datasets, hpo, mondo, phenotypes
 
 HPO_HEADER = "#description: test\n" + "\t".join(hpo.COLUMNS) + "\n"
 # A small ontology: copper terms under metabolism, one liver term, one sign nothing in the model reads.
@@ -2791,9 +2793,30 @@ def hpoa(*rows):
     return HPO_HEADER + "\n".join(lines) + "\n"
 
 
-def with_hpo(root, annotations):
+MONDO_HEADER = "# curie_map:\n#   MONDO: http://purl.obolibrary.org/obo/MONDO_\nsubject_id\tsubject_label\tpredicate_id\tobject_id\tobject_label\tmapping_justification\n"
+MONDO_FILES = {"mondo_exactmatch_omim.sssom.tsv": MONDO_HEADER + "MONDO:0010200\tWilson disease\tskos:exactMatch\tOMIM:277900\twilson disease\tsemapv:ManualMappingCuration\n"
+                                                  "MONDO:0008713\tacrodermatitis enteropathica\tskos:exactMatch\tOMIM:201100\tacrodermatitis enteropathica, zinc-deficiency type\tsemapv:ManualMappingCuration\n",
+               "mondo_exactmatch_orphanet.sssom.tsv": MONDO_HEADER + "MONDO:0000001\tdisease\tskos:exactMatch\tOrphanet:377788\tdisease\tsemapv:ManualMappingCuration\n"}
+
+
+def with_hpo(root, annotations, mondo_files=MONDO_FILES):
+    """A library with an HPO release and MONDO's mapping files recorded, both small enough to read."""
     files = {"phenotype.hpoa": annotations.encode(), "hp.obo": ONTOLOGY.encode()}
+    mondo.import_release(root, "v2026-01-01", fetch=lambda url: mondo_files[url.rpartition("/")[2]].encode())
     return hpo.import_release(root, "v2026-01-01", fetch=lambda url: files[url.rpartition("/")[2]])
+
+
+def recorded_release(library, *dataset_ids):
+    """Skip a test of the stored library when the recorded files are not in the data cache; in CI that is a failure.
+
+    The checks workflow fetches them before the suite runs, so a skip there would mean the stored records went
+    unchecked while the run passed.
+    """
+    missing = [dataset_id for dataset_id in dataset_ids if not datasets.cache_path(library, records.read(library, "datasets", dataset_id)).exists()]
+    if missing and os.environ.get("CI"):
+        pytest.fail(f"{missing} are not in the data cache in CI: the stored conditions and rules would go unchecked")
+    if missing:
+        pytest.skip(f"NOT CHECKED: {missing} are not in the data cache here (uv run mech phenotypes --model copper --check fetches them)")
 
 
 WILSON_CONDITION = {"id": "condition-wilson", "name": "Wilson disease", "mondo": {"id": "MONDO:0010200", "label": "Wilson disease"},
@@ -2892,8 +2915,7 @@ def test_a_parent_written_with_a_modifier_is_read_as_its_id():
 def test_every_term_of_the_recorded_ontology_has_its_ancestors():
     """The recorded release itself: every parent is a term, so no term's ancestors can fail to be found."""
     library = REPO / "library"
-    if not datasets.cache_path(library, records.read(library, "datasets", hpo.ONTOLOGY)).exists():
-        pytest.skip("the HPO release is not in the data cache here")
+    recorded_release(library, hpo.ONTOLOGY)
     terms = hpo.ontology(library)
     assert terms["HP:5210337"]["parents"] == ["HP:0002955"]
     assert all("HP:0000001" in hpo.ancestors(terms, term_id) for term_id, term in terms.items() if term["parents"])  # All, the top term
@@ -2932,6 +2954,13 @@ def test_annotation_rows_for_one_term_are_put_together():
 
 @pytest.mark.parametrize("cells, standing", [
     ([{"frequency": "1/1"}], "reported"), ([{"frequency": "2/2"}], "reported"), ([{"frequency": "4/4"}], "reported"),   # too few examined to give a rate
+    # counts are pooled over papers before the rule is applied: three of three and four of four are seven of seven
+    ([{"frequency": "3/3", "reference": "PMID:1"}, {"frequency": "4/4", "reference": "PMID:2"}], "expected"),
+    ([{"frequency": "1/1", "reference": "PMID:1"}, {"frequency": "0/9", "reference": "PMID:2"}], "reported"),   # one of ten
+    ([{"frequency": "2/4", "reference": "PMID:1"}, {"frequency": "0/4", "reference": "PMID:2"}], "reported"),   # two of eight: under 30%
+    # one paper is counted once, though it is listed twice; of two counts from it the one among more patients is taken
+    ([{"frequency": "3/3", "reference": "PMID:1"}, {"frequency": "3/3", "reference": "PMID:1"}], "reported"),
+    ([{"frequency": "3/3", "reference": "PMID:1"}, {"frequency": "4/6", "reference": "PMID:1"}], "expected"),
     ([{"frequency": "5/5"}], "expected"), ([{"frequency": "4/5"}], "expected"), ([{"frequency": "1/5"}], "reported"),
     ([{"frequency": "1/1"}, {"frequency": "9/17"}], "expected"), ([{"frequency": "1/1"}, {"frequency": "HP:0040283"}], "reported"),
     ([{"frequency": "40%"}], "expected"), ([{"frequency": "10%"}], "reported"), ([{"frequency": "0%"}], "excluded"),
@@ -3179,6 +3208,66 @@ def test_qualified_annotations_are_not_plain_expected_terms():
     assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0010836", {"frequency": "0/2"}), ("OMIM:1", "HP:0001939")]) == {"shown_though_not_seen": ["HP:0011967"]}
 
 
+def test_counts_are_pooled_over_papers_and_a_standing_near_the_line_says_so():
+    def standing(*cells):
+        return phenotypes.annotated(hpo.parse_annotations(hpoa(*(("OMIM:1" if i % 2 == 0 else "ORPHA:2", "HP:0011967", cell) for i, cell in enumerate(cells)))), ["OMIM:1", "ORPHA:2"])["HP:0011967"]
+    two_papers = standing({"frequency": "3/3", "reference": "PMID:1"}, {"frequency": "4/4", "reference": "PMID:2"})
+    assert two_papers["standing"] == "expected" and two_papers["pooled"] == {"seen": 7, "examined": 7, "papers": 2} and two_papers["by_count"] and two_papers["near_line"]
+    # the same paper under the OMIM id and the Orphanet id is one paper
+    same = standing({"frequency": "4/4", "reference": "PMID:1"}, {"frequency": "4/4", "reference": "PMID:1"})
+    assert same["standing"] == "reported" and same["pooled"] == {"seen": 4, "examined": 4, "papers": 1} and same["near_line"]  # one patient short of the line
+    # rows with no reference cannot be told apart and each stands alone
+    assert standing({"frequency": "3/3"}, {"frequency": "3/3"})["pooled"] == {"seen": 6, "examined": 6, "papers": 2}
+    # far from the line, or decided by a row that is not a count, the convention is not what the standing rests on
+    assert standing({"frequency": "12/12", "reference": "PMID:1"})["near_line"] is False and standing({"frequency": "1/1", "reference": "PMID:1"})["near_line"] is False
+    also_a_term = standing({"frequency": "5/5", "reference": "PMID:1"}, {"frequency": "HP:0040282"})
+    assert also_a_term["standing"] == "expected" and also_a_term["by_count"] is False and also_a_term["near_line"] is False
+    assert standing({"frequency": "5/5", "reference": "PMID:1"}, {"frequency": "HP:0040283"})["by_count"] is True  # the term row alone would say reported
+    none = standing({"frequency": "0/2", "reference": "PMID:1"}, {"frequency": "0/3", "reference": "PMID:2"})
+    assert none["standing"] == "not_seen" and none["examined"] == 5 and none["near_line"] is False
+    # a miss that rests on such a count is marked where it is printed, and named under the summary table; an expectation takes the mark off
+    quiet, terms = read_entry(LOW_COPPER, 0.5, False), hpo.parse_ontology(ONTOLOGY)
+    annotations = phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0011967", {"frequency": "5/5", "reference": "PMID:1"}))), ["OMIM:1"])
+    entry = {"condition": "condition-x@v1", "name": "A disease", "mondo": None, "xrefs": ["OMIM:1"], "sourced": True, "patients": "adults", "settable": True,
+             "annotated_terms": 1, "literature_terms": 0, "expected_terms": 1, "differences": [], "rules": 1, "groups": phenotypes.compare([quiet], [], annotations, terms)}
+    assert entry["groups"]["missed"][0]["against"]["near_line"] is True
+    text, table = "\n".join(phenotypes.as_text([entry])), "\n".join(phenotypes.as_markdown([entry]))
+    assert "5 of 5 patients in 1 paper: near the line of 5 examined, so this standing rests on that convention" in text
+    assert "Misses that rest on a count near the line of 5 patients examined, and on nothing else: A disease: Decreased circulating copper concentration (5 of 5)." in table
+    sourced = {**entry, "groups": phenotypes.compare([quiet], [], annotations, terms, [{**EXPECTED_LOW, "version": 1}])}
+    assert sourced["groups"]["missed"][0]["against"].get("near_line") is None and "Misses that rest on" not in "\n".join(phenotypes.as_markdown([sourced]))
+
+
+def test_a_condition_s_mondo_term_is_held_to_its_label_and_its_disease_ids(root):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321"), ("ORPHA:905", "HP:0025321")))
+    phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    assert phenotypes.faults(root) == [] and mondo.matches(root)["MONDO:0010200"] == {"label": "Wilson disease", "xrefs": {"OMIM:277900"}}
+    assert mondo.matches(root)["MONDO:0000001"]["xrefs"] == {"ORPHA:377788"}  # written as the annotation file writes Orphanet ids
+    def faults_of(**changes):
+        records.append(root, "conditions", {**WILSON_CONDITION, "model": "copper", "written_by": "hand", "created": "2026-12-31", **changes})
+        return [fault for fault in phenotypes.faults(root) if "MONDO" in fault]
+    assert "is 'Wilson disease' in the recorded MONDO release, not 'Wilsons disease'" in faults_of(mondo={"id": "MONDO:0010200", "label": "Wilsons disease"})[0]
+    assert "matches ['OMIM:277900'] in the recorded MONDO release, and the record gives ['OMIM:277900', 'ORPHA:905']" in faults_of(xrefs=["OMIM:277900", "ORPHA:905"])[0]
+    assert "matches ['OMIM:277900'] in the recorded MONDO release, and the record gives []" in faults_of(xrefs=[])[0]
+    assert "MONDO:0011426 has no exact OMIM or Orphanet match in the recorded MONDO release" in faults_of(mondo={"id": "MONDO:0011426", "label": "aceruloplasminemia"})[0]
+    assert faults_of(mondo={"id": "MONDO:0011426", "label": "aceruloplasminemia"}, xrefs=[]) == []  # nothing in the files to hold it to
+    assert faults_of(mondo=None, note="No MONDO term.", xrefs=[]) == []
+    with pytest.raises(ValueError, match="named as"):
+        mondo.import_release(root, "latest")
+    with pytest.raises(ValueError, match="not a MONDO mapping file"):
+        mondo.parse("a\tb\n1\t2\n")
+    with pytest.raises(ValueError, match="not an exact match"):
+        mondo.parse(MONDO_HEADER + "MONDO:0010200\tWilson disease\tskos:closeMatch\tOMIM:277900\tx\ty\n")
+
+
+def test_conditions_go_unchecked_out_loud_when_the_mondo_files_are_not_recorded(root):
+    files = {"phenotype.hpoa": hpoa(("OMIM:277900", "HP:0025321")).encode(), "hp.obo": ONTOLOGY.encode()}
+    hpo.import_release(root, "v2026-01-01", fetch=lambda url: files[url.rpartition("/")[2]])
+    phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    assert phenotypes.faults(root) == ["the MONDO mapping files are not recorded, so no condition's MONDO term is checked against its label and xrefs: "
+                                       "uv run mech import-mondo --release v2026-01-01".replace("v2026-01-01", "v2026-12-01")]
+
+
 def test_a_finding_established_in_the_literature_is_expected_whatever_the_file_has():
     low, quiet, high = read_entry(LOW_COPPER, 0.0001, True), read_entry(LOW_COPPER, 0.5, False), read_entry({**LOW_COPPER, "id": "phenotype-high-copper", "hp": {"id": "HP:0032254", "label": "Elevated circulating copper concentration"}}, 0.5, False)
     only_the_opposite = [("OMIM:1", "HP:0032254", {"frequency": "1/1"})]
@@ -3250,7 +3339,7 @@ def test_the_comparison_of_a_model_runs_each_condition_and_is_not_stored(root):
     assert [e["hp"]["id"] for e in wilson["groups"]["not_attempted"]] == ["HP:0001394"] and wilson["annotated_terms"] == 4 and wilson["shown_in_health"] == []
     assert wilson["rules"] == 3 and wilson["expected_terms"] == 4 and wilson["literature_terms"] == 0 and phenotypes.adds_up(wilson) == []
     text, table = "\n".join(phenotypes.as_text([wilson])), phenotypes.as_markdown([wilson])
-    assert "Shown, as expected: 1" in text and "Copper accumulation in liver (HP:0025321)" in text and "times healthy, above 2 counts" in text and "[frequency 4/5]" in text
+    assert "Shown, as expected: 1" in text and "Copper accumulation in liver (HP:0025321)" in text and "times healthy, above 2 counts" in text and "[4 of 5 patients in 1 paper: near the line of 5 examined, so this standing rests on that convention; frequency 4/5]" in text
     assert table[4].startswith("| Wilson disease | 3 | 1 | 1 |") and any(line.startswith("- Not attempted (1): Cirrhosis") for line in table)
     assert any(line.startswith("| Wilson disease | 4 | 4 | 0 | 0 | 2 |") for line in table)
     with pytest.raises(KeyError, match="no condition"):
@@ -3275,9 +3364,7 @@ def test_a_condition_or_rule_can_be_cited_and_a_stale_term_is_a_fault(root):
 def test_the_library_s_conditions_and_rules_are_sourced_and_name_current_terms():
     """The stored conditions and phenotypes, against the recorded release. Runs nothing."""
     library = REPO / "library"
-    stored = records.latest(library, "datasets")
-    if not all(datasets.cache_path(library, d).exists() for d in stored if d["id"] in (hpo.ANNOTATIONS, hpo.ONTOLOGY)):
-        pytest.skip("the HPO release is not in the data cache here")
+    recorded_release(library, hpo.ANNOTATIONS, hpo.ONTOLOGY, *mondo.DATASETS)
     assert phenotypes.faults(library) == []
     rules = [p for p in records.latest(library, "phenotypes") if "no_rule" not in p]
     assert rules and all(len(literature.citations_of(library, "phenotypes", rule["id"])) >= 1 for rule in rules)

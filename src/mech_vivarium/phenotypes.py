@@ -34,11 +34,14 @@ What is expected of a condition comes from two places, and each entry says which
 How an annotation's qualifiers are read (``annotated``). Only rows of aspect ``P`` are terms to show. Each term gets
 one standing from all its rows:
 
-- ``expected``: some row gives no frequency, or a frequency term, percentage or count that comes to ``OFTEN`` or more,
-  the count taken among at least ``FEW_EXAMINED`` patients;
-- ``reported``: the term is listed, and nothing says it is frequent: a rate below ``OFTEN``, or a count among fewer than
-  ``FEW_EXAMINED`` patients. One patient of one, or two of two, says the finding was seen, not how often it is. The
-  model is one typical untreated patient, so not showing such a term is not a miss;
+- ``expected``: some row gives no frequency, or a frequency term or percentage of ``OFTEN`` or more, or the counts for
+  the term, pooled over the papers that give one, come to ``OFTEN`` or more among at least ``FEW_EXAMINED`` patients;
+- ``reported``: the term is listed, and nothing says it is frequent: a rate below ``OFTEN``, or pooled counts among
+  fewer than ``FEW_EXAMINED`` patients. One patient of one, or two of two, says the finding was seen, not how often it
+  is. The model is one typical untreated patient, so not showing such a term is not a miss. ``FEW_EXAMINED`` is a
+  convention with no source, so a standing that a count near it decides is marked (``near_line``) wherever it is
+  printed, and a miss that rests on one is named under the summary table: record an expectation from the
+  literature to put such a term on a source;
 - ``not_seen``: every row is a count of none, as ``0/2``: looked for in that many patients and not found. That is an
   observation about those patients and not a statement about the disease;
 - ``excluded``: every row denies the term, and one of them says so outright (``NOT``, or the frequency term Excluded).
@@ -76,7 +79,7 @@ settle. Each reading is also taken earlier in the run, and is marked ``moving`` 
 import datetime
 import re
 
-from mech_vivarium import hpo, literature, readings, records
+from mech_vivarium import hpo, literature, mondo, readings, records
 
 RUN = "condition"  # the name a rule's reading uses for the run of the condition being looked at
 COMPARISONS = ("absolute", "ratio_to_healthy")
@@ -354,34 +357,51 @@ def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None =
 def annotated(rows: list[dict], xrefs: list[str]) -> dict[str, dict]:
     """The phenotype terms a disease is annotated with under any of its ids, each with its rows put together.
 
-    Each row is read as one of the ``STANDINGS`` (see the module text) and the term takes the strongest positive one
-    any row gives; it is ``excluded`` or ``not_seen`` only when no row is positive. ``examined`` is how many patients
-    the counts of none were taken among. A term is sex-limited only if every positive row is limited to the same sex.
+    Counts are pooled before the rule on few patients is applied: the patients with the term and the patients
+    examined are summed over the papers that give a count for it (``pooled``). A paper is counted once for a term: the
+    same report is often listed under both the OMIM and the Orphanet id, and of several counts from one reference
+    the one among the most patients is taken. Rows with no reference each stand alone.
+
+    The term is ``expected`` when a row gives no frequency, or a frequency term or percentage of ``OFTEN`` or more, or
+    the pooled count is at least ``OFTEN`` among at least ``FEW_EXAMINED``; ``reported`` when it is listed otherwise;
+    ``excluded`` or ``not_seen`` only when no row is positive. ``by_count`` says the standing is what the pooled
+    count makes it and no other row would give it, and ``near_line`` that the count is close enough to
+    ``FEW_EXAMINED`` (from two below it to under twice it) for the convention to be what decides. ``examined`` is
+    how many patients the pooled count was taken among. A term is sex-limited only if every positive row is
+    limited to the same sex.
     """
     by_term: dict[str, list[dict]] = {}
     for row in rows:
         if row["database_id"] in xrefs and row["aspect"] == "P":
             by_term.setdefault(row["hpo_id"], []).append(row)
-
-    def standing(row: dict) -> str:
-        share, among = hpo.frequency(row["frequency"]), hpo.examined(row["frequency"])
-        if row["qualifier"] == "NOT" or (share == (0.0, 0.0) and among is None):
-            return "excluded"
-        if share == (0.0, 0.0):
-            return "not_seen"
-        if share is None or (share[1] >= OFTEN and (among is None or among >= FEW_EXAMINED)):
-            return "expected"
-        return "reported"
-
     out = {}
     for term_id, found in by_term.items():
-        standings = [standing(row) for row in found]
-        positive = [row for row, stood in zip(found, standings) if stood in ("expected", "reported")]
+        denied, said, counts, positive = False, set(), {}, []
+        for index, row in enumerate(found):
+            share, among = hpo.frequency(row["frequency"]), hpo.examined(row["frequency"])
+            if row["qualifier"] == "NOT" or (share == (0.0, 0.0) and among is None):
+                denied = True
+            elif among is not None:
+                seen = round(share[0] * among)
+                paper = row["reference"] or f"row {index}"
+                if paper not in counts or among > counts[paper][1]:
+                    counts[paper] = (seen, among)
+                if seen:
+                    positive.append(row)
+            else:
+                said.add("expected" if share is None or share[1] >= OFTEN else "reported")
+                positive.append(row)
+        seen, among = sum(count[0] for count in counts.values()), sum(count[1] for count in counts.values())
+        counted = None if not seen else "expected" if among >= FEW_EXAMINED and seen / among >= OFTEN else "reported"
+        without = next((name for name in ("expected", "reported") if name in said), None)
+        standing = next((name for name in ("expected", "reported") if name in (*said, counted)), None) \
+            or ("excluded" if denied else "not_seen")
         sexes = {row["sex"] for row in positive}
-        out[term_id] = {"standing": next(name for name in STANDINGS if name in standings) if positive else
-                        "excluded" if "excluded" in standings else "not_seen",
-                        "basis": "file",
-                        "examined": sum(hpo.examined(row["frequency"]) for row, stood in zip(found, standings) if stood == "not_seen"),
+        by_count = standing in ("expected", "reported") and standing != without
+        out[term_id] = {"standing": standing, "basis": "file", "examined": among,
+                        **({"pooled": {"seen": seen, "examined": among, "papers": len(counts)}} if counts else {}),
+                        "by_count": by_count,
+                        "near_line": by_count and seen / among >= OFTEN and FEW_EXAMINED - 2 <= among < 2 * FEW_EXAMINED,
                         "frequency": sorted({row["frequency"] for row in found if row["frequency"]}),
                         "onset": sorted({row["onset"] for row in found if row["onset"]}),
                         "sex": sexes.pop() if len(sexes) == 1 and "" not in sexes else None,
@@ -407,6 +427,7 @@ def expected(annotations: dict[str, dict] | None, expectations: list[dict]) -> d
         agrees = in_file is not None and in_file["standing"] == "expected"
         merged[expectation["hp"]["id"]] = {
             **(in_file or {"examined": 0, "frequency": [], "onset": [], "sex": None, "sources": []}),
+            "by_count": False, "near_line": False,  # the expectation rests on its source, whatever the file's counts are
             "standing": "expected", "basis": "file and literature" if agrees else "literature",
             "expectation": records.ref(expectation), "file_has": expectation["annotation_file"],
             **({"file": in_file["standing"]} if in_file is not None else {})}
@@ -426,7 +447,7 @@ def compare(evaluated: list[dict], phenotypes: list[dict], annotations: dict[str
 
     def described(term_id: str, **more) -> dict:
         about = merged.get(term_id) or {}
-        qualifiers = {key: about[key] for key in ("standing", "basis", "frequency", "onset", "sex", "sources", "expectation", "file_has", "file") if about.get(key)}
+        qualifiers = {key: about[key] for key in ("standing", "basis", "frequency", "pooled", "by_count", "near_line", "onset", "sex", "sources", "expectation", "file_has", "file") if about.get(key)}
         return {"hp": {"id": term_id, "label": terms[term_id]["label"]}, **qualifiers, **more}
 
     def nearest(candidates: list[str], below: bool, first: tuple) -> str | None:
@@ -576,6 +597,7 @@ def faults(root) -> list[str]:
         for xref in condition.get("xrefs") or []:
             if xref not in ids:
                 found.append(f"{records.ref(condition)}: the annotation file has no rows for {xref}")
+    found.extend(mondo.faults(root, conditions))
     about = [(expectation["condition"], expectation["hp"]["id"]) for expectation in expectations]
     for expectation in expectations:
         if expectation["condition"] not in {condition["id"] for condition in conditions}:
@@ -613,8 +635,13 @@ def _qualified(term: dict) -> str:
     said = []
     if term.get("basis", "file") != "file":
         said.append(f"from the literature ({term['expectation']}){' and the file' if term['basis'] == 'file and literature' else ''}; the file has: {term['file_has']}")
-    elif term.get("standing") in ("reported", "not_seen"):
-        said.append({"reported": "reported", "not_seen": "not seen"}[term["standing"]])
+    else:
+        if term.get("standing") in ("reported", "not_seen"):
+            said.append({"reported": "reported", "not_seen": "not seen"}[term["standing"]])
+        if term.get("by_count"):
+            pooled = term["pooled"]
+            said.append(f"{pooled['seen']} of {pooled['examined']} patients in {pooled['papers']} paper{'s' if pooled['papers'] > 1 else ''}"
+                        + (f": near the line of {FEW_EXAMINED} examined, so this standing rests on that convention" if term.get("near_line") else ""))
     said += [f"{key} {', '.join(term[key]) if isinstance(term[key], list) else term[key]}" for key in ("frequency", "onset", "sex") if term.get(key)]
     return f" [{'; '.join(said)}]" if said else ""
 
@@ -704,6 +731,10 @@ def as_markdown(found: list[dict]) -> list[str]:
             lines.append(f"| {entry['name']} | {entry['rules']} | " + " | ".join(str(len(entry["groups"][name])) for name in columns) + " |")
         else:
             lines.append(f"| {entry['name']} | not settable |" + " |" * len(columns))
+    resting = [f"{entry['name']}: {e['hp']['label']} ({e['against']['pooled']['seen']} of {e['against']['pooled']['examined']})"
+               for entry in run for e in entry["groups"]["missed"] if e["against"].get("near_line")]
+    if resting:
+        lines += ["", f"Misses that rest on a count near the line of {FEW_EXAMINED} patients examined, and on nothing else: " + "; ".join(resting) + "."]
     lines += ["", "Each expected term, once per condition:", "",
               "| Condition | Expected terms | In the file | From the literature | In both | Under a rule | " + " | ".join(SHORT[name] for name in TERM_GROUPS) + " |",
               "|---|---|---|---|---|---|" + "---|" * len(TERM_GROUPS)]
