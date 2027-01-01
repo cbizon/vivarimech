@@ -247,6 +247,33 @@ genes:
 
 The page keeps the current version of each record. Superseded versions are in a folder beside it (`site/copper-history/` for `site/copper.html`) and are loaded when one is opened. Copy the folder with the page; without it everything else still works.
 
+## Conditions and phenotype terms in the library browser
+
+The page shows a disease as an input and names what the model then shows. None of it is recorded for the page: it is read from the condition, phenotype and expectation records and from the comparison `mech phenotypes` makes.
+
+- **A condition is chosen beside the scenario.** The selector lists every condition by its MONDO label, under its model, those that can be set first. One that cannot be set is listed, cannot be chosen, and the line under the selector says what it needs. Choosing a condition puts the scenario back to healthy, and the other way round.
+- **The time course is the condition's own run.** At build time each settable condition is run with its settings, its run length and its coupling interval (`composite.trajectory` with `interval`), so the last point of the time course is the value the comparison read. A test holds the two equal. The run is made with every component of the system, so the zinc modules have values under a copper condition too.
+- **Only a run of one period is drawn.** A condition whose run has a history or periods stops the build with a message saying so.
+- **Above the diagram** the page names the disease, its MONDO id, the settings with the values they move from and to, how they were chosen (the record's `chosen`) and the sources cited on the condition.
+- **Under the diagram** every rule the model shows is named by its HP label and id, with the reading, its value and units, the threshold, and whose reference range the threshold is (`population`). Rules the disease is expected to show and the model does not are listed after them.
+- **On the diagram** what a shown rule reads has a heavy outline and a badge with the HP label; the tooltip gives the value and the threshold. A pool or flux that is only tinted differs from healthy and no rule reads it. On the system diagram the badge is on the module (the term if it fits, otherwise how many) and on a route out of the body.
+- **Where a rule is drawn is worked out, not declared** (`modules.read_at`): the reading's observable is followed through the rules that define it to the pools it is computed from, or to the fluxes that carry it. Serum copper is at the three plasma copper pools; urinary copper in a day is at the two fluxes into urine.
+- **A reading still moving at the end of the run** says so in the table, the badge and the tooltip.
+- **From a gene or an intake to a disease.** A scenario whose settings are a condition's own names the condition in the selector and above the diagram, with a link that shows it. One that changes what a condition sets, at another value or with more besides, says which condition and what its settings are. The genes table lists the conditions that set each gene.
+- **The Conditions page** has one row per condition: what it shows and misses by name, then the two tables of counts that `mech phenotypes --markdown` prints, column for column.
+- **A condition's page** has its settings, its sources with the differences recorded against it, the system diagram under it, every rule under the library's name for its group with value, threshold and flags, and the expected terms no rule speaks to, by why. Opening the page chooses the condition, and it stays chosen on the module pages.
+- **Flags** are the library's: a reference range of other patients than the condition's (`limit`), a standing that rests on a count near the line of five patients (`near_line`), an expectation that rests on the literature and not on the annotation file (`basis`), and still moving.
+- **"What would have to be built"** is the group of expected terms nothing in the model could show. Terms the annotation calls expected come first, by the highest frequency any row gives, then those only reported.
+- **A phenotype rule's page** has its reading, threshold, source and where it is read, and how it stands under each condition. **An expectation's page** has its quote, its source, what the annotation file has, and what the model gives.
+- **Module and component pages** list the rules that read what they write or hold.
+
+Where the numbers come from:
+
+- `site.conditions_view` puts what `phenotypes.comparison` and `phenotypes.summary` return into the page's data unchanged. `summary` is the counts of `as_markdown` as data; `as_markdown` is written from it. The page puts no rule in a group and adds nothing up.
+- `tests/test_library.py` holds the page's data equal to those functions for every condition of the library, group by group and to the last digit, and the page's count tables equal to the rows of `mech phenotypes --markdown`.
+- The build stops if the groups of any condition do not add up (`phenotypes.adds_up`).
+- The build reads the recorded HPO release, as `mech phenotypes` does. A library with no conditions builds without it.
+
 ## The checks
 
 The `checks` workflow runs on every pull request, in about ten minutes:

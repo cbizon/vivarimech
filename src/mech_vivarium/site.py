@@ -16,7 +16,7 @@ from pathlib import Path
 
 import antimony
 
-from mech_vivarium import compare, composite, layout, modules, records, worker
+from mech_vivarium import compare, composite, hpo, layout, modules, phenotypes, records, worker
 from mech_vivarium.changes import stale_tests
 from mech_vivarium.queue import bears_on, queue
 from mech_vivarium.records import FIELDS
@@ -217,6 +217,112 @@ def system_view(root, system: list[dict], structures: dict) -> dict:
     }
 
 
+def _setting_key(setting: dict) -> tuple:
+    by_value = setting.get("value") is not None
+    return (setting["component"], setting["parameter"], "value" if by_value else "factor", float(setting["value"] if by_value else setting["factor"]))
+
+
+def matching_conditions(perturbation: list[dict], conditions: list[dict]) -> list[dict]:
+    """The settable conditions a set of settings leads to: ``{"condition", "match"}`` for each.
+
+    ``same`` when the settings are the condition's own; ``more`` when they are the condition's and others besides;
+    ``dial`` when they change something the condition sets, to another value. The run length is not compared.
+    """
+    mine, found = {_setting_key(setting) for setting in perturbation}, []
+    for condition in conditions:
+        theirs = {_setting_key(setting) for setting in condition["settings"]}
+        if not theirs:
+            continue
+        match = "same" if mine == theirs else "more" if theirs < mine else "dial" if {key[:2] for key in mine} & {key[:2] for key in theirs} else None
+        if match:
+            found.append({"condition": condition["id"], "match": match})
+    return sorted(found, key=lambda entry: ("same", "more", "dial").index(entry["match"]))
+
+
+def _to_build(entries: list[dict], terms: dict) -> list[dict]:
+    """Expected terms no rule reads, the most commonly annotated first.
+
+    Terms the annotation calls expected come before those only reported. Within each, a term with a stated frequency
+    comes before one with none, by the upper end of the highest frequency any row gives (``hpo.frequency``). ``cells``
+    are the frequencies as the file gives them, a frequency term by its label.
+    """
+    def how_often(entry):
+        shares = [hpo.frequency(cell) for cell in entry.get("frequency") or []]
+        return max((share[1] for share in shares if share), default=None)
+    found = [{"hp": entry["hp"], "standing": entry["standing"], "share": how_often(entry), "systems": entry["systems"],
+              "cells": [terms[cell]["label"] if cell in hpo.FREQUENCY_TERMS else cell for cell in entry.get("frequency") or []]} for entry in entries]
+    return sorted(found, key=lambda term: (term["standing"] != "expected", term["share"] is None, -(term["share"] or 0), term["hp"]["label"]))
+
+
+def conditions_view(root, system: list[dict], structures: dict, view: dict) -> dict:
+    """What the page shows of conditions: the comparison behind ``mech phenotypes``, and each condition's time course.
+
+    ``models`` holds, for each model that has conditions, what ``phenotypes.comparison`` and ``phenotypes.summary``
+    return, unchanged: the page counts nothing itself. ``runs`` holds the time course of every settable condition
+    whose model is part of this system, under the condition's own settings, run length and coupling interval, so that
+    its last point is what the comparison read. ``reads`` says where on the diagrams each rule's reading is taken
+    (``modules.read_at``), ``genes`` which genes of the diagrams a condition sets, and ``to_build`` the expected terms
+    no rule reads, in the order to show them. ``view`` is what ``system_view`` returned.
+    """
+    conditions = records.latest(root, "conditions")
+    out = {"models": [], "runs": {}, "reads": {}, "genes": {}, "to_build": {}, "frequency_terms": {},
+           "rule_groups": list(phenotypes.RULE_GROUPS), "term_groups": list(phenotypes.TERM_GROUPS),
+           # A rule in one of these is shown by the model under the condition.
+           "shown_groups": [name for name in phenotypes.RULE_GROUPS if name.startswith("shown_")],
+           "titles": phenotypes.TITLES, "short": phenotypes.SHORT,
+           "conventions": {"few_examined": phenotypes.FEW_EXAMINED, "often": phenotypes.OFTEN, "earlier": phenotypes.EARLIER},
+           "totals": {"conditions": 0, "settable": 0, "shown_expected": 0, "missed": 0}}
+    if not conditions:
+        return out
+    ids = {component["id"] for component in system}
+    shape = {component["id"]: structures[records.ref(component)] for component in system}
+    fluxes = {d["component"]: {f["reaction"]: f for f in d["fluxes"]} for d in records.latest(root, "definitions")}
+    terms = hpo.ontology(root)
+    out["frequency_terms"] = {term_id: {"label": terms[term_id]["label"], "share": list(share)} for term_id, share in hpo.FREQUENCY_TERMS.items()}
+    for model in records.latest(root, "models"):
+        if not any(condition["model"] == model["id"] for condition in conditions):
+            continue
+        found = phenotypes.comparison(root, model["id"])
+        faults = [fault for entry in found for fault in phenotypes.adds_up(entry)]
+        if faults:
+            raise ValueError(f"the comparison of the conditions of {model['id']} does not add up: {faults}")
+        in_system = set(model["components"]) <= ids
+        out["models"].append({"id": model["id"], "name": model["name"], "in_system": in_system, "comparison": found, "summary": phenotypes.summary(found)})
+        for entry in found:
+            condition = records.read_ref(root, "conditions", entry["condition"])
+            out["totals"]["conditions"] += 1
+            if not entry["settable"]:
+                continue
+            out["totals"]["settable"] += 1
+            for name in ("shown_expected", "missed"):
+                out["totals"][name] += len(entry["groups"][name])
+            out["to_build"][condition["id"]] = _to_build(entry["groups"]["nothing_to_read"], terms)
+            if not in_system:
+                continue
+            run = condition["run"]
+            if set(run) != {"duration_days", "interval_days"}:
+                raise ValueError(f"{records.ref(condition)}: the page draws a condition's run only when it is one period with a duration and an interval, got {sorted(run)}")
+            out["runs"][condition["id"]] = {"label": condition["name"], "perturbation": condition["settings"], "duration": float(run["duration_days"]),
+                                            "interval": float(run["interval_days"]), "tests": [],
+                                            "series": composite.trajectory(root, system, condition["settings"], float(run["duration_days"]), interval=float(run["interval_days"]))}
+            out["genes"][condition["id"]] = sorted(gene for gene, quantities in view["genes"].items() if any(
+                setting["component"] in shape and setting["parameter"] in modules.leaves(quantity, shape[setting["component"]]["rules"])
+                for setting in condition["settings"] for quantity in quantities))
+    writer = {port["name"]: component["id"] for component in system for port in component["outputs"]}
+    for phenotype in records.latest(root, "phenotypes"):
+        reading = phenotype.get("reading")
+        named = [part["observable"] for part in (reading, *phenotypes.readings.parts(reading, "over"), *phenotypes.readings.parts(reading, "times"))] if reading \
+            else [phenotype["no_rule"]["observable"]] if "observable" in phenotype["no_rule"] else []
+        observables = list(dict.fromkeys(named))
+        places = [modules.read_at(system, shape, fluxes, observable) for observable in observables]
+        pools = [list(pool) for pool in dict.fromkeys(tuple(pool) for place in places for pool in place["pools"])]
+        carried = [list(flux) for flux in dict.fromkeys(tuple(flux) for place in places for flux in place["fluxes"])]
+        components = list(dict.fromkeys([*(writer[o] for o in observables if o in writer), *(c for c, _ in (*pools, *carried))]))
+        out["reads"][phenotype["id"]] = {"observables": observables, "written": [o in writer for o in observables], "pools": pools, "fluxes": carried,
+                                         "components": components, "modules": list(dict.fromkeys(view["module_of"][c] for c, _ in (*pools, *carried)))}
+    return out
+
+
 def counts(root, system: list[dict]) -> dict:
     """The numbers on the overview, from the live records alone.
 
@@ -236,7 +342,7 @@ def counts(root, system: list[dict]) -> dict:
         "tests": {"live": len(tests), "live_agree": sum(t["outcome"] == "agrees" for t in tests), **outcomes, "elsewhere": len(tests) - len(mine)},
         "claims": {"live": len(claims), "compared": sum(c["id"] in compared for c in claims),
                    "not_testable": sum(c["id"] in tried - compared for c in claims), "untried": sum(c["id"] not in tried for c in claims)},
-        **{kind: len(records.latest(root, kind)) for kind in ("assumptions", "citations", "differences", "predictions", "passages", "work")},
+        **{kind: len(records.latest(root, kind)) for kind in ("assumptions", "citations", "differences", "predictions", "passages", "work", "conditions", "phenotypes", "expectations")},
         "open_differences": sum(d["standing"] == "open" for d in records.latest(root, "differences")),
     }
 
@@ -252,6 +358,9 @@ def build_data(root, model_id: str | None = None) -> dict:
     shown = model_id or worker.default_model(root)
     system = system_view(root, model, structures)
     ids = {component["id"] for component in model}
+    conditions = conditions_view(root, model, structures, system)
+    settable = [c for c in records.latest(root, "conditions") if c["id"] in conditions["runs"]]
+    scenarios = [{**scenario, "conditions": matching_conditions(scenario["perturbation"], settable)} for scenario in _scenarios(root, model)]
     own = [c for c in records.latest(root, "components") if not c.get("alternative_to")]
     unread = [*(p for p in records.latest(root, "passages") if "split" not in p), *records.latest(root, "claims")]
     # A model that is part of this system puts the modules its own components are in to the front.
@@ -280,7 +389,8 @@ def build_data(root, model_id: str | None = None) -> dict:
         "conflicts": conflicts(root),
         "stale": [records.ref(test) for test in stale_tests(root)],
         "queue": [{**item, "worked": (item["kind"], item["target"]) not in pending} for item in queue(root)],
-        "scenarios": _scenarios(root, model),
+        "scenarios": scenarios,
+        "conditions": conditions,
     }
 
 

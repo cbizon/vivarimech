@@ -2799,9 +2799,9 @@ MONDO_FILES = {"mondo_exactmatch_omim.sssom.tsv": MONDO_HEADER + "MONDO:0010200\
                "mondo_exactmatch_orphanet.sssom.tsv": MONDO_HEADER + "MONDO:0000001\tdisease\tskos:exactMatch\tOrphanet:377788\tdisease\tsemapv:ManualMappingCuration\n"}
 
 
-def with_hpo(root, annotations, mondo_files=MONDO_FILES):
+def with_hpo(root, annotations, mondo_files=MONDO_FILES, ontology=None):
     """A library with an HPO release and MONDO's mapping files recorded, both small enough to read."""
-    files = {"phenotype.hpoa": annotations.encode(), "hp.obo": ONTOLOGY.encode()}
+    files = {"phenotype.hpoa": annotations.encode(), "hp.obo": (ontology or ONTOLOGY).encode()}
     mondo.import_release(root, "v2026-01-01", fetch=lambda url: mondo_files[url.rpartition("/")[2]].encode())
     return hpo.import_release(root, "v2026-01-01", fetch=lambda url: files[url.rpartition("/")[2]])
 
@@ -3544,3 +3544,186 @@ def test_superseded_versions_are_beside_the_page_and_all_there(tested, tmp_path)
     site.build(tested, out)
     assert not (folder / "99.js").exists()
     assert (folder / "0.js").read_text().startswith("HISTORY(0,")
+
+
+# --- the library browser: conditions and phenotype terms ---------------------------------------
+
+def test_a_time_course_at_a_coupling_interval_ends_where_the_run_ends(root, components):
+    series = composite.trajectory(root, components, perturbation=WILSON, duration=100, interval=30)
+    end = composite.run(root, components, perturbation=WILSON, duration=100, interval=30)
+    assert series["time"] == [0.0, 30.0, 60.0, 90.0, 100.0]  # a point after each interval, and the end of the run
+    for arm in ("healthy", "perturbed"):
+        assert {name: values[-1] for name, values in series[arm].items()} == end[arm]
+    whole = composite.trajectory(root, components, perturbation=WILSON, duration=90, interval=30)
+    assert whole["time"] == [0.0, 30.0, 60.0, 90.0]
+    assert {name: values[-1] for name, values in whole["perturbed"].items()} == composite.run(root, components, perturbation=WILSON, duration=90, interval=30)["perturbed"]
+
+
+def test_the_counts_of_a_comparison_are_data_and_the_markdown_is_written_from_them(root):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321"), ("OMIM:277900", "HP:0011967", {"frequency": "4/5"}), ("OMIM:277900", "HP:0001337"), ("OMIM:277900", "HP:0001394"),
+                        ("OMIM:201100", "HP:0001337")))
+    phenotypes.record(root, phenotype_file(root, conditions=[WILSON_CONDITION, {**AE, "xrefs": ["OMIM:201100"]}],
+                                           citations=[*phenotype_file(root)["citations"], basis("conditions", "condition-ae")]), "hand", read_paper)
+    found = phenotypes.comparison(root, "copper")
+    counted = phenotypes.summary(found)
+    ae, wilson = counted["rules"]
+    assert counted["rule_columns"] == ["shown_expected", "missed", "shown_not_annotated"] and counted["term_columns"] == list(phenotypes.TERM_GROUPS)
+    assert ae == {"condition": "condition-ae@v1", "name": "Acrodermatitis enteropathica", "settable": False}
+    assert wilson["rules"] == 3 and wilson["counts"] == {"shown_expected": 1, "missed": 1, "shown_not_annotated": 1}
+    entry = found[1]
+    assert wilson["counts"] == {name: len(entry["groups"][name]) for name in counted["rule_columns"]}
+    terms = counted["terms"][1]
+    assert terms["expected_terms"] == 4 and terms["annotated_terms"] == 4 and terms["literature_terms"] == 0 and terms["both"] == 0
+    assert terms["under_rule"] == len(phenotypes.answered(entry["groups"])) == 2 and terms["counts"] == {name: len(entry["groups"][name]) for name in phenotypes.TERM_GROUPS}
+    assert "under_rule" not in counted["terms"][0] and counted["terms"][0]["expected_terms"] == 1
+    assert counted["near_line_misses"] == [{"condition": "condition-wilson@v1", "name": "Wilson disease", "hp": LOW_COPPER["hp"], "seen": 4, "examined": 5}]
+    table = phenotypes.as_markdown(found)
+    assert "| Wilson disease | 3 | 1 | 1 | 1 |" in table and "| Acrodermatitis enteropathica | not settable | | | |" in table
+    assert "| Wilson disease | 4 | 4 | 0 | 0 | 2 | 0 | 1 | 0 | 1 |" in table and "| Acrodermatitis enteropathica | 1 | 1 | 0 | 0 | not settable | | | | |" in table
+    assert any(line.endswith("Wilson disease: Decreased circulating copper concentration (4 of 5).") for line in table)
+
+
+def test_settings_lead_to_the_condition_that_has_them():
+    gene = lambda factor: {"component": "genes", "parameter": "ATP7B_germline", "factor": factor}
+    wilson = {"id": "condition-wilson", "settings": [gene(0.02)]}
+    zinc = {"id": "condition-zinc", "settings": [{"component": "gut", "parameter": "diet_Zn", "value": 150}]}
+    unset = {"id": "condition-unset", "settings": []}
+    found = lambda settings: site.matching_conditions(settings, [wilson, zinc, unset])
+    assert found([gene(0.02)]) == [{"condition": "condition-wilson", "match": "same"}]
+    assert found([{**gene(0.02), "factor": 0.020}]) == [{"condition": "condition-wilson", "match": "same"}]
+    assert found([gene(0.02), {"component": "chelation", "parameter": "clearance", "factor": 30}]) == [{"condition": "condition-wilson", "match": "more"}]
+    assert found([gene(0.5)]) == [{"condition": "condition-wilson", "match": "dial"}]
+    assert found([{"component": "gut", "parameter": "diet_Zn", "factor": 150}]) == [{"condition": "condition-zinc", "match": "dial"}]  # a factor is not a value
+    assert found([{"component": "gut", "parameter": "diet_Cu", "factor": 2}]) == [] and found([]) == []
+
+
+def test_a_reading_is_placed_at_the_pools_and_fluxes_it_comes_from(system_drawn):
+    system, structures, view = system_drawn
+    shape = {component["id"]: structures[records.ref(component)] for component in system}
+    fluxes = {d["component"]: {f["reaction"]: f for f in d["fluxes"]} for d in records.latest(REPO / "library", "definitions")}
+    at = lambda observable: modules.read_at(system, shape, fluxes, observable)
+    assert at("Cu_serum") == {"pools": [[HEPATIC, "Cu_plasma_Cp"], [HEPATIC, "Cu_plasma_fast"], [HEPATIC, "Cu_plasma_slow"]], "fluxes": []}  # a concentration: the pools it is computed from
+    assert at("Cu_serum_NCC")["pools"] == [[HEPATIC, "Cu_plasma_fast"], [HEPATIC, "Cu_plasma_slow"]] and at("Cu_serum_NCC")["fluxes"] == []  # not the urine those pools feed
+    assert at("Cu_urine_24h") == {"pools": [], "fluxes": [[HEPATIC, "urine"], [HEPATIC, "urine_slow"]]}  # an amount in a day: the fluxes out of the body
+    assert at("Cu_liver_dry")["pools"] and all(component == HEPATIC for component, _ in at("Cu_liver_dry")["pools"])
+    assert at("CRP_serum") == {"pools": [["copper-oestrogen-status", "CRP_serum"]], "fluxes": []}  # a pool read as it is
+    assert at("Zn_serum")["pools"] == [["zinc-systemic", "Zn_plasma"]]
+    assert at("no_such_observable") == {"pools": [], "fluxes": []}
+
+
+FREQUENCIES = "".join(f"\n[Term]\nid: {term_id}\nname: {name}\n" for term_id, name in (
+    ("HP:0040280", "Obligate"), ("HP:0040281", "Very frequent"), ("HP:0040282", "Frequent"), ("HP:0040283", "Occasional"), ("HP:0040284", "Very rare"), ("HP:0040285", "Excluded")))
+
+
+def grouped(entry):
+    """Which rule or term is in which group of one condition's comparison."""
+    return {name: [e.get("rule") or e["hp"]["id"] for e in found] for name, found in entry["groups"].items()} if entry["settable"] else None
+
+
+def test_the_page_holds_the_comparison_and_runs_each_condition_as_the_comparison_does(tested, tmp_path_factory):
+    with_hpo(tested, hpoa(("OMIM:277900", "HP:0025321"), ("OMIM:277900", "HP:0011967", {"frequency": "4/5"}), ("OMIM:277900", "HP:0001337", {"frequency": "HP:0040283"}),
+                          ("OMIM:277900", "HP:0001394"), ("OMIM:277900", "HP:0010836", {"frequency": "HP:0040281"})), ontology=ONTOLOGY + FREQUENCIES)
+    phenotypes.record(tested, phenotype_file(tested, conditions=[WILSON_CONDITION, AE], citations=[*phenotype_file(tested)["citations"], basis("conditions", "condition-ae")]), "hand", read_paper)
+    data = site.build_data(tested)
+    view, found = data["conditions"], phenotypes.comparison(tested, "copper")
+    (model,) = view["models"]
+    assert model["id"] == "copper" and model["in_system"] and model["summary"] == phenotypes.summary(found)
+    assert [grouped(entry) for entry in model["comparison"]] == [grouped(entry) for entry in found]
+    assert json.loads(json.dumps(model["comparison"])) == json.loads(json.dumps(found))  # to the last digit: nothing is worked out a second way
+    assert view["totals"] == {"conditions": 2, "settable": 1, "shown_expected": 1, "missed": 1}
+    assert data["counts"]["conditions"] == 2 and data["counts"]["phenotypes"] == 4 and data["counts"]["expectations"] == 0
+    assert view["titles"] == phenotypes.TITLES and view["short"] == phenotypes.SHORT and view["rule_groups"] == list(phenotypes.RULE_GROUPS)
+    # the condition is run with its own settings, length and coupling interval, so the time course ends on what the comparison read
+    assert set(view["runs"]) == {"condition-wilson"}
+    run, wilson = view["runs"]["condition-wilson"], found[1]
+    assert run["perturbation"] == WILSON and run["duration"] == 3650.0 and run["interval"] == 10.0 and run["series"]["time"][-1] == 3650.0 and len(run["series"]["time"]) == 366
+    end = {arm: {name: values[-1] for name, values in run["series"][arm].items()} for arm in ("healthy", "perturbed")}
+    values = {entry["hp"]["id"]: entry["value"] for name in phenotypes.RULE_GROUPS for entry in wilson["groups"][name]}
+    assert values == {"HP:0025321": end["perturbed"]["Cu_hepatocyte"] / end["healthy"]["Cu_hepatocyte"], "HP:0010839": 1000 * end["perturbed"]["J_urinary"], "HP:0011967": end["perturbed"]["Cu_plasma_total"]}
+    # where each rule's reading is taken on the diagrams, and the terms no rule reads with the most commonly annotated first
+    assert view["reads"]["phenotype-liver-copper"]["components"] == [HEPATIC] and view["reads"]["phenotype-liver-copper"]["modules"] == ["model"]
+    assert view["reads"]["phenotype-liver-left"] == {"observables": [], "written": [], "pools": [], "fluxes": [], "components": [], "modules": []}
+    assert [term["hp"]["id"] for term in view["to_build"]["condition-wilson"]] == ["HP:0001337"] == [term["hp"]["id"] for term in wilson["groups"]["nothing_to_read"]]
+    assert view["to_build"]["condition-wilson"][0]["cells"] == ["Occasional"] and view["to_build"]["condition-wilson"][0]["share"] == 0.29
+    assert view["frequency_terms"]["HP:0040281"] == {"label": "Very frequent", "share": [0.8, 0.99]}
+    # the scenario the stored tests ran is the condition's own settings, and the page says so
+    assert data["scenarios"][0]["conditions"] == [{"condition": "condition-wilson", "match": "same"}]
+    html = site.build(tested, tmp_path_factory.mktemp("site") / "index.html").read_text()
+    assert '["conditions", "Conditions"]' in html  # in the navigation
+    for page in ("  conditions: () =>", "  conditions: c =>", "  phenotypes: () =>", "  phenotypes: p =>", "  expectations: () =>", "  expectations: x =>"):
+        assert page in html
+
+
+def test_the_terms_to_build_come_most_commonly_annotated_first():
+    terms = {"HP:0040281": {"label": "Very frequent"}, "HP:0040283": {"label": "Occasional"}}
+    term = lambda label, standing, *cells: {"hp": {"id": label, "label": label}, "standing": standing, "frequency": list(cells), "systems": []}
+    ordered = site._to_build([term("rare", "reported", "HP:0040283"), term("unstated", "expected"), term("half", "expected", "6/12"), term("usual", "expected", "HP:0040281", "2/9"),
+                              term("one case", "reported", "1/1")], terms)
+    assert [entry["hp"]["label"] for entry in ordered] == ["usual", "half", "unstated", "one case", "rare"]
+    assert ordered[0]["cells"] == ["Very frequent", "2/9"] and ordered[0]["share"] == 0.99 and ordered[2]["share"] is None
+
+
+def test_a_library_with_no_conditions_has_a_page_without_them(tested):
+    view = site.build_data(tested)["conditions"]
+    assert view["models"] == [] and view["runs"] == {} and view["totals"]["conditions"] == 0 and view["titles"] == phenotypes.TITLES
+
+
+def test_a_condition_run_in_periods_stops_the_build(tested):
+    with_hpo(tested, hpoa(("OMIM:277900", "HP:0025321")), ontology=ONTOLOGY + FREQUENCIES)
+    in_periods = {**WILSON_CONDITION, "run": {"periods": [{"days": 100.0, "interval_days": 10.0}]}}
+    phenotypes.record(tested, phenotype_file(tested, conditions=[in_periods]), "hand", read_paper)
+    with pytest.raises(ValueError, match="draws a condition's run only when it is one period"):
+        site.build_data(tested)
+
+
+def test_the_page_s_conditions_are_what_mech_phenotypes_gives_for_the_repository_s_library(system_drawn):
+    """Every group and count the page shows for a condition, against the functions behind ``mech phenotypes``."""
+    library = REPO / "library"
+    recorded_release(library, hpo.ANNOTATIONS, hpo.ONTOLOGY, *mondo.DATASETS)
+    system, structures, drawn = system_drawn
+    view = site.conditions_view(library, system, structures, drawn)
+    conditions = {condition["id"]: condition for condition in records.latest(library, "conditions")}
+    assert {model["id"] for model in view["models"]} == {condition["model"] for condition in conditions.values()}
+    seen = []
+    for model in view["models"]:
+        found = phenotypes.comparison(library, model["id"])
+        assert [grouped(entry) for entry in model["comparison"]] == [grouped(entry) for entry in found]
+        assert json.loads(json.dumps(model["comparison"])) == json.loads(json.dumps(found))
+        assert model["summary"] == phenotypes.summary(found) and all(phenotypes.adds_up(entry) == [] for entry in model["comparison"])
+        # the tables of `mech phenotypes --markdown`, row for row, from the counts the page is given
+        table, counted = [[cell.strip() for cell in line.strip("|").split("|")] for line in phenotypes.as_markdown(found)], model["summary"]
+        for row in counted["rules"]:
+            cells = [str(row["rules"]), *(str(row["counts"][name]) for name in counted["rule_columns"])] if row["settable"] else ["not settable", *("" for _ in counted["rule_columns"])]
+            assert [row["name"], *cells] in table
+        for row in counted["terms"]:
+            start = [row["name"], str(row["expected_terms"]), "none" if row["annotated_terms"] is None else str(row["annotated_terms"]), str(row["literature_terms"]), str(row["both"])]
+            cells = [str(row["under_rule"]), *(str(row["counts"][name]) for name in counted["term_columns"])] if row["settable"] else ["not settable", *("" for _ in counted["term_columns"])]
+            assert [*start, *cells] in table
+        for entry in model["comparison"]:
+            condition = conditions[entry["condition"].rpartition("@v")[0]]
+            seen.append(condition["id"])
+            if not entry["settable"]:
+                assert condition["id"] not in view["runs"] and condition["id"] not in view["to_build"]
+                continue
+            # the time course is the condition's own run: its last point is the value each rule was read at
+            run = view["runs"][condition["id"]]
+            assert run["perturbation"] == condition["settings"] and run["duration"] == condition["run"]["duration_days"] and run["interval"] == condition["run"]["interval_days"]
+            assert run["series"]["time"][-1] == condition["run"]["duration_days"]
+            for name in phenotypes.RULE_GROUPS:
+                for rule in entry["groups"][name]:
+                    reading = records.read_ref(library, "phenotypes", rule["rule"])["reading"]
+                    if "value" in rule and not set(reading) & {"over", "times"}:
+                        assert rule["value"] == run["series"]["perturbed"][reading["observable"]][-1] * reading.get("scale", 1.0)
+            assert sorted(term["hp"]["id"] for term in view["to_build"][condition["id"]]) == sorted(term["hp"]["id"] for term in entry["groups"]["nothing_to_read"])
+    assert sorted(seen) == sorted(conditions) and view["totals"]["conditions"] == len(conditions) == site.counts(library, system)["conditions"]
+    assert view["totals"]["settable"] == sum(condition["settable"] for condition in conditions.values()) == len(view["runs"])
+    for name in ("shown_expected", "missed"):
+        assert view["totals"][name] == sum(len(entry["groups"][name]) for model in view["models"] for entry in model["comparison"] if entry["settable"])
+    # every rule that reads something the system writes is placed on a diagram, in a module that exists
+    placed = {entry["id"] for entry in [*drawn["modules"], *drawn["rail"]]}
+    for phenotype in records.latest(library, "phenotypes"):
+        reads = view["reads"][phenotype["id"]]
+        if "reading" in phenotype and all(reads["written"]):
+            assert reads["pools"] or reads["fluxes"], phenotype["id"]
+        assert set(reads["modules"]) <= placed
+    assert view["genes"]["condition-wilson-disease"] == ["ATP7B"] and view["genes"]["condition-zinc-150-mg-a-day"] == []

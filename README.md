@@ -207,7 +207,7 @@ uv run mech work --model copper-intestinal-absorption copper-hepatic-systemic --
 | `biomodels_import.py` | A BioModels entry to a component and claims |
 | `pubmed.py`, `llm.py` | PubMed E-utilities; one structured question to Claude through the `claude` CLI |
 | `worker.py` | Takes the top queue item and does it, leaving a `work` record. It can split a passage, test a claim, resolve a conflict, write an alternative structure, widen the model, and search the literature (abstracts, and open-access full text with tables) |
-| `site.py`, `site_template.html` | The library browser: every record version as data in one page, rendered in the browser |
+| `site.py`, `site_template.html` | The library browser: every record version as data in one page, rendered in the browser; conditions and the phenotype terms each shows, from the comparison of `phenotypes.py` |
 
 Tests that call an outside service (BioModels, PubMed, the LLM) are marked `live` and
 are not run by default: `uv run pytest -m live`.
