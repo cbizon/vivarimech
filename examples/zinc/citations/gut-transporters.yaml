@@ -1,0 +1,143 @@
+# What the two transporter settings of the gut zinc component rest on, and where they differ from what is published.
+# Every quote is from a PubMed abstract; none of these papers was read in full (see docs/papers-wanted-zinc.md).
+# Record with: uv run mech cite examples/zinc/citations/gut-transporters.yaml
+model: zinc
+citations:
+- key: share-without-zip4
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "parameter:f_Zn_uptake_no_ZIP4"}
+  pmid: '117822'
+  where: abstract
+  quote: Two AE patients (7 and 13 years old) had a low absorption, 3.3 and 1.8% respectively, corroborating their high need for additional elemental zinc (about 2 mg/kg/day).
+  says: Two children with severe acrodermatitis enteropathica, off zinc, absorbed 3.3% and 1.8% of an oral 65Zn dose by whole-body counting.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+  organism: two children with acrodermatitis enteropathica, zinc treatment withdrawn
+  source_value: 3.3% and 1.8% of the dose absorbed, mean 2.55%
+  templates:
+    model_value: "{v[0]:.3g}% of luminal zinc absorbed with ZIP4 at zero, 30 days after it is lost"
+    comparable: Model over measured {r[0]:.2f}. The parameter was set from this measurement, so the agreement is not a test. The model's adult on 10 mg a day stands for two children given a tracer dose.
+  runs:
+  - &nozip4 {name: no ZIP4, duration_days: 30, interval_days: 0.5, perturbation: [{component: zinc-gene-function, parameter: ZIP4_germline, value: 0.0}]}
+  readings:
+  - {name: fraction absorbed without ZIP4, units: "% of luminal zinc", run: no ZIP4, observable: frac_Zn_absorbed, scale: 100, measured: 2.55}
+- key: controls-absorb
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "output:frac_Zn_absorbed"}
+  pmid: '117822'
+  where: abstract
+  quote: In the controls the range was 27 - 65% (mean 43%).
+  says: Eight normal adults absorbed 27 to 65% of the same oral 65Zn dose, mean 43%.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+  organism: eight normal adults
+  source_value: 43% of the dose absorbed (range 27 to 65%)
+  templates:
+    model_value: "{v[0]:.3g}% of luminal zinc absorbed in health"
+    comparable: Model over measured {r[0]:.2f}, inside the range of the eight. The same controls the patients' 2.55% is set against.
+  runs:
+  - {name: healthy, duration_days: 30, interval_days: 0.5}
+  readings:
+  - {name: fraction absorbed in health, units: "% of luminal zinc", run: healthy, observable: frac_Zn_absorbed, scale: 100, measured: 43}
+- key: uptake-defect-in-biopsies
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "flux:Zn_uptake"}
+  pmid: '477235'
+  where: abstract
+  quote: 65Zn accumulation by jejunal mucosal biopsies from patients with acrodermatitis enteropathica was found to be markedly reduced compared with controls.
+  says: Jejunal biopsies from patients with acrodermatitis enteropathica took up markedly less 65Zn than controls' in vitro; the defect is in uptake by the enterocyte.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+  organism: patients with acrodermatitis enteropathica, jejunal biopsies
+  source_value: markedly reduced; no number in the abstract
+  model_value: ZIP4 function multiplies uptake from the lumen, all but a fixed 2.6%
+  comparable: Puts the defect at uptake into the mucosa, where the model puts ZIP4, and not at transfer to blood.
+- key: zip4-mutations-lower-uptake
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "input:ZIP4_function"}
+  pmid: '14709598'
+  where: abstract
+  quote: All mutations decreased 65Zn uptake activity of mZip4, thereby providing a causal link to AE.
+  says: Six missense mutations found in patients, put into mouse Zip4 in cultured cells, all lowered its 65Zn uptake; two left it at about 30% of the normal maximal rate.
+  relation: supports
+  evidence_source: IN_VITRO
+  organism: cultured cells expressing mouse Zip4
+  source_value: uptake lowered by every mutation; Vmax about 30% of wild type for two of them
+  model_value: one factor on the ZIP4 route, 0 for complete loss
+  comparable: Not every patient has no function. The condition is set to complete loss; patients with function left absorb more.
+- key: milder-patients-absorb-more
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "input:ZIP4_function"}
+  pmid: '1179792'
+  where: abstract
+  quote: The 65Zn resorption of the patients amounted to 16, 42 and 30% of the applied dose, whereas the resorption values of the heterozygotes and the controls were in the range of 58 and 77%.
+  says: Three other patients absorbed 16, 42 and 30% of an oral 65Zn dose, where carriers and controls absorbed 58 to 77%.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  organism: three patients with acrodermatitis enteropathica, three carriers, two controls
+  source_value: 16, 42 and 30% against 58 to 77%
+  model_value: 2.5% with ZIP4 at zero; between that and 38% with function left
+  comparable: Absorption in patients ranges from a few per cent to about half of normal. The model reads that as ZIP4 function left, not as a larger second route; nothing in the abstracts tells the two apart.
+- key: zinc-by-mouth-treats
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "parameter:f_Zn_uptake_no_ZIP4"}
+  pmid: '40584104'
+  where: abstract
+  quote: Among the 174 AE patients who received zinc supplementation at various dosages, 159 (91.4%) demonstrated therapeutic efficacy, with 1-3 mg/kg/day as the most commonly used effective dosage.
+  says: Of 174 children with acrodermatitis enteropathica given zinc by mouth, 159 responded; 1 to 3 mg/kg a day was the dose most often effective.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+  organism: 174 children in published reports, hereditary and acquired cases together
+  source_value: 1 to 3 mg/kg a day effective in 91%
+  model_value: a route that does not need ZIP4 takes up 2.6% of luminal zinc
+  comparable: Zinc by mouth could not work without a route that does not need ZIP4. The review pools hereditary and acquired zinc deficiency, so not every child lacked ZIP4.
+- key: human-jejunum-linear
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "flux:Zn_uptake"}
+  pmid: '2912154'
+  where: abstract
+  quote: Over a range of zinc concentrations infused into the jejunum (0.1, 0.9, and 1.8 mM) there were linear increases in the rate of zinc absorption (P less than 0.05).
+  says: In the perfused jejunum of healthy people zinc absorption rose linearly with luminal zinc from 0.1 to 1.8 mM.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  organism: 21 healthy subjects, triple-lumen perfusion
+  source_value: linear from 0.1 to 1.8 mM
+  model_value: uptake in proportion to luminal zinc at every intake, by both routes
+  comparable: With ZIP4 normal, disappearance from the human lumen does not saturate over an 18-fold range, as in the model. It does not say how the two routes share it.
+- key: znt1-exports-to-blood
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "flux:Zn_export"}
+  pmid: '20120011'
+  where: abstract
+  quote: ZnT1 is involved in zinc efflux from enterocytes across the basolateral membrane into circulation.
+  says: A review. ZIP4 takes dietary zinc into enterocytes across the apical membrane and ZnT1 moves zinc out across the basolateral membrane into the circulation.
+  relation: basis
+  evidence_source: OTHER
+  organism: review of cell, rodent and knockout studies
+  source_value: ZnT1 at the basolateral membrane; no rate
+  model_value: the limit on transfer to blood is 6 mg/day times ZnT1 function
+  comparable: The review names the step. That the whole limit is in proportion to ZnT1, and that there is no other route to blood, is the model's assumption.
+- key: znt1-needed-in-fly-gut
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "input:ZnT1_function"}
+  pmid: '19325039'
+  where: abstract
+  quote: Gut-specific silencing of dZnT1 was sufficient to evoke lethality under zinc scarcity.
+  says: In Drosophila, silencing the ZnT1 orthologue in the gut alone was lethal when dietary zinc was scarce; human ZnT1 rescued it.
+  relation: supports
+  evidence_source: MODEL_ORGANISM
+  organism: Drosophila melanogaster
+  source_value: lethal on low zinc; no absorption measured
+  model_value: with ZnT1 at zero no zinc is passed on to blood
+  comparable: Fly evidence that zinc absorption depends on ZnT1 in the gut. Mice without Znt1 die as embryos, so absorption has not been measured without it in a mammal.
+- key: znt1-carries-copper
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "input:ZnT1_function"}
+  pmid: '39111308'
+  where: abstract
+  quote: Specific knockout of the ZnT1 gene in the intestinal epithelium caused the loss of Lgr5+ stem cells due to Cu deficiency.
+  says: Mice whose intestinal epithelium lacks ZnT1 lose intestinal stem cells from copper deficiency; the authors find that ZnT1 carries Cu2+ into cells.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  organism: mice with ZnT1 deleted in the intestinal epithelium
+  source_value: copper deficiency of the epithelium; no zinc absorption reported in the abstract
+  model_value: ZnT1 moves zinc toward blood and carries no copper
+  comparable: Mouse. The model's ZnT1 has no part in copper. With ZnT1 at zero the model's copper absorption falls a little, because enterocyte zinc rises; that is another mechanism than the one reported.
+differences:
+- id: ZnT1 carries copper as well as zinc
+  target: {kind: components, id: copper-intestinal-zinc-absorption, part: "input:ZnT1_function"}
+  kind: missing
+  cites: [znt1-carries-copper]
+  model: ZnT1 function multiplies the limit on zinc passed from the enterocyte to blood and nothing else.
+  literature: ZnT1 also carries Cu2+ into cells, zinc competes with copper for it, and mice without it in the intestinal epithelium become copper deficient there.
+  reconcile: A copper flux through ZnT1 belongs in copper-intestinal-absorption, which is not changed here. If it is added, the zinc block on copper absorption would have a second mechanism, competition at ZnT1, beside metallothionein.
