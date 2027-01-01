@@ -3450,7 +3450,9 @@ def test_what_passes_between_modules_and_out_of_the_body_is_read_from_the_model(
 def test_a_gene_the_equation_reads_is_told_from_one_only_named(system_drawn):
     _, _, view = system_drawn
     liver = view["dials"][HEPATIC]
-    assert liver["bile"] == {"ATP7B": ["ATP7B_activity", "ATP7B_function"], "COMMD1": ["COMMD1_function"]}  # and not ATOX1, which is named on it
+    assert liver["bile"] == {"ATP7B": ["ATP7B_activity", "ATP7B_function"], "COMMD1": ["COMMD1_activity", "COMMD1_function"]}  # and not ATOX1, which is named on it
+    assert liver["store"] == {"MT2A": ["MT2A_activity", "MT2A_function"]}  # through the metallothionein that is made
+    assert "unstore" not in liver             # MT2A is named on it; its rate does not read the genes
     assert "ATP7B_to_bile" not in liver       # ATP7B is named on it; its rate does not read ATP7B
     assert "ATP7B" in liver["hep_out"]        # not named on it; its rate does
     assert liver["Cp_load"]["CP"] == ["CP_function"]  # through the person's ceruloplasmin message, which the rail holds
