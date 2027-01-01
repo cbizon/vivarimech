@@ -36,7 +36,7 @@ from mech_vivarium import composite, passages, pubmed, readings, records
 from mech_vivarium.roadrunner_process import model_ids
 
 RELATIONS = ("basis", "supports", "differs", "context")
-TARGET_KINDS = ("components", "assumptions", "resolutions", "changes", "predictions")
+TARGET_KINDS = ("components", "assumptions", "resolutions", "changes", "predictions", "conditions", "phenotypes", "expectations")
 PARTS = ("parameter", "pool", "flux", "input", "output")
 DIFFERENCE_KINDS = ("value", "structure", "missing")
 STANDINGS = ("open", "explained", "changed")
@@ -402,10 +402,16 @@ def target_text(target: dict) -> str:
     return f"{target['kind']}/{target['id']}" + (f"#{target['part']}" if target.get("part") else "")
 
 
-def check_target(root, target: dict) -> dict:
-    """The target, normalized. Raises if it names nothing in the library."""
+def check_target(root, target: dict, pending=frozenset()) -> dict:
+    """The target, normalized. Raises if it names nothing in the library.
+
+    ``pending`` holds the ``(kind, id)`` of records about to be written with the citation: a whole record among them
+    is a target although it is not in the library yet.
+    """
     if set(target) - {"kind", "id", "part"} or target.get("kind") not in TARGET_KINDS:
         raise ValueError(f"a target is {{kind, id, part}} with kind one of {TARGET_KINDS}, got {target}")
+    if target.get("part") is None and (target["kind"], target.get("id")) in pending:
+        return {"kind": target["kind"], "id": target["id"]}
     record = records.read(root, target["kind"], target["id"])
     part = target.get("part")
     if part is None:
@@ -447,10 +453,11 @@ def _today() -> str:
 
 # --- writing citations and differences ----------------------------------------
 
-def checked(root, finding: dict, read=paper) -> tuple[dict, str, dict, str]:
+def checked(root, finding: dict, read=paper, pending=frozenset()) -> tuple[dict, str, dict, str]:
     """Check one citation without writing it: its fields, its target, and its quote against the paper.
 
     Returns the normalized target, the PMID, the paper as read, and the quote with its spacing squashed.
+    ``pending`` is as for ``check_target``.
     """
     allowed = {"key", "target", "pmid", "where", "quote", "says", "relation", "source_value", "model_value",
                "comparable", "evidence_source", "organism", "note", "passage", "runs", "readings", "templates"}
@@ -461,13 +468,13 @@ def checked(root, finding: dict, read=paper) -> tuple[dict, str, dict, str]:
         if missing or finding.keys() - allowed or finding["relation"] not in RELATIONS or finding["evidence_source"] not in SOURCES:
             raise ValueError(f"a citation of a stored passage is missing {sorted(missing)}, has unknown {sorted(finding.keys() - allowed)}, or a bad relation or evidence_source")
         stored = records.read(root, "passages", finding["passage"])
-        return check_target(root, finding["target"]), stored["source"]["reference"], {"stored": stored}, stored["text"]
+        return check_target(root, finding["target"], pending), stored["source"]["reference"], {"stored": stored}, stored["text"]
     missing = {"target", "pmid", "where", "quote", "says", "relation", "evidence_source"} - finding.keys()
     if missing or finding.keys() - allowed:
         raise ValueError(f"a citation is missing {sorted(missing)} or has unknown {sorted(finding.keys() - allowed)}")
     if finding["relation"] not in RELATIONS or finding["evidence_source"] not in SOURCES:
         raise ValueError(f"relation must be one of {RELATIONS} and evidence_source one of {SOURCES}: {finding['relation']!r}, {finding['evidence_source']!r}")
-    target = check_target(root, finding["target"])
+    target = check_target(root, finding["target"], pending)
     pmid = str(finding["pmid"]).removeprefix("PMID:")
     source = read(root, pmid, finding["where"])
     quote = passages.squash(finding["quote"])
