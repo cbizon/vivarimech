@@ -1,0 +1,81 @@
+# The test of muscle label two minutes after an intravenous dose (healthy controls, 33.53 +/- 11.98% of the dose;
+# Table 2 of PMID:37886434), with its mapping brought up to the model as it is. test-7d9595a27f was written against
+# copper-hepatic-systemic v41 and its mapping quoted what the tissue pools held then (0.146 and 0.057 of the dose).
+# Since v42 the component has a fast early distribution space as well, and the hour-scale pool holds less at two minutes.
+# Decided here: the test stays on the hour-scale pool alone, and the mapping says what the space would add and why it
+# is not added. The mapping quotes no value of the model: the test's own result is stored beside it, and the shares of
+# the space, the hour-scale pool and deep tissue are readings of difference-what-the-fast-tissue-space-is, which
+# `mech readings --check` keeps current.
+# The test keeps its id: this is its version 2, and version 1 is kept as it was. Decided by hand on 2027-01-01. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-skeletal-muscle-read-against-the-hour-scale-tissue-pool
+  claim: 'Label that PET finds in skeletal muscle in the first minutes after an intravenous dose is read against the model''s hour-scale tissue pool
+    (label_tissue) and not against that pool together with the fast early distribution space (label_tissue_space). Muscle fills within minutes and gives
+    most of its label back over hours, which is how the hour-scale pool behaves. The space is a fitted volume whose place in the body is not known
+    (copper-hepatic-systemic v47; difference-what-the-fast-tissue-space-is), and the owner of the library decided to keep it so and not to call it
+    muscle. Read this way the pool is a floor for what the model could be said to put in muscle: any part of the space, or of deep tissue, that lies
+    in muscle comes on top of it.'
+  alternative: 'Part or all of the space lies in muscle, and the comparison should be with the space and the hour-scale pool together: the two follow
+    measured muscle over the first 90 minutes, and the records do not show that none of the space is in muscle. Against it, measured muscle gains label
+    between 2 and 10 minutes while the space loses it, and resting muscle blood flow is too low for the space''s uptake. Or much of the early muscle
+    signal is label in the blood within muscle, which belongs to the model''s plasma.'
+  standing: Unexamined. Written when the test of muscle at 2 minutes was restated for the model with a fast tissue space. It takes the place, for that
+    test, of assume-bridge-hand-skeletal-muscle-within-the-fast-tissue-pool, whose "fast tissue pool" is the pool now called hour-scale.
+claims:
+- claim: claim-ff93c235da
+  replaces: test-7d9595a27f
+  spec:
+    model:
+    - copper-brain-copper
+    - copper-ceruloplasmin-gene
+    - copper-chelation
+    - copper-ferroxidase-activity
+    - copper-gene-function
+    - copper-hepatic-systemic
+    - copper-intestinal-absorption
+    - copper-intestinal-zinc-absorption
+    - copper-iron-status-signal
+    - copper-oestrogen-status
+    - copper-plasma-concentrations
+    - copper-tissue-concentrations
+    conditions:
+      perturbation:
+      - component: copper-hepatic-systemic
+        parameter: tracer_iv
+        value: 1.0
+        after_history: true
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 0.001388888888888889
+      interval_days: 6.944444444444444e-05
+    mapping: 'The healthy people are the model as written, given ten years of history so that it has settled before the dose, as the citations that read
+      the same points do. The dose is intravenous, is given when the history ends and is one unit, so labelled amounts are fractions of the dose. WHAT IS
+      READ: the hour-scale tissue pool alone (label_tissue). Three pools of the model take label from plasma outside the liver: a fast early distribution
+      space that fills and empties within minutes, the hour-scale pool, and deep tissue that returns copper over weeks. None is placed in an organ. WHY
+      THE POOL ALONE. (1) Muscle fills within minutes and gives most of its label back over hours, as the hour-scale pool does. (2) The space is a fitted
+      volume whose place in the body is not known, and it was decided to keep it so and not to call it muscle: measured muscle gains label between 2 and
+      10 minutes while the space loses it, and resting muscle blood flow is too low for the space''s uptake (copper-hepatic-systemic v47;
+      difference-what-the-fast-tissue-space-is). A test that read the space and the pool together would say the space is in muscle, which the component
+      does not say. (3) No single output gives the two together. WHAT THE OTHER READING WOULD GIVE: the space and the pool together come to about the
+      measured mean at 2 minutes, and follow measured muscle for the first 90 minutes; the records do not show that none of the space lies in muscle.
+      So the pool alone is a floor for what the model puts in muscle and the pool with the space a ceiling for the first minutes, and the measured mean
+      lies between the two, nearer the ceiling. The test is on the floor. It reads low: the pool holds about a third of the measured mean and is only
+      a little above the band''s lower edge. No value of the model is quoted here: this test''s result is stored with it, and what each of the three
+      pools holds at 2 minutes is a reading of difference-what-the-fast-tissue-space-is, worked out again whenever the model changes. THE BAND is the
+      mean plus or minus two SD, as for the other points of this table: 33.53 +/- 23.96% of the dose, 0.0957 to 0.5749. It is wide because the controls
+      varied, so agreement here is weak. The paper''s organ shares include the blood within the organ, so muscle cells held somewhat less than the
+      measured share, which brings the measurement towards the pool alone. WHAT THIS REPLACES: version 1 of this test, the same comparison written before the
+      model had the space, whose mapping quoted what the pools held then. This point was left out of the fit of the tissue exchange rates and of the
+      fit of the space, so it is an independent test of them.'
+    comparison:
+      kind: value_range
+      observable: label_tissue
+      arm: perturbed
+      low: 0.0957
+      high: 0.5749
+      reading: 33.53 +/- 11.98 %ID in skeletal muscle at 2 minutes is read as label in the hour-scale tissue pool of 0.0957 to 0.5749 of the dose.
+    could_have_disagreed: Yes, by a little. The band spans a factor of six, but the hour-scale pool alone is near its lower edge, so a model whose
+      space took a larger share of the first two minutes, or whose hour-scale pool filled a fifth more slowly, would fail it. It could not fail from above.
+    assumptions:
+    - assume-bridge-hand-label-as-fraction-of-dose
+    - assume-bridge-hand-skeletal-muscle-read-against-the-hour-scale-tissue-pool
