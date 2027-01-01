@@ -61,7 +61,10 @@ specific one (showing low serum copper shows abnormal serum copper). The term th
 expected term for the rule's own term if there is one; failing that the nearest expected term above it; failing that,
 for a rule that is not shown, the nearest below it (a general finding that is absent rules out the specific one).
 
-- shown, and the deciding term is expected or reported: ``shown_expected``;
+- shown, and the deciding term is expected: ``shown_expected``;
+- shown, and the deciding term is only reported (a rate below ``OFTEN``, or a count among fewer than ``FEW_EXAMINED``
+  patients): ``shown_reported``. The model agrees with what was seen in those patients; nothing says the disease is
+  expected to have it, so it is not counted with the terms shown as expected;
 - shown, and the deciding term is excluded or not seen: ``shown_though_excluded``, ``shown_though_not_seen``;
 - shown, only a narrower term is expected: ``shown_broader``; nothing on its line: ``shown_not_annotated``. That is
   not a false alarm: the file has gaps. It becomes ``shown_expected`` when an expectation is recorded for it;
@@ -92,7 +95,7 @@ FEW_EXAMINED = 5  # a count among fewer patients than this says the term was see
 EARLIER = 0.8  # the share of a condition's run at which each reading is also taken, to see whether it is still moving
 RUN_FIELDS = readings.RUN_FIELDS - {"name", "perturbation", "reference"}
 STANDINGS = ("expected", "reported", "not_seen", "excluded")
-RULE_GROUPS = ("shown_expected", "missed", "shown_not_annotated", "shown_though_excluded", "shown_though_not_seen", "shown_broader",
+RULE_GROUPS = ("shown_expected", "shown_reported", "missed", "shown_not_annotated", "shown_though_excluded", "shown_though_not_seen", "shown_broader",
                "not_shown_reported", "not_shown_under_broader", "not_shown_as_excluded", "not_shown_not_seen", "sex_limited",
                "not_shown_not_annotated", "not_readable", "unsourced")
 TERM_GROUPS = ("needs_threshold", "not_attempted", "excluded_no_rule", "nothing_to_read")
@@ -470,7 +473,7 @@ def compare(evaluated: list[dict], phenotypes: list[dict], annotations: dict[str
                 against = nearest([t for t in downs if merged[t]["standing"] in ("expected", "reported")], True, STANDINGS)
                 group, line = ("shown_broader", downs) if against else ("shown_not_annotated", [])
             else:
-                group = {"expected": "shown_expected", "reported": "shown_expected", "excluded": "shown_though_excluded",
+                group = {"expected": "shown_expected", "reported": "shown_reported", "excluded": "shown_though_excluded",
                          "not_seen": "shown_though_not_seen"}[merged[against]["standing"]]
         else:
             line = [*ups, *downs]
@@ -487,7 +490,7 @@ def compare(evaluated: list[dict], phenotypes: list[dict], annotations: dict[str
                          "not_seen": "not_shown_not_seen"}[merged[against]["standing"]]
             else:
                 group, against = "not_shown_not_annotated", None
-        if against and merged[against]["sex"] and group in ("shown_expected", "missed", "not_shown_reported", "shown_broader", "not_shown_under_broader"):
+        if against and merged[against]["sex"] and group in ("shown_expected", "shown_reported", "missed", "not_shown_reported", "shown_broader", "not_shown_under_broader"):
             group = "sex_limited"
         on_line = [t for t in ([own] if own in merged else []) + line if t != against]
         answered.update([against] if against else [], on_line)
@@ -611,7 +614,8 @@ def faults(root) -> list[str]:
 
 # --- saying it ------------------------------------------------------------------------
 
-TITLES = {"shown_expected": "Shown, as expected", "missed": "Not shown, though expected: a miss",
+TITLES = {"shown_expected": "Shown, as expected", "shown_reported": "Shown; reported in a minority or in too few patients for a rate",
+          "missed": "Not shown, though expected: a miss",
           "shown_not_annotated": "Shown, not annotated", "shown_though_excluded": "Shown, though annotated as excluded",
           "shown_though_not_seen": "Shown, though not seen in the patients examined",
           "shown_broader": "Shown, and only a narrower term is expected",
@@ -622,7 +626,7 @@ TITLES = {"shown_expected": "Shown, as expected", "missed": "Not shown, though e
           "not_readable": "Rule not read: this model does not write its reading", "unsourced": "Rule not read: it has no source",
           "needs_threshold": "The model writes what would show it; no sourced threshold", "not_attempted": "Not attempted",
           "excluded_no_rule": "Annotated as excluded or not seen, no rule", "nothing_to_read": "No rule reads it"}
-SHORT = {"shown_expected": "Shown, expected", "missed": "Missed", "shown_not_annotated": "Shown, not annotated",
+SHORT = {"shown_expected": "Shown, expected", "shown_reported": "Shown, only reported", "missed": "Missed", "shown_not_annotated": "Shown, not annotated",
          "shown_though_excluded": "Shown, excluded", "shown_though_not_seen": "Shown, not seen in patients", "shown_broader": "Shown, narrower expected",
          "not_shown_reported": "Not shown, only reported", "not_shown_under_broader": "Not shown, broader expected",
          "not_shown_as_excluded": "Not shown, excluded", "not_shown_not_seen": "Not shown, not seen in patients", "sex_limited": "One sex",

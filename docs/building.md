@@ -120,7 +120,8 @@ What the comparison calls each rule. Every rule of the library is in exactly one
 
 | Group | Meaning |
 |---|---|
-| Shown, as expected | The model shows it and the disease is expected or reported to have it. |
+| Shown, as expected | The model shows it and the disease is expected to have it. |
+| Shown; reported in a minority or in too few patients for a rate | The model shows it and the term is only reported. Agreement with the patients of those reports, not with an expectation of the disease. |
 | Not shown, though expected: a miss | The term, or a narrower one, is expected and the model does not show it. A shortfall of the model or of the condition's settings. |
 | Shown, not annotated | The model shows it and neither the file nor an expectation has it. A question, not a false alarm: look it up, and record an expectation if the literature has it. |
 | Shown, though annotated as excluded | The file denies the term. |
