@@ -31,8 +31,10 @@ As of 2026-12-27. There are two directions to grow in: the biology the model hol
 
 ### 3. The person's body
 
-- Body size (plasma volume scales with surface area; an average woman has 2.34 L against the model's 3.0), with the liver's output scaled to match.
-- Age, including infancy: Menkes disease is a disease of infants and the model is an adult.
+- Done in part (2027-01-01): body weight, height and age are settings of the person. Plasma volume, liver volume and brain mass follow from them, and ceruloplasmin transcription is low at birth and adult by about five months.
+- Still to do: the gut and liver hold the 70 kg man's intake, pools and rates. The concentration components bring the pools to the person's size where they read them (`pools_of_reference_adult`), so body size changes no concentration. The liver should read `liver_mass_factor` and the gut the person's intake; then that switch goes to 0.
+- Still to do for infancy: the newborn's liver copper store and the start of biliary excretion (the liver's), and age that counts up during a run. Menkes disease run in an infant still does not show low serum copper.
+- Still to do in the comparison: a rule's threshold by the patient's age. The limits by age are in the rules' notes and citations; `phenotypes.py` cannot choose one yet.
 - Kidney and urine as pools. Urinary copper matches across intakes but comes from the wrong pool.
 
 ### 4. Where copper is used

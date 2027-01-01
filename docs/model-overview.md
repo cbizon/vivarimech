@@ -43,6 +43,7 @@ A man eating 1.2 mg of copper a day:
 - Inflammation enters as interleukin-6, which drives message pools for CP and CRP in the hepatocyte. Serum C-reactive protein is computed.
 - Oestrogen acts on the liver on one scale: an oral dose, plus the body's own oestradiol.
 - Pregnancy is a count of weeks. Oestradiol and plasma volume follow the week.
+- Body weight, height and age are settings. Plasma volume, liver volume and brain mass follow from them; ceruloplasmin transcription is low at birth and adult by about five months. Body size alone changes no concentration: the gut and liver do not read it yet.
 - A woman's ceruloplasmin synthesis is 1.19 times a man's. Her oestradiol explains 0.02 of that; the rest has no mechanism and is labelled so.
 - In cholestasis, bile acids raise interleukin-6 and oestradiol.
 
@@ -82,6 +83,6 @@ What the model reproduces:
 - **Copper staying raised for weeks** after surgery and delivery.
 - **Very high liver copper** in fulminant Wilson disease and in rodent models (the model stops near 470 microgram/g dry weight).
 - **Copper deficiency from zinc supplements:** the fall in serum copper is far too small.
-- **Kidney and urine** as pools; **body size**; **the liver store's identity**.
+- **Kidney and urine** as pools; **body size and age in the gut and liver** (the person has them, the organs do not read them); **the liver store's identity**.
 - **Liver injury from copper** and the **iron-copper pathway** are unsourced: the readers assigned to them were stopped by the models' safeguards.
 - **Numbers that are guesses** are labelled in the component records. The main ones: the conversion between serum oestradiol and an oral oestrogen dose, the bile flow of each patient group, and the cut in gut uptake by plasma copper, which has no evidence behind it.

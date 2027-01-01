@@ -1,0 +1,95 @@
+id: copper-plasma-concentrations-plasma-volume-by-body-size
+version: 1
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Adult human, in vivo.
+outputs:
+- name: Cu_serum
+  units: microgram/dL
+  description: Serum total copper concentration
+- name: Cu_serum_molar
+  units: micromol/L
+  description: Serum total copper concentration in molar units
+- name: Cu_serum_NCC
+  units: microgram/L
+  description: Serum non-ceruloplasmin copper concentration
+- name: Cu_serum_NCC_molar
+  units: micromol/L
+  description: Serum non-ceruloplasmin copper concentration in molar units
+- name: Cu_serum_Cp_bound
+  units: microgram/dL
+  description: Serum ceruloplasmin-bound copper concentration
+- name: Cp_serum
+  units: mg/dL
+  description: Serum ceruloplasmin protein concentration
+- name: Cp_holo_serum
+  units: mg/dL
+  description: Serum ceruloplasmin carrying copper, as an oxidase assay measures it, in protein units
+- name: Cp_apo_share
+  units: relative
+  description: Share of circulating ceruloplasmin protein that carries no copper
+- name: plasma_volume_used
+  units: L
+  description: 'Plasma volume the concentrations are worked out with: V_plasma for the person''s size,
+    sex, age and pregnancy'
+inputs:
+- name: Cu_plasma_total
+  units: mg
+  description: Read from the model.
+- name: Cu_plasma_NCC
+  units: mg
+  description: Read from the model.
+- name: Cu_plasma_Cp
+  units: mg
+  description: Read from the model.
+- name: plasma_volume_factor
+  units: relative
+  description: Read from the model.
+- name: Cp_apo_plasma
+  units: mg
+  description: Read from the model.
+- name: plasma_volume_body
+  units: relative
+  description: Read from the model.
+name: Plasma concentrations, plasma volume of the person, ceruloplasmin measured as protein, plasma volume
+  by body size
+description: |-
+  Alternative to copper-plasma-concentrations written by hand: plasma volume by body size. Same as copper-plasma-concentrations v3 except that plasma volume follows the person's body size.
+  - Plasma volume is V_plasma times the person's plasma volume relative to the 70 kg man (plasma_volume_body, from sex, weight, height and age) times the expansion of pregnancy. It is written out in litres (plasma_volume_used).
+  - The plasma pools read from the liver component are still the 70 kg man's. While pools_of_reference_adult is 1 they are multiplied by the same relative volume, so a concentration does not change with body size alone. Pregnancy still dilutes, as before.
+  WHAT DOES NOT CHANGE. Every concentration, for any person, until pools_of_reference_adult is set to 0.
+  WHY. The person now has a body size. A smaller person's plasma holds less copper in a smaller volume; the liver component does not know the person's size, so the scaling of the pools is done here and can be switched off in one place when the liver does it.
+  WHAT IT STILL DOES NOT DO. A dose given as an amount (tracer_iv, a bolus) is spread in the 70 kg man's pools, so its concentration is his whatever the person's size. V_plasma is 3 L where the relation the person uses gives 2.92 L for the same man; the concentrations were set with 3 L and it is kept.
+alternative_to: copper-plasma-concentrations
+differs_by:
+- assume-struct-hand-ceruloplasmin-measured-as-protein-plasma-concentrations
+written_by: hand
+written_for: []
+model:
+  file: v1.ant
+  format: antimony
+  sha256: eb8fdec34f34d42c6a8e8ad0d42a43f96fa4dff4b640b6514e1a7dcf10ddbee3
+parameters:
+- name: V_plasma
+  units: L
+  basis: Written by hand. About 3 L in a 70 kg adult, from general knowledge. No source checked. It differs
+    with body size, sex and pregnancy.
+- name: Cu_per_Cp
+  units: microgram/mg
+  basis: Written by hand. 3.15 microgram of copper per mg of ceruloplasmin, the factor used to calculate
+    non-ceruloplasmin copper in the registry record of trial NCT03403205. It assumes every ceruloplasmin
+    molecule is fully loaded.
+- name: Cu_molar_mass
+  units: g/mol
+  basis: Written by hand. Atomic mass of copper. Not a free value.
+- name: pools_of_reference_adult
+  units: 0 or 1
+  basis: 'Written by hand. Setting. 1 as written: the pools and rates this component reads are the 70
+    kg man''s whatever body is set on the person, and each is taken to go with the size of the space that
+    holds it or the organ that makes it. No source: it is what applying one reference range to people
+    of every size assumes. Set to 0 when the gut and liver components scale their own pools and rates
+    to the person.'
+evidence: []
+created: '2027-01-01'
