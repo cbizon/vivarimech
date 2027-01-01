@@ -201,6 +201,43 @@ def values_between(components: list[dict], module_of: dict, crossed: list[dict],
     return found
 
 
+def read_at(components: list[dict], structures: dict, fluxes: dict, observable: str) -> dict:
+    """Where on the diagrams a reading of ``observable`` is taken: ``{"pools": [[component, pool]], "fluxes": [[component, reaction]]}``.
+
+    A concentration is computed from what pools hold, and a daily amount from a rate. The name is followed through
+    the rules that define it, into the component that writes a value another reads, until it comes to a pool or to a
+    flux: a flux a test reads by that name, or, for a rate written per day, the fluxes out of the body whose equations
+    are written in terms of it (urinary copper in a day is read at the fluxes into urine). Parameters end the search.
+    """
+    by_id = {component["id"]: component for component in components}
+    writer = {port["name"]: component["id"] for component in components for port in component["outputs"]}
+    units = {port["name"]: port["units"] for component in components for port in component["outputs"]}
+    pools, carried, seen = [], [], set()
+    queue = [(writer[observable], observable)] if observable in writer else []
+    while queue:
+        component_id, name = queue.pop(0)
+        if (component_id, name) in seen:
+            continue
+        seen.add((component_id, name))
+        here, defined = structures[component_id], fluxes.get(component_id, {})
+        if name in {species["id"] for species in here["species"]}:
+            pools.append([component_id, name])
+            continue
+        if name not in here["rules"]:
+            if name in {port["name"] for port in by_id[component_id]["inputs"]} and writer.get(name, component_id) != component_id:
+                queue.append((writer[name], name))
+            continue
+        reactions = [reaction["id"] for reaction in here["reactions"] if defined.get(reaction["id"], {}).get("readable_as") == name]
+        if not reactions and units.get(name, "").endswith("/day"):
+            reactions = [reaction["id"] for reaction in here["reactions"] if name in names_in(reaction["rate"])
+                         and defined.get(reaction["id"], {}).get("leaves_body") and not is_tracer(defined[reaction["id"]]["leaves_body"])]
+        if reactions:
+            carried.extend([component_id, reaction] for reaction in reactions)
+        else:
+            queue.extend((component_id, part) for part in sorted(names_in(here["rules"][name])))
+    return {"pools": pools, "fluxes": carried}
+
+
 # --- genes -----------------------------------------------------------------------------
 
 def gene_dials(components: list[dict], structures: dict, genes: dict, rail: set[str]) -> dict:

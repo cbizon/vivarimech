@@ -721,28 +721,49 @@ def as_text(found: list[dict]) -> list[str]:
     return lines
 
 
-def as_markdown(found: list[dict]) -> list[str]:
+def summary(found: list[dict]) -> dict:
+    """The counts of a comparison as data: what ``as_markdown`` prints as its two tables and the line under the first.
+
+    ``rule_columns`` are the rule groups any condition has an entry in, with the first three always. ``rules`` has one
+    row per condition with how many rules are in each of those groups; ``terms`` one row per condition with how many
+    expected terms it has, from where, how many are under a rule and how many in each of ``TERM_GROUPS``. A condition
+    that cannot be set has no counts. ``near_line_misses`` are the misses that rest on a count near ``FEW_EXAMINED``.
+    """
     run = [entry for entry in found if entry["settable"]]
     columns = [name for name in RULE_GROUPS if name in ("shown_expected", "missed", "shown_not_annotated") or any(entry["groups"][name] for entry in run)]
+    rules, terms = [], []
+    for entry in found:
+        row = {"condition": entry["condition"], "name": entry["name"], "settable": entry["settable"]}
+        rules.append({**row, **({"rules": entry["rules"], "counts": {name: len(entry["groups"][name]) for name in columns}} if entry["settable"] else {})})
+        terms.append({**row, "expected_terms": entry["expected_terms"], "annotated_terms": entry["annotated_terms"], "literature_terms": entry["literature_terms"],
+                      "both": (entry["annotated_terms"] or 0) + entry["literature_terms"] - entry["expected_terms"],
+                      **({"under_rule": len(answered(entry["groups"])), "counts": {name: len(entry["groups"][name]) for name in TERM_GROUPS}} if entry["settable"] else {})})
+    resting = [{"condition": entry["condition"], "name": entry["name"], "hp": e["hp"], "seen": e["against"]["pooled"]["seen"], "examined": e["against"]["pooled"]["examined"]}
+               for entry in run for e in entry["groups"]["missed"] if e["against"].get("near_line")]
+    return {"rule_columns": columns, "term_columns": list(TERM_GROUPS), "rules": rules, "terms": terms, "near_line_misses": resting}
+
+
+def as_markdown(found: list[dict]) -> list[str]:
+    counted = summary(found)
+    columns = counted["rule_columns"]
     lines = ["Each rule of the library, once per condition:", "",
              "| Condition | Rules | " + " | ".join(SHORT[name] for name in columns) + " |", "|---|---|" + "---|" * len(columns)]
-    for entry in found:
-        if entry["settable"]:
-            lines.append(f"| {entry['name']} | {entry['rules']} | " + " | ".join(str(len(entry["groups"][name])) for name in columns) + " |")
+    for row in counted["rules"]:
+        if row["settable"]:
+            lines.append(f"| {row['name']} | {row['rules']} | " + " | ".join(str(row["counts"][name]) for name in columns) + " |")
         else:
-            lines.append(f"| {entry['name']} | not settable |" + " |" * len(columns))
-    resting = [f"{entry['name']}: {e['hp']['label']} ({e['against']['pooled']['seen']} of {e['against']['pooled']['examined']})"
-               for entry in run for e in entry["groups"]["missed"] if e["against"].get("near_line")]
+            lines.append(f"| {row['name']} | not settable |" + " |" * len(columns))
+    resting = [f"{miss['name']}: {miss['hp']['label']} ({miss['seen']} of {miss['examined']})" for miss in counted["near_line_misses"]]
     if resting:
         lines += ["", f"Misses that rest on a count near the line of {FEW_EXAMINED} patients examined, and on nothing else: " + "; ".join(resting) + "."]
     lines += ["", "Each expected term, once per condition:", "",
               "| Condition | Expected terms | In the file | From the literature | In both | Under a rule | " + " | ".join(SHORT[name] for name in TERM_GROUPS) + " |",
               "|---|---|---|---|---|---|" + "---|" * len(TERM_GROUPS)]
-    for entry in found:
-        start = f"| {entry['name']} | {entry['expected_terms']} | {entry['annotated_terms'] if entry['annotated_terms'] is not None else 'none'} | {entry['literature_terms']} | "
-        start += f"{(entry['annotated_terms'] or 0) + entry['literature_terms'] - entry['expected_terms']} | "
-        if entry["settable"]:
-            lines.append(start + f"{len(answered(entry['groups']))} | " + " | ".join(str(len(entry["groups"][name])) for name in TERM_GROUPS) + " |")
+    for row in counted["terms"]:
+        start = f"| {row['name']} | {row['expected_terms']} | {row['annotated_terms'] if row['annotated_terms'] is not None else 'none'} | {row['literature_terms']} | "
+        start += f"{row['both']} | "
+        if row["settable"]:
+            lines.append(start + f"{row['under_rule']} | " + " | ".join(str(row["counts"][name]) for name in TERM_GROUPS) + " |")
         else:
             lines.append(start + "not settable |" + " |" * len(TERM_GROUPS))
     for entry in found:

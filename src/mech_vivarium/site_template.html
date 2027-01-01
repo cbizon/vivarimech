@@ -91,6 +91,15 @@ blockquote.passage { font-size: 16px; line-height: 1.7; } mark { background: var
 a.mk { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--series-1); border-radius: 8px; margin: 0 2px; vertical-align: super; } a.mk:hover { text-decoration: none; outline: 2px solid var(--ink); }
 .testcard dl { grid-template-columns: 190px 1fr; gap: 10px 16px; font-size: 16px; } .testcard dt { font-size: 13px; padding-top: 3px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.cond { border-left: 4px solid var(--ink); } .cond p { margin: 4px 0; } .cond dl { grid-template-columns: 130px 1fr; }
+.flag { display: inline-block; font-size: 12px; line-height: 1.5; padding: 0 6px; border-radius: 4px; background: var(--band); margin: 1px 2px 1px 0; } .flag.warn { background: #fbb31540; }
+table.wrapheads th { white-space: normal; vertical-align: bottom; } td.num.zero { color: var(--ink2); }
+.diagram .mark rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; } .diagram .mark text { fill: var(--ink); font-size: 10px; font-weight: 600; } .diagram a.mark:hover rect { stroke-width: 2.6; }
+.diagram .module.marked > rect:first-child, .diagram .rail.marked rect { stroke: var(--ink); stroke-width: 3.4; } .diagram .flow text tspan.hpline { font-weight: 650; }
+.legend i.ring { width: 16px; height: 11px; border: 2.6px solid var(--ink); border-radius: 3px; background: none; } .legend i.tint { width: 16px; height: 11px; border-radius: 3px; background: #dc3c3d55; }
+@media (max-width: 640px) { table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; } table.stack tr:first-child, table.stack td:empty { display: none; } table.stack td { border: 0; padding: 2px 10px; }
+  table.stack tr { border-bottom: 1px solid var(--line); padding: 8px 0; } table.stack td::before { content: attr(data-h) ": "; color: var(--ink2); font-size: 12px; } table.stack td[data-h=""]::before { content: ""; }
+  .cond dl, .testcard dl { grid-template-columns: 1fr; gap: 2px; } .cond dt { margin-top: 6px; } main { padding: 12px; } }
 footer { max-width: 1180px; margin: 0 auto; padding: 20px; color: var(--ink2); font-size: 12px; }
 </style>
 </head>
@@ -160,6 +169,9 @@ function label(rec) {
     case "claims": return cut(rec.statement, 90);
     case "passages": return "“" + cut(rec.text, 88) + "”";
     case "models": return rec.name;
+    case "conditions": return rec.name;
+    case "phenotypes": return rec.hp.label + (rec.no_rule ? " (no rule)" : "");
+    case "expectations": return `${rec.hp.label}, expected in ${(latest(rec.condition, "conditions") || {name: rec.condition}).name}`;
     case "tests": return rec.prediction ? `${rec.prediction.observable}: ${expected(rec)}` : "No comparison";
     case "requests": return cut(rec.need, 90);
     case "work": return `${rec.item.kind} ${rec.item.target}`;
@@ -223,6 +235,8 @@ function gen(value) {
   return `<dl>${Object.entries(value).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${gen(v)}</dd>`).join("")}</dl>`;
 }
 const table = (heads, rows) => rows.length ? `<div class="scroll"><table><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ""}>${(r.cells || r).map(c => `<td${typeof c === "number" ? ' class="num"' : ""}>${typeof c === "number" ? fmt(c) : c}</td>`).join("")}</tr>`).join("")}</table></div>` : '<p class="muted">None.</p>';
+// A table whose rows become blocks on a narrow screen, each cell under its heading: for rows of words, not of numbers.
+const stacked = (heads, rows) => rows.length ? `<div class="scroll"><table class="stack"><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td data-h="${esc(heads[i])}">${c}</td>`).join("")}</tr>`).join("")}</table></div>` : '<p class="muted">None.</p>';
 const terms = context => {
   const out = [];
   for (const [group, value] of Object.entries(context || {})) {
@@ -282,15 +296,19 @@ const moduleName = id => id === SEVERAL ? "More than one module" : id === NONE ?
 const moduleLink = id => moduleEntry(id) ? `<a href="#/modules/${encodeURIComponent(id)}">${esc(moduleName(id))}</a>` : esc(moduleName(id));
 const homeOf = id => D.homes[id] || [NONE, null];
 // Which model's modules are in front. The system is one; a model's record only says where to look first.
-const VIEW = {model: D.model_id, scenario: -1, tracer: false};
+const VIEW = {model: D.model_id, scenario: -1, condition: "", tracer: false};
 const frontOf = () => { const m = D.models.find(m => m.id === VIEW.model); return m && m.front.length ? new Set(m.front) : new Set(MODULES.map(m => m.id)); };
 const inFrontFirst = ids => { const front = frontOf(), order = MODULES.map(m => m.id), rank = id => id === NONE ? 1e4 : id === SEVERAL ? 1e3 : (front.has(id) ? 0 : 100) + (order.includes(id) ? order.indexOf(id) : 50); return [...ids].sort((a, b) => rank(a) - rank(b)); };
 // Each substance has one colour everywhere.
 const SUBSTANCE = {copper: "copper", zinc: "zinc", iron: "iron"};
 const substanceClass = s => !s ? "plain" : s.startsWith("labelled ") ? "tracer" : SUBSTANCE[s] || "plain";
 const substanceColor = s => `var(--s-${substanceClass(s)})`;
-const HEALTHY = {label: "Healthy, nothing changed", perturbation: [], tests: [], series: D.scenarios.length ? {time: D.scenarios[0].series.time, healthy: D.scenarios[0].series.healthy, perturbed: D.scenarios[0].series.healthy} : {time: [], healthy: {}, perturbed: {}}};
-const scenario = () => D.scenarios[VIEW.scenario] || HEALTHY;
+const anySeries = (D.scenarios[0] || Object.values(D.conditions.runs)[0] || {}).series;
+const HEALTHY = {label: "Healthy, nothing changed", perturbation: [], tests: [], series: anySeries ? {time: anySeries.time, healthy: anySeries.healthy, perturbed: anySeries.healthy} : {time: [], healthy: {}, perturbed: {}}};
+// What is shown: a condition's own run if one is chosen, else the scenario, else health.
+const scenario = () => VIEW.condition ? D.conditions.runs[VIEW.condition] : D.scenarios[VIEW.scenario] || HEALTHY;
+const changedNow = () => !!VIEW.condition || VIEW.scenario >= 0;
+const nowWords = () => VIEW.condition ? "In this condition" : "In this scenario";
 const valueAt = (arm, name) => scenario().series[arm][name]?.at(-1);
 const changed = (h, p) => h != null && p != null && Math.abs(p - h) > 0.005 * Math.max(Math.abs(h), 1e-9);
 // healthy value, or healthy -> now with the direction marked
@@ -301,11 +319,124 @@ const nameOf = id => id.replace(/_/g, " ");
 // The unit a set of pools is counted in; pools counted in different units have no total.
 const unitOf = pools => { const units = [...new Set(pools.map(p => UNITS[p]))]; return units.length === 1 ? units[0] : null; };
 const UNITS = {}; for (const ref of D.model) for (const port of get(ref).outputs) UNITS[port.name] = port.units;
-// Where the scenario is chosen. A person's condition will be chosen here too.
+
+// ---------- conditions: a disease as settings of the model, and the phenotype terms the model then shows ----------
+// Everything here is read from D.conditions, which holds what the functions behind `mech phenotypes` returned when the
+// page was built. The page puts no rule in a group and counts nothing itself.
+const CV = D.conditions, CONDITIONS = all("conditions"), PHENOTYPES = all("phenotypes"), EXPECTATIONS = all("expectations");
+const ENTRY = {}, ENTRY_MODEL = {};
+for (const m of CV.models) for (const e of m.comparison) { ENTRY[parseRef(e.condition).id] = e; ENTRY_MODEL[parseRef(e.condition).id] = m; }
+const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
+const diseaseName = c => c.mondo ? capital(c.mondo.label) : c.name;
+const TERM_URL = {HP: "https://hpo.jax.org/browse/term/", MONDO: "https://monarchinitiative.org/"};
+const termId = id => `<span class="id">${esc(id)}</span> <a href="${TERM_URL[id.split(":")[0]]}${esc(id)}" target="_blank" rel="noopener" title="The term in its ontology">↗</a>`;
+const mondoOf = c => c.mondo ? `${esc(c.mondo.label)} ${termId(c.mondo.id)}` : '<span class="muted">no MONDO term</span>';
+const conditionLink = id => `<a href="#/conditions/${encodeURIComponent(id)}">${esc((latest(id, "conditions") || {name: id}).name)}</a>`;
+const phenotypeOfTerm = hpId => PHENOTYPES.find(p => p.hp.id === hpId && !p.no_rule) || PHENOTYPES.find(p => p.hp.id === hpId);
+const hpName = (hp, page = phenotypeOfTerm(hp.id)) => `${page ? `<a href="#/phenotypes/${encodeURIComponent(page.id)}">${esc(hp.label)}</a>` : esc(hp.label)} ${termId(hp.id)}`;
+// The rules under one condition, each with the group the library put it in. A rule in a "shown" group is one the model shows.
+const rulesOf = id => { const e = ENTRY[id]; return e && e.settable ? CV.rule_groups.flatMap(g => e.groups[g].map(r => ({...r, group: g}))) : []; };
+const isShown = r => CV.shown_groups.includes(r.group);
+const shownRules = id => rulesOf(id).filter(isShown);
+const marksNow = () => VIEW.condition ? shownRules(VIEW.condition) : [];
+const NOWHERE = {observables: [], written: [], pools: [], fluxes: [], components: [], modules: []};
+const readsOf = r => CV.reads[parseRef(r.rule).id] || NOWHERE;
+const readsFlux = (r, c, x) => readsOf(r).fluxes.some(([fc, fx]) => fc === c && fx === x), readsPool = (r, c, x) => readsOf(r).pools.some(([pc, px]) => pc === c && px === x);
+const unitsOf = r => r.comparison === "ratio_to_healthy" ? "× healthy" : r.units;
+const POPULATION = {adults: "adults", children: "children", infants: "infants", not_stated: "not stated by the source"};
+const populationOf = r => (get(r.rule, "phenotypes") || {}).population || "not_stated";
+const gives = r => r.value == null ? (r.lacks ? `not read: the model of this condition does not write ${r.lacks.join(", ")}` : "not read: the rule has no source") : `${fmt(r.value)} ${unitsOf(r)}`;
+const countsWhen = r => `${r.direction} ${fmt(r.threshold)} ${unitsOf(r)}`;
+const arrow = r => isShown(r) ? `<span class="${r.direction === "above" ? "up" : "down"}">${r.direction === "above" ? "▲" : "▼"}</span> ` : "";
+const frequencyCell = cell => (CV.frequency_terms[cell] || {label: cell}).label;
+// What the library says of an expected term: where the expectation comes from and how strong it is.
+function standing(a, ownId) {
+  const out = [], flag = (text, warn) => out.push(`<span class="flag${warn ? " warn" : ""}">${text}</span>`);
+  if (ownId && a.hp.id !== ownId) flag(`set against ${esc(a.hp.label)} <span class="id">${esc(a.hp.id)}</span>`);
+  if (a.basis && a.basis !== "file") flag(`rests on the literature${a.basis === "file and literature" ? ", and the annotation file has it too" : ", not on the annotation file"}: <a href="#/expectations/${encodeURIComponent(parseRef(a.expectation).id)}">the expectation</a>`, a.basis === "literature");
+  else if (a.standing) flag({expected: "expected, by the annotation file", reported: "only reported in the annotation file", not_seen: "looked for and not seen in the patients examined", excluded: "excluded in the annotation file"}[a.standing]);
+  if (a.by_count && a.pooled) flag(`${a.pooled.seen} of ${a.pooled.examined} patients in ${a.pooled.papers} paper${a.pooled.papers > 1 ? "s" : ""}`);
+  if (a.near_line) flag(`a count at the line: this standing rests on the convention that ${CV.conventions.few_examined} patients examined make a rate`, true);
+  if (a.frequency) flag(`frequency ${a.frequency.map(c => esc(frequencyCell(c))).join(", ")}`);
+  if (a.onset) flag(`onset ${a.onset.map(esc).join(", ")}`);
+  if (a.sex) flag(`limited to one sex: ${esc(a.sex)}`, true);
+  return out;
+}
+function flags(r) {
+  const out = [];
+  if (r.moving) out.push(`<span class="flag warn">still moving at the end of the run: ${fmt(r.earlier)} at day ${fmt(r.earlier_days)}</span>`);
+  if (r.limit) out.push(`<span class="flag warn">${r.limit.range_of === "not_stated" ? "a reference range whose population is not stated" : `a reference range of ${esc(r.limit.range_of)}`}, used for ${esc(r.limit.patients)}</span>`);
+  if (r.against) out.push(...standing(r.against, r.hp.id));
+  if (r.also) out.push(`<span class="flag">also on its line: ${r.also.map(t => esc(t.hp.label)).join(", ")}</span>`);
+  return out.join(" ") + (r.against && r.against.file_has ? `<br><span class="muted" style="font-size:13px">The annotation file has: ${esc(r.against.file_has)}</span>` : "");
+}
+// Rules as a table: the term by name and id, the reading with its value, the threshold and whose range it is.
+const ruleTable = (rules, withGroup) => stacked(["Phenotype term", "Reading", "The model gives", "Counts as shown when", "The range is for", withGroup ? "How it stands" : "Against what is expected"], rules.map(r => { const p = get(r.rule, "phenotypes");
+  return [`${arrow(r)}<a href="#/phenotypes/${encodeURIComponent(p.id)}"><b>${esc(r.hp.label)}</b></a><br>${termId(r.hp.id)}`, esc(p.reading.name), `<b>${esc(gives(r))}</b>`, esc(countsWhen(r)), esc(POPULATION[populationOf(r)]), `${withGroup ? `<b>${esc(CV.titles[r.group])}</b><br>` : ""}${flags(r)}`]; }));
+function settingsWords(settings) {
+  return settings.map(m => { const comp = latest(m.component, "components"), was = (D.parameter_values[refOf(comp)] || {})[m.parameter], units = (comp.parameters.find(x => x.name === m.parameter) || {}).units || "";
+    const now = m.value != null ? m.value : was != null ? was * m.factor : null, plain = units && !/ or /.test(units) ? " " + esc(units) : "";
+    return `<b>${esc(m.parameter)}</b> ${m.value != null ? `set to ${fmt(m.value)}` : `× ${fmt(m.factor)}`}${was != null ? ` (from ${fmt(was)} to ${fmt(now)}${plain})` : ""} in <a href="#/components/${encodeURIComponent(comp.id)}">${esc(shortName(comp.id))}</a>`; }).join("; ");
+}
+const settingsShort = settings => settings.map(m => m.value != null ? `${m.parameter} = ${fmt(m.value)}` : `${m.parameter} × ${fmt(m.factor)}`).join(", ");
+// Above a diagram: which disease is shown, by what settings and on what they rest; or, for a scenario, the conditions its settings lead to.
+function conditionLine() {
+  if (!VIEW.condition) {
+    const s = D.scenarios[VIEW.scenario]; if (!s || !s.conditions.length) return "";
+    return `<div class="card cond">${s.conditions.map(m => { const c = latest(m.condition, "conditions"), run = CV.runs[c.id];
+      const how = m.match === "same" ? "These are the settings recorded for" : m.match === "more" ? "These settings include those recorded for" : "This changes what is set for";
+      return `<p>${how} <b>${conditionLink(c.id)}</b> (${mondoOf(c)})${m.match === "same" ? "" : `, which is ${esc(settingsShort(c.settings))}`}${m.match !== "dial" && run.duration !== +s.duration ? `, run there for ${fmt(run.duration)} days` : ""}. <a href="#/conditions/${encodeURIComponent(c.id)}" data-condition="${esc(c.id)}">Show ${esc(c.name)}, with the phenotype terms the model shows →</a></p>`; }).join("")}</div>`;
+  }
+  const c = latest(VIEW.condition, "conditions"), run = CV.runs[c.id], e = ENTRY[c.id], cites = citedFor("conditions", c.id);
+  return `<div class="card cond"><p><b>${esc(c.name)}</b> · ${mondoOf(c)} · <a href="#/conditions/${encodeURIComponent(c.id)}">the condition and its comparison</a></p>
+    <dl><dt>Settings</dt><dd>${settingsWords(c.settings)}. Run for ${fmt(run.duration)} days, the components exchanging values every ${fmt(run.interval)} days.</dd>
+    <dt>Chosen because</dt><dd class="prose">${linkify(c.chosen)}</dd>
+    <dt>Rests on</dt><dd>${cites.map(x => `${sourceLink(paperOf(x).reference)} ${esc(x.says)} <a href="#/citations/${encodeURIComponent(x.id)}">quote</a>`).join("<br>") || '<span class="muted">no source cited</span>'}</dd>
+    ${e.patients !== "adults" ? `<dt>Patients</dt><dd>The patients are ${esc(e.patients)}; the model is an adult.</dd>` : ""}</dl></div>`;
+}
+// Under a diagram: every term the model shows, named, with its value and threshold. `ids` keeps those read in some components.
+function conditionFindings(ids) {
+  if (!VIEW.condition) return "";
+  const c = latest(VIEW.condition, "conditions"), e = ENTRY[c.id], here = r => !ids || readsOf(r).components.some(x => ids.includes(x));
+  const shown = shownRules(c.id), mine = shown.filter(here), missed = rulesOf(c.id).filter(r => r.group === "missed" && here(r));
+  return `<h3>Abnormal by a sourced threshold${ids ? ", read here" : ""}: ${mine.length} phenotype term${mine.length === 1 ? "" : "s"}${ids && mine.length !== shown.length ? ` of the ${shown.length} the model shows` : ""}</h3>
+    ${mine.length ? ruleTable(mine, true) : `<p class="muted">${shown.length ? "None of the terms the model shows is read here." : "Under this condition no rule's reading crosses its threshold: the model shows no phenotype term."}</p>`}
+    ${missed.length ? `<h3>Expected of the condition and not shown${ids ? ", read here" : ""}: ${missed.length}</h3>${ruleTable(missed, true)}` : ""}
+    <p class="muted">On the diagram, a heavy outline with a named badge marks what one of these rules reads. A pool or flux that is only tinted or coloured differs from healthy, and no rule with a sourced threshold says it is abnormal. <a href="#/conditions/${encodeURIComponent(c.id)}">All ${e.rules} rules and the ${e.expected_terms} expected terms →</a></p>`;
+}
+const markLegend = () => VIEW.condition ? '<span><i class="sw ring"></i>heavy outline and a named badge: abnormal by a sourced threshold</span><span><i class="sw tint"></i>tinted only: differs from healthy, no rule reads it</span>' : "";
+// What a badge says when pointed at.
+const markCard = r => { const p = get(r.rule, "phenotypes"); return {title: r.hp.label, kind: r.hp.id, where: CV.titles[r.group], rows: [["Reading", p.reading.name], ["The model gives", gives(r) + (r.moving ? `, still moving at the end of the run (${fmt(r.earlier)} at day ${fmt(r.earlier_days)})` : "")],
+  ["Counts as shown", countsWhen(r)], ["The range is for", POPULATION[populationOf(r)] + (r.limit ? `; the patients are ${r.limit.patients}` : "")], ["Read from", readsOf(r).observables.join(", ")]]}; };
+const markArrows = marks => [...new Set(marks.map(r => r.direction))].map(d => `<tspan class="${d === "above" ? "up" : "down"}">${d === "above" ? "▲" : "▼"}</tspan>`).join("") + " ";
+// A short badge on a module or the rail: the term if it fits, else how many.
+function chip(marks, right, baseline, room, where) {
+  if (!marks.length) return "";
+  const text = marks.length === 1 && marks[0].hp.label.length <= room ? marks[0].hp.label : `${marks.length} HP term${marks.length > 1 ? "s" : ""}`, w = text.length * 5.7 + 28;
+  const card = marks.length === 1 ? markCard(marks[0]) : {title: `${marks.length} phenotype terms read in ${where}`, kind: "abnormal by a sourced threshold", rows: [["Shown", marks.map(r => `${r.hp.label} (${r.hp.id}): ${gives(r)}, ${countsWhen(r)} counts${r.moving ? ", still moving" : ""}`)]]};
+  return `<g class="mark" ${tipCard(card)}><rect x="${right - w}" y="${baseline - 13}" width="${w}" height="18" rx="9"/><text x="${right - w + 8}" y="${baseline}">${markArrows(marks)}${esc(text)}</text></g>`;
+}
+// Where the scenario or the condition is chosen.
 function selectors(withModel) {
-  const own = D.models.filter(m => m.in_system);
-  return `<div class="filters selectors">${D.scenarios.length ? `<label>Scenario <select data-view="scenario"><option value="-1">${esc(HEALTHY.label)}</option>${D.scenarios.map((s, i) => `<option value="${i}"${i === VIEW.scenario ? " selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>` : ""}
-    ${withModel && own.length > 1 ? `<label>In front <select data-view="model">${own.map(m => `<option value="${esc(m.id)}"${m.id === VIEW.model ? " selected" : ""}>${esc(m.name)}</option>`).join("")}<option value=""${VIEW.model ? "" : " selected"}>the whole system</option></select></label>` : ""}</div>`;
+  const own = D.models.filter(m => m.in_system), can = id => !!CV.runs[id];
+  const names = s => s.conditions.filter(m => m.match === "same").map(m => latest(m.condition, "conditions").name);
+  const option = c => `<option value="${esc(c.id)}"${c.id === VIEW.condition ? " selected" : ""}${can(c.id) ? "" : " disabled"}>${esc(diseaseName(c))}${c.mondo ? "" : " (no MONDO term)"}${can(c.id) ? "" : c.settable ? " — its model is not part of this system" : " — cannot be set yet"}</option>`;
+  const groups = CV.models.map(m => `<optgroup label="${esc(m.name)}">${m.comparison.map(e => latest(parseRef(e.condition).id, "conditions")).sort((a, b) => can(b.id) - can(a.id) || diseaseName(a).localeCompare(diseaseName(b))).map(option).join("")}</optgroup>`).join("");
+  const unset = CONDITIONS.filter(c => !c.settable);
+  return `<div class="filters selectors">${CONDITIONS.length ? `<label>Condition <select data-view="condition"><option value="">none chosen</option>${groups}</select></label>` : ""}
+    ${D.scenarios.length ? `<label>Scenario <select data-view="scenario"><option value="-1">${esc(HEALTHY.label)}</option>${D.scenarios.map((s, i) => `<option value="${i}"${i === VIEW.scenario ? " selected" : ""}>${esc(s.label)}${names(s).length ? " · " + esc(names(s).join(", ")) : ""}</option>`).join("")}</select></label>` : ""}
+    ${withModel && own.length > 1 ? `<label>In front <select data-view="model">${own.map(m => `<option value="${esc(m.id)}"${m.id === VIEW.model ? " selected" : ""}>${esc(m.name)}</option>`).join("")}<option value=""${VIEW.model ? "" : " selected"}>the whole system</option></select></label>` : ""}</div>
+    ${unset.length ? `<p class="muted" style="margin:-4px 0 8px;font-size:13px">Cannot be set yet: ${unset.map(c => `${conditionLink(c.id)} needs ${esc(cut(c.needs.map(n => n.what).join("; "), 230))}`).join(" ")}</p>` : ""}${live(conditionLine)}`;
+}
+// A diagram with what is said of the condition under it.
+const underCondition = (diagram, ids) => `<div class="card">${live(diagram)}</div>${live(() => conditionFindings(ids))}`;
+// Phenotype rules whose reading comes from some components: what the model could show there.
+function rulesReading(ids) {
+  const here = PHENOTYPES.filter(p => (CV.reads[p.id] || NOWHERE).components.some(c => ids.includes(c))); if (!here.length) return "";
+  const places = p => { const rd = CV.reads[p.id]; return [...rd.pools.filter(([c]) => ids.includes(c)).map(([, x]) => esc(nameOf(x))), ...rd.fluxes.filter(([c]) => ids.includes(c)).map(([c, x]) => esc(fluxLabel(c, x)))].join(", "); };
+  const showing = p => CONDITIONS.filter(c => shownRules(c.id).some(r => parseRef(r.rule).id === p.id)).map(c => conditionLink(c.id)).join(", ");
+  return fold("Phenotype terms read from it", here.length, () => `<p class="muted">A rule is an HP term with the reading and the sourced threshold that count as showing it. These read what is written or held here.</p>${stacked(["Phenotype term", "Reads", "Pools and fluxes here", "Counts as shown when", "Shown under"], here.map(p => [hpName(p.hp, p), p.no_rule ? `<span class="id">${esc(p.no_rule.observable)}</span>` : `${esc(p.reading.name)} <span class="id">${esc(CV.reads[p.id].observables.join(", "))}</span>`, places(p),
+    p.no_rule ? '<span class="muted">no sourced threshold yet</span>' : esc(countsWhen({...p, units: p.reading.units})), p.no_rule ? "" : showing(p) || '<span class="muted">no condition</span>']))}`);
 }
 
 // ---------- genes: read by the equations, or only named ----------
@@ -327,9 +458,10 @@ function geneTable(componentIds) {
   }
   const where = x => `<b>${esc(fluxLabel(x.id, x.reaction))}</b> <span class="muted">(${esc(shortName(x.id))})</span>`;
   const rows = Object.entries(genes).sort((a, b) => !!b[1].dial.length - !!a[1].dial.length || a[0].localeCompare(b[0]));
-  const dials = rows.filter(r => r[1].dial.length).length;
+  const dials = rows.filter(r => r[1].dial.length).length, setBy = gene => CONDITIONS.filter(c => (CV.genes[c.id] || []).includes(gene));
   return rows.length ? `<p class="muted">${dials} of ${rows.length} genes are dials: the equations read something that stands for them, so changing the gene changes the model. The other ${rows.length - dials} are named on a flux to say what carries it out, and change nothing.</p>
-    ${table(["Gene", "Protein", "In the model", "Fluxes whose equation reads it", "Fluxes it is only named on"], rows.map(([gene, g]) => [geneBadge(gene, g.dial.length), esc(g.name || ""), g.dial.length ? `<b>dial</b><br><span class="id">${esc((SYS.genes[gene] || []).join(", "))}</span>` : NOT_MODELLED, g.dial.map(where).join("<br>"), g.named.map(x => `${where(x)}: ${esc(x.role)}`).join("<br>")]))}` : '<p class="muted">No gene is named here.</p>';
+    ${table(["Gene", "Protein", "In the model", "Conditions that set it", "Fluxes whose equation reads it", "Fluxes it is only named on"], rows.map(([gene, g]) => [geneBadge(gene, g.dial.length), esc(g.name || ""), g.dial.length ? `<b>dial</b><br><span class="id">${esc((SYS.genes[gene] || []).join(", "))}</span>` : NOT_MODELLED,
+      setBy(gene).map(c => `<a href="#/conditions/${encodeURIComponent(c.id)}" data-condition="${esc(c.id)}">${esc(c.name)}</a> <span class="muted">${esc(settingsShort(c.settings))}</span>`).join("<br>") || '<span class="muted">none recorded</span>', g.dial.map(where).join("<br>"), g.named.map(x => `${where(x)}: ${esc(x.role)}`).join("<br>")]))}` : '<p class="muted">No gene is named here.</p>';
 }
 
 // ---------- diagrams ----------
@@ -357,75 +489,105 @@ function systemDiagram() {
   for (const f of SYS.flows) {
     const sum = arm => f.fluxes.reduce((s, [c, r]) => s + (valueAt(arm, readAs(c, r)) ?? NaN), 0), a = sum("healthy"), b = sum("perturbed"), known = !isNaN(a);
     const units = FLUX_DEFS[f.fluxes[0][0]][f.fluxes[0][1]].units, l = f.label_at, two = known && (changed(a, b) || l.width < 130), lines = [...wrap(f.label, Math.floor(l.width / 6)), ...(two ? [""] : [])];  // the amount on a line of its own when it is long or the room is narrow
-    const at = l.beside ? l.y - (lines.length - 1) * 7 + 1 : l.y - lines.length * 14, card = f.fluxes.length === 1 ? fluxCard(...f.fluxes[0]) : {title: `${f.substance} leaving in ${f.label}`, kind: "routes drawn as one", where: moduleName(f.from), rows: f.fluxes.map(([c, r]) => [fluxLabel(c, r), `${amount(valueAt("healthy", readAs(c, r)), valueAt("perturbed", readAs(c, r)))} ${units}`])};
-    svg += `<g class="flow${dim(f.from, f.to)}" ${tipCard(card)}><path d="${line(f.points)}" stroke="${substanceColor(f.substance)}" marker-end="url(#to-${substanceClass(f.substance)})"/><path d="${line(f.points)}" class="reach"/>
-      <text x="${l.x}" y="${at}" text-anchor="${l.anchor}">${lines.map((t, i) => `<tspan x="${l.x}" dy="${i ? 14 : 0}"${i && !t ? ` class="value${changeClass(a, b)}"` : ""}>${t ? esc(t) : amount(a, b)}</tspan>`).join("")}<tspan x="${l.x}" dy="14" class="value">${known && !two ? `${amount(a, b)} ` : ""}${esc(units)} ${esc(f.substance)}</tspan></text></g>`;
+    const marks = marksNow().filter(r => f.fluxes.some(([c, x]) => readsFlux(r, c, x))), named = marks.map(r => `<tspan x="${l.x}" dy="14" class="hpline">${markArrows([r])}${esc(cut(r.hp.label, Math.floor(l.width / 5.6)))}</tspan>`).join("");
+    const at = l.beside ? l.y - (lines.length - 1 + marks.length) * 7 + 1 : l.y - (lines.length + marks.length) * 14, card = f.fluxes.length === 1 ? fluxCard(...f.fluxes[0]) : {title: `${f.substance} leaving in ${f.label}`, kind: "routes drawn as one", where: moduleName(f.from), rows: f.fluxes.map(([c, r]) => [fluxLabel(c, r), `${amount(valueAt("healthy", readAs(c, r)), valueAt("perturbed", readAs(c, r)))} ${units}`])};
+    if (marks.length) card.rows.push(["Abnormal by a sourced threshold", marks.map(r => `${r.hp.label} (${r.hp.id}): ${gives(r)}, ${countsWhen(r)} counts`)]);
+    svg += `<g class="flow${dim(f.from, f.to)}" ${tipCard(card)}><path d="${line(f.points)}" stroke="${substanceColor(f.substance)}"${marks.length ? ' style="stroke-width:3"' : ""} marker-end="url(#to-${substanceClass(f.substance)})"/><path d="${line(f.points)}" class="reach"/>
+      <text x="${l.x}" y="${at}" text-anchor="${l.anchor}">${lines.map((t, i) => `<tspan x="${l.x}" dy="${i ? 14 : 0}"${i && !t ? ` class="value${changeClass(a, b)}"` : ""}>${t ? esc(t) : amount(a, b)}</tspan>`).join("")}<tspan x="${l.x}" dy="14" class="value">${known && !two ? `${amount(a, b)} ` : ""}${esc(units)} ${esc(f.substance)}</tspan>${named}</text></g>`;
   }
   for (const r of SYS.rail) {
     const [x0, y0, x1, y1] = r.box, reads = [...new Set(SYS.acts.filter(a => a.from === r.id).flatMap(a => a.values))]; let x = x0 + 10;
-    svg += `<a href="#/modules/${r.id}" class="rail${dim(r.id)}"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="6"/><text x="${x0 + 10}" y="${y0 + 17}" class="nname">${esc(r.name)}</text>${reads.map(v => { const hv = valueAt("healthy", v), pv = valueAt("perturbed", v), on = changed(hv, pv), text = `${nameOf(v).replace(/ (function|factor)$/, "")}${on ? ` ${times(hv, pv)}` : ""}`, out = `<tspan x="${x}" class="${on ? "hit" : ""}">${esc(text)}</tspan>`; x += text.length * 6.3 + 14; return out; }).join("").replace(/^/, `<text y="${y0 + 35}">`)}</text></a>`;
+    const marks = marksNow().filter(q => readsOf(q).modules.includes(r.id));
+    svg += `<a href="#/modules/${r.id}" class="rail${dim(r.id)}${marks.length ? " marked" : ""}"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="6"/><text x="${x0 + 10}" y="${y0 + 17}" class="nname">${esc(r.name)}</text>${reads.map(v => { const hv = valueAt("healthy", v), pv = valueAt("perturbed", v), on = changed(hv, pv), text = `${nameOf(v).replace(/ (function|factor)$/, "")}${on ? ` ${times(hv, pv)}` : ""}`, out = `<tspan x="${x}" class="${on ? "hit" : ""}">${esc(text)}</tspan>`; x += text.length * 6.3 + 14; return out; }).join("").replace(/^/, `<text y="${y0 + 35}">`)}</text>${chip(marks, x1 - 6, y0 + 18, 24, r.name)}</a>`;
   }
   for (const m of SYS.modules) {
-    const [x0, y0, x1, y1] = m.box, count = m.components.length;
-    svg += `<a href="#/modules/${m.id}" class="module${dim(m.id)}"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="10"/><text x="${x0 + 14}" y="${y0 + 24}" class="mname">${esc(m.name)}</text>
+    const [x0, y0, x1, y1] = m.box, count = m.components.length, marks = marksNow().filter(r => readsOf(r).modules.includes(m.id));
+    svg += `<a href="#/modules/${m.id}" class="module${dim(m.id)}${marks.length ? " marked" : ""}"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="10"/><text x="${x0 + 14}" y="${y0 + 24}" class="mname">${esc(m.name)}</text>
       ${m.holds.map((held, i) => { const unit = unitOf(held.pools), sum = arm => unit ? held.pools.reduce((s, p) => s + (valueAt(arm, p) ?? NaN), 0) : NaN, a = sum("healthy"), b = sum("perturbed"), [fill, opacity] = ratioFill(a ? b / a : null), y = y0 + 36 + i * 24;
         return `<rect x="${x0 + 10}" y="${y}" width="${x1 - x0 - 20}" height="20" rx="4" class="held" style="fill:${fill};fill-opacity:${opacity};stroke:${substanceColor(held.substance)}"/><text x="${x0 + 18}" y="${y + 14}" class="nsub">${esc(held.substance)} ${isNaN(a) ? "" : `${amount(a, b)} ${esc(unit)}`}${!isNaN(a) && changed(a, b) ? ` (${times(a, b)})` : ""}</text>`; }).join("")}
-      <text x="${x0 + 14}" y="${y1 - 10}" class="nsub">${count} component${count > 1 ? "s" : ""} · open →</text></a>`;
+      <text x="${x0 + 14}" y="${y1 - 10}" class="nsub">${count} component${count > 1 ? "s" : ""} · open →</text>${chip(marks, x1 - 10, y1 - 10, Math.floor((x1 - x0 - 160) / 5.7), m.name)}</a>`;
   }
   const kinds = [...new Set(SYS.flows.map(f => f.substance))];
-  return `<div class="legend">${kinds.map(k => `<span><i style="background:${substanceColor(k)};height:3px"></i>${esc(k)}</span>`).join("")}<span><i class="dots"></i>sets a factor, carries nothing</span>${VIEW.scenario >= 0 ? `<span><b class="up">higher</b> / <b class="down">lower</b> than healthy</span><span><i class="dots hit"></i>changed by the scenario</span>` : ""}</div>
+  return `<div class="legend">${kinds.map(k => `<span><i style="background:${substanceColor(k)};height:3px"></i>${esc(k)}</span>`).join("")}<span><i class="dots"></i>sets a factor, carries nothing</span>${changedNow() ? `<span><b class="up">higher</b> / <b class="down">lower</b> than healthy</span><span><i class="dots hit"></i>changed by the ${VIEW.condition ? "condition's settings" : "scenario"}</span>` : ""}${markLegend()}</div>
     <div class="scroll"><svg viewBox="0 0 ${w} ${h}" style="min-width:900px;max-width:${w}px;width:100%" class="diagram" role="img" aria-label="The system: modules, what passes between them, what enters and what leaves the body">${markers()}<text x="12" y="14" class="nsub">What acts on the modules</text>${svg}</svg></div>`;
 }
 // One panel: pools and fluxes at the places given.
 function panelDiagram(p) {
   const nodes = Object.fromEntries(p.nodes.map(n => [n.id, n])), pad = 4;
   let svg = "";
+  // Each term the model shows is named once in a panel, at a flux or pool its reading comes from; everything it reads is outlined.
+  const ringed = new Set(), badges = [];
+  for (const r of marksNow()) {
+    const pools = p.nodes.filter(n => n.kind === "pool" && readsPool(r, n.component, n.id)), edges = p.edges.filter(e => readsFlux(r, e.component, e.reaction));
+    for (const x of [...pools, ...edges]) ringed.add(x.id);
+    const ends = edges.map(e => nodes[e.to]?.kind === "out" ? nodes[e.to] : nodes[e.from]?.kind === "in" ? nodes[e.from] : {id: "on:" + e.id, box: [(e.line[0][0] + e.line[1][0]) / 2, (e.line[0][1] + e.line[1][1]) / 2, (e.line[0][0] + e.line[1][0]) / 2, (e.line[0][1] + e.line[1][1]) / 2]});
+    const places = [...ends, ...pools]; if (!places.length) continue;
+    // Of the places around them (above or below, centred or to one side), the one that covers the fewest labels, boxes and badges.
+    const text = wrap(r.hp.label + (r.moving ? " (still moving)" : ""), 27), w = Math.max(...text.map(t => t.length)) * 5.4 + 24, h = text.length * 11 + 7;
+    const taken = at => [...p.edges.map(e => e.label.box), ...p.nodes.filter(n => n.id !== at.id).map(n => n.box), ...badges.map(q => [q.x, q.y, q.x + q.w, q.y + q.h])];
+    const crowd = at => p.edges.filter(e => e.from === at.id || e.to === at.id).length;  // a pool many fluxes meet has little room round it
+    const covers = (x, y, boxes) => boxes.filter(q => x < q[2] && x + w > q[0] && y < q[3] && y + h > q[1]).length;
+    const tries = places.flatMap(at => [at.box[1] + 4 - h, at.box[3] - 4].flatMap((y, below) => [(at.box[0] + at.box[2]) / 2 - w / 2, at.box[0] - 8, at.box[2] + 8 - w].map((x, side) => ({x, y, cost: 10 * covers(x, y, taken(at)) + below + side / 10 + crowd(at) / 2}))));
+    const {x, y} = tries.reduce((best, t) => t.cost < best.cost ? t : best);
+    badges.push({x, y, w, h, html: `<a href="#/phenotypes/${encodeURIComponent(parseRef(r.rule).id)}" class="mark" ${tipCard(markCard(r))}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/><text x="${x + 6}" y="${y + 11.5}">${markArrows([r])}${text.map((t, i) => `<tspan x="${x + 18}"${i ? ' dy="11"' : ""}>${esc(t)}</tspan>`).join("")}</text></a>`});
+  }
+  const readers = n => VIEW.condition ? rulesOf(VIEW.condition).filter(r => readsPool(r, n.component, n.id)).map(r => `${r.hp.label}: ${isShown(r) ? "shown" : "not shown"}, ${gives(r)}, ${countsWhen(r)} counts`)
+    : PHENOTYPES.filter(q => !q.no_rule && (CV.reads[q.id] || NOWHERE).pools.some(([c, x]) => c === n.component && x === n.id)).map(q => q.hp.label);
   for (const e of p.edges) {
     const name = readAs(e.component, e.reaction), h = valueAt("healthy", name), q = valueAt("perturbed", name), hit = isHit(e.component, e.reaction), idle = h === 0 && q === 0;
     const dials = Object.keys(dialsOn(e.component, e.reaction)), named = namedOn(e.component, e.reaction).map(x => x.gene).filter(g => !dials.includes(g)), shown = named.slice(0, Math.max(0, 2 - dials.length));
     const l = e.label, rows = [...l.lines.map(t => `<tspan x="${l.x}" dy="12.5">${esc(t)}</tspan>`), ...(h == null ? [] : [`<tspan x="${l.x}" dy="12.5" class="value${changeClass(h, q)}">${amount(h, q)}</tspan>`]),
       ...(dials.length || named.length ? [`<tspan x="${l.x}" dy="12.5">${dials.map(g => `<tspan class="dialname">${esc(g)}</tspan>`).join(" ")}${shown.length || named.length ? `<tspan class="onlynamed"> (${esc(shown.join(", "))}${named.length > shown.length ? `${shown.length ? " " : ""}+${named.length - shown.length}` : ""})</tspan>` : ""}</tspan>`] : [])];
-    svg += `<g class="flow${idle ? " idle" : ""}" ${tipCard(fluxCard(e.component, e.reaction))}><path d="${line(e.line)}" stroke="${hit ? "var(--s-hit)" : substanceColor(e.substance)}" ${hit ? 'stroke-dasharray="6 4"' : ""} marker-end="url(#to-${hit ? "hit" : substanceClass(e.substance)})"/><path d="${line(e.line)}" class="reach"/><text x="${l.x}" y="${l.y - 12.5}" text-anchor="${l.anchor}">${rows.join("")}</text></g>`;
+    svg += `<g class="flow${idle ? " idle" : ""}" ${tipCard(fluxCard(e.component, e.reaction))}><path d="${line(e.line)}" stroke="${hit ? "var(--s-hit)" : substanceColor(e.substance)}" ${hit ? 'stroke-dasharray="6 4"' : ""}${ringed.has(e.id) ? ' style="stroke-width:3"' : ""} marker-end="url(#to-${hit ? "hit" : substanceClass(e.substance)})"/><path d="${line(e.line)}" class="reach"/><text x="${l.x}" y="${l.y - 12.5}" text-anchor="${l.anchor}">${rows.join("")}</text></g>`;
   }
   for (const n of Object.values(nodes)) {
     const [x0, y0, x1, y1] = n.box, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     if (n.kind === "pool") {
       const h = valueAt("healthy", n.id), q = valueAt("perturbed", n.id), [fill, opacity] = ratioFill(h ? q / h : null), port = portOf(n.id);
-      svg += `<a href="#/components/${encodeURIComponent(n.component)}" class="pool" ${tipCard({title: nameOf(n.id), kind: n.substance ? `pool of ${n.substance}` : "a pool, not of a substance that moves", where: shortName(n.component), rows: [["What it is", port.description === n.id ? "" : port.description], ["Held in", n.compartment], ["Amount", h == null ? "" : `${amount(h, q)} ${port.units}${changed(h, q) ? ` (${times(h, q)} healthy)` : ""}`]]})}>
-        <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="8" style="fill:var(--surface);stroke:none"/><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="8" style="fill:${fill};fill-opacity:${opacity};stroke:${substanceColor(n.substance)}"/>
+      svg += `<a href="#/components/${encodeURIComponent(n.component)}" class="pool" ${tipCard({title: nameOf(n.id), kind: n.substance ? `pool of ${n.substance}` : "a pool, not of a substance that moves", where: shortName(n.component), rows: [["What it is", port.description === n.id ? "" : port.description], ["Held in", n.compartment], ["Amount", h == null ? "" : `${amount(h, q)} ${port.units}${changed(h, q) ? ` (${times(h, q)} healthy)` : ""}`], ["Phenotype rules that read it", readers(n).length ? readers(n) : null]]})}>
+        <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="8" style="fill:var(--surface);stroke:none"/><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="8" style="fill:${fill};fill-opacity:${opacity};stroke:${ringed.has(n.id) ? "var(--ink);stroke-width:3.2" : substanceColor(n.substance)}"/>
         <text x="${cx}" y="${cy - 3}" text-anchor="middle" class="nname">${esc(cut(nameOf(n.id), 20))}</text><text x="${cx}" y="${cy + 12}" text-anchor="middle" class="nsub">${h == null ? esc(n.compartment) : `${amount(h, q)} ${esc(port.units.length < 9 ? port.units : "")}`}</text></a>`;
     } else {
       const lines = wrap(n.label, 21), body = `<text x="${cx}" y="${cy - (lines.length - 1) * 6.5 + 4}" text-anchor="middle" class="${n.kind === "module" ? "nname" : "terminal"}">${lines.map((t, i) => `<tspan x="${cx}" dy="${i ? 13 : 0}">${esc(t)}</tspan>`).join("")}</text>`;
       svg += n.kind === "module" ? `<a href="#/modules/${n.module}" class="stub" ${tipAttr(`Open ${n.label}`)}><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="8"/>${body}</a>` : body;
     }
   }
-  return `<svg viewBox="${-pad} ${-pad} ${p.width + 2 * pad} ${p.height + 2 * pad}" style="width:${p.width + 2 * pad}px;min-width:${Math.min(p.width, p.tile ? 420 : p.width * 0.8)}px;max-width:100%" class="diagram panel" role="img" aria-label="Pools and fluxes${p.substance ? " of " + esc(p.substance) : ""}">${markers()}${svg}</svg>`;
+  // Badges stand above what they name and may reach past the panel's own edges: the picture is widened to hold them.
+  const left = Math.min(-pad, ...badges.map(b => b.x - 2)), top = Math.min(-pad, ...badges.map(b => b.y - 2)), wide = Math.max(p.width + pad, ...badges.map(b => b.x + b.w + 2)) - left, tall = Math.max(p.height + pad, ...badges.map(b => b.y + b.h + 2)) - top;
+  svg += badges.map(b => b.html).join("");
+  return `<svg viewBox="${left} ${top} ${wide} ${tall}" style="width:${wide}px;min-width:${Math.min(p.width, p.tile ? 420 : p.width * 0.8)}px;max-width:100%" class="diagram panel" role="img" aria-label="Pools and fluxes${p.substance ? " of " + esc(p.substance) : ""}">${markers()}${svg}</svg>`;
 }
 function panelsView(panels) {
   if (!panels.length) return '<p class="muted">Nothing here holds a pool: its values are computed from what others hold, or are settings.</p>';
   const of = kind => panels.filter(p => p.kind === kind), substances = [...new Set(of("mass").map(p => p.substance))], tracers = of("tracer");
   const anyGene = panels.some(p => p.edges.some(e => Object.keys(dialsOn(e.component, e.reaction)).length || namedOn(e.component, e.reaction).length));
-  return `<div class="legend">${substances.map(k => `<span><i style="background:${substanceColor(k)};height:3px"></i>${esc(k)}${(unit => unit ? `, ${esc(unit)} and ${esc(unit)}/day` : "")(unitOf(of("mass").filter(p => p.substance === k).flatMap(p => p.nodes.filter(n => n.kind === "pool").map(n => n.id))))}</span>`).join("")}${anyGene ? '<span><b>GENE</b> a dial: its equation reads it</span><span><i class="muted">(GENE)</i> named, not modelled</span>' : ""}${VIEW.scenario >= 0 ? '<span><b class="up">higher</b> / <b class="down">lower</b> than healthy</span><span><i class="dots hit"></i>flux whose equation the scenario changes</span>' : ""}<span class="muted">faint: carrying nothing</span></div>
+  return `<div class="legend">${substances.map(k => `<span><i style="background:${substanceColor(k)};height:3px"></i>${esc(k)}${(unit => unit ? `, ${esc(unit)} and ${esc(unit)}/day` : "")(unitOf(of("mass").filter(p => p.substance === k).flatMap(p => p.nodes.filter(n => n.kind === "pool").map(n => n.id))))}</span>`).join("")}${anyGene ? '<span><b>GENE</b> a dial: its equation reads it</span><span><i class="muted">(GENE)</i> named, not modelled</span>' : ""}${changedNow() ? `<span><b class="up">higher</b> / <b class="down">lower</b> than healthy</span><span><i class="dots hit"></i>flux whose equation the ${VIEW.condition ? "condition" : "scenario"} changes</span>` : ""}${markLegend()}<span class="muted">faint: carrying nothing</span></div>
     ${of("mass").map(p => `<div class="scroll">${panelDiagram(p)}</div>`).join("")}
     ${of("other").length ? `<h3>${substances.length || !of("other").some(p => !p.tile) ? "Proteins, cells and signals" : "Pools, with no substance recorded"}</h3><div class="tilesrow">${of("other").map(p => `<div class="scroll">${panelDiagram(p)}</div>`).join("")}</div>` : ""}
     ${tracers.length ? `<p><label><input type="checkbox" data-view="tracer"${VIEW.tracer ? " checked" : ""}> Show the labelled dose (${tracers.reduce((s, p) => s + p.nodes.filter(n => n.kind === "pool").length, 0)} pools that follow a tracer; empty unless a dose is given)</label></p>${VIEW.tracer ? tracers.map(p => `<div class="scroll">${panelDiagram(p)}</div>`).join("") : ""}` : ""}`;
 }
 const fluxTable = componentIds => { const rows = componentIds.flatMap(id => (D.structure[refOf(latest(id))]?.reactions || []).map(rx => ({id, rx, d: (FLUX_DEFS[id] || {})[rx.id]}))).filter(r => VIEW.tracer || !modulesTracer(r.rx));
-  return table(["Flux", "From, to", "Healthy", ...(VIEW.scenario >= 0 ? ["In this scenario"] : []), "Units", "Genes"], rows.map(({id, rx, d}) => { const h = valueAt("healthy", d?.readable_as), p = valueAt("perturbed", d?.readable_as);
-    return [`<b>${esc(d ? d.label : nameOf(rx.id))}</b><br><span class="id">${esc(rx.id)}</span>`, d ? `${esc(d.from)} → ${esc(d.to)}` : "", fmt(h), ...(VIEW.scenario >= 0 ? [`<span class="${changeClass(h, p).trim()}">${fmt(p)}</span>${changed(h, p) ? ` <span class="muted">${times(h, p)}</span>` : ""}`] : []), esc(d ? d.units : ""), geneCell(id, rx.id)]; })); };
+  return table(["Flux", "From, to", "Healthy", ...(changedNow() ? [nowWords()] : []), "Units", "Genes"], rows.map(({id, rx, d}) => { const h = valueAt("healthy", d?.readable_as), p = valueAt("perturbed", d?.readable_as);
+    return [`<b>${esc(d ? d.label : nameOf(rx.id))}</b><br><span class="id">${esc(rx.id)}</span>`, d ? `${esc(d.from)} → ${esc(d.to)}` : "", fmt(h), ...(changedNow() ? [`<span class="${changeClass(h, p).trim()}">${fmt(p)}</span>${changed(h, p) ? ` <span class="muted">${times(h, p)}</span>` : ""}`] : []), esc(d ? d.units : ""), geneCell(id, rx.id)]; })); };
 const modulesTracer = rx => [...rx.reactants, ...rx.products].some(p => (SYS.substances[p] || "").startsWith("labelled "));
 function balanceTables() {
   const out = {};
   for (const f of SYS.flows) if (!f.to) for (const [c, r] of f.fluxes) (out[f.substance] ||= []).push({c, r, d: FLUX_DEFS[c][r], h: valueAt("healthy", readAs(c, r)), p: valueAt("perturbed", readAs(c, r))});
   const share = (v, total) => total > 0 ? `${Math.round(100 * v / total)}%` : "";
   return Object.entries(out).map(([substance, rs]) => { const th = rs.reduce((s, r) => s + r.h, 0), tp = rs.reduce((s, r) => s + r.p, 0);
-    return `<h3>Where ${esc(substance)} leaves the body, mg/day</h3>${table(["Route", "Module", "Healthy", "Share", "In this scenario", "Share"], [...rs.sort((a, b) => b.h - a.h).map(r => [`<b>${esc(r.d.label)}</b>`, moduleLink(SYS.module_of[r.c]), fmt(r.h), share(r.h, th), fmt(r.p), share(r.p, tp)]), ["<i>all routes</i>", "", fmt(th), "", fmt(tp), ""]])}`; }).join("");
+    return `<h3>Where ${esc(substance)} leaves the body, mg/day</h3>${table(["Route", "Module", "Healthy", "Share", nowWords(), "Share"], [...rs.sort((a, b) => b.h - a.h).map(r => [`<b>${esc(r.d.label)}</b>`, moduleLink(SYS.module_of[r.c]), fmt(r.h), share(r.h, th), fmt(r.p), share(r.p, tp)]), ["<i>all routes</i>", "", fmt(th), "", fmt(tp), ""]])}`; }).join("");
 }
 // The parts of a page that follow the selectors; drawn again when one changes.
 let LIVE = [];
 const live = build => { LIVE.push(build); return `<div data-live="${LIVE.length - 1}"></div>`; };
 const drawLive = (inside = document) => { inside.querySelectorAll("[data-live]").forEach(el => el.innerHTML = LIVE[+el.dataset.live]()); fillFolds(); };
-document.addEventListener("change", e => { const key = e.target.dataset?.view; if (!key) return; VIEW[key] = key === "tracer" ? e.target.checked : key === "scenario" ? +e.target.value : e.target.value; drawLive(); });
+// A condition and a scenario are two ways of setting the model: choosing one puts the other back to none.
+const syncSelectors = () => document.querySelectorAll("select[data-view]").forEach(el => el.value = String(VIEW[el.dataset.view]));
+const showCondition = id => { VIEW.condition = id; if (id) VIEW.scenario = -1; };
+document.addEventListener("change", e => { const key = e.target.dataset?.view; if (!key) return; VIEW[key] = key === "tracer" ? e.target.checked : key === "scenario" ? +e.target.value : e.target.value;
+  if (key === "condition") showCondition(VIEW.condition); if (key === "scenario" && VIEW.scenario >= 0) VIEW.condition = ""; syncSelectors(); drawLive(); });
+// A link that leads to a condition chooses it on the way.
+document.addEventListener("click", e => { const el = e.target.closest && e.target.closest("[data-condition]"); if (el && CV.runs[el.dataset.condition]) showCondition(el.dataset.condition); });
 
 // ---------- lists: grouped by module, then component ----------
 // Every record is in one group (D.homes), so the groups add up to the list. Groups are closed until opened.
@@ -475,7 +637,7 @@ const PAGES = {
     agreeing("tests that agree", TESTS.filter(t => t.outcome === "agrees"), N.tests.agrees); agreeing("tests that disagree", TESTS.filter(t => t.outcome === "disagrees_unresolved"), N.tests.disagrees_unresolved);
     agreeing("tests with no comparison", NOT_COMPARED, N.tests.uninformative); agreeing("live tests", ALL_TESTS, N.tests.live); agreeing("claims compared", byState("compared"), N.claims.compared); agreeing("claims that cannot be tested", byState("cannot be tested"), N.claims.not_testable);
     agreeing("claims not tried", byState("not tried yet"), N.claims.untried); agreeing("assumptions", ASSUMPTIONS, N.assumptions); agreeing("citations", CITATIONS, N.citations); agreeing("differences", DIFFERENCES, N.differences); agreeing("predictions", PREDICTIONS, N.predictions);
-    agreeing("work", all("work"), N.work); agreeing("open differences", DIFFERENCES.filter(d => d.standing === "open"), N.open_differences);
+    agreeing("work", all("work"), N.work); agreeing("conditions", CONDITIONS, N.conditions); agreeing("conditions compared", Object.keys(ENTRY), CV.totals.conditions); agreeing("open differences", DIFFERENCES.filter(d => d.standing === "open"), N.open_differences);
     const made = outcomeCount("agrees") + outcomeCount("disagrees_unresolved"), own = D.models.filter(m => m.in_system);
     return `<h1>Overview</h1><p class="sub">A mechanistic model of normal biology, tested against claims from the literature. Disease is a perturbation of the normal model.${own.length > 1 ? ` ${own.map(m => esc(m.name)).join(" and ")} are one coupled system and run together.` : ""}</p>
     <div class="tiles">
@@ -486,8 +648,10 @@ const PAGES = {
       ${tile("differences", N.open_differences, "open differences from the literature")}
       ${tile("assumptions", N.assumptions, "assumptions")}
       ${tile("predictions", N.predictions, "predictions")}
+      ${CONDITIONS.length ? tile("conditions", `${CV.totals.settable} of ${CV.totals.conditions}`, `conditions the model can be set to; it shows ${CV.totals.shown_expected} phenotype terms expected of them and misses ${CV.totals.missed}`) : ""}
     </div>
-    <h2>The system</h2>${selectors(true)}<div class="card">${live(systemDiagram)}</div><p class="muted">Click a module to see its pools and fluxes. <a href="#/model">Balance, genes and components →</a></p>
+    ${CONDITIONS.length ? `<p><b>Diseases and states as settings of the model:</b> ${CONDITIONS.filter(c => CV.runs[c.id]).map(c => `<a href="#/conditions/${encodeURIComponent(c.id)}">${esc(c.name)}</a>`).join(" · ")}. Each is named by its MONDO term, and what the model then shows is named by HP terms. <a href="#/conditions">All conditions →</a></p>` : ""}
+    <h2>The system</h2>${selectors(true)}${underCondition(systemDiagram)}<p class="muted">Click a module to see its pools and fluxes. <a href="#/model">Balance, genes and components →</a></p>
     <h2>By module</h2>${live(moduleSummary)}
     <h2>Not counted above</h2><ul class="plainlist">
       <li><a href="#/untestable">${N.claims.not_testable} claims that cannot be tested</a>: they were read, and no model here has a quantity they bear on. They account for ${N.tests.uninformative} test records of this system in which nothing was compared.</li>
@@ -499,7 +663,7 @@ const PAGES = {
   model: () => {
     const alternatives = COMPONENTS.filter(c => c.alternative_to && !c.adopted_as), past = COMPONENTS.filter(c => c.adopted_as), front = D.models.filter(m => m.in_system);
     return `<h1>The system</h1><p class="sub">${MODULES.length} modules and ${D.model.length} components that run together. Material enters on the left and leaves on the right.</p>
-    ${selectors(true)}<div class="card">${live(systemDiagram)}</div>
+    ${selectors(true)}${underCondition(systemDiagram)}
     ${live(balanceTables)}
     ${fold("Other values passed between modules", SYS.values.length, () => `<p class="muted">Amounts and factors one module reads from another. They carry no material, so the diagram shows only those the rail sets.</p>${table(["Value", "Written in", "Read in", "Units"], SYS.values.map(v => [`<b>${esc(nameOf(v.name))}</b>`, `${moduleLink(v.from)} <span class="muted">${esc(shortName(v.writer))}</span>`, `${moduleLink(v.to)} <span class="muted">${esc(shortName(v.reader))}</span>`, esc(UNITS[v.name] || "")]))}`)}
     <h2>Genes</h2>${geneTable(D.model.map(r => parseRef(r).id))}
@@ -567,6 +731,37 @@ const PAGES = {
     <p>See also: <a href="#/differences">differences from the literature</a> and <a href="#/untestable">what the model cannot reach</a>.</p>`;
   },
 
+  conditions: () => { const t = CV.totals, wide = html => html.replace("<table>", '<table class="wrapheads">'), count = n => n;
+    agreeing("conditions", CONDITIONS, N.conditions); agreeing("conditions compared", Object.keys(ENTRY), t.conditions);
+    const named = (c, pick) => rulesOf(c.id).filter(pick).map(r => `${arrow(r)}${hpName(r.hp, get(r.rule, "phenotypes"))}`).join("<br>") || '<span class="muted">none</span>';
+    const nameCell = row => { const c = latest(parseRef(row.condition).id, "conditions"); return `<a href="#/conditions/${encodeURIComponent(c.id)}"><b>${esc(c.name)}</b></a>`; };
+    return `<h1>Conditions</h1><p class="sub">A condition is a disease or a state, named by its MONDO term, with the settings of the model that stand for it. ${t.settable} of ${t.conditions} can be set. Each is run, and every phenotype rule (an HP term with the reading and the sourced threshold that count as showing it) is put in exactly one group against what is expected of the disease: the terms of the Human Phenotype Ontology's annotation file, and findings recorded from the literature.</p>
+    ${CV.models.map(m => { const s = m.summary, mine = m.comparison.map(e => latest(parseRef(e.condition).id, "conditions"));
+      return `<h2>${esc(m.name)}</h2>
+      ${stacked(["Condition", "MONDO term", "Settings", "The model shows", "Expected and not shown"], mine.map(c => [`<a href="#/conditions/${encodeURIComponent(c.id)}"><b>${esc(c.name)}</b></a>`, mondoOf(c), c.settable ? esc(settingsShort(c.settings)) : `<span class="muted">cannot be set yet: ${esc(cut(c.needs.map(n => n.what).join("; "), 150))}</span>`,
+        c.settable ? named(c, isShown) : "", c.settable ? named(c, r => r.group === "missed") : ""]))}
+      <h3>Each rule of the library, once per condition</h3><p class="muted">The counts <code>mech phenotypes --model ${esc(m.id)} --markdown</code> prints.</p>
+      ${wide(table(["Condition", "Rules", ...s.rule_columns.map(g => `<span ${tipAttr(CV.titles[g])}>${esc(CV.short[g])}</span>`)], s.rules.map(row => row.settable ? [nameCell(row), count(row.rules), ...s.rule_columns.map(g => count(row.counts[g]))] : [nameCell(row), '<span class="muted">not settable</span>', ...s.rule_columns.map(() => "")])))}
+      ${s.near_line_misses.length ? `<p>Misses that rest on a count near the line of ${CV.conventions.few_examined} patients examined, and on nothing else: ${s.near_line_misses.map(x => `${esc(x.name)}: ${esc(x.hp.label)} (${x.seen} of ${x.examined})`).join("; ")}.</p>` : ""}
+      <h3>Each expected term, once per condition</h3>
+      ${wide(table(["Condition", "Expected terms", "In the file", "From the literature", "In both", "Under a rule", ...s.term_columns.map(g => `<span ${tipAttr(CV.titles[g])}>${esc(CV.short[g])}</span>`)], s.terms.map(row => [nameCell(row), count(row.expected_terms), row.annotated_terms == null ? '<span class="muted">none</span>' : count(row.annotated_terms), count(row.literature_terms), count(row.both),
+        ...(row.settable ? [count(row.under_rule), ...s.term_columns.map(g => count(row.counts[g]))] : ['<span class="muted">not settable</span>', ...s.term_columns.map(() => "")])])))}`; }).join("")}
+    <p class="muted">A term is expected when the annotation file lists it with no frequency or with ${Math.round(CV.conventions.often * 100)}% or more, or a recorded expectation says so; a count among fewer than ${CV.conventions.few_examined} patients is only a report. <a href="#/phenotypes">The ${PHENOTYPES.filter(p => !p.no_rule).length} rules →</a> · <a href="#/expectations">The ${EXPECTATIONS.length} expectations →</a></p>`; },
+
+  phenotypes: () => { agreeing("phenotype records", PHENOTYPES, N.phenotypes);
+    const rules = PHENOTYPES.filter(p => !p.no_rule), none = reason => PHENOTYPES.filter(p => p.no_rule && p.no_rule.reason === reason);
+    const under = (p, pick) => CONDITIONS.filter(c => rulesOf(c.id).some(r => parseRef(r.rule).id === p.id && pick(r))).map(c => conditionLink(c.id)).join("<br>") || '<span class="muted">none</span>';
+    return `<h1>Phenotype rules</h1><p class="sub">A rule names an HP term and says which reading of the model, past which threshold, counts as showing it. Every threshold rests on a quoted source. ${rules.length} terms have a rule; ${PHENOTYPES.length - rules.length} more are recorded with the reason they have none.</p>
+    ${stacked(["Phenotype term", "Reading", "Counts as shown when", "The range is for", "Shown under", "Expected and not shown under"], rules.map(p => [`<a href="#/phenotypes/${encodeURIComponent(p.id)}"><b>${esc(p.hp.label)}</b></a><br>${termId(p.hp.id)}`, `${esc(p.reading.name)}<br><span class="id">${esc((CV.reads[p.id] || NOWHERE).observables.join(", "))}</span>`,
+      esc(countsWhen({...p, units: p.reading.units})), esc(POPULATION[p.population || "not_stated"]), under(p, isShown), under(p, r => r.group === "missed")]))}
+    ${fold("The model writes what would show it; no sourced threshold", none("needs_threshold").length, () => stacked(["Phenotype term", "What the model writes", "Why there is no rule"], none("needs_threshold").map(p => [hpName(p.hp, p), `<span class="id">${esc(p.no_rule.observable || "")}</span>`, esc(p.no_rule.why)])), true)}
+    ${fold("Not attempted, with every term under them", none("not_attempted").length, () => stacked(["Phenotype term", "Why"], none("not_attempted").map(p => [hpName(p.hp, p), esc(p.no_rule.why)])), true)}`; },
+
+  expectations: () => { agreeing("expectations", EXPECTATIONS, N.expectations);
+    const inModel = x => { const r = rulesOf(x.condition).find(r => r.against && r.against.expectation && parseRef(r.against.expectation).id === x.id); return r ? `${arrow(r)}<b>${esc(CV.short[r.group])}</b>: ${esc(gives(r))}` : '<span class="muted">no rule speaks to it</span>'; };
+    return `<h1>Expectations</h1><p class="sub">A finding established for a condition on the strength of a quoted source, recorded where the annotation file is silent, thin, or says the opposite. Where both speak of a term, the expectation decides.</p>
+    ${stacked(["Condition", "Finding", "What the annotation file has", "Source", "In the model"], EXPECTATIONS.map(x => [conditionLink(x.condition), `<a href="#/expectations/${encodeURIComponent(x.id)}"><b>${esc(x.hp.label)}</b></a><br>${termId(x.hp.id)}`, esc(x.annotation_file), citedFor("expectations", x.id).map(c => sourceLink(paperOf(c).reference)).join("<br>"), inModel(x)]))}`; },
+
   predictions: () => { const order = ["contradicted", "open", "proposed", "partly_known", "known", "unchecked"], count = k => PREDICTIONS.filter(p => p.standing === k).length;
     return `<h1>Predictions</h1><p class="sub">What the model says that it was not built to say. Two kinds: an assumption made to fit the data that could itself be tested, and a perturbation nobody fed the model whose effect it gives. Each was then looked up in the literature.</p>
     ${order.filter(count).map(k => fold(esc(STANDING[k][1]), count(k), () => table(["Prediction", "Module", "Kind", "The model gives", "What the literature says"], PREDICTIONS.filter(p => p.standing === k).map(p => [`<a href="#/predictions/${encodeURIComponent(p.id)}">${esc(p.statement)}</a>`, moduleLink(homeOf(p.id)[0]), esc(p.kind), (p.readings || []).map(r => `${esc(r.name)}: ${fmt(readingValue(r))} ${esc(r.units || "")}`).join("<br>"), esc(cut(p.literature || p.note || "", 260))])), true)).join("")}`; },
@@ -616,7 +811,8 @@ function modulePage(id) {
   const near = [...new Set([...SYS.flows.flatMap(f => f.from === id ? [f.to] : f.to === id ? [f.from] : []), ...SYS.acts.flatMap(a => a.from === id ? [a.to] : a.to === id ? [a.from] : [])])].filter(Boolean);
   return `<p class="crumb"><a href="#/model">The system</a> › ${MODULES.map(o => o.id === id ? `<b>${esc(o.name)}</b>` : moduleLink(o.id)).join(" · ")}</p><h1>${esc(m.name)}</h1>
     <p class="sub">${m.components.map(c => `<a href="#/components/${encodeURIComponent(c)}">${esc(shortName(c))}</a>`).join(", ")}.${near.length ? ` Joined to ${near.map(moduleLink).join(", ")}.` : ""}</p>
-    ${selectors(false)}<div class="card">${live(() => panelsView(panels))}</div>
+    ${selectors(false)}${underCondition(() => panelsView(panels), m.components)}
+    ${rulesReading(m.components)}
     <p>Listed elsewhere: ${[["tests", "comparisons", count(COMPARED)], ["claims", "claims", count(CLAIMS.filter(c => claimState(c) !== "cannot be tested"))], ["assumptions", "assumptions", count(ASSUMPTIONS)], ["citations", "citations", count(CITATIONS)], ["differences", "differences", count(DIFFERENCES)], ["next", "items in the queue", count(pendingQueue, i => parseRef(i.target).id)]].map(([page, name, n]) => `${listLink(page, id, n)} ${name}`).join(" · ")}</p>
     ${fold("Fluxes, with their values and genes", m.components.reduce((s, c) => s + (D.structure[refOf(latest(c))]?.reactions || []).filter(rx => !modulesTracer(rx)).length, 0), () => live(() => fluxTable(m.components)))}
     <h2>Genes</h2>${geneTable(m.components)}
@@ -638,6 +834,55 @@ const DETAIL = {
     ${readingsTable(c)}
     ${c.note ? `<p>${esc(c.note)}</p>` : ""}
     ${ds.length ? `<h2>The difference it is part of</h2>${ds.map(differenceCard).join("")}` : ""}${raw(c)}`; },
+  conditions: c => { const e = ENTRY[c.id], m = ENTRY_MODEL[c.id], can = !!CV.runs[c.id];
+    if (can) showCondition(c.id);  // this page is about the condition: the diagram on it, and on the pages after, shows it
+    const row = m.summary.terms.find(r => r.condition === e.condition), genes = CV.genes[c.id] || [], others = EXPECTATIONS.filter(x => x.condition === c.id);
+    const termRows = (g, cells) => e.groups[g].map(t => [hpName(t.hp), ...cells(t), standing(t).join(" ")]);
+    const compared = !e.settable ? "" : `
+    ${can ? `<h2>In the model</h2><div class="card">${live(systemDiagram)}</div><p class="muted">Pools and fluxes, module by module: ${MODULES.filter(x => marksNow().some(r => readsOf(r).modules.includes(x.id))).map(x => moduleLink(x.id)).join(" · ") || MODULES.map(x => moduleLink(x.id)).join(" · ")}. The condition stays chosen there.</p>` : ""}
+    ${e.shown_in_health.length ? `<div class="card"><b>Shown in the healthy arm too,</b> which is a fault of the rule or of the model: ${e.shown_in_health.map(r => esc(r.hp.label)).join(", ")}.</div>` : ""}
+    <h2>The ${e.rules} rules, each in one group</h2>
+    ${CV.rule_groups.filter(g => e.groups[g].length).map(g => `<h3>${esc(CV.titles[g])}: ${e.groups[g].length}</h3>${ruleTable(e.groups[g].map(r => ({...r, group: g})))}`).join("")}
+    <h2>The ${e.expected_terms} expected terms</h2>
+    <p>${e.annotated_terms == null ? "The condition has no disease id to look up in the annotation file" : `${e.annotated_terms} are in the annotation file`}, ${e.literature_terms} are from the literature${row.both ? ` (${row.both} in both)` : ""}. ${row.under_rule} are under the rules above${CV.term_groups.some(g => e.groups[g].length) ? "; for the rest, why no rule speaks to them:" : ", and none is left."}</p>
+    ${e.groups.needs_threshold.length ? `<h3>${esc(CV.titles.needs_threshold)}: ${e.groups.needs_threshold.length}</h3>${stacked(["Phenotype term", "What the model writes", "Why there is no rule", "In the annotation"], termRows("needs_threshold", t => [`<span class="id">${esc(t.observable || "")}</span>`, esc(t.why)]))}` : ""}
+    ${e.groups.not_attempted.length ? `<h3>${esc(CV.titles.not_attempted)}: ${e.groups.not_attempted.length}</h3>${stacked(["Phenotype term", "Left alone under", "In the annotation"], termRows("not_attempted", t => [esc(t.under)]))}` : ""}
+    ${e.groups.excluded_no_rule.length ? `<h3>${esc(CV.titles.excluded_no_rule)}: ${e.groups.excluded_no_rule.length}</h3>${stacked(["Phenotype term", "In the annotation"], termRows("excluded_no_rule", () => []))}` : ""}
+    ${e.groups.nothing_to_read.length ? `<h3>What would have to be built: ${e.groups.nothing_to_read.length} terms no rule reads</h3><p class="muted">Nothing in the model could show these. The most commonly annotated come first: terms the annotation calls expected, by the highest frequency it gives, then those only reported.</p>
+      ${longTable(["Phenotype term", "How often, in the annotation file", "Organ system"], CV.to_build[c.id], t => [hpName(t.hp), t.cells.map(esc).join(", ") || (t.standing === "expected" ? '<span class="muted">listed, no frequency given</span>' : '<span class="muted">reported</span>'), t.systems.map(esc).join("; ")])}` : ""}`;
+    return `<h1>${esc(c.name)}</h1><p class="sub"><span class="id">${refOf(c)}</span> · a condition of the ${esc(m.name)} model · ${mondoOf(c)} · ${(c.xrefs || []).length ? `${c.xrefs.map(esc).join(", ")} in the annotation file` : "no disease id in the annotation file"}</p>${versionsBar(c)}
+    <div class="card cond"><dl>
+      <dt>Settings</dt><dd>${c.settable ? `${settingsWords(c.settings)}. Run for ${fmt(c.run.duration_days)} days, the components exchanging values every ${fmt(c.run.interval_days)} days.` : "<b>Cannot be set yet.</b>"}</dd>
+      ${c.settable ? "" : `<dt>What it needs</dt><dd>${c.needs.map(n => `${esc(n.what)}${n.target ? ` <span class="muted">Where:</span> ${targetLink(n.target)}` : ""}`).join("<br>")}</dd>`}
+      <dt>Chosen because</dt><dd class="prose">${linkify(c.chosen)}</dd>
+      ${genes.length ? `<dt>Genes it sets</dt><dd>${genes.map(g => geneBadge(g, true)).join(" ")}</dd>` : ""}
+      ${e.patients !== "adults" ? `<dt>Patients</dt><dd>The patients are ${esc(e.patients)}; the model is an adult.</dd>` : ""}
+      ${c.note ? `<dt>Note</dt><dd class="prose">${linkify(c.note)}</dd>` : ""}</dl></div>
+    ${e.settable ? "" : `<p>${e.expected_terms} expected terms wait on it: ${e.annotated_terms == null ? "none" : e.annotated_terms} in the annotation file and ${e.literature_terms} from the literature.</p>`}
+    ${literatureSection("conditions", c.id)}${compared}
+    ${others.length ? `<h2>Findings recorded for it from the literature: ${others.length}</h2>${stacked(["Finding", "What the annotation file has", "Source"], others.map(x => [`<a href="#/expectations/${encodeURIComponent(x.id)}">${esc(x.hp.label)}</a> ${termId(x.hp.id)}`, esc(x.annotation_file), citedFor("expectations", x.id).map(q => sourceLink(paperOf(q).reference)).join("<br>")]))}` : ""}${raw(c)}`; },
+  phenotypes: p => { const rd = CV.reads[p.id] || NOWHERE, under = CONDITIONS.map(c => ({c, r: rulesOf(c.id).find(r => parseRef(r.rule).id === p.id)})).filter(x => x.r).sort((a, b) => isShown(b.r) - isShown(a.r));
+    const where = [...rd.pools.map(([c, x]) => `the pool <b>${esc(nameOf(x))}</b> of <a href="#/components/${encodeURIComponent(c)}">${esc(shortName(c))}</a> (${moduleLink(SYS.module_of[c])})`), ...rd.fluxes.map(([c, x]) => `the flux <b>${esc(fluxLabel(c, x))}</b> of <a href="#/components/${encodeURIComponent(c)}">${esc(shortName(c))}</a> (${moduleLink(SYS.module_of[c])})`)];
+    const written = rd.observables.map((o, i) => `<span class="id">${esc(o)}</span>${rd.written[i] ? "" : " (no component of this system writes it)"}`).join(", ");
+    const waiting = CONDITIONS.flatMap(c => { const e = ENTRY[c.id]; if (!e || !e.settable || !p.no_rule) return []; return (p.no_rule.reason === "needs_threshold" ? e.groups.needs_threshold.filter(t => t.hp.id === p.hp.id) : e.groups.not_attempted.filter(t => t.under === p.hp.label)).map(t => ({c, t})); });
+    return `<h1>${esc(p.hp.label)}</h1><p class="sub"><span class="id">${refOf(p)}</span> · ${p.no_rule ? "a phenotype term with no rule" : "a phenotype rule"} · ${termId(p.hp.id)}</p>${versionsBar(p)}
+    ${p.no_rule ? `<div class="card cond"><dl><dt>Why no rule</dt><dd>${p.no_rule.reason === "needs_threshold" ? "The model writes what would show the term, and no sourced threshold was found." : "Left alone on purpose, with every term under it."} ${esc(p.no_rule.why)}</dd>
+        ${written ? `<dt>What the model writes</dt><dd>${written}</dd>` : ""}${where.length ? `<dt>Read at</dt><dd>${where.join("<br>")}</dd>` : ""}</dl></div>
+      <h2>Conditions that are expected to have it: ${waiting.length}</h2>${stacked(["Condition", "Expected term", "In the annotation"], waiting.map(({c, t}) => [conditionLink(c.id), hpName(t.hp), standing(t).join(" ")]))}`
+    : `<div class="card cond"><dl><dt>Reading</dt><dd>${esc(p.reading.name)}: ${written}, in ${esc(p.reading.units)}${p.comparison === "ratio_to_healthy" ? ", as a multiple of the healthy arm" : ""}, at the end of the condition's run</dd>
+        <dt>Counts as shown</dt><dd>when the reading is <b>${esc(countsWhen({...p, units: p.reading.units}))}</b></dd>
+        <dt>The range is for</dt><dd>${esc(POPULATION[p.population || "not_stated"])}</dd>
+        <dt>The threshold rests on</dt><dd class="prose">${linkify(p.basis)}</dd>
+        ${where.length ? `<dt>Read at</dt><dd>${where.join("<br>")}</dd>` : ""}${p.note ? `<dt>Note</dt><dd class="prose">${linkify(p.note)}</dd>` : ""}</dl></div>
+      <h2>Under each condition</h2>${stacked(["Condition", "How it stands", "The model gives", ""], under.map(({c, r}) => [`${arrow(r)}<a href="#/conditions/${encodeURIComponent(c.id)}" data-condition="${esc(c.id)}"><b>${esc(c.name)}</b></a>`, `<b>${esc(CV.titles[r.group])}</b>`, esc(gives(r)), flags(r)]))}
+      ${literatureSection("phenotypes", p.id)}`}${raw(p)}`; },
+  expectations: x => { const c = latest(x.condition, "conditions"), cites = citedFor("expectations", x.id), mine = t => t && t.expectation && parseRef(t.expectation).id === x.id;
+    const r = rulesOf(x.condition).find(r => mine(r.against)), e = ENTRY[x.condition], left = e && e.settable ? CV.term_groups.find(g => e.groups[g].some(mine)) : null, about = r ? r.against : left ? e.groups[left].find(mine) : null;
+    return `<h1>${esc(x.hp.label)}, expected in ${esc(c ? c.name : x.condition)}</h1><p class="sub"><span class="id">${refOf(x)}</span> · an expectation: a finding established for a condition from the literature · ${termId(x.hp.id)} · ${conditionLink(x.condition)}</p>${versionsBar(x)}
+    <h2>The quote it rests on</h2>${cites.map(q => { const passage = get(q.passage), src = paperOf(q); return `<blockquote>${esc(passage ? passage.text : "")}</blockquote><p>${sourceLink(src.reference)} · ${esc(src.title)} · ${esc(q.says)} <a href="#/citations/${encodeURIComponent(q.id)}">citation</a></p>`; }).join("") || '<p class="muted">No source is cited, so the expectation is not used.</p>'}
+    <h2>What the annotation file has</h2><p>${esc(x.annotation_file)}</p>${about && about.file ? `<p class="muted">The comparison reads the file's rows for this term as: ${esc(about.file.replace("_", " "))}. The expectation decides.</p>` : ""}
+    ${x.note ? `<h2>Note</h2><p class="prose">${linkify(x.note)}</p>` : ""}
+    <h2>In the model</h2>${r ? ruleTable([r], true) : left ? `<p>No rule speaks to this term: ${esc(CV.titles[left].toLowerCase())}.</p>` : '<p class="muted">The condition cannot be set yet, so nothing is compared.</p>'}${raw(x)}`; },
   predictions: p => `<h1>${esc(p.statement)}</h1><p class="sub"><span class="id">${refOf(p)}</span> · prediction of the ${esc(p.model || "")} model · ${p.kind === "assumption" ? "an assumption that could be tested" : "a perturbation the model was not built on"} · ${standingBadge(p.standing)}</p>${versionsBar(p)}
     ${readingsTable(p)}
     ${p.literature ? `<h2>What the literature says</h2><p class="prose">${linkify(p.literature)}</p>` : ""}
@@ -671,10 +916,11 @@ const DETAIL = {
     const readBy = c.outputs.flatMap(port => readers(port.name).map(o => [port.name, o]));
     const [first, ...adopted] = c.name.split(", ");
     return `<h1>${esc(first)}</h1>${adopted.length ? `${fold("What it has adopted over time", adopted.length, () => `<p>${esc(adopted.join("; "))}.</p>`)}` : ""}<p class="sub"><span class="id">${ref}</span> · component${SYS.module_of[c.id] ? ` in ${moduleLink(SYS.module_of[c.id])}` : ""}${c.alternative_to ? ` · alternative to ${link(c.alternative_to)}` : ""}</p>${versionsBar(c)}
-    ${SYS.component_panels[ref] ? `${MODEL_IDS.has(c.id) ? selectors(false) : ""}<div class="card">${live(() => panelsView(SYS.component_panels[ref]))}</div>` : `<p class="muted">Diagrams are drawn for components as they are now and for alternatives still open. The fluxes of this version are listed below.</p>`}
+    ${SYS.component_panels[ref] ? `${MODEL_IDS.has(c.id) ? selectors(false) : ""}${MODEL_IDS.has(c.id) ? underCondition(() => panelsView(SYS.component_panels[ref]), [c.id]) : `<div class="card">${live(() => panelsView(SYS.component_panels[ref]))}</div>`}` : `<p class="muted">Diagrams are drawn for components as they are now and for alternatives still open. The fluxes of this version are listed below.</p>`}
     ${c.written_by ? `<div class="card">Written by ${c.written_by === "worker" ? "the worker" : esc(c.written_by)}${c.written_for && c.written_for.length ? `, with these claims in view: ${c.written_for.map(r => link(r)).join("; ")}. Tests of those claims against it are not independent.` : "."}${c.adopted_as ? (c.adopted_as === "rejected" ? " It failed its checks and was never used." : ` It was adopted and is now ${link(c.adopted_as)}.`) : ""}</div>` : ""}
     ${c.written_by ? `<p class="muted">In the model as it stands now: ${readBy.length ? readBy.map(([name, o]) => `${link(refOf(o))} reads <b>${esc(name)}</b>`).join("; ") + "." : "no component in the model reads anything this one writes, so it does not affect the rest of the model."}</p>` : ""}
     ${c.description.length < 700 ? `<p class="prose">${linkify(c.description)}</p>` : fold("Description, with a section for each change adopted", null, () => `<p class="prose">${linkify(c.description)}</p>`)}
+    ${rulesReading([c.id])}
     ${c.alternative_to ? `<h2>How it differs</h2><p>Drops: ${(c.differs_by || []).map(a => link(a)).join("; ")}</p>${(() => { const cmp = latest("comparison-" + c.id); if (!cmp) return '<p class="muted">Not yet compared with the model.</p>'; const s = cmp.summary;
       return `<h3>Against the model's tests</h3><div class="card">Run on ${s.compared} tests of the model that depend on ${link(cmp.base)}. It comes out the same as the model on ${s.same} and differently on ${s.differs}: ${s.better} where only this alternative agrees with the claim, ${s.worse} where only the model does.${s.not_runnable ? ` ${s.not_runnable} tests could not be run against it.` : ""} These runs are computed for the comparison and are not stored as tests.</div>
       ${table(["Claim", "Observable", "Expected", "Model", "This alternative", "Test"], cmp.differs.map(d => [link(d.claim), esc(d.observable), esc(typeof d.expected === "object" && d.expected ? `${d.expected.low ?? ""} to ${d.expected.high ?? ""}` : d.expected), `${fmt(d.model.value)} ${badge(d.model.outcome)}`, `${fmt(d.alternative.value)} ${badge(d.alternative.outcome)}`, link(d.test)]))}`; })()}` : ""}
@@ -838,7 +1084,7 @@ function searchPage(query) {
 // Time courses of what a module writes, component by component, under the chosen scenario.
 function overTime(ports) {
   const s = scenario(), of = {}; for (const p of ports) (of[p.c] ||= []).push(p);
-  return `<div class="legend"><span><i style="background:var(--series-1)"></i>healthy</span>${VIEW.scenario >= 0 ? '<span><i style="background:var(--series-2)"></i>in this scenario</span>' : ""}</div>
+  return `<div class="legend"><span><i style="background:var(--series-1)"></i>healthy</span>${changedNow() ? `<span><i style="background:var(--series-2)"></i>${nowWords().toLowerCase()}</span>` : ""}</div>
     ${Object.entries(of).map(([c, ps]) => fold(esc(shortName(c)), ps.length, () => `<div class="charts">${ps.map(p => chart(p.name, p.units, s.series)).join("")}</div>`, Object.keys(of).length === 1)).join("")}
     ${s.tests.length ? `<p class="muted">Tests run under this scenario: ${s.tests.map(r => link(r)).join(" · ")}</p>` : ""}`;
 }
@@ -1140,8 +1386,8 @@ document.addEventListener("mousemove", e => {
 });
 
 // ---------- routing ----------
-const NAV = [["", "Overview"], ["model", "System"], ["findings", "Findings"], ["tests", "Evidence"], ["citations", "Literature"], ["assumptions", "Assumptions"], ["next", "Work"]];
-const SUBNAV = {findings: [["findings", "Findings"], ["predictions", "Predictions"]], tests: [["tests", "Tests"], ["claims", "Claims"], ["untestable", "Not testable"], ["sources", "Sources"]],
+const NAV = [["", "Overview"], ["model", "System"], ["conditions", "Conditions"], ["findings", "Findings"], ["tests", "Evidence"], ["citations", "Literature"], ["assumptions", "Assumptions"], ["next", "Work"]];
+const SUBNAV = {conditions: [["conditions", "Conditions"], ["phenotypes", "Phenotype rules"], ["expectations", "Expectations"]], findings: [["findings", "Findings"], ["predictions", "Predictions"]], tests: [["tests", "Tests"], ["claims", "Claims"], ["untestable", "Not testable"], ["sources", "Sources"]],
   citations: [["citations", "Citations"], ["differences", "Differences"]], next: [["next", "Queue"], ["activity", "Work done"]]};
 // The page each kind of record belongs under.
 const SECTION = {modules: "model", components: "model", models: "model", comparisons: "model", definitions: "model", requests: "sources", passages: "sources", datasets: "sources", needs: "untestable", work: "activity", changes: "findings", resolutions: "activity", regressions: "activity"};

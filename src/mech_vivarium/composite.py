@@ -345,15 +345,29 @@ def run(root, components, perturbation=(), change=(), duration=1.0, interval=1.0
     return [read[time] for time in times] if read_at is not None else read[times[0]]
 
 
-def trajectory(root, components, perturbation=(), duration=1.0, points=60) -> dict:
-    """Observables of both arms over time: ``{"time": [...], "healthy": {name: [...]}, "perturbed": {...}}``."""
-    interval = duration / points
-    composite = Composite({"state": build_document(root, components, perturbation, (), interval)}, core=make_core())
+def trajectory(root, components, perturbation=(), duration=1.0, points=60, interval=None) -> dict:
+    """Observables of both arms over time: ``{"time": [...], "healthy": {name: [...]}, "perturbed": {...}}``.
+
+    The run is cut into ``points`` equal steps, which are also the coupling interval. With ``interval`` the components
+    exchange values at that interval instead, as in ``run``: there is a point after each interval and one at the end
+    of the run, and the last point is what ``run`` gives for the same settings, duration and interval.
+    """
+    perturbation = current_settings(components, perturbation)
+    step = duration / points if interval is None else float(interval)
+    composite = Composite({"state": build_document(root, components, perturbation, (), step)}, core=make_core())
     series = {"time": [0.0], **{arm: {name: [value] for name, value in composite.state[arm]["observables"].items()}
                                 for arm in ARMS}}
-    for step in range(1, points + 1):
-        composite.run(interval)
-        series["time"].append(step * interval)
+    if interval is None:
+        times, slack = [index * step for index in range(1, points + 1)], 0.0
+    else:
+        # The same slack as in run: a process takes a step only if it ends by the time run to.
+        whole, slack = int(duration / step + SLACK), step * SLACK
+        times = [index * step for index in range(1, whole + 1)] + ([float(duration)] if duration - whole * step > slack else [])
+    done = 0.0
+    for time in times:
+        composite.run(time - done + slack)
+        done = time
+        series["time"].append(time)
         for arm in ARMS:
             for name, value in composite.state[arm]["observables"].items():
                 series[arm][name].append(value)
