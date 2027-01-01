@@ -22,9 +22,12 @@ conditions:
   settable: true
   settings: [{component: copper-gene-function, parameter: ATP7A_germline, factor: 0.0}]
   run: {duration_days: 180.0, interval_days: 4.5}
+  patients: infants
   chosen: >-
     Body-wide ATP7A function at zero for 180 days, the setting the library's 23 tests of classic Menkes disease use
-    (assumptions/assume-bridge-hand-classic-menkes-as-no-atp7a). The model is an adult; the patients are infants.
+    (assumptions/assume-bridge-hand-classic-menkes-as-no-atp7a). The model is an adult; the patients are infants,
+    whose serum copper and ceruloplasmin are low in the first weeks of life whether or not they have the disease, so
+    the adult reference ranges the rules use are not the ranges these patients are read against.
 - id: condition-occipital-horn-syndrome
   name: Occipital horn syndrome
   mondo: {id: "MONDO:0010572", label: occipital horn syndrome}
@@ -36,8 +39,8 @@ conditions:
     Body-wide ATP7A function at 30% of normal, from the residual copper transport measured for an occipital horn
     allele (about 33%) and the 36% of correctly spliced transcript in a second patient; run for 180 days as Menkes
     disease is. This is not the setting the library's one earlier test of the syndrome used (intestinal ATP7A alone at
-    20%, which its assumption calls a guess). Other reports put the syndrome at 2 to 5% of correctly spliced
-    transcript, so 30% is the mild end.
+    20%, which its assumption calls a guess). One patient with the syndrome had 2 to 5% of the normal amount of
+    correctly spliced transcript (Moller 2000, cited on this record), so 30% is the mild end of what is reported.
 - id: condition-aceruloplasminemia
   name: Aceruloplasminemia
   mondo: {id: "MONDO:0011426", label: aceruloplasminemia}
@@ -56,6 +59,7 @@ conditions:
   settable: true
   settings: [{component: copper-gene-function, parameter: CTR1_germline, factor: 0.05}]
   run: {duration_days: 365.0, interval_days: 9.125}
+  patients: infants
   chosen: >-
     Body-wide CTR1 function at 5% of normal for a year, the setting the library's six tests of CTR1 deficiency use.
     The reported patients carry missense variants whose residual function was not measured; 5% is a convention.
@@ -68,11 +72,13 @@ conditions:
   chosen: >-
     Dietary zinc at 15 times normal (about 150 mg a day, the dose the library's tests of zinc treatment use) for a
     year (assumptions/assume-bridge-worker-bridge-zinc-induced-deficiency-history-one-year). Reported patients took
-    zinc in amounts and for times that are mostly not stated.
+    zinc in amounts and for times that are mostly not stated. These settings do not bring the model to the state
+    the condition names: serum copper stays inside the reference range. The value reached is kept, as a reading, on
+    differences/difference-zinc-induced-copper-deficiency-does-not-reach-low-serum-copper.
   note: >-
     An acquired state. MONDO has no term named copper deficiency (the name is a synonym of the HP term Decreased
     circulating copper concentration), and the HPO annotation file annotates only OMIM, Orphanet and DECIPHER
-    diseases, so there is nothing to compare what this condition shows with.
+    diseases. What this condition shows is compared with the library's expectations for it alone.
 
 phenotypes:
 - id: phenotype-low-ceruloplasmin
@@ -84,21 +90,39 @@ phenotypes:
   basis: >-
     The lower end of the reference range for serum ceruloplasmin, 25 to 45 mg/dL by either assay. The same table
     gives below 20 mg/dL as the cut-off for Wilson disease; the reference range is used because the term means
-    below normal, not diagnostic of one disease. Read as all ceruloplasmin protein, with and without copper.
+    below normal, not diagnostic of one disease. Read as all ceruloplasmin protein, with and without copper. The
+    source is a review's table and does not say whose range it is; its text says a reference method for
+    ceruloplasmin does not exist and that the range for the assay of the protein is the one suggested by a
+    reagent maker.
+  population: not_stated
+  note: >-
+    A study of 75 healthy adults used 150 to 350 mg/L (15 to 35 mg/dL) as the normal range, taken from elsewhere, so
+    the lower end differs between sources by 10 mg/dL. Ceruloplasmin is very low until about six months of age.
 - id: phenotype-low-serum-copper
   hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
   reading: {name: serum copper, units: microgram/dL, run: condition, observable: Cu_serum}
   comparison: absolute
   direction: below
   threshold: 70
-  basis: The lower end of the reference range for total serum copper, 70 to 155 microgram/dL.
+  basis: >-
+    The lower end of the reference range for total serum copper, 70 to 155 microgram/dL, from a review's table that
+    does not say whose range it is. Measured in 75 healthy adults, the 2.5th centile of plasma copper was 717
+    microgram/L (71.7 microgram/dL), which agrees.
+  population: not_stated
+  note: Newborns have low serum copper; the range is not one for the first months of life.
 - id: phenotype-high-serum-copper
   hp: {id: "HP:0032254", label: Elevated circulating copper concentration}
   reading: {name: serum copper, units: microgram/dL, run: condition, observable: Cu_serum}
   comparison: absolute
   direction: above
   threshold: 155
-  basis: The upper end of the reference range for total serum copper, 70 to 155 microgram/dL.
+  basis: >-
+    The upper end of the reference range for total serum copper, 70 to 155 microgram/dL, from a review's table that
+    does not say whose range it is.
+  population: not_stated
+  note: >-
+    Measured in 75 healthy adults of both sexes, the 97.5th centile of plasma copper was 1,731 microgram/L (173
+    microgram/dL), higher than this threshold: women, and women taking oestrogen most of all, have more.
 - id: phenotype-high-non-ceruloplasmin-copper
   hp: {id: "HP:0010838", label: High nonceruloplasmin-bound serum copper}
   reading: {name: serum copper outside ceruloplasmin, units: microgram/L, run: condition, observable: Cu_serum_NCC}
@@ -107,7 +131,13 @@ phenotypes:
   threshold: 150
   basis: >-
     The upper end of the reference range for copper not bound to ceruloplasmin, 150 microgram/L. The same table
-    gives above 250 microgram/L as the cut-off for Wilson disease.
+    gives above 250 microgram/L as the cut-off for Wilson disease. The table does not say whose range it is; a
+    second paper gives 50 to 150 microgram/L as the normal range in healthy persons that guidelines use.
+  population: not_stated
+  note: >-
+    The range is for the amount worked out by subtracting copper on ceruloplasmin from total copper, which can come
+    out wrong, even negative, when ceruloplasmin is low. The model's reading is the true amount of copper outside
+    ceruloplasmin.
 - id: phenotype-high-urinary-copper
   hp: {id: "HP:0010839", label: Increased urinary copper concentration}
   reading: {name: urinary copper in 24 hours, units: microgram/day, run: condition, observable: Cu_urine_24h}
@@ -117,7 +147,11 @@ phenotypes:
   basis: >-
     The upper end of the reference range for copper in a 24-hour urine collection, 50 microgram. The same table
     gives above 100 microgram as the cut-off for Wilson disease. The term says concentration; the clinical measure,
-    and the model's, is the amount in a day.
+    and the model's, is the amount in a day. The table does not say whose range it is.
+  population: not_stated
+  note: >-
+    The same review says reference ranges for 24-hour copper excretion vary between laboratories; many laboratories
+    take 40 microgram as the upper limit of normal.
 - id: phenotype-copper-accumulation-in-liver
   hp: {id: "HP:0025321", label: Copper accumulation in liver}
   reading: {name: liver copper, units: microgram/g dry weight, run: condition, observable: Cu_liver_dry}
@@ -125,8 +159,12 @@ phenotypes:
   direction: above
   threshold: 50
   basis: >-
-    The upper end of the reference range for copper in a liver sample, given as 40 to 50 microgram/g dry weight.
-    The same table gives above 250 as the cut-off for Wilson disease.
+    The upper limit of normal for copper in a liver sample, 50 microgram/g dry weight. The review's table prints
+    the reference range as 40 to 50, and its text says that in healthy people the value is less than 50: the 40 to
+    50 is where the upper limit is put, not a range a healthy liver must fall inside. The same table gives above 250
+    as the cut-off for Wilson disease. It does not say whose range it is.
+  population: not_stated
+  note: Another review gives normal as 20 to 50 microgram/g dry weight.
 - id: phenotype-low-serum-zinc
   hp: {id: "HP:0031831", label: Decreased serum zinc}
   reading: {name: serum zinc, units: microgram/dL, run: condition, observable: Zn_serum}
@@ -137,6 +175,20 @@ phenotypes:
     A Japanese practice guideline: below 60 microgram/dL is zinc deficiency and 60 to 80 marginal deficiency, so 80
     is where it puts the lower end of normal. Cut-offs from the United States survey are lower and depend on sex,
     fasting and time of day; the paper that derives them does not give the numbers in its abstract.
+- id: phenotype-high-crp
+  hp: {id: "HP:0011227", label: Elevated circulating C-reactive protein concentration}
+  reading: {name: serum C-reactive protein, units: mg/L, run: condition, observable: CRP_serum}
+  comparison: absolute
+  direction: above
+  threshold: 10.5
+  basis: >-
+    The upper end of the reference interval for serum C-reactive protein, below 0.2 to 10.5 mg/L, worked out from
+    268 healthy blood donors aged 20 to 65, one interval for both sexes.
+  population: adults
+  note: >-
+    C-reactive protein is a setting of the person in the model, not something the model works out, so the rule is
+    shown only by a condition that sets it. None recorded so far does. An assay with a lower detection limit gave a
+    97.5th centile of 3.11 mg/L in 143 blood donors: the upper limit depends on the assay and the donors.
 
 # Terms the model writes something for, with no sourced threshold found.
 - id: phenotype-aceruloplasminemia-finding
@@ -157,9 +209,6 @@ phenotypes:
 - id: phenotype-high-urinary-zinc
   hp: {id: "HP:0025639", label: Increased urinary zinc level}
   no_rule: {reason: needs_threshold, observable: J_Zn_urine, why: "No reference range for urinary zinc was found in the kept papers."}
-- id: phenotype-high-crp
-  hp: {id: "HP:0011227", label: Elevated circulating C-reactive protein concentration}
-  no_rule: {reason: needs_threshold, observable: CRP_serum, why: "Not looked for: none of the conditions recorded so far changes it."}
 
 # Left alone on purpose, with every term under them.
 - id: phenotype-not-attempted-liver
@@ -196,7 +245,168 @@ phenotypes:
   hp: {id: "HP:0012675", label: Iron accumulation in brain}
   no_rule: {reason: not_attempted, why: "The iron-copper pathway is outside what this library builds."}
 
+# Findings established for a condition in the literature, whatever the annotation file has for them.
+expectations:
+- id: expectation-wilson-disease-copper-accumulation-in-liver
+  condition: condition-wilson-disease
+  hp: {id: "HP:0025321", label: Copper accumulation in liver}
+  annotation_file: >-
+    Nothing. Neither OMIM:277900 nor ORPHA:905 has a row for this term or for any term above or below it
+    (release v2026-12-09).
+- id: expectation-wilson-disease-low-serum-copper
+  condition: condition-wilson-disease
+  hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
+  annotation_file: >-
+    No row for this term. The only row on serum copper is the opposite, Elevated circulating copper concentration
+    (HP:0032254), under OMIM:277900 with frequency 1/1 from one report (PMID:32532881).
+- id: expectation-menkes-disease-low-serum-copper
+  condition: condition-menkes-disease
+  hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
+  annotation_file: Nothing. Neither OMIM:309400 nor ORPHA:565 has a row for any term on circulating copper.
+  note: >-
+    After the first weeks of life. In the first week the levels are within the range of normal infants, which is
+    itself low (cited on the condition).
+- id: expectation-menkes-disease-low-ceruloplasmin
+  condition: condition-menkes-disease
+  hp: {id: "HP:0010837", label: Decreased circulating ceruloplasmin concentration}
+  annotation_file: The term is listed under OMIM:309400 with frequency 1/1 from one report (PMID:34430447), which says it was seen once and not how often.
+  note: After the first weeks of life, as for serum copper.
+- id: expectation-zinc-induced-copper-deficiency-low-serum-copper
+  condition: condition-zinc-induced-copper-deficiency
+  hp: {id: "HP:0011967", label: Decreased circulating copper concentration}
+  annotation_file: Nothing. The condition has no disease id in the annotation file.
+- id: expectation-zinc-induced-copper-deficiency-low-ceruloplasmin
+  condition: condition-zinc-induced-copper-deficiency
+  hp: {id: "HP:0010837", label: Decreased circulating ceruloplasmin concentration}
+  annotation_file: Nothing. The condition has no disease id in the annotation file.
+
 citations:
+- target: {kind: expectations, id: expectation-wilson-disease-copper-accumulation-in-liver}
+  pmid: "16234011"
+  where: abstract
+  quote: Liver copper content was >250 microg/g in 95 WD patients (83.3%), between 50 and 250 microg/g in 15, and below 50 microg/g in 4.
+  says: Of 114 patients with Wilson disease who had a liver biopsy at diagnosis, 110 had liver copper above 50 microgram/g and 95 above 250.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-wilson-disease-low-serum-copper}
+  pmid: "30190489"
+  where: fulltext
+  quote: Total serum copper is usually decreased in proportion to reduced ceruloplasmin in the circulation.
+  says: Total serum copper is usually low in Wilson disease, in step with ceruloplasmin. A review by authors of the guidelines.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-menkes-disease-low-serum-copper}
+  pmid: "24919650"
+  where: abstract
+  quote: Serum copper and ceruloplasmin levels were markedly decreased.
+  says: In a series of 12 patients with Menkes disease, serum copper was markedly low.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-menkes-disease-low-ceruloplasmin}
+  pmid: "24919650"
+  where: abstract
+  quote: Serum copper and ceruloplasmin levels were markedly decreased.
+  says: In a series of 12 patients with Menkes disease, serum ceruloplasmin was markedly low.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-menkes-disease-low-ceruloplasmin}
+  pmid: "36692329"
+  where: abstract
+  quote: Low ceruloplasmin is a more sensitive and discriminating biomarker for ATP7A-related disorders than serum copper.
+  says: Across 162 reported individuals with ATP7A-related disorders, low ceruloplasmin marks the disorders better than serum copper does.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-zinc-induced-copper-deficiency-low-serum-copper}
+  pmid: "42087025"
+  where: abstract
+  quote: Serum copper levels were reduced in all patients.
+  says: In a systematic review of 37 reported cases of zinc-induced copper deficiency, serum copper was low in every patient.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: expectations, id: expectation-zinc-induced-copper-deficiency-low-ceruloplasmin}
+  pmid: "8172183"
+  where: abstract
+  quote: Serum analysis reveals increased zinc levels, decreased copper levels, and a decrease in ceruloplasmin.
+  says: In a case report with a review of 13 earlier cases, serum ceruloplasmin is low along with serum copper. No numbers are given.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-menkes-disease}
+  pmid: "6467787"
+  where: abstract
+  quote: The serum copper, and ceruloplasmin levels are within the range of normal infants in the first week of life; they are higher than normal in the cord blood of affected infants and fall gradually.
+  says: In the first week of life serum copper and ceruloplasmin of affected infants are within the range of normal infants, and fall afterwards.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: conditions, id: condition-occipital-horn-syndrome}
+  pmid: "10739752"
+  where: abstract
+  quote: We used two different methods of quantitative RT-PCR analysis and found that the level of correctly spliced mRNA in this patient was 2%-5% of the level found in unaffected individuals.
+  says: One patient with occipital horn syndrome had 2 to 5% of the normal amount of correctly spliced ATP7A transcript. One patient.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-crp}
+  pmid: "10757452"
+  where: abstract
+  quote: A common reference interval for serum CRP for both genders was calculated to be <0.2-10.5 mg/L (median 0.98 mg/L, range <0.2-17.3 mg/L).
+  says: The reference interval of serum C-reactive protein in 268 healthy blood donors aged 20 to 65 was below 0.2 to 10.5 mg/L.
+  relation: basis
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-crp}
+  pmid: "8990222"
+  where: abstract
+  quote: The distribution of CRP in a healthy blood donor population (n = 143) was nongaussian, with 2.5th, 50th, and 97.5th percentile values of 0.08, 0.64, and 3.11 mg/L, respectively.
+  says: By a more sensitive assay the 97.5th centile in 143 healthy blood donors was 3.11 mg/L, lower than the threshold used.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-low-serum-copper}
+  pmid: "39139457"
+  where: fulltext
+  quote: In 75 self-reported healthy persons, the median total plasma copper was 1,030 μg/L (IQR 911-1,210 μg/L and 2.5%-97.5% range of 717-1,731 μg/L) (Table 1).
+  says: In 75 healthy adults the 2.5th centile of total plasma copper was 717 microgram/L, which is 71.7 microgram/dL.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-serum-copper}
+  pmid: "39139457"
+  where: fulltext
+  quote: In 75 self-reported healthy persons, the median total plasma copper was 1,030 μg/L (IQR 911-1,210 μg/L and 2.5%-97.5% range of 717-1,731 μg/L) (Table 1).
+  says: In 75 healthy adults of both sexes the 97.5th centile of total plasma copper was 1,731 microgram/L, which is 173 microgram/dL, above the 155 used.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-low-ceruloplasmin}
+  pmid: "37296680"
+  where: fulltext
+  quote: Serum CP is physiologically very low in early infancy until the age of 6 months, peaking at higher than adult levels in early childhood (approximately 300–500 mg/L) and then returning to the adult range.
+  says: Ceruloplasmin is very low until six months of age and above adult levels in early childhood, so the range used is an adult one.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-low-ceruloplasmin}
+  pmid: "39139457"
+  where: fulltext
+  quote: "Table 1 (Demographic data and parameters of copper metabolism.) :: Ceruloplasmin (mg/L)∗ :: Healthy volunteers = Normal range: 150-350 mg/L; Patients with WD = 83.2±49.7"
+  says: Another paper takes 150 to 350 mg/L, which is 15 to 35 mg/dL, as the normal range of ceruloplasmin, a lower end 10 mg/dL below the one used.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-non-ceruloplasmin-copper}
+  pmid: "39139457"
+  where: fulltext
+  quote: The normal range in healthy persons of 50-150 μg/L (0.8-2.4 μmol/L) became the treatment target in WD3 and is still used in guidelines.4,5,8,9
+  says: The normal range of calculated copper outside ceruloplasmin in healthy persons is 50 to 150 microgram/L, the range guidelines use.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-high-urinary-copper}
+  pmid: "30190489"
+  where: fulltext
+  quote: "Many laboratories take 40 μg/24 h (0.6 μmol/24 h) as the upper limit of normal, which appears to be a better threshold for diagnosis (ref: Roberts 2008)."
+  says: Many laboratories put the upper limit of normal urinary copper at 40 microgram in 24 hours, below the 50 used.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+- target: {kind: phenotypes, id: phenotype-copper-accumulation-in-liver}
+  pmid: "37296680"
+  where: fulltext
+  quote: In healthy people, these values are less than 50 µg of copper/g of dry tissue [98].
+  says: In healthy people liver copper is less than 50 microgram/g dry tissue.
+  relation: supports
+  evidence_source: HUMAN_CLINICAL
 - target: {kind: conditions, id: condition-wilson-disease}
   pmid: "16644258"
   where: abstract

@@ -1,0 +1,60 @@
+# Conditions whose settings do not bring the model to a finding the disease is known for. Each difference holds the
+# value the model reaches as a reading, so `mech readings --check` says when a change to the model moves it.
+# Apply with: mech cite --by hand <this file>
+model: copper
+citations:
+- key: zinc-serum-copper-low-in-all
+  target: {kind: conditions, id: condition-zinc-induced-copper-deficiency}
+  pmid: "42087025"
+  where: abstract
+  quote: Serum copper levels were reduced in all patients.
+  says: In a systematic review of 37 reported cases of zinc-induced copper deficiency, serum copper was low in every patient.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  source_value: serum copper below the reference range in 37 of 37 reported patients
+- key: menkes-serum-copper-markedly-low
+  target: {kind: conditions, id: condition-menkes-disease}
+  pmid: "24919650"
+  where: abstract
+  quote: Serum copper and ceruloplasmin levels were markedly decreased.
+  says: In a series of 12 patients with Menkes disease, serum copper and ceruloplasmin were markedly low.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  source_value: serum copper and ceruloplasmin markedly below normal in 12 patients
+differences:
+- id: zinc-induced copper deficiency does not reach low serum copper
+  target: {kind: conditions, id: condition-zinc-induced-copper-deficiency}
+  kind: value
+  model: "placeholder"
+  literature: "Serum copper is below the reference range in every reported patient, and ceruloplasmin is low with it."
+  cites: [zinc-serum-copper-low-in-all]
+  reconcile: >-
+    Either the setting is too mild (reported patients took zinc in amounts and for times that are mostly not
+    stated), or the model's block of copper absorption by zinc is too
+    weak or its body stores too slow to empty. A longer run does not do it: the reading is nearly at rest after a year.
+  templates:
+    model: "After a year of dietary zinc at 15 times normal, serum copper is {v[0]:.3g} microgram/dL, inside the reference range (70 to 155), and ceruloplasmin is {v[1]:.3g} mg/dL, above its lower limit of 25. The condition's settings do not bring the model to the copper deficiency it names."
+    size: "Serum copper {v[0]:.3g} microgram/dL against a lower reference limit of 70."
+  runs:
+  - {name: zinc, perturbation: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, factor: 15}], duration_days: 365.0, interval_days: 9.125}
+  readings:
+  - {name: serum copper after a year of zinc, units: microgram/dL, run: zinc, observable: Cu_serum}
+  - {name: serum ceruloplasmin after a year of zinc, units: mg/dL, run: zinc, observable: Cp_serum}
+- id: Menkes disease does not reach low serum copper
+  target: {kind: conditions, id: condition-menkes-disease}
+  kind: value
+  model: "placeholder"
+  literature: "Serum copper and ceruloplasmin are markedly low in patients after the first weeks of life."
+  cites: [menkes-serum-copper-markedly-low]
+  reconcile: >-
+    The model is an adult with full body stores set to no ATP7A for 180 days; the patients are infants who never
+    had the transporter. The readings are still falling slowly at the end of the run, and at ten times the run
+    length they are still above the limits, so the run length alone does not explain it.
+  templates:
+    model: "With no ATP7A for 180 days, serum copper is {v[0]:.3g} microgram/dL, inside the adult reference range (70 to 155), and ceruloplasmin is {v[1]:.3g} mg/dL, just above its lower limit of 25. The model does not show the low serum copper of the disease."
+    size: "Serum copper {v[0]:.3g} microgram/dL against a lower reference limit of 70; ceruloplasmin {v[1]:.3g} mg/dL against 25."
+  runs:
+  - {name: menkes, perturbation: [{component: copper-gene-function, parameter: ATP7A_germline, factor: 0.0}], duration_days: 180.0, interval_days: 4.5}
+  readings:
+  - {name: serum copper without ATP7A, units: microgram/dL, run: menkes, observable: Cu_serum}
+  - {name: serum ceruloplasmin without ATP7A, units: mg/dL, run: menkes, observable: Cp_serum}
