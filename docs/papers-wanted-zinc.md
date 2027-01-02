@@ -51,6 +51,11 @@ Made when ZIP4 (SLC39A4) and ZnT1 (SLC30A1) became settings of the gut zinc comp
 - [PMID 20120011](https://pubmed.ncbi.nlm.nih.gov/20120011/): Wang and Zhou 2010. The review that places ZIP4 and ZnT1; what else it says carries zinc across either membrane. *Dietary zinc absorption: a play of Zips and ZnTs in the gut. IUBMB Life 2010.*
 - [PMID 19325039](https://pubmed.ncbi.nlm.nih.gov/19325039/): Wang et al. 2009. Zinc in fly gut and body with ZnT1 silenced. *Dietary zinc absorption is mediated by ZnT1 in Drosophila melanogaster. FASEB J 2009.*
 
+Two more, added after the review of pull request 33 (at the end of the bib under their own comment):
+
+- [PMID 8075746](https://pubmed.ncbi.nlm.nih.gov/8075746/): Sandström et al. 1994. The second patient. A 16-year-old with low copper status on 65 mg of zinc a day and normal status on 34 mg, whose zinc absorption was in the healthy range. Wanted: his absorption as a number at each dose, the size of the 65Zn dose, serum zinc and copper at each dose, and which copper measures were low. Two tests and the contradicted copper prediction rest on its abstract. *Acrodermatitis enteropathica, zinc metabolism, copper status, and immune function. Arch Pediatr Adolesc Med 1994.*
+- [PMID 14522734](https://pubmed.ncbi.nlm.nih.gov/14522734/): Hotz et al. 2003. The lower cut-offs of serum zinc by age, sex, fasting and time of day. The library's one rule for low serum zinc uses 80 microgram/dL from a Japanese guideline for every patient; this paper's table would give a cut-off for children and for adult women. Its abstract has no numbers. *Suggested lower cutoffs of serum zinc concentrations for assessing zinc status: reanalysis of the second National Health and Nutrition Examination Survey data (1976-1980). Am J Clin Nutr 2003.*
+
 Open and not yet read in full: PMID 22737083 (Geiser et al. 2012, the Zip4 enterocyte knockout: how much zinc rescued the mice and tissue zinc over time) and PMID 40584104 (the 2025 review of treatment doses).
 
 ## Not in PubMed
