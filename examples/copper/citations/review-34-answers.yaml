@@ -1,0 +1,398 @@
+# Answers to the review of pull request 34 (2027-01-01), for copper-hepatic-systemic v50.
+# Citations already in the library are restated by passage id, so each keeps its id; new quotes are checked against their papers.
+# Apply with: mech cite --by reader <this file>
+model: copper
+citations:
+# --- the share of bile left without COMMD1 ---
+- key: bile-after-load
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:bile_without_COMMD1"}
+  passage: passage-e96d3cdb08
+  says: Eighty minutes after a copper load, bile from a Bedlington terrier without COMMD1 held 26.1 microgram copper per gram dry weight against 598 in a control dog, 4.4%, when its liver held 2,675 against 224, 11.9 times.
+  relation: basis
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terrier and a control dog
+  source_value: bile copper 4.4% of control at 11.9 times the control's liver copper
+  templates:
+    model_value: "bile_without_COMMD1 {v[0]:g}. With no COMMD1, at day 500 liver copper is {v[1]:.3g} times healthy and biliary excretion {v[2]:.3g} of healthy; at ten years {v[3]:.3g} times and {v[4]:.3g}"
+    comparable: "Fitted: the share is the value at which the model returns this bile at this liver copper (examples/copper/fits/bile_without_commd1.py), so neither number tests it. It was 0.044 in v48, the ratio applied at equal liver copper, and the model then gave half the normal bile at 8 times the liver copper. A concentration after a load in one comparison; the abstract does not say how many dogs. Dog."
+  runs: &course
+  - name: no COMMD1
+    perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}]
+    periods: [{days: 3650, interval_days: 10}]
+  readings:
+  - {name: bile_without_COMMD1, units: as in the model, component: copper-hepatic-systemic, parameter: bile_without_COMMD1}
+  - {name: liver copper at day 500, units: times healthy, run: no COMMD1, at_days: 500, observable: Cu_hepatocyte, over: {run: no COMMD1, at_days: 500, arm: healthy, observable: Cu_hepatocyte}, measured: 11.94}
+  - {name: bile at day 500, units: of healthy, run: no COMMD1, at_days: 500, observable: J_biliary, over: {run: no COMMD1, at_days: 500, arm: healthy, observable: J_biliary}, measured: 0.0436}
+  - {name: liver copper at ten years, units: times healthy, run: no COMMD1, observable: Cu_hepatocyte, over: {run: no COMMD1, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: bile at ten years, units: of healthy, run: no COMMD1, observable: J_biliary, over: {run: no COMMD1, arm: healthy, observable: J_biliary}}
+- key: dog-liver-peaks
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:bile_without_COMMD1"}
+  passage: passage-bdbb0cb96f
+  says: Liver copper in affected Bedlington terriers rises to a peak at five to eight years, when it may exceed 10,000 microgram per gram dry weight against 90 to 400 in mongrels.
+  relation: context
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terriers homozygous for copper toxicosis
+  source_value: peak above 10,000 microgram/g dry weight at five to eight years; normal 90 to 400
+  templates:
+    model_value: "with no COMMD1 liver copper is {v[0]:.3g} times healthy at one year, {v[1]:.3g} at five, {v[2]:.3g} at ten and {v[3]:.3g} at seventy"
+    comparable: "The model is too low and too fast: within a few percent of its level at five years, where the dog is still rising, and well under 10,000 over 90 to 400. The peak does not show that bile is left without COMMD1, as this record first said: with no bile at all the model's liver levels off too (18.6 times at ten years), because urine and falling absorption carry the balance. Dog."
+  runs:
+  - name: no COMMD1
+    perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}]
+    periods: [{days: 3650, interval_days: 10}]
+  - name: no COMMD1 for seventy years
+    duration_days: 25550.0
+    interval_days: 10.0
+    perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}]
+  readings:
+  - {name: liver copper at one year, units: times healthy, run: no COMMD1, at_days: 370, observable: Cu_hepatocyte, over: {run: no COMMD1, at_days: 370, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at five years, units: times healthy, run: no COMMD1, at_days: 1830, observable: Cu_hepatocyte, over: {run: no COMMD1, at_days: 1830, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at ten years, units: times healthy, run: no COMMD1, observable: Cu_hepatocyte, over: {run: no COMMD1, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at seventy years, units: times healthy, run: no COMMD1 for seventy years, observable: Cu_hepatocyte, over: {run: no COMMD1 for seventy years, arm: healthy, observable: Cu_hepatocyte}}
+- key: dog-bile-dose
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:bile_without_COMMD1"}
+  passage: passage-2ca50487ca
+  says: In five dogs without COMMD1, less than 1% of an intravenous dose of labelled copper was in gallbladder bile six hours later.
+  relation: supports
+  evidence_source: MODEL_ORGANISM
+  organism: dogs homozygous for the COMMD1 exon 2 deletion
+  source_value: under 1% of the dose in bile at 6 hours; no value for normal dogs in the paper
+  templates:
+    model_value: "after ten years with no COMMD1, {v[0]:.2g}% of an intravenous labelled dose is in bile six hours later; in the healthy arm {v[1]:.3g}%"
+    comparable: "Under 1%, as measured. With no normal value in the paper it does not fix the share, and the share was not set from it. Dog."
+  runs:
+  - name: dose after ten years without COMMD1
+    history_days: 3650
+    history_interval_days: 10
+    duration_days: 0.25
+    interval_days: 0.0125
+    perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}, {component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]
+    reference: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]
+  readings:
+  - {name: label in bile at 6 h without COMMD1, units: "% of dose", run: dose after ten years without COMMD1, observable: label_bile, scale: 100}
+  - {name: label in bile at 6 h in health, units: "% of dose", run: dose after ten years without COMMD1, arm: healthy, observable: label_bile, scale: 100}
+# --- liver copper and ceruloplasmin without COMMD1 ---
+- key: dog-liver
+  target: {kind: components, id: copper-hepatic-systemic, part: "input:COMMD1_function"}
+  passage: passage-aad2d1ca5d
+  says: Eleven Bedlington terriers had a mean liver copper of 6,321 microgram per gram dry weight against 200 in normal dogs, 32 times.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terriers with copper toxicosis, before the gene was known
+  source_value: liver copper 6,321 against 200 microgram/g dry weight, 32 times normal
+  templates:
+    model_value: "with COMMD1_germline at 0 for ten years liver copper is {v[0]:.3g} times healthy"
+    comparable: "Model over measured {r[0]:.2f}. Not a matter of run length or of diet: see difference-liver-copper-without-commd1-by-species. Dog."
+  runs: *course
+  readings:
+  - {name: liver copper with no COMMD1, units: times healthy, run: no COMMD1, observable: Cu_hepatocyte, over: {run: no COMMD1, arm: healthy, observable: Cu_hepatocyte}, measured: 31.6}
+- key: dog-liver-range
+  target: {kind: components, id: copper-hepatic-systemic, part: "input:COMMD1_function"}
+  passage: passage-f5a2901a44
+  says: Liver copper in affected Bedlington terriers was 5 to 50 times that of normal mongrel dogs.
+  relation: context
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terriers, 68 of 90 affected
+  source_value: liver copper 5 to 50 times normal
+  templates:
+    model_value: "with COMMD1_germline at 0 for ten years liver copper is {v[0]:.3g} times healthy"
+    comparable: "Inside the range, which is too wide to tell one share of bile from another: none, 0.33% and 4.4% all fall in it. It is the same quantity in the same breed as the mean of eleven dogs, which the model misses, so it is context and no support."
+  runs: *course
+  readings:
+  - {name: liver copper with no COMMD1, units: times healthy, run: no COMMD1, observable: Cu_hepatocyte, over: {run: no COMMD1, arm: healthy, observable: Cu_hepatocyte}}
+- key: dog-ceruloplasmin
+  target: {kind: components, id: copper-hepatic-systemic, part: "input:COMMD1_function"}
+  passage: passage-3fe06bb3ae
+  says: Plasma ceruloplasmin activity in the terriers was normal to slightly raised, unlike the low ceruloplasmin of Wilson disease.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terriers with copper toxicosis
+  source_value: ceruloplasmin activity normal, slightly elevated; no value in the abstract
+  templates:
+    model_value: "with COMMD1_germline at 0 for ten years serum ceruloplasmin is {v[0]:.3g} times healthy and viable hepatocytes {v[1]:.3g}"
+    comparable: "COMMD1 is not read on ceruloplasmin loading; the fall comes from hepatocytes lost to the copper that accumulates. The dog's ceruloplasmin is normal or above. Activity in the dog, protein in the model. Dog."
+  runs: *course
+  readings:
+  - {name: ceruloplasmin with no COMMD1, units: times healthy, run: no COMMD1, observable: Cp_serum, over: {run: no COMMD1, arm: healthy, observable: Cp_serum}, measured: 1.0}
+  - {name: hepatocytes with no COMMD1, units: relative, run: no COMMD1, observable: hepatocyte_mass}
+- key: dog-slow-ceruloplasmin-label
+  target: {kind: components, id: copper-hepatic-systemic, part: "input:COMMD1_function"}
+  pmid: "7114265"
+  where: abstract
+  quote: "Despite their normal or excessive ceruloplasmin, the Bedlington terriers could convert ionic 64Cu to radioceruloplasmin but did so only very slowly."
+  says: The terriers put an injected dose of labelled copper into ceruloplasmin only very slowly, though their ceruloplasmin was normal or raised.
+  relation: supports
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terriers with copper toxicosis
+  source_value: labelled copper into ceruloplasmin very slow; no numbers or times in the abstract
+  templates:
+    model_value: "a day after an intravenous dose given after ten years with no COMMD1, label in plasma ceruloplasmin is {v[0]:.2g} of the healthy arm's"
+    comparable: "Direction only. In the model the dose is diluted in a hepatocyte pool several times larger, so less of it is in the copper that is loaded: ceruloplasmin loading itself is unchanged, as the normal ceruloplasmin suggests. The abstract gives no time; one day is chosen by hand. Dog."
+  runs: &dose
+  - name: dose after ten years without COMMD1, one day
+    history_days: 3650
+    history_interval_days: 10
+    duration_days: 1.0
+    interval_days: 0.02
+    perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}, {component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]
+    reference: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]
+  readings:
+  - {name: label in ceruloplasmin at one day, units: ratio, run: "dose after ten years without COMMD1, one day", observable: label_plasma_Cp, over: {run: "dose after ten years without COMMD1, one day", arm: healthy, observable: label_plasma_Cp}}
+- key: dog-liver-label
+  target: {kind: components, id: copper-hepatic-systemic, part: "input:COMMD1_function"}
+  pmid: "7114265"
+  where: abstract
+  quote: "These dogs accumulated significantly more 64Cu in their livers than normal, much like patients with Wilson's disease do before symptoms develop."
+  says: The terriers accumulated significantly more of an injected dose of labelled copper in their livers than normal dogs.
+  relation: supports
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terriers with copper toxicosis
+  source_value: more labelled copper in the liver than normal; no numbers or times in the abstract
+  templates:
+    model_value: "a day after an intravenous dose given after ten years with no COMMD1, label in the liver is {v[0]:.3g} times the healthy arm's"
+    comparable: "Direction only; the abstract gives no size and no time. Dog."
+  runs: *dose
+  readings:
+  - {name: label in the liver at one day, units: ratio, run: "dose after ten years without COMMD1, one day", observable: label_hepatocyte, over: {run: "dose after ten years without COMMD1, one day", arm: healthy, observable: label_hepatocyte}}
+- key: mouse-adult
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:COMMD1_activity"}
+  passage: passage-d6202b960e
+  says: From adolescence on, liver copper in mice without Commd1 in hepatocytes was similar to that of control mice on standard chow.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  organism: mice with Commd1 deleted in hepatocytes, 9 to 58 weeks
+  source_value: liver copper similar to controls from 9 weeks; values in a supplementary table
+  templates:
+    model_value: "with COMMD1_activity at 0 for ten years liver copper is {v[0]:.3g} times healthy"
+    comparable: "The mouse liver rids itself of a normal intake without COMMD1; the model's does not, and with the share of bile now set from the dog it is further from the mouse than it was (8.1 times in v48). Mouse, and a knockout in hepatocytes only, which is what the liver's own dial sets."
+  runs: &mouse
+  - name: no COMMD1 in hepatocytes
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation: [{component: copper-hepatic-systemic, parameter: COMMD1_activity, value: 0.0}]
+  readings:
+  - {name: liver copper with no COMMD1 in hepatocytes, units: times healthy, run: no COMMD1 in hepatocytes, observable: Cu_hepatocyte, over: {run: no COMMD1 in hepatocytes, arm: healthy, observable: Cu_hepatocyte}, measured: 1.0}
+- key: mouse-ceruloplasmin
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:COMMD1_activity"}
+  passage: passage-ee2f954d53
+  says: Serum ceruloplasmin activity did not differ between mice without Commd1 in hepatocytes and controls at any age on standard chow.
+  relation: differs
+  evidence_source: MODEL_ORGANISM
+  organism: mice with Commd1 deleted in hepatocytes, 6 to 58 weeks
+  source_value: no difference in serum ceruloplasmin activity at any age; values in a supplementary table
+  templates:
+    model_value: "with COMMD1_activity at 0 for ten years serum ceruloplasmin is {v[0]:.3g} times healthy"
+    comparable: "COMMD1 is not read on ceruloplasmin loading; the model's fall is from hepatocytes lost to copper the mouse does not accumulate on a normal diet. Activity in the mouse, protein in the model. Mouse."
+  runs: *mouse
+  readings:
+  - {name: ceruloplasmin with no COMMD1 in hepatocytes, units: times healthy, run: no COMMD1 in hepatocytes, observable: Cp_serum, over: {run: no COMMD1 in hepatocytes, arm: healthy, observable: Cp_serum}, measured: 1.0}
+- key: mouse-copper-diet
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:COMMD1_activity"}
+  passage: passage-c16d8cae1d
+  says: After six weeks of copper-enriched drinking water, mice without Commd1 in hepatocytes had liver copper of 338.3 microgram per gram dry weight, the highest reached, which the paper sets against 11.8 without saying which diet that group had.
+  relation: supports
+  evidence_source: MODEL_ORGANISM
+  organism: mice with Commd1 deleted in hepatocytes, 6 mM copper chloride in drinking water
+  source_value: liver copper 338.3 against 11.8 microgram/g dry liver weight after six weeks of the copper diet
+  templates:
+    model_value: "after six weeks at 50 times the dietary copper, liver copper with COMMD1_activity at 0 is {v[0]:.3g} times that with COMMD1 normal on the same diet"
+    comparable: "Direction only. The paper's control on the copper diet is 25.8 after three weeks (22.6 on standard chow); the six-week control on the copper diet is in its Table S2, which was not read. Control mice on the diet did not gain liver copper; the model's liver with COMMD1 normal does, so the ratio is not the mouse's. Mouse."
+  runs: &mousediet
+  - name: copper diet without COMMD1 in hepatocytes
+    duration_days: 42.0
+    interval_days: 1.0
+    perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 50}, {component: copper-hepatic-systemic, parameter: COMMD1_activity, value: 0.0}]
+    reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 50}]
+  readings:
+  - {name: liver copper on the copper diet, no COMMD1 over normal, units: ratio, run: copper diet without COMMD1 in hepatocytes, observable: Cu_hepatocyte, over: {run: copper diet without COMMD1 in hepatocytes, arm: healthy, observable: Cu_hepatocyte}}
+- key: mouse-metallothionein-message
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:COMMD1_activity"}
+  pmid: "22216203"
+  where: fulltext
+  quote: "However, no differences in Mt-I and Mt-II expression were seen between the two genetic groups fed the copper-enriched diet for six or more weeks (Figure 3B and data not shown)."
+  says: After six or more weeks of the copper-enriched diet, expression of metallothionein I and II did not differ between mice without Commd1 in hepatocytes and controls, though it was raised in the knockout at three weeks.
+  relation: context
+  evidence_source: MODEL_ORGANISM
+  organism: mice with Commd1 deleted in hepatocytes, 6 mM copper chloride in drinking water
+  source_value: no difference in Mt-I and Mt-II message at six weeks or more, with liver copper many times apart
+  templates:
+    model_value: "after six weeks at 50 times the dietary copper, hepatocyte metallothionein with COMMD1_activity at 0 is {v[0]:.3g} times that with COMMD1 normal on the same diet"
+    comparable: "The model's metallothionein follows hepatocyte copper; in the mouse the message does not, at six weeks. Message in the mouse, protein in the model. Mouse."
+  runs: *mousediet
+  readings:
+  - {name: metallothionein on the copper diet, no COMMD1 over normal, units: ratio, run: copper diet without COMMD1 in hepatocytes, observable: MT_hepatocyte, over: {run: copper diet without COMMD1 in hepatocytes, arm: healthy, observable: MT_hepatocyte}}
+# --- what the dog bridge says of the dog ---
+- key: dog-diet
+  target: {kind: assumptions, id: assume-bridge-hand-bedlington-terrier-as-the-model-without-commd1}
+  pmid: "3343179"
+  where: abstract
+  quote: "During treatment, no change was made in the dietary Cu intake, which ranged from 12 to 16 micrograms/g of dry diet."
+  says: Five affected Bedlington terriers ate 12 to 16 microgram of copper per gram of dry diet.
+  relation: context
+  evidence_source: MODEL_ORGANISM
+  organism: Bedlington terriers with copper toxicosis
+  source_value: dietary copper 12 to 16 microgram/g dry diet
+  comparable: The one figure found for what such dogs eat. The model's person takes 1.2 mg a day; no figure for the dry weight of a person's diet is in the library, so the two are not set side by side as a ratio.
+# --- metallothionein ---
+- key: null-mouse-liver
+  target: {kind: components, id: copper-hepatic-systemic, part: "parameter:store_without_MT"}
+  passage: passage-d421f56a81
+  says: Liver copper from late gestation to 60 days of age was very similar in mice without metallothionein 1 and 2, in mice with extra metallothionein 1 and in normal mice.
+  relation: basis
+  evidence_source: MODEL_ORGANISM
+  organism: mice without MT-I and MT-II, mice overexpressing MT-I, and C57BL/6 controls
+  source_value: liver copper 'very similar' in all three; no numbers in the abstract
+  templates:
+    model_value: "store_without_MT {v[0]:g}; with MT2A_germline at 0 for ten years liver copper is {v[1]:.3g} times healthy, and with it at 3, {v[2]:.3g} times"
+    comparable: "The structure and the value were written from this sentence, so that the model gives 1 is no test of it. A word, not a number. Mouse."
+  runs:
+  - &none
+    name: no metallothionein
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation: [{component: copper-gene-function, parameter: MT2A_germline, value: 0.0}]
+  - name: three times the metallothionein
+    duration_days: 3650.0
+    interval_days: 10.0
+    perturbation: [{component: copper-gene-function, parameter: MT2A_germline, value: 3.0}]
+  readings:
+  - {name: store_without_MT, units: as in the model, component: copper-hepatic-systemic, parameter: store_without_MT}
+  - {name: liver copper with no metallothionein, units: times healthy, run: no metallothionein, observable: Cu_hepatocyte, over: {run: no metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper with three times the metallothionein, units: times healthy, run: three times the metallothionein, observable: Cu_hepatocyte, over: {run: three times the metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+- key: three-times-the-metallothionein
+  target: {kind: assumptions, id: assume-bridge-hand-metallothionein-null-mouse-as-the-model-without-the-genes}
+  pmid: "10099782"
+  where: abstract
+  quote: "Hepatic metallothionein levels were maximal during the perinatal period in both MT-1* and C57BL/6 mice with levels approximately three times higher in MT-1* mice."
+  says: Liver metallothionein in the mouse overexpressing metallothionein 1 was about three times that of normal mice in the perinatal period.
+  relation: basis
+  evidence_source: MODEL_ORGANISM
+  organism: mice overexpressing MT-I and C57BL/6 controls
+  source_value: hepatic metallothionein approximately three times higher, perinatal period
+  comparable: The 3 at which the overexpressing mouse is set. For the perinatal period; the abstract gives no figure for later ages.
+- key: cells-under-load
+  target: {kind: components, id: copper-hepatic-systemic, part: "input:MT2A_function"}
+  passage: passage-c9f6bee3eb
+  says: Rat fibroblasts without metallothionein held as much copper as normal cells at 0.4 micromolar copper in the medium, which the paper calls sub-physiological, and needed metallothionein to accumulate it at 10 micromolar, which it calls physiological.
+  relation: differs
+  evidence_source: IN_VITRO
+  organism: rat fibroblast lines with and without MT-I and MT-II
+  source_value: copper content independent of metallothionein at 0.4 micromolar; accumulation at 10 micromolar needs it; no fold values in the abstract
+  templates:
+    model_value: "liver copper with MT2A_germline at 0 over that with normal genes on the same diet, after ten years: {v[0]:.3g} on the normal diet, {v[1]:.3g} at twice the dietary copper, {v[2]:.3g} at 3 times and {v[3]:.3g} at 5 times; {v[4]:.3g} at half"
+    comparable: "No bridge from micromolar in a dish to mg a day exists. On the paper's own label, physiological copper is the model's normal diet, and there the model needs no metallothionein where the cells do: it follows the liver of the mouse without metallothionein, not these cells. Read as a load, the model agrees in direction from about twice the dietary copper up. At or below the normal diet the model gives 1 by construction. Cells in a dish, not liver."
+  runs:
+  - *none
+  - &two {name: twice the copper without metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 2}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 2}]}
+  - {name: three times the copper without metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 3}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 3}]}
+  - {name: five times the copper without metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 5}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 5}]}
+  - {name: half the copper without metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 0.5}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 0.5}]}
+  readings:
+  - {name: normal diet, units: ratio, run: no metallothionein, observable: Cu_hepatocyte, over: {run: no metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: twice the copper, units: ratio, run: twice the copper without metallothionein, observable: Cu_hepatocyte, over: {run: twice the copper without metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: three times the copper, units: ratio, run: three times the copper without metallothionein, observable: Cu_hepatocyte, over: {run: three times the copper without metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: five times the copper, units: ratio, run: five times the copper without metallothionein, observable: Cu_hepatocyte, over: {run: five times the copper without metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: half the copper, units: ratio, run: half the copper without metallothionein, observable: Cu_hepatocyte, over: {run: half the copper without metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+# --- ATOX1 ---
+- key: fibroblast-content
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:bile"}
+  passage: passage-9003795190
+  says: Mouse fibroblasts without Atox1 held 324 pmol of copper per mg protein at steady state against 174 in normal cells, 1.8 times.
+  relation: differs
+  evidence_source: IN_VITRO
+  organism: mouse embryonic fibroblasts with and without Atox1
+  source_value: cell copper 324 against 174 pmol/mg protein, 1.8 times
+  model_value: ATOX1 is named on bile and on ceruloplasmin loading as the chaperone that hands copper to ATP7B. No quantity stands for it, so its loss cannot be set.
+  comparable: Fibroblasts export copper through ATP7A, not ATP7B, and are not hepatocytes. It shows that the chaperone's loss slows export by a copper pump; it does not say by how much in the liver.
+- key: atox1-knockdown-without-metallothionein
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:bile"}
+  pmid: "19362104"
+  where: abstract
+  quote: "Cu imaging showed that the elevated Cu was compartmentalized in cytoplasmic vesicles."
+  says: In mouse fibroblasts without metallothionein, knocking down Atox1 raised cell copper, and the extra copper was in cytoplasmic vesicles.
+  relation: context
+  evidence_source: IN_VITRO
+  organism: mouse fibroblasts without metallothionein, with Atox1 knocked down
+  source_value: cell copper raised by Atox1 knockdown; held in vesicles; no numbers in the abstract
+  comparable: A second report that cells without Atox1 hold more copper, and one place copper is held without metallothionein. Fibroblasts; nothing about liver, bile or ceruloplasmin.
+- key: no-human-disease
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:Cp_load"}
+  passage: passage-1f44bbce45
+  says: As of 2003 no genetic disorder was associated with ATOX1 (HAH1), CTR1, CCS or COX17.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  source_value: no disorder attributed to ATOX1
+  comparable: No human condition to set an ATOX1 dial to or compare it with. Later studies that looked for ATOX1 variants in patients found none that mattered - in 78 patients with Wilson disease (PMID:22677543, cited beside this), and, by their abstracts or full texts as a reader reported them and not cited here, in four patients with Menkes-like or low-copper phenotypes (PMID:12594858) and one with low copper and ceruloplasmin (PMID:15902551).
+- key: wilson-patients-atox1
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:Cp_load"}
+  pmid: "22677543"
+  where: abstract
+  quote: "Based on the data of this study, no major role can be attributed to Atox1 and COMMD in the pathophysiology or clinical variation of WD."
+  says: In a study of patients with Wilson disease no major role could be attributed to ATOX1 or COMMD1 in the disease or its variation.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  source_value: no major role of ATOX1 or COMMD1 variants in Wilson disease
+  comparable: No human evidence of what reduced ATOX1 or COMMD1 function does to copper.
+differences:
+- id: liver-copper-without-commd1-by-species
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:bile"}
+  kind: value
+  model: One fixed share of biliary excretion is left without COMMD1, 0.33%, whatever the species and whatever the copper.
+  literature: Bedlington terriers without COMMD1 hold 32 times the normal liver copper as adults, reach their peak at five to eight years, and have normal or slightly raised ceruloplasmin. Mice without Commd1 in hepatocytes hold normal liver copper from nine weeks on a standard diet and gain it only on a copper-enriched one.
+  cites: [dog-liver, mouse-adult, dog-ceruloplasmin, mouse-ceruloplasmin]
+  standing: open
+  templates:
+    size: "Liver copper with no COMMD1: model {v[0]:.3g} times healthy at one year, {v[1]:.3g} at five, {v[2]:.3g} at ten, {v[3]:.3g} at seventy; dog 32 times, peaking at five to eight years; mouse 1. On 2, 5 and 10 times the dietary copper the model's ratio to a healthy liver on the same diet at ten years is {v[4]:.3g}, {v[5]:.3g} and {v[6]:.3g}, with ceruloplasmin at {v[7]:.2f}, {v[8]:.2f} and {v[9]:.2f} of that arm's. Urinary copper at ten years on the normal diet is {v[10]:.3g} times healthy."
+  runs:
+  - name: no COMMD1
+    perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}]
+    periods: [{days: 3650, interval_days: 10}]
+  - name: no COMMD1 for seventy years
+    duration_days: 25550.0
+    interval_days: 10.0
+    perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}]
+  - {name: no COMMD1 at twice the copper, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 2}, {component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 2}]}
+  - {name: no COMMD1 at 5 times the copper, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 5}, {component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 5}]}
+  - {name: no COMMD1 at 10 times the copper, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 10}, {component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 10}]}
+  readings:
+  - {name: liver copper at one year, units: times healthy, run: no COMMD1, at_days: 370, observable: Cu_hepatocyte, over: {run: no COMMD1, at_days: 370, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at five years, units: times healthy, run: no COMMD1, at_days: 1830, observable: Cu_hepatocyte, over: {run: no COMMD1, at_days: 1830, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at ten years, units: times healthy, run: no COMMD1, observable: Cu_hepatocyte, over: {run: no COMMD1, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at seventy years, units: times healthy, run: no COMMD1 for seventy years, observable: Cu_hepatocyte, over: {run: no COMMD1 for seventy years, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at twice the copper, units: ratio, run: no COMMD1 at twice the copper, observable: Cu_hepatocyte, over: {run: no COMMD1 at twice the copper, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at 5 times the copper, units: ratio, run: no COMMD1 at 5 times the copper, observable: Cu_hepatocyte, over: {run: no COMMD1 at 5 times the copper, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: liver copper at 10 times the copper, units: ratio, run: no COMMD1 at 10 times the copper, observable: Cu_hepatocyte, over: {run: no COMMD1 at 10 times the copper, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: ceruloplasmin at twice the copper, units: ratio, run: no COMMD1 at twice the copper, observable: Cp_serum, over: {run: no COMMD1 at twice the copper, arm: healthy, observable: Cp_serum}}
+  - {name: ceruloplasmin at 5 times the copper, units: ratio, run: no COMMD1 at 5 times the copper, observable: Cp_serum, over: {run: no COMMD1 at 5 times the copper, arm: healthy, observable: Cp_serum}}
+  - {name: ceruloplasmin at 10 times the copper, units: ratio, run: no COMMD1 at 10 times the copper, observable: Cp_serum, over: {run: no COMMD1 at 10 times the copper, arm: healthy, observable: Cp_serum}}
+  - {name: urinary copper at ten years, units: times healthy, run: no COMMD1, observable: J_urinary, over: {run: no COMMD1, arm: healthy, observable: J_urinary}}
+  reconcile: 'The model is between the two animals in liver copper and matches neither; it is also too fast for the dog (near its level in five years, where the dog is still rising) and loses ceruloplasmin where both animals keep it. Neither a longer run nor more dietary copper rescues it: the level is reached early, and more copper costs ceruloplasmin before it reaches 32 times. The model''s liver levels off without COMMD1 because urine carries the copper, at some 25 times the healthy amount; no urinary copper of an affected terrier or of the knockout mouse was found to check that against, and that is where to look first. What would answer the mouse is excretion at normal liver copper that COMMD1 does not touch, with COMMD1 setting only how far excretion rises under load; the model''s bile has no such part, so that is a change of structure. The model is of a person, for whom nothing is measured.'
+- id: cells-need-metallothionein-at-the-copper-their-paper-calls-physiological
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:store"}
+  kind: structure
+  model: At or below healthy hepatocyte copper, storage does not depend on the metallothionein genes; it does only above.
+  literature: Rat fibroblasts without metallothionein fail to accumulate copper at 10 micromolar in the medium, which their paper calls physiological, and hold as much as normal cells at 0.4 micromolar, which it calls sub-physiological. Mice without metallothionein have liver copper very similar to normal mice on a normal diet.
+  cites: [cells-under-load]
+  standing: open
+  templates:
+    size: "Liver copper without the genes over liver copper with them: {v[0]:.3g} on the normal diet, {v[1]:.3g} at twice the dietary copper, {v[2]:.3g} at 3 times, {v[3]:.3g} at 5 times."
+  runs:
+  - {name: no metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-gene-function, parameter: MT2A_germline, value: 0.0}]}
+  - {name: twice the copper without metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 2}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 2}]}
+  - {name: three times the copper without metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 3}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 3}]}
+  - {name: five times the copper without metallothionein, duration_days: 3650.0, interval_days: 10.0, perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 5}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}], reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 5}]}
+  readings:
+  - {name: normal diet, units: ratio, run: no metallothionein, observable: Cu_hepatocyte, over: {run: no metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: twice the copper, units: ratio, run: twice the copper without metallothionein, observable: Cu_hepatocyte, over: {run: twice the copper without metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: three times the copper, units: ratio, run: three times the copper without metallothionein, observable: Cu_hepatocyte, over: {run: three times the copper without metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  - {name: five times the copper, units: ratio, run: five times the copper without metallothionein, observable: Cu_hepatocyte, over: {run: five times the copper without metallothionein, arm: healthy, observable: Cu_hepatocyte}}
+  reconcile: The two sources pull apart and the model follows the liver of the mouse. No bridge from copper in a culture medium to dietary copper exists, so which of the model's intakes the paper's 'physiological' is cannot be settled from it. If a normal liver needs metallothionein for part of its copper, store_without_MT is below 1; the mouse's 'very similar' would bound how far.
+- id: atox1-is-named-on-the-liver-fluxes-and-cannot-be-set
+  target: {kind: components, id: copper-hepatic-systemic, part: "flux:bile"}
+  kind: missing
+  model: ATOX1 is named on biliary excretion and on ceruloplasmin loading as the chaperone that hands copper to ATP7B. It is not a setting, and the model cannot be asked what a liver without it does.
+  literature: Cells without Atox1 hold 1.8 times the copper of normal cells and export a load more slowly, not at zero. Mice without it are copper-deficient at birth, from impaired supply to the pup. No measurement was found of liver copper in an adult, of biliary copper or of ceruloplasmin in an animal without Atox1, no deletion in the liver alone, and no human disease.
+  cites: [fibroblast-content]
+  standing: open
+  size: Not known for the liver. In fibroblasts, 1.8 times the cell copper.
+  reconcile: 'Left undone on purpose on 2027-01-01: a dial on the liver''s two ATP7B steps would have nothing to be tested against. HOW IT WAS LOOKED FOR, so that it can be repeated. On 2027-01-01 a reader searched PubMed through mech lit search for Atox1 knockout mice and their liver copper, tissue copper, serum copper, ceruloplasmin and biliary copper; for cells and hepatocyte lines without Atox1; for liver-specific deletion and for Atox1 with Atp7b double knockouts; for yeast Atx1-independent delivery; and for human ATOX1 mutations. The exact query strings were not kept, which is a gap in this record. Read in full text: PMID 19124158, 22387373, 27472369, 18977292, 22753205, 12594858, 31942415, 38389896, 26437801. Read as abstracts only, no open full text: PMID 11391006 (the knockout mouse), 12538877, 9083054, 21465178, 15761197, 22648419, 19362104, 19678841, 12872841, 15902551, 22677543, 24816595. Reviews that might carry the knockout''s tissue numbers and were closed: PMID 17615395, 23249252, 28294521, 37017692, 34734631, 32506322, 20566629. Set aside as not bearing on the liver: aortic copper raised in adult knockout mice with ceruloplasmin protein in the aorta unchanged (PMID 22753205); specific activity of secreted SOD3 at about 2% of normal in knockout fibroblasts (PMID 27472369). The reviewer of pull request 34 searched four more phrases (Atox1 mice liver copper; Atox1 ceruloplasmin mice; Atox1 hepatocyte copper; Atox1 knockout copper) and found no liver measurement either. What would test a dial: ceruloplasmin, biliary copper or adult liver copper in a mouse without Atox1 (the full text of PMID 11391006 may hold some), or a deletion in hepatocytes alone. The gut is different: the fibroblast figures are for export by ATP7A, the step ATOX1 is named on in copper-intestinal-absorption, so a dial there has something to be compared with.'

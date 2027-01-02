@@ -3451,11 +3451,36 @@ def test_a_gene_the_equation_reads_is_told_from_one_only_named(system_drawn):
     _, _, view = system_drawn
     liver = view["dials"][HEPATIC]
     assert liver["bile"] == {"ATP7B": ["ATP7B_activity", "ATP7B_function"], "COMMD1": ["COMMD1_activity", "COMMD1_function"]}  # and not ATOX1, which is named on it
-    assert liver["store"] == {"MT2A": ["MT2A_activity", "MT2A_function"]}  # through the metallothionein that is made
-    assert "unstore" not in liver             # MT2A is named on it; its rate does not read the genes
+    assert liver["store"] == {"MT2A": ["MT2A_activity", "MT2A_function"]}  # on the storage that induced metallothionein adds
+    assert "unstore" not in liver and "MT_hep_synthesis" not in liver  # MT2A is named on both; neither rate reads the genes
     assert "ATP7B_to_bile" not in liver       # ATP7B is named on it; its rate does not read ATP7B
     assert "ATP7B" in liver["hep_out"]        # not named on it; its rate does
     assert liver["Cp_load"]["CP"] == ["CP_function"]  # through the person's ceruloplasmin message, which the rail holds
+
+
+def test_the_metallothionein_genes_never_empty_the_store_or_lower_it():
+    """The library's liver, at any function of the metallothionein genes and any intake: stored copper is never
+    negative and never falls as the genes' function rises, and with normal genes it is what it was. Version 49 of the
+    liver failed this: ten times the genes at 0.4 of the dietary copper gave a store of -1.57 mg."""
+    library = REPO / "library"
+    model = [records.read(library, "components", c) for c in records.read(library, "models", "copper")["components"]]
+    parts = composite.with_providers(library, model)
+    for intake in (0.25, 0.5, 1.0, 5.0):
+        diet = [{"component": INTESTINE, "parameter": "diet_Cu", "factor": intake}]
+        liver = []
+        for function in (0.0, 1.0, 3.0, 10.0):
+            genes = [{"component": "copper-gene-function", "parameter": "MT2A_germline", "value": function}]
+            arms = composite.run(library, parts, perturbation=[*diet, *genes], reference=diet, duration=3650, interval=30)
+            assert arms["perturbed"]["Cu_hep_store"] > 0 and arms["perturbed"]["Cu_hepatocyte"] > 0, (intake, function)
+            if function == 1.0:
+                # The equations are the same term for term; two arms of one run still differ in the last digits.
+                assert arms["perturbed"]["Cu_hepatocyte"] == pytest.approx(arms["healthy"]["Cu_hepatocyte"], rel=1e-9)
+            liver.append(arms["perturbed"]["Cu_hepatocyte"])
+        assert all(more >= less * (1 - 1e-9) for less, more in zip(liver, liver[1:])), (intake, liver)
+        if intake <= 1.0:   # at or below healthy copper the genes do not matter
+            assert liver == pytest.approx([liver[1]] * 4, rel=1e-6), (intake, liver)
+        else:               # under load they do: none holds less, more hold more
+            assert liver[0] < 0.9 * liver[1] and liver[2] > 1.1 * liver[1], (intake, liver)
 
 
 def test_pools_joined_to_two_substances_are_refused(root, components):

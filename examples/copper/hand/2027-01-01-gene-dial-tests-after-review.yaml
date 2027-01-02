@@ -1,0 +1,167 @@
+# Tests of the gene settings restated after the review of pull request 34, against copper-hepatic-systemic v50.
+# Tests that cannot test the model (the structure or a value was written from the finding, or the outcome depends on a
+# mapping chosen by hand) are recorded as uninformative and leave the count of agreements.
+# Decided by hand on 2027-01-01. Apply with: mech decide-by-hand <this file>
+assumptions:
+- id: assume-bridge-hand-labelled-dose-in-the-terrier-as-the-models-dose-after-ten-years-without-commd1
+  claim: An injected dose of labelled copper in a Bedlington terrier with copper toxicosis is the model's intravenous dose given after ten years with COMMD1_germline at 0, read one day later, against the same dose in the healthy arm.
+  alternative: The abstract gives no time after the dose and no size. A day is chosen by hand; at another time the comparison could come out differently. The dog is not a person, and after ten years without COMMD1 the model has lost hepatocytes, which the abstract does not describe for these dogs.
+  standing: Unexamined. Direction only is read.
+claims:
+- claim: claim-efd426af47
+  replaces: test-4b103a71a1
+  spec: &base
+    model: [copper-brain-copper, copper-ceruloplasmin-gene, copper-chelation, copper-ferroxidase-activity, copper-gene-function, copper-hepatic-systemic, copper-intestinal-absorption, copper-intestinal-zinc-absorption, copper-iron-status-signal, copper-oestrogen-status, copper-plasma-concentrations, copper-tissue-concentrations]
+    conditions: &dog
+      perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}]
+      duration_days: 3650.0
+      interval_days: 10.0
+    mapping: The terriers are the model with COMMD1_germline at 0 for ten years; normal dogs are the model as written. 6,321 over 200 is 31.6 times. Lost - the dogs are of mixed adult age and the model is a person on a person's diet. Neither a longer run nor more dietary copper brings the model there (difference-liver-copper-without-commd1-by-species).
+    comparison:
+      kind: ratio_range
+      observable: Cu_hepatocyte
+      low: 25.3
+      high: 37.9
+      reading: 6,321 against 200 microgram per gram is a ratio of 31.6. Within a fifth of it counts as agreement.
+    could_have_disagreed: Yes. The share of bile left without COMMD1 is fitted to bile copper in one other terrier at that terrier's liver copper (11.9 times), not to these eleven dogs, and how high liver copper then goes depends on urine and on absorption falling as copper rises.
+    assumptions: [assume-bridge-hand-bedlington-terrier-as-the-model-without-commd1]
+- claim: claim-62d4785f0a
+  replaces: test-d9e0d56ab4
+  spec:
+    model: [copper-brain-copper, copper-ceruloplasmin-gene, copper-chelation, copper-ferroxidase-activity, copper-gene-function, copper-hepatic-systemic, copper-intestinal-absorption, copper-intestinal-zinc-absorption, copper-iron-status-signal, copper-oestrogen-status, copper-plasma-concentrations, copper-tissue-concentrations]
+    conditions: *dog
+    mapping: The terriers are the model with COMMD1_germline at 0 for ten years. The range is over affected dogs of all ages.
+    uninformative_because: A range of 5 to 50 times cannot tell one value of the model from another - no bile at all (18.6 times), the adopted share (17.7) and the share first adopted (8.1) all fall inside it. It is the same quantity in the same breed as the mean of eleven dogs (claim-efd426af47), which the model misses; counting this as an agreement would set a wide range against a mean that contradicts it. First recorded as agreeing (test-d9e0d56ab4); withdrawn after the review of pull request 34.
+    assumptions: [assume-bridge-hand-bedlington-terrier-as-the-model-without-commd1]
+- claim: claim-72af86825a
+  spec:
+    model: [copper-brain-copper, copper-ceruloplasmin-gene, copper-chelation, copper-ferroxidase-activity, copper-gene-function, copper-hepatic-systemic, copper-intestinal-absorption, copper-intestinal-zinc-absorption, copper-iron-status-signal, copper-oestrogen-status, copper-plasma-concentrations, copper-tissue-concentrations]
+    conditions: *dog
+    mapping: The terrier is the model with COMMD1_germline at 0; the control dog is the model as written. Bile copper 26.1 over 598 is 0.044.
+    uninformative_because: The share of bile left without COMMD1 is fitted to this number - it is the share at which the model's biliary excretion is 0.044 of healthy when its liver copper passes 11.9 times healthy (examples/copper/fits/bile_without_commd1.py). The model returns it by construction (0.0442 at day 500; citation-bd3983fa43 keeps the reading). It is the only measurement of bile in an animal without COMMD1 that has a control beside it.
+    assumptions: [assume-bridge-hand-bedlington-terrier-as-the-model-without-commd1]
+- claim: claim-bb879eec3d
+  spec:
+    model: [copper-brain-copper, copper-ceruloplasmin-gene, copper-chelation, copper-ferroxidase-activity, copper-gene-function, copper-hepatic-systemic, copper-intestinal-absorption, copper-intestinal-zinc-absorption, copper-iron-status-signal, copper-oestrogen-status, copper-plasma-concentrations, copper-tissue-concentrations]
+    conditions: *dog
+    mapping: The terrier is the model with COMMD1_germline at 0. Liver copper 2,675 over 224 is 11.9 times.
+    uninformative_because: This liver copper is the state at which the fit reads the model's bile - the run is stopped where liver copper passes 11.9 times healthy. It is a condition of the fit and cannot also test it. The model passes 11.9 times at about day 500 and goes on to 17.7 times at ten years; the abstract does not give the dog's age.
+    assumptions: [assume-bridge-hand-bedlington-terrier-as-the-model-without-commd1]
+- claim: claim-e90820ea3d
+  spec:
+    <<: *base
+    conditions: &dose
+      perturbation: [{component: copper-gene-function, parameter: COMMD1_germline, value: 0.0}, {component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]
+      reference: [{component: copper-hepatic-systemic, parameter: tracer_iv, value: 1.0, after_history: true}]
+      history_days: 3650.0
+      history_interval_days: 10.0
+      duration_days: 1.0
+      interval_days: 0.02
+    mapping: Ten years with COMMD1_germline at 0, then one intravenous dose in both arms, read a day later. Label in plasma ceruloplasmin as a fraction of the dose, terrier against normal.
+    comparison:
+      kind: direction
+      observable: label_plasma_Cp
+      expected: decreased
+      tolerance: 0.1
+      reading: Converting the dose to labelled ceruloplasmin only very slowly is read as less label in plasma ceruloplasmin a day after the dose than in the healthy arm.
+    could_have_disagreed: Yes. COMMD1 is not read on ceruloplasmin loading, and ceruloplasmin is near normal, so the label could have appeared as fast as in health. It is slower in the model because the dose is diluted in a hepatocyte pool several times larger.
+    assumptions: [assume-bridge-hand-bedlington-terrier-as-the-model-without-commd1, assume-bridge-hand-labelled-dose-in-the-terrier-as-the-models-dose-after-ten-years-without-commd1]
+- claim: claim-ad59e7d447
+  spec:
+    <<: *base
+    conditions: *dose
+    mapping: Ten years with COMMD1_germline at 0, then one intravenous dose in both arms, read a day later. Label in the liver as a fraction of the dose, terrier against normal.
+    comparison:
+      kind: direction
+      observable: label_hepatocyte
+      expected: increased
+      tolerance: 0.1
+      reading: Significantly more of the dose in the liver than normal is read as more than a tenth more label in the liver a day after the dose.
+    could_have_disagreed: Yes. Uptake of the dose by the liver is not changed by COMMD1 in the model; only what leaves in bile and in ceruloplasmin is, and a day might have been too short for that to show.
+    assumptions: [assume-bridge-hand-bedlington-terrier-as-the-model-without-commd1, assume-bridge-hand-labelled-dose-in-the-terrier-as-the-models-dose-after-ten-years-without-commd1]
+- claim: claim-6eef892ab8
+  replaces: test-97e0dbfafa
+  spec:
+    <<: *base
+    conditions: &mouse
+      perturbation: [{component: copper-hepatic-systemic, parameter: COMMD1_activity, value: 0.0}]
+      duration_days: 3650.0
+      interval_days: 10.0
+    mapping: The knockout is the model with the liver's own COMMD1_activity at 0 for ten years, on the model's normal diet; controls are the model as written.
+    comparison:
+      kind: direction
+      observable: Cu_hepatocyte
+      expected: unchanged
+      tolerance: 0.1
+      reading: Similar to controls is read as within a tenth of the healthy arm.
+    could_have_disagreed: Yes, and it does. With a third of a percent of bile left, liver copper rises until urine and a fall in absorption carry a normal intake.
+    assumptions: [assume-bridge-hand-commd1-hepatocyte-knockout-mouse-as-the-liver-dial-at-0]
+- claim: claim-ffa85d02bc
+  replaces: test-7e15cb951e
+  spec:
+    <<: *base
+    conditions:
+      perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 50}, {component: copper-hepatic-systemic, parameter: COMMD1_activity, value: 0.0}]
+      reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 50}]
+      duration_days: 42.0
+      interval_days: 1.0
+    mapping: Both arms take 50 times the model's dietary copper for six weeks; one has COMMD1_activity at 0. The paper sets the knockout's 338.3 at six weeks against 11.8 without saying which diet that group had. Its control on the copper diet is 25.8 at three weeks (22.6 on standard chow); the six-week control on the copper diet is in its Table S2, which was not read. Direction only - the model's healthy liver gains copper on this intake and the mouse's does not, so the size is not the mouse's.
+    comparison:
+      kind: direction
+      observable: Cu_hepatocyte
+      expected: increased
+      tolerance: 0.1
+      reading: 338.3 in the knockout after six weeks of the copper diet, against 11.8 in the paper's comparison group and 25.8 in controls after three weeks of the diet, is read as more liver copper without COMMD1 than with it on the same intake.
+    could_have_disagreed: Hardly. Less bile at the same intake can only raise liver copper in the model; it could have come out under a tenth if six weeks were too short.
+    assumptions: [assume-bridge-hand-commd1-hepatocyte-knockout-mouse-as-the-liver-dial-at-0]
+- claim: claim-6b5f5bc2a5
+  replaces: test-a70d9bb9d9
+  spec:
+    model: [copper-brain-copper, copper-ceruloplasmin-gene, copper-chelation, copper-ferroxidase-activity, copper-gene-function, copper-hepatic-systemic, copper-intestinal-absorption, copper-intestinal-zinc-absorption, copper-iron-status-signal, copper-oestrogen-status, copper-plasma-concentrations, copper-tissue-concentrations]
+    conditions:
+      perturbation: [{component: copper-gene-function, parameter: MT2A_germline, value: 0.0}]
+      duration_days: 3650.0
+      interval_days: 10.0
+    mapping: The mouse without metallothionein 1 and 2 is the model with MT2A_germline at 0 for ten years on a normal diet.
+    uninformative_because: The structure was written from this finding - storage up to its healthy level was made independent of the metallothionein genes because of it, so the model gives exactly 1 whatever else is true. A plain multiplier on the store, the structure it ruled out, gives 0.07. First recorded as agreeing (test-a70d9bb9d9); withdrawn after the review of pull request 34.
+    assumptions: [assume-bridge-hand-metallothionein-null-mouse-as-the-model-without-the-genes]
+- claim: claim-5cd4bff9fb
+  replaces: test-8e78f31319
+  spec:
+    model: [copper-brain-copper, copper-ceruloplasmin-gene, copper-chelation, copper-ferroxidase-activity, copper-gene-function, copper-hepatic-systemic, copper-intestinal-absorption, copper-intestinal-zinc-absorption, copper-iron-status-signal, copper-oestrogen-status, copper-plasma-concentrations, copper-tissue-concentrations]
+    conditions:
+      perturbation: [{component: copper-gene-function, parameter: MT2A_germline, value: 3.0}]
+      duration_days: 3650.0
+      interval_days: 10.0
+    mapping: The mouse overexpressing metallothionein 1 is the model with MT2A_germline at 3 for ten years on a normal diet. The 3 is from the abstract - liver metallothionein about three times that of normal mice in the perinatal period (PMID:10099782).
+    uninformative_because: The structure was written from the sentence this claim is drawn from, and at or below healthy copper the model gives exactly 1 at any function of the genes. A plain multiplier on the store would give about 3 times the liver copper. First recorded as agreeing (test-8e78f31319); withdrawn after the review of pull request 34.
+    assumptions: [assume-bridge-hand-metallothionein-null-mouse-as-the-model-without-the-genes]
+- claim: claim-a4a6201f72
+  replaces: test-913acc0dcb
+  spec:
+    <<: *base
+    conditions:
+      perturbation: [{component: copper-gene-function, parameter: MT2A_germline, value: 0.0}]
+      duration_days: 3650.0
+      interval_days: 10.0
+    mapping: The paper calls 10 micromolar physiological, so it is mapped to the model's normal diet, with MT2A_germline at 0 in one arm. Rat fibroblasts. No bridge from micromolar in a medium to mg a day exists, so the outcome is not independent of this mapping - read as a load it would agree from about twice the dietary copper (0.91 at twice, which is within a tenth and would still disagree; 0.86 at 3 times; 0.79 at 5 times, the intake first chosen by hand).
+    comparison:
+      kind: direction
+      observable: Cu_hepatocyte
+      expected: decreased
+      tolerance: 0.1
+      reading: Needing metallothionein to accumulate copper at physiological copper is read as more than a tenth less liver copper without the genes than with them on the normal diet.
+    could_have_disagreed: It must, on this mapping - on the normal diet the model gives exactly 1 without the genes, because it follows the liver of the mouse without metallothionein. The test records that the cells and the mouse liver pull apart; it is not evidence about size either way.
+    assumptions: [assume-bridge-hand-fibroblast-copper-in-the-medium-as-dietary-copper-of-the-liver]
+- claim: claim-f8063b729f
+  replaces: test-62a9c6c07c
+  spec:
+    model: [copper-brain-copper, copper-ceruloplasmin-gene, copper-chelation, copper-ferroxidase-activity, copper-gene-function, copper-hepatic-systemic, copper-intestinal-absorption, copper-intestinal-zinc-absorption, copper-iron-status-signal, copper-oestrogen-status, copper-plasma-concentrations, copper-tissue-concentrations]
+    conditions:
+      perturbation: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 0.5}, {component: copper-gene-function, parameter: MT2A_germline, value: 0.0}]
+      reference: [{component: copper-intestinal-absorption, parameter: diet_Cu, factor: 0.5}]
+      duration_days: 3650.0
+      interval_days: 10.0
+    mapping: The paper calls 0.4 micromolar sub-physiological; it is mapped to an intake below the model's normal diet, here a half. Rat fibroblasts.
+    uninformative_because: At or below healthy copper the model gives the same liver copper at any function of the metallothionein genes, by construction since v50, so it returns exactly 1 at every intake under normal. In v49 the model gave 1.095 at half the dietary copper and the test passed by 0.005, failing at 0.45 of the intake - that was an error of the structure, found by the review of pull request 34, and the agreement first recorded (test-62a9c6c07c) was not evidence.
+    assumptions: [assume-bridge-hand-fibroblast-copper-in-the-medium-as-dietary-copper-of-the-liver]
