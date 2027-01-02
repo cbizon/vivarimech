@@ -216,7 +216,7 @@ Builders are divided by component, not by disease, because two changes to one co
 | Zinc | `zinc-systemic`, `zinc-plasma-and-balance`; the gut zinc component is shared with copper and stays in Gut |
 | Brain | `copper-brain-copper` |
 | Person | `copper-oestrogen-status` |
-| Genes and treatment | `copper-gene-function`, `copper-ceruloplasmin-gene`, `copper-chelation` |
+| Genes and treatment | `copper-gene-function`, `copper-ceruloplasmin-gene`, `copper-chelation`, `zinc-gene-function` |
 | Records only | citations, differences, predictions, conditions, phenotype rules, claims and tests that change no component; any number of these can run at once |
 
 The library browser shows the same division as modules, from `library/modules.yaml` (below). A new component is added to both.

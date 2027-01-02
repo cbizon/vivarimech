@@ -1,0 +1,89 @@
+# Two patients with acrodermatitis enteropathica who became copper deficient on zinc, against what the copper model gives
+# when ZIP4 is lost. Added after the review of pull request 33.
+# Record with: uv run mech cite examples/copper/citations/zinc-treatment-without-zip4.yaml
+model: copper
+citations:
+- key: low-copper-on-65-mg-prediction
+  target: {kind: predictions, id: prediction-zinc-treatment-without-zip4-does-not-lower-copper}
+  pmid: '8075746'
+  where: abstract
+  quote: The higher dosage of zinc supplementation was found to induce a state of low copper status and immune dysfunction.
+  says: In a 16-year-old with acrodermatitis enteropathica, 1000 micromol of zinc a day (65 mg) induced low copper status; at 525 micromol (34 mg) it was normal.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: one 16-year-old boy with acrodermatitis enteropathica
+  source_value: low copper status on 65 mg of zinc a day, normal on 34 mg
+  comparable: A case with a dose. His zinc absorption was in the healthy range, so he may have had ZIP4 function left; the report is from before the gene was known.
+- key: copper-deficiency-on-high-doses-prediction
+  target: {kind: predictions, id: prediction-zinc-treatment-without-zip4-does-not-lower-copper}
+  pmid: '4012288'
+  where: abstract
+  quote: Copper deficiency was suspected to be the cause of this anemia when extreme hypocupremia and hypoceruloplasminemia were found.
+  says: A 23-year-old man with acrodermatitis enteropathica on high doses of zinc sulphate for 12 months had extreme hypocupremia and hypoceruloplasminemia.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: one man with acrodermatitis enteropathica
+  source_value: extreme hypocupremia after 12 months; the dose is not in the abstract
+  comparable: A case with no dose.
+- key: low-copper-on-65-mg
+  target: {kind: components, id: copper-intestinal-absorption}
+  pmid: '8075746'
+  where: abstract
+  quote: The higher dosage of zinc supplementation was found to induce a state of low copper status and immune dysfunction.
+  says: In a 16-year-old with acrodermatitis enteropathica, 1000 micromol of zinc a day (65 mg) induced low copper status; at 525 micromol (34 mg) it was normal.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: one 16-year-old boy with acrodermatitis enteropathica
+  source_value: low copper status on 65 mg of zinc a day, normal on 34 mg
+  comparable: The model reads copper absorption from zinc inside the enterocyte. In a patient who takes little zinc into the enterocyte, that gives little block.
+- key: copper-deficiency-on-high-doses
+  target: {kind: components, id: copper-intestinal-absorption}
+  pmid: '4012288'
+  where: abstract
+  quote: Copper deficiency was suspected to be the cause of this anemia when extreme hypocupremia and hypoceruloplasminemia were found.
+  says: A 23-year-old man with acrodermatitis enteropathica on high doses of zinc sulphate for 12 months had extreme hypocupremia and hypoceruloplasminemia.
+  relation: differs
+  evidence_source: HUMAN_CLINICAL
+  organism: one man with acrodermatitis enteropathica
+  source_value: extreme hypocupremia after 12 months; the dose is not in the abstract
+  comparable: A case with no dose.
+differences:
+- id: zinc lowers copper in patients without ZIP4 more than the prediction
+  target: {kind: predictions, id: prediction-zinc-treatment-without-zip4-does-not-lower-copper}
+  kind: value
+  cites: [low-copper-on-65-mg-prediction, copper-deficiency-on-high-doses-prediction]
+  model: The prediction, with its readings.
+  literature: Two patients with acrodermatitis enteropathica became copper deficient on zinc, one on 65 mg a day and normal again on 34 mg, one on high doses for 12 months.
+  reconcile: See differences/difference-zinc-blocks-copper-absorption-only-from-inside-the-enterocyte, on the component where the cause sits.
+- id: zinc blocks copper absorption only from inside the enterocyte
+  target: {kind: components, id: copper-intestinal-absorption}
+  kind: structure
+  cites: [low-copper-on-65-mg, copper-deficiency-on-high-doses]
+  model: "placeholder"
+  literature: Two patients with acrodermatitis enteropathica became copper deficient on zinc. One had low copper status on 65 mg a day and normal status on 34 mg; the other had extreme hypocupremia after 12 months of high doses.
+  reconcile: >-
+    Copper absorption reads enterocyte zinc and nothing else of zinc. When ZIP4 is lost, little zinc enters the
+    enterocyte, so zinc in the lumen blocks little copper however much is given. For zinc treatment to lower copper in
+    such a patient one of three things would have to change. (1) The second route would have to carry more zinc into
+    the mucosa at these doses than it does: it is set from two children and may be too small, or this patient had ZIP4
+    function left (his zinc absorption was in the healthy range). (2) Zinc would have to act on copper from the lumen
+    side, for instance by competing for a transporter both metals use; ZnT1 is reported to carry Cu2+ into cells with
+    zinc competing (difference-znt1-carries-copper-as-well-as-zinc), and that would belong in this component. (3) The
+    metallothionein that holds copper back would have to be induced by body zinc and not only by zinc taken up from
+    the lumen. This component is another builder's and is not changed here; the model's block on copper is also weak in
+    health at these doses (serum copper stays in the reference range on 150 mg a day), which is recorded on
+    condition-zinc-150-mg-a-day.
+  templates:
+    model: "With ZIP4 at zero, 75 mg of zinc a day in all (a diet with 65 mg added) for ten years leaves enterocyte zinc at {v[0]:.2f} mg against 0.69 in health and serum copper at {v[1]:.3g} microgram/dL against 96.1; a healthy adult on the same intake has {v[2]:.3g}. On 160 mg a day the patient has {v[3]:.3g} and the healthy adult {v[4]:.3g}."
+    size: "No fall in serum copper at 65 mg a day ({v[1]:.3g} against 96.1) where the patient's copper status was low; {v[3]:.3g} at 160 mg a day."
+  runs:
+  - {name: patient on 75, duration_days: 3650, interval_days: 30, perturbation: [{component: zinc-gene-function, parameter: ZIP4_germline, value: 0.0}, {component: copper-intestinal-zinc-absorption, parameter: diet_Zn, value: 75.4}]}
+  - {name: healthy on 75, duration_days: 3650, interval_days: 30, perturbation: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, value: 75.4}]}
+  - {name: patient on 160, duration_days: 3650, interval_days: 30, perturbation: [{component: zinc-gene-function, parameter: ZIP4_germline, value: 0.0}, {component: copper-intestinal-zinc-absorption, parameter: diet_Zn, value: 160.0}]}
+  - {name: healthy on 160, duration_days: 3650, interval_days: 30, perturbation: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, value: 160.0}]}
+  readings:
+  - {name: enterocyte zinc without ZIP4 on 75 mg a day, units: mg, run: patient on 75, observable: Zn_enterocyte}
+  - {name: serum copper without ZIP4 on 75 mg a day, units: microgram/dL, run: patient on 75, observable: Cu_serum}
+  - {name: serum copper in health on 75 mg a day, units: microgram/dL, run: healthy on 75, observable: Cu_serum}
+  - {name: serum copper without ZIP4 on 160 mg a day, units: microgram/dL, run: patient on 160, observable: Cu_serum}
+  - {name: serum copper in health on 160 mg a day, units: microgram/dL, run: healthy on 160, observable: Cu_serum}

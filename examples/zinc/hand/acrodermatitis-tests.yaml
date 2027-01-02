@@ -1,0 +1,141 @@
+# Tests of the claims on acrodermatitis enteropathica, and the one claim not tested, decided by hand on 2027-01-01.
+# Apply with: uv run mech decide-by-hand examples/zinc/hand/acrodermatitis-tests.yaml
+assumptions:
+- id: assume-bridge-hand-acrodermatitis-as-no-zip4
+  claim: A patient with acrodermatitis enteropathica is the model's adult with ZIP4 function at zero and nothing else changed.
+  alternative: Many patients have ZIP4 function left, and absorb 16 to 42% of a zinc dose where the severe absorb 2 to 3%. Then a series of patients would have higher serum zinc than the model gives, and would need less zinc.
+  standing: Unexamined. The severe end of the disease. Two of five patients in one study and none of three in another absorbed as little as this gives.
+- id: assume-bridge-hand-zinc-children-as-the-model-adult
+  claim: Children with a disorder of zinc handling are the model's adult, with the same pools and rates, and a dose per kg is that dose times 70 kg.
+  alternative: A growing child puts absorbed zinc into new tissue and has smaller stores for its needs. Then serum zinc would fall faster in a child than the model gives.
+  standing: Unexamined. The zinc model has no growth and no body size.
+- id: assume-bridge-hand-zinc-sulphate-tablet-as-heptahydrate
+  claim: Zinc sulphate given by weight is the heptahydrate, 22.7% zinc, so 220 mg is 50 mg of zinc and 50 mg is 11.4 mg; it adds to 10 mg a day of dietary zinc.
+  alternative: The weight is of the anhydrous salt or the monohydrate, 36 to 40% zinc. Then the doses are 1.6 to 1.8 times what is read here.
+  standing: Unexamined. The abstract does not say which salt; 220 mg capsules of the heptahydrate with 50 mg of zinc were the usual preparation.
+- id: assume-bridge-hand-zip4-knockout-mouse-as-human-zip4-loss
+  claim: A mouse whose enterocytes lack Zip4 is the model's adult human with ZIP4 function at zero; zinc of the small intestine is the model's enterocyte zinc.
+  alternative: The mouse gut handles zinc on another scale of time and dose, and its small intestine is more than enterocytes. Then only the direction of a change could carry over.
+  standing: Unexamined. Mouse evidence, used for a direction only.
+claims:
+- claim: claim-9b8faa15b5
+  spec:
+    model: &zinc [copper-intestinal-zinc-absorption, zinc-systemic, zinc-plasma-and-balance, zinc-gene-function]
+    conditions:
+      perturbation:
+      - &nozip4 {component: zinc-gene-function, parameter: ZIP4_germline, value: 0.0}
+      duration_days: 35.0
+      interval_days: 0.5
+    mapping: 'Zinc treatment withdrawn for 3 to 7 (taken as weeks) is mapped as ZIP4 function at zero for 35 days from the healthy state on 10 mg of zinc a day. Lost: the children were on treatment before, which the healthy starting state stands for; their age and size.'
+    comparison:
+      observable: Zn_serum
+      reading: A marked decrease in serum zinc is read as serum zinc lower than in the healthy arm by more than a fifth.
+      expected: decreased
+      tolerance: 0.2
+    could_have_disagreed: Hardly. The share taken up without ZIP4 was set from the absorption measured in these same two children, and with absorption at 2.5% serum zinc has to fall. How fast it falls was not fitted; it rests on the body component's deep store.
+    assumptions:
+    - assume-bridge-hand-acrodermatitis-as-no-zip4
+    - assume-bridge-hand-zinc-children-as-the-model-adult
+- claim: claim-e265e87a42
+  spec:
+    model: *zinc
+    conditions:
+      perturbation:
+      - *nozip4
+      duration_days: 180.0
+      interval_days: 4.5
+    mapping: "The mean of patients in a literature review is mapped as the condition's own setting and run: ZIP4 function at zero for 180 days from the healthy state. Lost: how long each patient had been without zinc, which is not given; the patients with function left, who are part of the mean."
+    comparison:
+      kind: ratio_range
+      observable: Zn_serum
+      low: 0.4
+      high: 0.6
+      reading: About 50% of normal is read as the ratio of serum zinc to the healthy arm's. Within a fifth of 0.5 counts as agreement.
+    could_have_disagreed: Yes. The run length is a convention and the ratio falls with it, from about 0.5 at one month to 0.04 at steady state.
+    assumptions:
+    - assume-bridge-hand-acrodermatitis-as-no-zip4
+    - assume-bridge-hand-zinc-children-as-the-model-adult
+- claim: claim-fce867f3f1
+  spec:
+    model: *zinc
+    conditions:
+      perturbation:
+      - *nozip4
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'An adult with the disease, off treatment and in relapse, is mapped as ZIP4 function at zero for ten years, which is the steady state. Lost: how long she had been off treatment, which the abstract does not give, and the zinc her stores held from the treatment before.'
+    comparison:
+      kind: value_range
+      observable: Zn_serum
+      arm: perturbed
+      low: 8.0
+      high: 12.0
+      reading: Plasma zinc of 10 microgram per 100 ml is read as serum zinc in microgram/dL. Within a fifth counts as agreement.
+    could_have_disagreed: Yes.
+    assumptions:
+    - assume-bridge-hand-acrodermatitis-as-no-zip4
+- claim: claim-c2be439155
+  untestable: 'Not made as a test of its own: the same patient on the same day as her plasma zinc (claim-fce867f3f1), and urinary zinc in the model is a fixed fraction of plasma zinc, so it would count that measurement twice. What it adds is the ratio of the two: 39 microgram a day over 10 microgram/dL is 3.9, and the model has 4.6 at every plasma zinc.'
+- claim: claim-8d156336f7
+  spec:
+    model: *zinc
+    conditions:
+      perturbation:
+      - *nozip4
+      periods:
+      - {days: 3650, interval_days: 25}
+      - days: 180
+        interval_days: 2
+        perturbation: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, value: 160.0}]
+    mapping: 'ZIP4 function at zero for ten years, then 150 mg of zinc a day added to the 10 mg of the diet for 180 days, read at the end. 220 mg of zinc sulphate is taken as 50 mg of zinc. Lost: how long she was treated before plasma zinc was read (the remission is called rapid), and the stores she had left.'
+    comparison:
+      kind: value_range
+      observable: Zn_serum
+      arm: perturbed
+      low: 80.0
+      reading: Plasma zinc returned to normal is read as serum zinc at or above 80 microgram/dL, the lower end of normal the library's rule for low serum zinc uses. No upper bound is tested.
+    could_have_disagreed: Yes. It depends on the share taken up without ZIP4, set from a tracer dose in two children, and on how fast the emptied deep store takes zinc back from plasma.
+    assumptions:
+    - assume-bridge-hand-acrodermatitis-as-no-zip4
+    - assume-bridge-hand-zinc-sulphate-tablet-as-heptahydrate
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-fa514cd467
+  spec:
+    model: *zinc
+    conditions:
+      perturbation:
+      - *nozip4
+      periods:
+      - {days: 3650, interval_days: 25}
+      - days: 180
+        interval_days: 2
+        perturbation: [{component: copper-intestinal-zinc-absorption, parameter: diet_Zn, value: 32.7}]
+    mapping: 'ZIP4 function at zero for ten years, then 22.7 mg of zinc a day added to the 10 mg of the diet for 180 days, read at the end. 50 mg of zinc sulphate twice a day is taken as 22.7 mg of zinc. Lost: as for the higher dose in the same patient.'
+    comparison:
+      kind: value_range
+      observable: Zn_serum
+      arm: perturbed
+      low: 80.0
+      reading: Plasma zinc returned to normal is read as serum zinc at or above 80 microgram/dL, as for the higher dose.
+    could_have_disagreed: Yes. A fixed share of 2.6% cannot supply a normal amount of zinc from 33 mg a day; a second route that takes a larger share at higher luminal zinc, or function left in her ZIP4, could.
+    assumptions:
+    - assume-bridge-hand-acrodermatitis-as-no-zip4
+    - assume-bridge-hand-zinc-sulphate-tablet-as-heptahydrate
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-3862a1a76c
+  spec:
+    model: *zinc
+    conditions:
+      perturbation:
+      - *nozip4
+      duration_days: 8.0
+      interval_days: 0.2
+    mapping: 'Mouse evidence. Deletion of Zip4 in the enterocytes of mice is mapped as ZIP4 function at zero in the human adult for 8 days, the time by which the mice were studied. Total zinc of the small intestine is read as enterocyte zinc. Lost: the species, and that the mouse intestine was losing its structure.'
+    comparison:
+      observable: Zn_enterocyte
+      reading: A dramatic and rapid decrease in total zinc is read as enterocyte zinc lower than in the healthy arm by more than a fifth.
+      expected: decreased
+      tolerance: 0.2
+    could_have_disagreed: Hardly, for the direction. In the model enterocyte zinc falls to a thousandth within hours, far more than a tissue's total zinc could; only the direction is tested.
+    assumptions:
+    - assume-bridge-hand-zip4-knockout-mouse-as-human-zip4-loss

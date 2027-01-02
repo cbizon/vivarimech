@@ -3368,7 +3368,10 @@ def test_the_library_s_conditions_and_rules_are_sourced_and_name_current_terms()
     assert phenotypes.faults(library) == []
     rules = [p for p in records.latest(library, "phenotypes") if "no_rule" not in p]
     assert rules and all(len(literature.citations_of(library, "phenotypes", rule["id"])) >= 1 for rule in rules)
-    assert {c["id"] for c in records.latest(library, "conditions") if not c["settable"]} == {"condition-acrodermatitis-enteropathica"}
+    # Acrodermatitis enteropathica waited on ZIP4 as a setting; it is set through zinc-gene-function now, and nothing waits.
+    assert {c["id"] for c in records.latest(library, "conditions") if not c["settable"]} == set()
+    assert records.read(library, "conditions", "condition-acrodermatitis-enteropathica")["settings"] == [
+        {"component": "zinc-gene-function", "parameter": "ZIP4_germline", "factor": 0.0}]
 
 
 def test_a_flux_definition_names_the_substance_that_leaves_the_body():

@@ -1,0 +1,225 @@
+# Tests restated and added after the review of pull request 33, decided by hand on 2027-01-01.
+# The adult's three tests are marked as not testing complete loss; 'normal' is read against a quoted laboratory range; the
+# zinc-free period is read at 7 days; two tests are added from a second patient (PMID:8075746).
+# Apply with: uv run mech decide-by-hand examples/zinc/hand/acrodermatitis-tests-after-review.yaml
+assumptions:
+- id: assume-bridge-hand-patient-of-unreported-zip4-function-as-no-zip4
+  claim: A patient with acrodermatitis enteropathica whose genotype, ZIP4 function and zinc absorption are not reported is run as the model's adult with ZIP4 function
+    at zero.
+  alternative: The patient has ZIP4 function left, or is an adult in whom the disease has eased (adults absorbed 28 to 36% of a zinc dose where two children absorbed
+    2 to 3%, PMID:117822; remission at adolescence is reported, PMID:2691254), or the route without ZIP4 is larger than the two children's. Then the patient would
+    have higher serum zinc and need less zinc than the model gives. The sources do not tell the three apart.
+  standing: 'Unexamined, and known to be doubtful for an adult. A test that rests on this is not a test of complete loss of ZIP4: it says how far the model set to
+    the two children''s absorption is from this patient, whatever the reason.'
+claims:
+- claim: claim-9b8faa15b5
+  replaces: test-ca0b4f6ff0
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    - zinc-gene-function
+    conditions:
+      perturbation:
+      - component: zinc-gene-function
+        parameter: ZIP4_germline
+        value: 0.0
+      duration_days: 7.0
+      interval_days: 0.1
+    mapping: 'Zinc treatment withdrawn for a period given as 3-7, with no unit, is mapped as ZIP4 function at zero for 7 days from the healthy state on 10 mg of zinc
+      a day: the end of the period if the unit is days, and sooner than its start if it is weeks. Lost: the children were on treatment before, which the healthy starting
+      state stands for; their age and size.'
+    comparison:
+      observable: Zn_serum
+      reading: A marked decrease in serum zinc is read as serum zinc lower than in the healthy arm by more than a fifth. The fifth is a convention.
+      expected: decreased
+      tolerance: 0.2
+    could_have_disagreed: 'Hardly. The share taken up without ZIP4 was set from the absorption measured in these same two children, and with absorption near 3% serum
+      zinc has to fall. How fast is not fitted: at 3 days the fall is about an eighth and would not count as marked, at 7 days about a quarter, at 35 days a half.'
+    assumptions:
+    - assume-bridge-hand-acrodermatitis-as-no-zip4
+    - assume-bridge-hand-zinc-children-as-the-model-adult
+- claim: claim-fce867f3f1
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    - zinc-gene-function
+    conditions:
+      perturbation:
+      - component: zinc-gene-function
+        parameter: ZIP4_germline
+        value: 0.0
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'An adult with the disease, off treatment and in relapse, is mapped as ZIP4 function at zero for ten years, which is the steady state. Not a test of
+      complete loss: her genotype and absorption are not reported, and complete loss is set from two children. Lost: how long she had been off treatment, which the
+      abstract does not give, and the zinc her stores held from the treatment before.'
+    comparison:
+      kind: value_range
+      observable: Zn_serum
+      arm: perturbed
+      low: 8.0
+      high: 12.0
+      reading: Plasma zinc of 10 microgram per 100 ml is read as serum zinc in microgram/dL. Within a fifth counts as agreement.
+    could_have_disagreed: Yes. ZIP4 function of about 3% would give her 10; so would a shorter time off treatment.
+    assumptions:
+    - assume-bridge-hand-patient-of-unreported-zip4-function-as-no-zip4
+- claim: claim-8d156336f7
+  replaces: test-44a142b3f0
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    - zinc-gene-function
+    conditions:
+      perturbation:
+      - component: zinc-gene-function
+        parameter: ZIP4_germline
+        value: 0.0
+      periods:
+      - days: 3650
+        interval_days: 25
+      - days: 180
+        interval_days: 2
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          value: 160.0
+    mapping: 'ZIP4 function at zero for ten years, then 150 mg of zinc a day (220 mg of zinc sulphate three times a day, 50 mg of zinc a tablet) added to the 10 mg
+      of the diet for 180 days, read at the end. Not a test of complete loss: the same adult, whose genotype and absorption are not reported. Lost: how long she was
+      treated before plasma zinc was read (the remission is called rapid), and the stores she had left.'
+    comparison:
+      kind: value_range
+      observable: Zn_serum
+      arm: perturbed
+      low: 66.0
+      reading: Plasma zinc returned to normal is read as serum zinc at or above 66 microgram/dL, the lower end of the laboratory range quoted in a United States report
+        of a patient with this disease (66 to 144, PMID:18328205). The library's rule for low serum zinc uses 80, from a Japanese guideline; the 1975 report does
+        not give its laboratory's range. No upper bound is tested.
+    could_have_disagreed: Yes. It depends on the share taken up without ZIP4 at this dose, which is not measured, and on how fast the emptied deep store takes zinc
+      back from plasma.
+    assumptions:
+    - assume-bridge-hand-patient-of-unreported-zip4-function-as-no-zip4
+    - assume-bridge-hand-zinc-sulphate-tablet-as-heptahydrate
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-fa514cd467
+  replaces: test-02b1b311f9
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    - zinc-gene-function
+    conditions:
+      perturbation:
+      - component: zinc-gene-function
+        parameter: ZIP4_germline
+        value: 0.0
+      periods:
+      - days: 3650
+        interval_days: 25
+      - days: 180
+        interval_days: 2
+        perturbation:
+        - component: copper-intestinal-zinc-absorption
+          parameter: diet_Zn
+          value: 32.7
+    mapping: 'ZIP4 function at zero for ten years, then 22.7 mg of zinc a day (50 mg of zinc sulphate twice a day) added to the 10 mg of the diet for 180 days, read
+      at the end. Not a test of complete loss: the same adult, whose genotype and absorption are not reported. Lost: how long she was treated before plasma zinc was
+      read (the remission is called rapid), and the stores she had left.'
+    comparison:
+      kind: value_range
+      observable: Zn_serum
+      arm: perturbed
+      low: 66.0
+      reading: Plasma zinc returned to normal is read as serum zinc at or above 66 microgram/dL, the lower end of the laboratory range quoted in a United States report
+        of a patient with this disease (66 to 144, PMID:18328205). The library's rule for low serum zinc uses 80, from a Japanese guideline; the 1975 report does
+        not give its laboratory's range. No upper bound is tested.
+    could_have_disagreed: Yes. It depends on the share taken up without ZIP4 at this dose, which is not measured, and on how fast the emptied deep store takes zinc
+      back from plasma.
+    assumptions:
+    - assume-bridge-hand-patient-of-unreported-zip4-function-as-no-zip4
+    - assume-bridge-hand-zinc-sulphate-tablet-as-heptahydrate
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-373263ee38
+  spec:
+    model:
+    - copper-intestinal-zinc-absorption
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    - zinc-gene-function
+    conditions:
+      perturbation:
+      - component: zinc-gene-function
+        parameter: ZIP4_germline
+        value: 0.0
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 44.3
+      reference:
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 44.3
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'A treated 16-year-old is mapped as ZIP4 function at zero on 525 micromol of zinc a day (34.3 mg) added to 10 mg of dietary zinc, at steady state, against
+      a healthy adult on the same intake. The abstract says absorption was measured at both doses; the lower is used. Lost: his age; the size of the 65Zn dose and
+      whether it was taken with the supplement; his genotype.'
+    comparison:
+      kind: ratio_range
+      observable: frac_Zn_absorbed
+      low: 0.63
+      high: 1.51
+      reading: 'Within the reference range for healthy subjects is read as a fraction absorbed between 0.63 and 1.51 times a healthy person''s on the same intake:
+        the range of eight normal adults by the same technique, 27 to 65% about a mean of 43% (PMID:117822). The abstract gives no number of its own.'
+    could_have_disagreed: Yes. On this intake a healthy gut is at its transfer limit and absorbs about an eighth of luminal zinc, so a patient whose second route
+      brings in 6 mg a day absorbs nearly as much. With a second route of a fixed 2.6% the ratio is about 0.2.
+    assumptions:
+    - assume-bridge-hand-patient-of-unreported-zip4-function-as-no-zip4
+    - assume-bridge-hand-zinc-children-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc
+- claim: claim-923154ca72
+  spec:
+    model:
+    - copper-intestinal-absorption
+    - copper-hepatic-systemic
+    - copper-iron-status-signal
+    - copper-intestinal-zinc-absorption
+    - copper-brain-copper
+    - copper-plasma-concentrations
+    - copper-gene-function
+    - copper-chelation
+    - copper-oestrogen-status
+    - copper-tissue-concentrations
+    - copper-ceruloplasmin-gene
+    - copper-ferroxidase-activity
+    - zinc-systemic
+    - zinc-plasma-and-balance
+    - zinc-gene-function
+    conditions:
+      perturbation:
+      - component: zinc-gene-function
+        parameter: ZIP4_germline
+        value: 0.0
+      - component: copper-intestinal-zinc-absorption
+        parameter: diet_Zn
+        value: 75.4
+      duration_days: 3650.0
+      interval_days: 30.0
+    mapping: 'The 16-year-old on 1000 micromol of zinc a day (65.4 mg) added to 10 mg of dietary zinc is mapped as ZIP4 function at zero on 75.4 mg a day for ten
+      years, against the healthy adult on a normal diet. Lost: how long he had been on this dose; which measures of copper status were low; his age and genotype.'
+    comparison:
+      observable: Cu_serum
+      reading: Low copper status is read as serum copper lower than in the healthy arm by more than a tenth.
+      expected: decreased
+      tolerance: 0.1
+    could_have_disagreed: Yes. It needs zinc to reach the enterocyte in quantity without ZIP4, and the copper block to act at this dose; in the model a healthy adult
+      on this intake loses 5% of serum copper.
+    assumptions:
+    - assume-bridge-hand-patient-of-unreported-zip4-function-as-no-zip4
+    - assume-bridge-hand-zinc-children-as-the-model-adult
+    - assume-bridge-hand-zinc-supplement-as-dietary-zinc

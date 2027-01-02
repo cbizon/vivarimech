@@ -1,0 +1,49 @@
+# A component written by hand. Add it with: mech add-component examples/zinc/components/gene-function.yaml --model zinc
+name: gene function
+adds: >-
+  The body-wide function of the two zinc transporter genes of the gut wall, SLC39A4 (ZIP4) and SLC30A1 (ZnT1),
+  relative to normal, as settings the gut zinc component reads.
+claims: []
+description: |-
+  The body-wide function of each zinc transporter gene, relative to normal: SLC39A4 (ZIP4), which takes zinc up at
+  the brush border of the gut, and SLC30A1 (ZnT1), which moves zinc out of the enterocyte toward blood.
+  - A germline variant is one fact about a person. It is set here once and reaches every component that reads it.
+  - Only the gut zinc component reads these two so far. ZnT1 is made in most tissues; nothing else in the model
+    reads it yet, so setting it changes export from the enterocyte and nothing else.
+  It has no pools and no dynamics. It does not model expression, the removal of ZIP4 from the brush border as zinc
+  rises, or dosage compensation.
+reason: |-
+  WHY IT IS NEEDED
+  - Both genes were named on the gut's fluxes as the proteins that carry them and nothing could set them, so no
+    one could ask what the loss of either does. Acrodermatitis enteropathica, the loss of SLC39A4, was recorded as
+    a condition the model could not be set to.
+  - It is made in the manner of copper-gene-function, as a component of its own and not as two more outputs of
+    that one, because that component belongs to another builder's partition and is about copper.
+  HOW TO USE IT
+  - Germline defect: multiply ZIP4_germline or ZnT1_germline here. 0 is complete loss.
+  - The gut zinc component has no local dial for either; a defect of the gut alone (an enterocyte-specific
+    knockout) is set here too, which is the same thing while only the gut reads them.
+  VALUES IN HEALTH
+  - Both are 1, so nothing in the model changes until one is set.
+inputs: []
+outputs:
+- {name: ZIP4_function, units: relative, description: Body-wide ZIP4 (SLC39A4) function; 1 is normal}
+- {name: ZnT1_function, units: relative, description: Body-wide ZnT1 (SLC30A1) function; 1 is normal}
+parameters:
+- {name: ZIP4_germline, units: relative, basis: "Dial for the person's SLC39A4 (ZIP4). 1 is normal by definition."}
+- {name: ZnT1_germline, units: relative, basis: "Dial for the person's SLC30A1 (ZnT1). 1 is normal by definition."}
+assumptions:
+- claim: A germline defect of a zinc transporter gene lowers its function by one factor, the same in every tissue and at every age, and nothing compensates for it.
+  alternative: Function lost in one gene is made up by more of the protein from the remaining allele, or by another transporter switched on in deficiency. Then a carrier of one defective allele would show less than half the effect of setting the dial to 0.5.
+  standing: Unexamined. Carriers of one SLC39A4 mutation have often had slightly reduced serum zinc and cannot be identified by it (PMID:429009, abstract), which is what one factor with no compensation gives in the gut zinc component.
+condition: Any individual; a constant over the run.
+fluxes: []
+model: |
+  // Body-wide function of the zinc transporter genes of the gut wall, relative to normal. Written by hand.
+  model zinc_gene_function()
+    ZIP4_germline = 1.0;  // relative function of the person's ZIP4 (SLC39A4); 1 is normal
+    ZnT1_germline = 1.0;  // relative function of the person's ZnT1 (SLC30A1); 1 is normal
+
+    ZIP4_function := ZIP4_germline;
+    ZnT1_function := ZnT1_germline;
+  end

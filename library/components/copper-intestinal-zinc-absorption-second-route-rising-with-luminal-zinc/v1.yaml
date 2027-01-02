@@ -1,0 +1,183 @@
+id: copper-intestinal-zinc-absorption-second-route-rising-with-luminal-zinc
+version: 1
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Meant to hold in healthy human adults on an ordinary mixed diet at steady state, near usual
+    zinc intake. It is not meant for zinc deficiency, high zinc supplementation, or diets high in absorption
+    inhibitors.
+outputs:
+- name: Zn_enterocyte
+  units: mg
+  description: Zinc held in enterocytes
+- name: J_Zn_absorbed
+  units: mg/day
+  description: Zinc exported from enterocytes to portal blood
+- name: J_Zn_fecal_gut
+  units: mg/day
+  description: Unabsorbed dietary zinc plus zinc lost in shed enterocytes, leaving in feces
+- name: frac_Zn_absorbed
+  units: fraction
+  description: J_Zn_absorbed divided by diet_Zn. This is the quantity the claim reports (38%). In health
+    the model gives 0.417.
+- name: J_Zn_uptake
+  units: mg/day
+  description: Zinc taken from the gut lumen into enterocytes.
+- name: J_Zn_shed
+  units: mg/day
+  description: Zinc lost when enterocytes are shed into the gut.
+- name: Zn_lumen
+  units: mg/day
+  description: 'Zinc presented to the gut wall each day: dietary zinc plus zinc secreted into the gut'
+- name: J_Zn_absorbed_diet
+  units: mg/day
+  description: 'Dietary zinc absorbed: the fraction absorbed times dietary zinc'
+- name: J_Zn_fecal_endogenous
+  units: mg/day
+  description: 'Secreted zinc not taken back: endogenous faecal zinc'
+- name: J_Zn_net_absorbed
+  units: mg/day
+  description: 'Dietary zinc less faecal zinc: net (apparent) absorption'
+- name: J_Zn_uptake_ZIP4
+  units: mg/day
+  description: The part of zinc uptake from the lumen that goes by ZIP4
+- name: J_Zn_uptake_other
+  units: mg/day
+  description: The part of zinc uptake from the lumen that does not need ZIP4
+inputs:
+- name: Cu_plasma_NCC
+  units: mg
+  description: Read from the model.
+- name: J_Zn_secreted
+  units: mg/day
+  description: Read from the model.
+- name: ZIP4_function
+  units: relative
+  description: Read from the model.
+- name: ZnT1_function
+  units: relative
+  description: Read from the model.
+name: Intestinal zinc absorption, copper-inhibited zinc uptake, saturable transfer and secreted zinc,
+  uptake never above luminal zinc, ZIP4 and ZnT1 as settings, second route rising with luminal zinc
+description: |-
+  Alternative to copper-intestinal-zinc-absorption written by hand: second route rising with luminal zinc. WHAT CHANGED FROM THE VERSION BEFORE (v9), AND WHY
+  - Two things, both only felt when a gene function is not 1. With ZIP4_function and ZnT1_function at 1 every
+    equation gives exactly what it gave before.
+  THE ROUTE THAT DOES NOT NEED ZIP4
+  - It took a fixed 2.6% of luminal zinc at every intake. It now takes a share that rises with luminal zinc:
+    share = luminal zinc / (375 + luminal zinc) in mg/day. That is 2.6% at 10 mg
+    a day, 9% at 37, 30% at 160. Uptake is luminal zinc x (copper factor, at most 1) x (1 - (1 - share) x
+    (1 - ZIP4_function)).
+  - Where 375 comes from: the same measurement as before. Two children with severe acrodermatitis enteropathica,
+    off zinc, absorbed 3.3% and 1.8% of an oral 65Zn dose, mean 2.55% (PMID:117822). The share is put at 2.6% (f_Zn_uptake_no_ZIP4) at
+    10 mg a day of luminal zinc (Zn_lumen_no_ZIP4_measured): 10 x (1 - 0.026) / 0.026 = 375. The size of the 65Zn dose is not in the abstract; if
+    it carried much zinc the value would be larger.
+  - Why a rising share and not a fixed one. Four observations, none used to set the number:
+    an adult patient whose plasma zinc was 10 microgram per 100 ml off treatment and normal on about 23 mg of zinc
+    a day (PMID:1090826), which no single ZIP4 function fits with a fixed share; a 16-year-old kept well on 34 mg a
+    day (PMID:8075746); copper deficiency from zinc in two patients (PMID:4012288, PMID:8075746), which needs zinc
+    to reach the mucosa in quantity; and mice without enterocyte Zip4, which die on chow and thrive when zinc is
+    added to their drinking water (PMID:22737083). A fixed 2.6% gives a patient 0.85 mg of zinc a day from 33 mg,
+    and leaves enterocyte zinc at 2% of healthy on 150.
+  - Why not uptake that responds to zinc status. It goes the wrong way for the adult patient: a gut that takes up
+    more when the body is depleted would absorb most when she was off treatment, where her plasma zinc was lowest.
+  - What this is not. Not a mechanism with a name: a carrier of low affinity alone would take a fixed share at
+    low zinc. A share that rises needs uptake that climbs faster than luminal zinc, as it would if zinc in the
+    lumen is largely bound and the free part rises once binding is filled, or if zinc passes between cells at
+    high concentrations. In zinc-adequate rats the absorption curve is sigmoidal (citation-f9e5020fe6). The form
+    is the plainest one that is 0 with no zinc, cannot pass 1, and has one constant.
+  - What it still cannot tell apart: a patient who does better than this gives may have ZIP4 function left, may
+    be an adult (in PMID:117822 the adults absorbed 28 to 36% and the children 2 to 3%; remission at adolescence
+    is reported, PMID:2691254), or may show that 375 is too high. The sources in hand do not separate the three.
+  ZnT1
+  - It multiplied the 6 mg/day limit on transfer to blood, so that half the ZnT1 halved absorbed zinc and twice
+    the ZnT1 doubled it. That is contradicted by a record already on this component: in people 25 mg of zinc a day
+    cut ZnT1 protein in ileal mucosa 1.8-fold (citation-64efcaf176), and a supplement of that size does not take
+    serum zinc down by 45%.
+  - ZnT1_function now multiplies enterocyte zinc inside the saturating term: transfer = 6 x z x E / (K_Zn_export +
+    z x E). In health transfer runs at 98.7% of its limit, so ZnT1 has reserve: at half it is 97.4% of the limit,
+    at a tenth 88%, at zero nothing. More ZnT1 cannot raise transfer above 6 mg/day.
+  - What this assumes: that the 6 mg/day limit is not the number of ZnT1 molecules. What sets it is not known
+    here (difference-where-the-limit-on-zinc-absorption-sits). The review that places ZnT1 at the basolateral
+    membrane names five other ZnT proteins in enterocytes and does not say ZnT1 is the only way out (PMID:20120011);
+    the model has no other, so with ZnT1 at zero nothing is absorbed. Mice without ZnT1 in the intestinal
+    epithelium were alive to be studied (PMID:39111308), which a gut that absorbs no zinc would not allow for long.
+  WHAT IT DOES NOT HAVE
+  - ZIP4 removed from the brush border as zinc rises, or made in greater amount in deficiency; any change of either
+    route with age; ZnT1 in any other tissue; the copper that ZnT1 is reported to carry into cells (PMID:39111308).
+  Meant to differ in health: J_Zn_uptake_other. In health the second route would now carry 3.9% of luminal zinc, 0.61 mg/day, where it carried 2.6%, 0.40. It is a split of the same uptake; total uptake and everything downstream are unchanged.
+alternative_to: copper-intestinal-zinc-absorption
+differs_by:
+- assume-struct-hand-zip4-and-znt1-as-settings-intestinal-zinc-absorption
+written_by: hand
+written_for: []
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 4d193c85d32b8dd03d1822d1604fbfcc77711906a2a034a8b861b75178d7b1be
+parameters:
+- name: diet_Zn
+  units: mg/day
+  basis: Written by the worker. Set to 10. Guess at a typical adult zinc intake, from general knowledge.
+    No source checked. It does not affect frac_Zn_absorbed, because the kinetics are linear.
+- name: K_Cu_Zn
+  units: mg
+  basis: Written by the worker. A guess with no source. It is set near the healthy Cu_plasma_NCC (0.3
+    mg), so a 1.77x rise in NCC cuts zinc uptake to about 0.72x. The misfit (test-8ed02d4725) needs only
+    K_Cu_Zn below about 1.77 mg, based on a hand-estimated NCC of about 0.53 mg at 180 days under ATP7B
+    x0.01. Nothing in the material constrains the size of the effect.
+- name: Cu_NCC_ref
+  units: mg
+  basis: 'Changed by proposal-correct-zinc-reference-plasma-copper on 2026-12-24. Was 0.158901; before
+    that: Changed by proposal-correct-zinc-reference-plasma-copper on 2026-12-24. Was 0.158901; before
+    that: Changed by proposal-correct-zinc-reference-plasma-copper on 2026-12-24. Was 0.299954; before
+    that: Written by the worker. Not a free value. It is the healthy Cu_plasma_NCC (0.2999540382), given
+    here as 0.29995404. It makes the copper factor exactly 1 in health, so f_Zn_uptake keeps its meaning
+    and value. The NCC pool size behind it comes from hand-set parameters in copper-hepatic-systemic.'
+- name: Vmax_Zn_export
+  units: mg/day
+  basis: 'Written by hand. 6.0: the published absorption model fitted to whole-day isotope studies currently
+    gives a maximal absorption in adults of approximately 6 mg/day (PMID:20200254, abstract). Taken as
+    the most the mucosa passes on to blood in a day. See its citation; an earlier fit gave 8.5 mg/day
+    and a single dose in water more, and both are recorded as differences.'
+- name: f_Zn_uptake
+  units: fraction
+  basis: 'Written by hand. 1: the mucosa takes up all luminal zinc at healthy plasma copper. Not a measured
+    uptake. Men absorbed 93% of dietary zinc at 12 micromol/day (PMID:2000832, abstract) and essentially
+    all of it at 0.23 mg/day (PMID:11451726, abstract); what is absorbed has first been taken up, so both
+    are lower bounds on uptake, and 1 is the simplest value at or above them. It was 0.93, which read
+    the 93% as uptake itself. Evidence that less is taken up as zinc rises (ZIP4 removed from the brush
+    border) is recorded as a difference.'
+- name: K_Zn_export
+  units: mg
+  basis: Written by hand. Worked out by examples/zinc/fits/healthy_state.py, with k_Zn_shed, so that with
+    enterocyte zinc at 0.6944444 mg the fraction absorbed from 11 mg/day is 36.1%, as measured in nine
+    men from adequate-zinc meals (PMID:18469243, abstract). Its size has meaning only relative to the
+    0.6944444 mg, which is a guess kept from the first version; what it fixes is that transfer is 98.7%
+    of its limit in health.
+- name: k_Zn_shed
+  units: 1/day
+  basis: 'Written by hand. Worked out by examples/zinc/fits/healthy_state.py together with K_Zn_export
+    (see there). It is the rate at which zinc held in the mucosa returns to the lumen, 13.7 per day, a
+    residence of under two hours, relative to a guessed enterocyte zinc. It is not the rate at which cells
+    are shed, which is 0.2 to 0.3 per day: nearly all of this zinc returns in some other way that the
+    model does not name.'
+- name: f_Zn_uptake_no_ZIP4
+  units: fraction
+  basis: 'Written by hand. 0.026: the share of luminal zinc the mucosa takes up without ZIP4 when luminal
+    zinc is Zn_lumen_no_ZIP4_measured, 10 mg a day. Two children with severe acrodermatitis enteropathica,
+    off zinc treatment, absorbed 3.3% and 1.8% of an oral 65Zn dose by whole-body counting, mean 2.55%
+    (PMID:117822, abstract); with ZIP4 lost the model passes on 98% of what is taken up. It is no longer
+    the share at every intake: the share rises with luminal zinc. Adults in the same study absorbed 28
+    to 36%, and three patients of another 16 to 42% (PMID:1179792). That may be ZIP4 function left, an
+    effect of age, or a second route larger than this; the sources do not tell the three apart.'
+- name: Zn_lumen_no_ZIP4_measured
+  units: mg/day
+  basis: 'Written by hand. 10: the luminal zinc at which the 2.6% is taken to hold, the dietary zinc of
+    the model''s adult. An assumption: the abstract gives neither the size of the 65Zn dose nor the children''s
+    diet (PMID:117822). With it the second route takes up half of luminal zinc at 10 x (1 - 0.026) / 0.026
+    = 375 mg a day. If the dose carried much zinc, this value and the 375 would be larger and a patient
+    would need more zinc than the model gives.'
+evidence: []
+created: '2027-01-01'
