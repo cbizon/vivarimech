@@ -1,0 +1,59 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-tissue-concentrations
+name: organ sizes of the person
+differs_by: assume-struct-hand-tissue-concentrations-1
+reason: 'Same as copper-tissue-concentrations v1 except that the liver and the brain are the person''s.
+
+  - Liver mass and brain mass are the 70 kg man''s times the person''s relative sizes, and are written out in grams.
+
+  - The copper read from the liver and brain components is still the 70 kg man''s. While pools_of_reference_adult is 1, liver copper is multiplied by the
+  relative liver size and brain copper by the relative brain size, so a tissue concentration does not change with body size alone.
+
+  - The amounts in a day do change: copper in bile goes with the liver''s size and copper in urine with plasma volume. A six-month-old with a seventh of
+  the man''s plasma volume passes a seventh of his urinary copper.
+
+  WHAT DOES NOT CHANGE. Anything for the person as written.
+
+  WHY. A 24-hour urinary copper is an amount, and a child''s is smaller than an adult''s; the thresholds it is read against are amounts too.
+
+  WHAT IT STILL DOES NOT DO. Nothing was found for the urinary copper of healthy children to test the scaling against. Liver dry weight as a share of wet
+  weight is taken to be the same at every age.'
+new_inputs:
+- liver_mass_factor
+- brain_mass_factor
+- plasma_volume_body
+new_outputs:
+- name: liver_mass_person
+  units: g
+  description: Wet liver mass of the person
+- name: brain_mass_person
+  units: g
+  description: Wet brain mass of the person
+new_parameters:
+- name: pools_of_reference_adult
+  units: 0 or 1
+  basis: 'Setting. 1 as written: the pools and rates this component reads are the 70 kg man''s whatever body is set on the person, and each is taken to
+    go with the size of the space that holds it or the organ that makes it. No source: it is what applying one reference range to people of every size assumes.
+    Set to 0 when the gut and liver components scale their own pools and rates to the person.'
+assumption:
+  claim: A person's liver copper, brain copper, biliary copper and urinary copper are the 70 kg man's times the relative size of the liver, the brain, the
+    liver and the plasma volume, so that body size alone changes no tissue concentration and amounts in a day go with the organ that makes them.
+  alternative: Excretion goes with intake per kg and with kidney function, which do not follow plasma volume in infants; and the brain's copper concentration
+    rises through childhood. Then a child's urinary copper and brain copper would differ from what this gives.
+  standing: Unexamined. No urinary copper of healthy children was found in readable text. It goes when the liver, gut and brain components read the person's
+    size.
+model: "// Tissue copper concentrations and excretion in measured units. Written by hand.\nmodel copper_tissue_concentrations_of_the_person()\n  Cu_hepatocyte\
+  \ = 10.298512557765973;  // input: hepatocyte copper, mg\n  Cu_brain = 7.945031;                  // input: brain copper, mg\n  J_urinary = 0.015890062456281197;\
+  \     // input: urinary copper, mg/day\n  J_biliary = 0.584109935462418;        // input: biliary copper, mg/day\n  liver_mass = 1500;          // wet\
+  \ liver mass of the 70 kg man, g\n  liver_dry_fraction = 0.29;  // dry weight as a share of wet liver weight\n  brain_mass = 1400;          // wet brain\
+  \ mass of the 70 kg man, g\n  liver_mass_factor = 1.0;    // input from copper-oestrogen-status: liver size relative to the 70 kg man; 1 as written\n\
+  \  brain_mass_factor = 1.0;    // input from copper-oestrogen-status: brain mass relative to the 70 kg man; 1 as written\n  plasma_volume_body = 1.0;\
+  \   // input from copper-oestrogen-status: plasma volume when not pregnant relative to the 70 kg man; 1 as written\n  pools_of_reference_adult = 1;  //\
+  \ setting: 1 while the pools and rates read here are the 70 kg man's whatever the person's size; 0 once they are the person's own\n\n  // The person's\
+  \ organs, and the pools and rates brought to the person's size while the other components hold the 70 kg man's:\n  // liver copper and bile go with the\
+  \ liver, brain copper with the brain, urinary copper with plasma volume.\n  liver_mass_person := liver_mass * liver_mass_factor;\n  brain_mass_person\
+  \ := brain_mass * brain_mass_factor;\n  liver_pool_scale := 1 + pools_of_reference_adult * (liver_mass_factor - 1);\n  brain_pool_scale := 1 + pools_of_reference_adult\
+  \ * (brain_mass_factor - 1);\n  plasma_pool_scale := 1 + pools_of_reference_adult * (plasma_volume_body - 1);\n  Cu_liver_dry := 1000 * Cu_hepatocyte\
+  \ * liver_pool_scale / (liver_mass_person * liver_dry_fraction);\n  Cu_liver_wet := 1000 * Cu_hepatocyte * liver_pool_scale / liver_mass_person;\n  Cu_brain_wet\
+  \ := 1000 * Cu_brain * brain_pool_scale / brain_mass_person;\n  Cu_urine_24h := 1000 * J_urinary * plasma_pool_scale;\n  Cu_bile_24h := 1000 * J_biliary\
+  \ * liver_pool_scale;\nend\n"

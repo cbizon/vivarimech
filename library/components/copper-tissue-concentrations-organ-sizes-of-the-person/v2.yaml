@@ -1,0 +1,90 @@
+id: copper-tissue-concentrations-organ-sizes-of-the-person
+version: 2
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Adult human.
+outputs:
+- name: Cu_liver_dry
+  units: microgram/g dry weight
+  description: Liver copper concentration per gram of dry liver
+- name: Cu_liver_wet
+  units: microgram/g wet weight
+  description: Liver copper concentration per gram of wet liver
+- name: Cu_brain_wet
+  units: microgram/g wet weight
+  description: Brain copper concentration per gram of wet tissue
+- name: Cu_urine_24h
+  units: microgram/day
+  description: Urinary copper excretion over 24 hours
+- name: Cu_bile_24h
+  units: microgram/day
+  description: Biliary copper excretion over 24 hours
+- name: liver_mass_person
+  units: g
+  description: Wet liver mass of the person
+- name: brain_mass_person
+  units: g
+  description: Wet brain mass of the person
+inputs:
+- name: Cu_hepatocyte
+  units: mg
+  description: Read from the model.
+- name: Cu_brain
+  units: mg
+  description: Read from the model.
+- name: J_urinary
+  units: mg/day
+  description: Read from the model.
+- name: J_biliary
+  units: mg/day
+  description: Read from the model.
+- name: liver_mass_factor
+  units: relative
+  description: Read from the model.
+- name: brain_mass_factor
+  units: relative
+  description: Read from the model.
+- name: plasma_volume_body
+  units: relative
+  description: Read from the model.
+name: Tissue concentrations, organ sizes of the person
+description: |-
+  Alternative to copper-tissue-concentrations written by hand: organ sizes of the person. Same as copper-tissue-concentrations v1 except that the liver and the brain are the person's.
+  - Liver mass and brain mass are the 70 kg man's times the person's relative sizes, and are written out in grams.
+  - The copper read from the liver and brain components is still the 70 kg man's. While pools_of_reference_adult is 1, liver copper is multiplied by the relative liver size and brain copper by the relative brain size, so a tissue concentration does not change with body size alone.
+  - The amounts in a day do change: copper in bile goes with the liver's size and copper in urine with plasma volume. A six-month-old with a seventh of the man's plasma volume passes a seventh of his urinary copper.
+  WHAT DOES NOT CHANGE. Anything for the person as written.
+  WHY. A 24-hour urinary copper is an amount, and a child's is smaller than an adult's; the thresholds it is read against are amounts too.
+  WHAT IT STILL DOES NOT DO. Nothing was found for the urinary copper of healthy children to test the scaling against. Liver dry weight as a share of wet weight is taken to be the same at every age.
+alternative_to: copper-tissue-concentrations
+differs_by:
+- assume-struct-hand-tissue-concentrations-1
+written_by: hand
+written_for: []
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 43a904b9370da963d429b936cae23657cb419b2d2d84ebefc4b67aa4eb07d6d6
+parameters:
+- name: liver_mass
+  units: g
+  basis: Written by hand. About 1.5 kg in an adult, from general knowledge. No source checked.
+- name: liver_dry_fraction
+  units: fraction
+  basis: Written by hand. About 0.29, from general knowledge. No source checked. Fibrosis and fat change
+    it.
+- name: brain_mass
+  units: g
+  basis: Written by hand. About 1.4 kg in an adult, from general knowledge. No source checked.
+- name: pools_of_reference_adult
+  units: 0 or 1
+  basis: 'Written by hand. Setting. 1 as written: the pools and rates this component reads are the 70
+    kg man''s whatever body is set on the person, and each is taken to go with the size of the space that
+    holds it or the organ that makes it. No source: it is what applying one reference range to people
+    of every size assumes. Set to 0 when the gut and liver components scale their own pools and rates
+    to the person.'
+evidence: []
+created: '2027-01-01'
+adopted_as: copper-tissue-concentrations@v2
