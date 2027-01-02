@@ -1,16 +1,88 @@
-# What the model says of zinc in untreated Wilson disease. Nobody had recorded it: it follows from the gut zinc
-# component's term by which plasma copper outside ceruloplasmin inhibits zinc uptake, whose constant K_Cu_Zn is a guess.
+# What the model says of zinc in untreated Wilson disease, in two predictions. Both follow from the gut zinc component's
+# term by which plasma copper outside ceruloplasmin inhibits zinc uptake, whose constant K_Cu_Zn is a guess.
+# - prediction-wilson-zinc-status: what could be measured in blood, urine and gut secretions. Some of it has been
+#   measured in patients, without settling it.
+# - prediction-wilson-zinc-gut-wall: what the model puts in the gut wall. Nobody has measured it in patients.
+# They were one record until the review of pull request 31 found that one standing could not cover both.
 # The run is the condition's own (condition-wilson-disease): ATP7B_germline at 0.02 for ten years, coupled every 30 days.
 # Record with: uv run mech predict examples/copper/predictions/wilson-zinc-status.yaml
-# Its citations: uv run mech cite examples/copper/citations/wilson-zinc-status.yaml --by reader
+# Their citations: uv run mech cite examples/copper/citations/wilson-zinc-status.yaml --by reader
 model: copper
 predictions:
 - id: prediction-wilson-zinc-status
-  statement: 'Untreated Wilson disease lowers zinc as well as raising copper. With plasma copper outside ceruloplasmin at
-    5.6 times healthy, the gut takes up 5.6 mg of zinc a day from the lumen where a healthy gut takes up all 15.4, and
-    enterocyte zinc falls to 0.07 of healthy. The body loses less than that suggests, because transfer from the enterocyte
-    to the body is near its limit in health: zinc passed on to the body, plasma zinc, urinary zinc, zinc secreted into
-    the gut and body zinc all fall to about 0.84 of healthy, and the fraction of luminal zinc absorbed from 0.38 to 0.34.'
+  statement: 'Under the setting for untreated Wilson disease the model puts plasma zinc, urinary zinc, zinc secreted into
+    the gut and body zinc at about 0.84 of healthy, because plasma copper outside ceruloplasmin, at 5.6 times healthy,
+    lowers zinc uptake in the gut (prediction-wilson-zinc-gut-wall). This is what the model gives. Whether zinc falls in
+    patients is not established.'
+  kind: assumption
+  runs:
+  - name: wilson
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
+    duration_days: 3650.0
+    interval_days: 30.0
+  readings:
+  - name: plasma copper outside ceruloplasmin
+    units: times healthy
+    run: wilson
+    observable: Cu_plasma_NCC
+    over: {run: wilson, arm: healthy, observable: Cu_plasma_NCC}
+  - name: plasma zinc
+    units: times healthy
+    run: wilson
+    observable: Zn_plasma
+    over: {run: wilson, arm: healthy, observable: Zn_plasma}
+  - name: urinary zinc
+    units: times healthy
+    run: wilson
+    observable: J_Zn_urine
+    over: {run: wilson, arm: healthy, observable: J_Zn_urine}
+  - name: zinc secreted into the gut
+    units: times healthy
+    run: wilson
+    observable: J_Zn_secreted
+    over: {run: wilson, arm: healthy, observable: J_Zn_secreted}
+  - name: body zinc
+    units: times healthy
+    run: wilson
+    observable: Zn_body
+    over: {run: wilson, arm: healthy, observable: Zn_body}
+  rests_on:
+  - assumptions/assume-struct-worker-copper-inhibited-zinc-uptake-intestinal-zinc-absorption
+  - assumptions/assume-param-copper-intestinal-zinc-absorption-k-cu-zn
+  test: In newly diagnosed adults with Wilson disease who have had no treatment and have no liver failure, against
+    controls from the same laboratory, measure plasma zinc and 24-hour urinary zinc with plasma copper outside
+    ceruloplasmin in the same samples. To tell 0.84 from 1 takes more patients than any study found had; the number
+    follows from the spread of plasma zinc between people in that laboratory.
+  standing: partly_known
+  literature: 'What the standing covers: plasma zinc and zinc secreted into the gut, which have been measured in patients
+    with controls. Urinary and body zinc have not. The library''s standings have none for "measured, and not decisive";
+    partly_known is the nearest, and what is not known here includes the direction. Looked for on 2027-01-01 in PubMed,
+    abstracts only: none of the papers has open full text. (1) Plasma zinc: the one comparison with controls found the
+    patients'' mean higher, not significantly, which is the opposite direction to the model''s (PMID 3780108; the abstract
+    gives no values, no numbers of patients and nothing on treatment). (2) Zinc secreted into the gut: in five patients
+    "not treated with zinc", with nothing said of other treatment, the basal pancreaticobiliary rate was 0.80 of that
+    of six healthy subjects and the stimulated rate 1.02, and the authors call both normal (PMID 2401845). The standard
+    deviation of the patients'' basal rate is over half its mean, so 0.80 is not a fall that was shown. (3) Serum zinc
+    before diagnosis in 18 children without acute liver failure was 13.5 [6.1-22.2] micromol/L (PMID 29668570); the
+    abstract does not name the statistic or say what the bracket is, and has no controls and no reference range, so it
+    says nothing about a ratio to healthy. So neither controlled comparison is known to be of untreated patients, neither
+    shows a fall, and neither could have told 0.84 from 1. Nothing found contradicts the size; nothing supports the
+    direction.'
+  note: 'Readings are of the run of condition-wilson-disease, so they are what the library browser shows under that
+    condition. Over the last fifth of the run body zinc moves by 0.6%: plasma copper outside ceruloplasmin is still
+    rising slowly at ten years. Serum zinc as a concentration is written by zinc-plasma-and-balance, which is not among
+    the copper model''s components; plasma zinc is read here as the pool over healthy. Serum zinc in children with acute
+    liver failure (PMID 29668570, 31345362) is left out: liver injury is outside what this library builds. PMID 30277246
+    (zinc balance in the Atp7b-/- mouse) bears on this and was not read, for the same reason. Version 1 of this record
+    also held the gut-wall readings, now in prediction-wilson-zinc-gut-wall, and had the standing open.'
+- id: prediction-wilson-zinc-gut-wall
+  statement: 'Under the setting for untreated Wilson disease the model has the gut take up 5.6 mg of zinc a day from the
+    lumen where a healthy gut takes up all 15.4, and enterocyte zinc at 0.07 of healthy. Less is lost to the body than
+    that suggests, because transfer from the enterocyte to the body is near its limit in health: zinc passed on to the
+    body is 0.84 of healthy and the fraction of luminal zinc absorbed 0.34 against 0.38.'
   kind: assumption
   runs:
   - name: wilson
@@ -54,50 +126,22 @@ predictions:
     run: wilson
     arm: healthy
     observable: frac_Zn_absorbed
-  - name: plasma zinc
-    units: times healthy
-    run: wilson
-    observable: Zn_plasma
-    over: {run: wilson, arm: healthy, observable: Zn_plasma}
-  - name: urinary zinc
-    units: times healthy
-    run: wilson
-    observable: J_Zn_urine
-    over: {run: wilson, arm: healthy, observable: J_Zn_urine}
-  - name: zinc secreted into the gut
-    units: times healthy
-    run: wilson
-    observable: J_Zn_secreted
-    over: {run: wilson, arm: healthy, observable: J_Zn_secreted}
-  - name: body zinc
-    units: times healthy
-    run: wilson
-    observable: Zn_body
-    over: {run: wilson, arm: healthy, observable: Zn_body}
   rests_on:
   - assumptions/assume-struct-worker-copper-inhibited-zinc-uptake-intestinal-zinc-absorption
   - assumptions/assume-param-copper-intestinal-zinc-absorption-k-cu-zn
-  test: In newly diagnosed, untreated adults with Wilson disease and no liver failure, against controls from the same
-    laboratory, measure fractional zinc absorption with two stable isotopes (one by mouth, one by vein), plasma zinc and
-    24-hour urinary zinc, with plasma copper outside ceruloplasmin in the same samples; and zinc in a duodenal biopsy
-    where one is taken. The model says absorption falls by about a tenth, plasma and urinary zinc by about a sixth, and
-    mucosal zinc by far more. A fall in mucosal zinc with none in plasma zinc would say the term is there and K_Cu_Zn is
-    too low; no fall in either would say copper outside ceruloplasmin is not the signal.
+  test: In newly diagnosed adults with Wilson disease who have had no treatment and have no liver failure, against
+    controls, measure fractional zinc absorption with two stable isotopes (one by mouth, one by vein), and zinc in a
+    duodenal biopsy where one is taken, with plasma copper outside ceruloplasmin in the same patients. The model says
+    absorption falls by about a tenth and mucosal zinc by far more. A fall in mucosal zinc with none in absorption or
+    plasma zinc would say the term is there and K_Cu_Zn is too low; no fall in either would say copper outside
+    ceruloplasmin is not the signal.
   standing: open
-  literature: 'Looked for on 2027-01-01 in PubMed (abstracts; none of the papers found has open full text). Nobody has
-    measured zinc absorption or mucosal zinc in untreated patients. What has been measured does not separate 0.84 of
-    healthy from 1. Pancreaticobiliary zinc secretion in five patients not treated with zinc was called normal: basal 227
-    against 283 nmol/L/min in six healthy subjects, which is 0.80, with standard deviations of 126 and 76, and stimulated
-    729 against 717 (PMID 2401845). Mean plasma zinc in patients was higher than in controls, not significantly (PMID
-    3780108; the abstract does not say whether they were treated). Serum zinc before diagnosis in 18 children without
-    acute liver failure had a median of 13.5 micromol/L, range 6.1 to 22.2 (PMID 29668570); the model''s healthy 16.6
-    micromol/L times 0.84 is 14.0. The one finding of the expected direction is the one the term was written to fit:
-    duodenal zinc is lower in Atp7b-/- mice (PMID 29732486), with no size in the abstract. So the direction in people is
-    not known, and nothing found contradicts the size of what the model says can be measured in blood; the large changes
-    it says happen in the gut wall have not been looked at.'
-  note: 'Readings are of the run of condition-wilson-disease, so they are what the library browser shows under that
-    condition. Over the last fifth of the run body zinc moves by 0.6% and enterocyte zinc by 1.8%: plasma copper outside
-    ceruloplasmin is still rising slowly at ten years. Serum zinc as a concentration is written by zinc-plasma-and-balance,
-    which is not among the copper model''s components; plasma zinc is read here as the pool over healthy. Serum zinc in
-    children with acute liver failure (PMID 29668570, 31345362) is left out: liver injury is outside what this library
-    builds. PMID 30277246 (zinc balance in the Atp7b-/- mouse) bears on this and was not read, for the same reason.'
+  literature: 'Looked for on 2027-01-01 in PubMed, abstracts only. No measurement of zinc absorption or of mucosal zinc in
+    patients with Wilson disease was found, treated or not. The one finding in the gut wall is in the mouse: duodenal zinc
+    is lower in Atp7b-/- mice than in controls (PMID 29732486), with no size in the abstract. It is the finding the term
+    was written to fit (test-d31be1da63), so it is not an independent check.'
+  note: 'Readings are of the run of condition-wilson-disease. Over the last fifth of the run enterocyte zinc moves by
+    1.8%. Enterocyte zinc is the model''s one gut zinc pool; duodenal tissue also holds zinc the model does not have
+    (metallothionein, which the mouse paper reports raised). Split from prediction-wilson-zinc-status v1 after the review
+    of pull request 31. PMID 30277246 (zinc balance in the Atp7b-/- mouse) bears on this and was not read: its subject
+    is copper toxicity, which is outside what this library builds.'

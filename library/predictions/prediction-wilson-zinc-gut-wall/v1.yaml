@@ -1,0 +1,89 @@
+id: prediction-wilson-zinc-gut-wall
+version: 1
+statement: 'Under the setting for untreated Wilson disease the model has the gut take up 5.6 mg of zinc
+  a day from the lumen where a healthy gut takes up all 15.4, and enterocyte zinc at 0.07 of healthy.
+  Less is lost to the body than that suggests, because transfer from the enterocyte to the body is near
+  its limit in health: zinc passed on to the body is 0.84 of healthy and the fraction of luminal zinc
+  absorbed 0.34 against 0.38.'
+kind: assumption
+runs:
+- name: wilson
+  perturbation:
+  - component: copper-gene-function
+    parameter: ATP7B_germline
+    factor: 0.02
+  duration_days: 3650.0
+  interval_days: 30.0
+readings:
+- name: plasma copper outside ceruloplasmin
+  units: times healthy
+  run: wilson
+  observable: Cu_plasma_NCC
+  over:
+    run: wilson
+    arm: healthy
+    observable: Cu_plasma_NCC
+  predicted: 5.601682292265879
+- name: zinc taken up from the lumen
+  units: mg/day
+  run: wilson
+  observable: J_Zn_uptake
+  predicted: 5.619948305075555
+- name: zinc taken up from the lumen, healthy
+  units: mg/day
+  run: wilson
+  arm: healthy
+  observable: J_Zn_uptake
+  predicted: 15.420263093645476
+- name: enterocyte zinc
+  units: times healthy
+  run: wilson
+  observable: Zn_enterocyte
+  over:
+    run: wilson
+    arm: healthy
+    observable: Zn_enterocyte
+  predicted: 0.06644274512636177
+- name: zinc passed on to the body
+  units: times healthy
+  run: wilson
+  observable: J_Zn_absorbed
+  over:
+    run: wilson
+    arm: healthy
+    observable: J_Zn_absorbed
+  predicted: 0.8426554948114983
+- name: fraction of luminal zinc absorbed
+  units: fraction
+  run: wilson
+  observable: frac_Zn_absorbed
+  predicted: 0.34232376031621037
+- name: fraction of luminal zinc absorbed, healthy
+  units: fraction
+  run: wilson
+  arm: healthy
+  observable: frac_Zn_absorbed
+  predicted: 0.3839275022362969
+rests_on:
+- assumptions/assume-struct-worker-copper-inhibited-zinc-uptake-intestinal-zinc-absorption
+- assumptions/assume-param-copper-intestinal-zinc-absorption-k-cu-zn
+test: In newly diagnosed adults with Wilson disease who have had no treatment and have no liver failure,
+  against controls, measure fractional zinc absorption with two stable isotopes (one by mouth, one by
+  vein), and zinc in a duodenal biopsy where one is taken, with plasma copper outside ceruloplasmin in
+  the same patients. The model says absorption falls by about a tenth and mucosal zinc by far more. A
+  fall in mucosal zinc with none in absorption or plasma zinc would say the term is there and K_Cu_Zn
+  is too low; no fall in either would say copper outside ceruloplasmin is not the signal.
+standing: open
+literature: 'Looked for on 2027-01-01 in PubMed, abstracts only. No measurement of zinc absorption or
+  of mucosal zinc in patients with Wilson disease was found, treated or not. The one finding in the gut
+  wall is in the mouse: duodenal zinc is lower in Atp7b-/- mice than in controls (PMID 29732486), with
+  no size in the abstract. It is the finding the term was written to fit (test-d31be1da63), so it is not
+  an independent check.'
+note: 'Readings are of the run of condition-wilson-disease. Over the last fifth of the run enterocyte
+  zinc moves by 1.8%. Enterocyte zinc is the model''s one gut zinc pool; duodenal tissue also holds zinc
+  the model does not have (metallothionein, which the mouse paper reports raised). Split from prediction-wilson-zinc-status
+  v1 after the review of pull request 31. PMID 30277246 (zinc balance in the Atp7b-/- mouse) bears on
+  this and was not read: its subject is copper toxicity, which is outside what this library builds.'
+model: copper
+written_by: hand
+created: '2027-01-01'

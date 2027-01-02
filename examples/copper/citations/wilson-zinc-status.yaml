@@ -1,98 +1,167 @@
-# What is known of zinc in untreated Wilson disease, set beside prediction-wilson-zinc-status. Abstracts only.
-# Record after the prediction: uv run mech cite examples/copper/citations/wilson-zinc-status.yaml --by reader
+# What is known of zinc in Wilson disease, set beside prediction-wilson-zinc-status (blood and secretions) and
+# prediction-wilson-zinc-gut-wall. Abstracts only. Revised on 2027-01-02 after the review of pull request 31.
+# Record after the predictions: uv run mech cite examples/copper/citations/wilson-zinc-status.yaml --by reader
 model: copper
 citations:
 - key: wilson-zinc-secretion-patients
-  target: {kind: predictions, id: prediction-wilson-zinc-status}
+  target: &id001
+    kind: predictions
+    id: prediction-wilson-zinc-status
   pmid: '2401845'
   where: abstract
   quote: patients with Wilson's disease not treated with zinc had normal basal (226.6 +/- 126 nmol/L/min) and stimulated (728.7 +/- 195.5 nmol/L/min) zinc secretion
-  says: Pancreaticobiliary zinc secretion in five patients with Wilson disease not treated with zinc was 226.6 +/- 126 nmol/L/min basal and 728.7 +/- 195.5 stimulated, which the authors call normal. Against the healthy subjects of the same study (283.1 basal) the basal rate is 0.80.
+  says: Pancreaticobiliary zinc secretion in five patients with Wilson disease not treated with zinc was 226.6 +/- 126 nmol/L/min basal and 728.7 +/- 195.5 stimulated,
+    which the authors call normal. Against the healthy subjects of the same study (283.1 basal, 716.6 stimulated) the basal rate is 0.80 and the stimulated 1.02.
   relation: context
   evidence_source: HUMAN_CLINICAL
-  organism: human, five patients with Wilson disease; the abstract does not say whether they had been treated with a chelator
+  organism: human, five patients with Wilson disease 'not treated with zinc'; the abstract does not say whether they had had a chelator, so they are not known to
+    be untreated
   templates:
-    model_value: "zinc secreted into the gut {v[0]:.2f} of healthy"
-    comparable: "Model over measured {r[0]:.2f}, against a basal rate whose standard deviation is half its mean in five patients: the study cannot tell 0.84 from 1. Measured as a concentration rate in duodenal aspirate, the model's as mg/day over the whole gut; only the ratio to healthy is compared. The stimulated rate was 1.02 of the healthy subjects'."
+    model_value: zinc secreted into the gut {v[0]:.2f} of healthy
+    comparable: 'Model over measured basal {r[0]:.2f}, against a rate whose standard deviation is over half its mean in five patients: the study cannot tell 0.84
+      from 1. The stimulated rate says little either way: on a zinc-deficient diet it was still 0.78 of the sufficient-diet rate in healthy subjects (559.5 against
+      716.6), where the basal rate fell to 0.24, so it moves little with zinc status. Measured as a concentration rate in duodenal aspirate, the model''s as mg/day
+      over the whole gut; only the ratio to healthy is compared.'
   runs:
-  - name: wilson
-    perturbation: [{component: copper-gene-function, parameter: ATP7B_germline, factor: 0.02}]
+  - &id002
+    name: wilson
+    perturbation:
+    - component: copper-gene-function
+      parameter: ATP7B_germline
+      factor: 0.02
     duration_days: 3650.0
     interval_days: 30.0
   readings:
-  - {name: zinc secreted into the gut, units: times healthy, run: wilson, observable: J_Zn_secreted, over: {run: wilson, arm: healthy, observable: J_Zn_secreted}, measured: 0.8004}
+  - name: zinc secreted into the gut
+    units: times healthy
+    run: wilson
+    observable: J_Zn_secreted
+    over: &id003
+      run: wilson
+      arm: healthy
+      observable: J_Zn_secreted
+    measured: 0.8004
 - key: wilson-zinc-secretion-healthy
-  target: {kind: predictions, id: prediction-wilson-zinc-status}
+  target: *id001
   pmid: '2401845'
   where: abstract
   quote: the pancreaticobiliary secretion of zinc increased from a basal rate of 283.1 +/- 75.8 nmol/L/min to a peak of 716.6 +/- 175.3 nmol/L/min in normal subjects
-  says: In six healthy subjects pancreaticobiliary zinc secretion was 283.1 +/- 75.8 nmol/L/min basal and 716.6 +/- 175.3 stimulated. This is what the patients' rates are divided by (226.6 / 283.1 = 0.80; 728.7 / 716.6 = 1.02).
+  says: In six healthy subjects pancreaticobiliary zinc secretion was 283.1 +/- 75.8 nmol/L/min basal and 716.6 +/- 175.3 stimulated. This is what the patients' rates
+    are divided by (226.6 / 283.1 = 0.80; 728.7 / 716.6 = 1.02).
   relation: context
   evidence_source: HUMAN_CLINICAL
   organism: human, six healthy subjects
 - key: wilson-zinc-secretion-follows-status
-  target: {kind: predictions, id: prediction-wilson-zinc-status}
+  target: *id001
   pmid: '2401845'
   where: abstract
   quote: Normal subjects with a zinc-deficient diet had both lower basal (66.8 +/- 15.8 nmol/L/min)
-  says: On a zinc-deficient diet the basal rate in healthy subjects fell to 66.8 nmol/L/min, 0.24 of 283.1. So the measurement does follow zinc status, and the patients were not zinc-deficient to anything like that degree; the model says 0.84.
+  says: On a zinc-deficient diet the basal rate in healthy subjects was 66.8 +/- 15.8 nmol/L/min, which is 0.24 of the 283.1 on a sufficient diet. So the basal rate
+    responds to zinc status.
+  relation: context
+  evidence_source: HUMAN_CLINICAL
+  organism: human, healthy subjects on a zinc-deficient diet
+  templates:
+    model_value: zinc secreted into the gut {v[0]:.2f} of healthy under the setting for Wilson disease
+    comparable: Not a measurement in patients. It shows how far the basal rate can fall with zinc status (to 0.24). Whether the patients' 0.80, with its scatter,
+      is a fall at all cannot be said from the abstract.
+  runs:
+  - *id002
+  readings:
+  - name: zinc secreted into the gut
+    units: times healthy
+    run: wilson
+    observable: J_Zn_secreted
+    over: *id003
+- key: wilson-zinc-secretion-stimulated-on-deficient-diet
+  target: *id001
+  pmid: '2401845'
+  where: abstract
+  quote: and stimulated (559.5 +/- 31 nmol/L/min) pancreaticobiliary secretion of zinc than with a zinc-sufficient diet
+  says: On the zinc-deficient diet the stimulated rate in healthy subjects was 559.5 +/- 31 nmol/L/min, 0.78 of the 716.6 on a sufficient diet. The stimulated rate
+    moves little with zinc status, so the patients' stimulated rate of 1.02 of healthy says little about their zinc.
   relation: context
   evidence_source: HUMAN_CLINICAL
   organism: human, healthy subjects on a zinc-deficient diet
 - key: wilson-plasma-zinc-not-lower
-  target: {kind: predictions, id: prediction-wilson-zinc-status}
+  target: *id001
   pmid: '3780108'
   where: abstract
   quote: Mean zinc and manganese levels in plasma were increased in Wilson's disease, but these differences were not significant.
-  says: Mean plasma zinc in patients with Wilson disease was higher than in controls, not significantly. The abstract gives no values and no numbers of patients, and does not say whether they were treated.
+  says: Mean plasma zinc in patients with Wilson disease was higher than in controls, not significantly. The abstract gives no values and no numbers of patients,
+    and does not say whether they were treated.
   relation: context
   evidence_source: HUMAN_CLINICAL
   organism: human, patients with Wilson disease and controls; numbers and treatment not in the abstract
   templates:
-    model_value: "plasma zinc {v[0]:.2f} of healthy"
-    comparable: "Opposite in direction to the mean found, which was not significantly different from controls. A fall of a sixth is not excluded by a difference that is not significant in a study whose size the abstract does not give, and is not supported by it."
+    model_value: plasma zinc {v[0]:.2f} of healthy
+    comparable: Opposite in direction to the mean found, which was not significantly different from controls. A fall of a sixth is not excluded by a difference that
+      is not significant in a study whose size the abstract does not give, and is not supported by it.
   runs:
-  - name: wilson
-    perturbation: [{component: copper-gene-function, parameter: ATP7B_germline, factor: 0.02}]
-    duration_days: 3650.0
-    interval_days: 30.0
+  - *id002
   readings:
-  - {name: plasma zinc, units: times healthy, run: wilson, observable: Zn_plasma, over: {run: wilson, arm: healthy, observable: Zn_plasma}}
+  - &id004
+    name: plasma zinc
+    units: times healthy
+    run: wilson
+    observable: Zn_plasma
+    over:
+      run: wilson
+      arm: healthy
+      observable: Zn_plasma
 - key: wilson-serum-zinc-before-diagnosis
-  target: {kind: predictions, id: prediction-wilson-zinc-status}
+  target: *id001
   pmid: '29668570'
   where: abstract
   quote: 18 WD-non-ALF (13.5 [6.1-22.2] μmol/L)
-  says: Serum zinc before diagnosis in 18 children with Wilson disease and no acute liver failure had a median of 13.5 micromol/L, range 6.1 to 22.2. The abstract gives no control group and no reference range.
+  says: Serum zinc before diagnosis in 18 children with Wilson disease and no acute liver failure was 13.5 [6.1-22.2] micromol/L. The abstract does not name the statistic
+    or say what the bracket is (a range or an interquartile range), and gives no control group and no reference range.
   relation: context
   evidence_source: HUMAN_CLINICAL
   organism: human, 18 children with Wilson disease before diagnosis, without acute liver failure
   templates:
-    model_value: "plasma zinc {v[0]:.2f} of healthy; times the zinc model's healthy serum zinc of 16.6 micromol/L that is 14.0"
-    comparable: "The median measured, 13.5, is beside 14.0 and as far below 16.6 as the model says, but children against an adult model and a range from 6.1 to 22.2 without controls: it does not show a fall. The 16.6 is from zinc-plasma-and-balance in the zinc model and the product is worked by hand."
+    model_value: plasma zinc {v[0]:.2f} of healthy
+    comparable: 'Not comparable as it stands: the model gives a ratio to healthy and the abstract gives a concentration in children with no controls and no reference
+      range. It shows that serum zinc was measured in patients before treatment, and does not show a fall or the lack of one.'
   runs:
-  - name: wilson
-    perturbation: [{component: copper-gene-function, parameter: ATP7B_germline, factor: 0.02}]
-    duration_days: 3650.0
-    interval_days: 30.0
+  - *id002
   readings:
-  - {name: plasma zinc, units: times healthy, run: wilson, observable: Zn_plasma, over: {run: wilson, arm: healthy, observable: Zn_plasma}}
+  - *id004
 - key: wilson-duodenal-zinc-mouse
-  target: {kind: predictions, id: prediction-wilson-zinc-status}
+  target: *id001
   pmid: '29732486'
   where: abstract
   quote: In the duodenum copper and zinc content of Atp7b(-/-) mice was significantly lower than in controls.
-  says: Duodenal zinc is lower in Atp7b-/- mice than in controls; the abstract gives no size. This is the finding the copper term on zinc uptake was written to fit (test-d31be1da63), so it is not an independent check of the direction.
+  says: 'Duodenal zinc is lower in Atp7b-/- mice than in controls; the abstract gives no size. It is a finding in the gut wall and is set beside the model''s value
+    there under prediction-wilson-zinc-gut-wall. For this prediction it is only where the term that lowers plasma zinc comes from: the term was written to fit it
+    (test-d31be1da63).'
+  relation: context
+  evidence_source: MODEL_ORGANISM
+  organism: mouse, Atp7b-/- against controls
+- key: wilson-duodenal-zinc-mouse-gut-wall
+  target:
+    kind: predictions
+    id: prediction-wilson-zinc-gut-wall
+  pmid: '29732486'
+  where: abstract
+  quote: In the duodenum copper and zinc content of Atp7b(-/-) mice was significantly lower than in controls.
+  says: Duodenal zinc is lower in Atp7b-/- mice than in controls; the abstract gives no size. This is the finding the copper term on zinc uptake was written to fit
+    (test-d31be1da63), so it is not an independent check of the direction.
   relation: context
   evidence_source: MODEL_ORGANISM
   organism: mouse, Atp7b-/- against controls
   templates:
-    model_value: "enterocyte zinc {v[0]:.2f} of healthy"
-    comparable: "Same direction. No size to compare: the model's enterocyte pool is read as duodenal tissue zinc, which also holds zinc the model does not have (metallothionein, which the same paper reports raised)."
+    model_value: enterocyte zinc {v[0]:.2f} of healthy
+    comparable: 'Same direction. No size to compare: the model''s enterocyte pool is read as duodenal tissue zinc, which also holds zinc the model does not have (metallothionein,
+      which the same paper reports raised).'
   runs:
-  - name: wilson
-    perturbation: [{component: copper-gene-function, parameter: ATP7B_germline, factor: 0.02}]
-    duration_days: 3650.0
-    interval_days: 30.0
+  - *id002
   readings:
-  - {name: enterocyte zinc, units: times healthy, run: wilson, observable: Zn_enterocyte, over: {run: wilson, arm: healthy, observable: Zn_enterocyte}}
+  - name: enterocyte zinc
+    units: times healthy
+    run: wilson
+    observable: Zn_enterocyte
+    over:
+      run: wilson
+      arm: healthy
+      observable: Zn_enterocyte
