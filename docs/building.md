@@ -120,14 +120,15 @@ What the comparison calls each rule. Every rule of the library is in exactly one
 
 | Group | Meaning |
 |---|---|
-| Shown, as expected | The model shows it and the disease is expected or reported to have it. |
+| Shown, as expected | The model shows it and the disease is expected to have it. |
+| Shown; reported in a minority or in too few patients for a rate | The model shows it and the term is only reported. Agreement with the patients of those reports, not with an expectation of the disease. |
 | Not shown, though expected: a miss | The term, or a narrower one, is expected and the model does not show it. A shortfall of the model or of the condition's settings. |
 | Shown, not annotated | The model shows it and neither the file nor an expectation has it. A question, not a false alarm: look it up, and record an expectation if the literature has it. |
 | Shown, though annotated as excluded | The file denies the term. |
 | Shown, though not seen in the patients examined | The file has it as none of n patients. |
-| Shown, and only a narrower term is expected | The rule's term is general; the disease has a specific kind of it. |
+| Shown, and only a narrower term is expected or reported | The rule's term is general; the disease has a specific kind of it, expected or only reported. Not counted as shown as expected either way; the row says which. |
 | Not shown; reported in a minority or in too few patients for a rate | No miss: one typical patient need not have it. |
-| Not shown; only a broader term is expected | No miss: another kind of the broad term could answer it. |
+| Not shown; only a broader term is expected or reported | No miss: another kind of the broad term could answer it. The row says whether the broad term is expected or only reported. |
 | Not shown, as annotated (excluded) / Not shown, and not seen in the patients examined | The model agrees with the file. |
 | Limited to one sex, not compared | |
 | Not shown and not annotated | Nothing to say. |

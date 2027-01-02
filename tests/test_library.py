@@ -3190,7 +3190,8 @@ def test_a_more_specific_term_shows_a_general_one_and_a_general_annotation_is_no
 def test_qualified_annotations_are_not_plain_expected_terms():
     quiet, loud = read_entry(LOW_COPPER, 0.5, False), read_entry(LOW_COPPER, 0.0001, True)
     assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "HP:0040283"})]) == {"not_shown_reported": ["HP:0011967"]}
-    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "HP:0040283"})]) == {"shown_expected": ["HP:0011967"]}
+    # shown, and the term is only reported: its own group, not counted with what is shown as expected
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "HP:0040283"})]) == {"shown_reported": ["HP:0011967"]}
     assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "HP:0040282"})]) == {"missed": ["HP:0011967"]}
     assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"qualifier": "NOT"})]) == {"not_shown_as_excluded": ["HP:0011967"]}
     assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"qualifier": "NOT"})]) == {"shown_though_excluded": ["HP:0011967"]}
@@ -3266,6 +3267,60 @@ def test_conditions_go_unchecked_out_loud_when_the_mondo_files_are_not_recorded(
     phenotypes.record(root, phenotype_file(root), "hand", read_paper)
     assert phenotypes.faults(root) == ["the MONDO mapping files are not recorded, so no condition's MONDO term is checked against its label and xrefs: "
                                        "uv run mech import-mondo --release v2026-01-01".replace("v2026-01-01", "v2026-12-01")]
+
+
+def test_a_term_shown_and_only_reported_is_not_called_shown_as_expected():
+    loud, quiet = read_entry(LOW_COPPER, 0.0001, True), read_entry(LOW_COPPER, 0.5, False)
+    terms = hpo.parse_ontology(ONTOLOGY)
+    # a count among fewer than five patients says the term was seen, not that the disease is expected to have it;
+    # the group and the note in brackets say the same thing
+    for frequency in ("1/1", "4/4", "1/20"):
+        assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": frequency})]) == {"shown_reported": ["HP:0011967"]}
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "4/5"})]) == {"shown_expected": ["HP:0011967"]}
+    # pooled over two papers the same counts are a rate, and the term is expected
+    pooled = [("OMIM:1", "HP:0011967", {"frequency": "3/3", "reference": "PMID:1"}), ("OMIM:1", "HP:0011967", {"frequency": "4/4", "reference": "PMID:2"})]
+    assert groups_of([loud], [LOW_COPPER], pooled) == {"shown_expected": ["HP:0011967"]}
+    # the more specific rule under a general term that is only reported
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0010836", {"frequency": "2/2"})]) == {"shown_reported": ["HP:0011967"]}
+    # an expectation from the literature puts the term on a source, and then it is shown as expected
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "4/4"})], expectations=[EXPECTED_LOW]) == {"shown_expected": ["HP:0011967"]}
+    # limited to one sex it is not compared, as for the other groups
+    assert groups_of([loud], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "1/1", "sex": "FEMALE"})]) == {"sex_limited": ["HP:0011967"]}
+    found = phenotypes.compare([loud, read_entry(LIVER_RULE, 12.0, True), read_entry(URINE_RULE, 10.0, False)], [],
+                               phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0011967", {"frequency": "4/4"}), ("OMIM:1", "HP:0025321"))), ["OMIM:1"]), terms)
+    entry = {"condition": "condition-x@v1", "name": "X", "mondo": None, "xrefs": ["OMIM:1"], "sourced": True, "patients": "adults", "settable": True, "groups": found,
+             "rules": 3, "expected_terms": 2, "annotated_terms": 2, "literature_terms": 0, "differences": []}
+    assert phenotypes.adds_up(entry) == []
+    assert {name: [e["hp"]["id"] for e in found[name]] for name in phenotypes.RULE_GROUPS if found[name]} == {
+        "shown_expected": ["HP:0025321"], "shown_reported": ["HP:0011967"], "not_shown_not_annotated": ["HP:0010839"]}
+    assert found["shown_reported"][0]["against"]["standing"] == "reported" and found["shown_reported"][0]["against"]["near_line"] is True
+    # the same standing is named the same way whether the model shows the term or not
+    assert phenotypes.TITLES["shown_reported"].split("; ")[1] == phenotypes.TITLES["not_shown_reported"].split("; ")[1]
+    text = "\n".join(phenotypes.as_text([entry]))
+    assert "Shown, as expected: 1\n" in text and "Shown; reported in a minority or in too few patients for a rate: 1\n" in text
+    assert text.index("Shown; reported") < text.index("[reported; 4 of 4 patients in 1 paper: near the line of 5 examined") < text.index("Not shown and not annotated")
+    # the counts: a column of its own, and the row still adds up to the rules
+    counted = phenotypes.summary([entry])
+    assert counted["rule_columns"] == ["shown_expected", "shown_reported", "missed", "shown_not_annotated", "not_shown_not_annotated"]
+    assert counted["rules"][0]["counts"] == {"shown_expected": 1, "shown_reported": 1, "missed": 0, "shown_not_annotated": 0, "not_shown_not_annotated": 1}
+    assert sum(counted["rules"][0]["counts"].values()) == counted["rules"][0]["rules"] == 3
+    table = phenotypes.as_markdown([entry])
+    assert table[2] == "| Condition | Rules | Shown, expected | Shown, only reported | Missed | Shown, not annotated | Not shown, not annotated |" and table[4] == "| X | 3 | 1 | 1 | 0 | 0 | 1 |"
+    assert "- Shown; reported in a minority or in too few patients for a rate (1):" in table
+    # two groups say where the annotated term sits and not how strongly it is annotated: a narrower or a broader term
+    # that is only reported is in the same group as an expected one, the title says so, and the row carries the standing
+    general = {"id": "phenotype-any-copper", "hp": {"id": "HP:0010836", "label": "Abnormal circulating copper concentration"}, **{k: LOW_COPPER[k] for k in ("reading", "comparison", "direction", "threshold", "basis")}}
+    for frequency, standing in (("1/1", "reported"), ("4/5", "expected")):
+        narrower = phenotypes.compare([read_entry(general, 0.0001, True)], [], phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0011967", {"frequency": frequency}))), ["OMIM:1"]), terms)
+        assert [e["against"]["standing"] for e in narrower["shown_broader"]] == [standing] and not narrower["shown_expected"] and not narrower["shown_reported"]
+        broader = phenotypes.compare([quiet], [], phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0010836", {"frequency": frequency}))), ["OMIM:1"]), terms)
+        assert [e["against"]["standing"] for e in broader["not_shown_under_broader"]] == [standing] and not broader["missed"] and not broader["not_shown_reported"]
+    only_reported = phenotypes.compare([read_entry(general, 0.0001, True)], [], phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0011967", {"frequency": "1/1"}))), ["OMIM:1"]), terms)
+    assert "[reported; 1 of 1 patients in 1 paper; frequency 1/1]" in phenotypes._said(only_reported["shown_broader"][0])
+    for name in ("shown_broader", "not_shown_under_broader"):
+        assert phenotypes.TITLES[name].endswith("is expected or reported") and "expected" not in phenotypes.SHORT[name]
+    # nothing the model does not show is moved by the new group
+    assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "4/4"})]) == {"not_shown_reported": ["HP:0011967"]}
 
 
 def test_a_finding_established_in_the_literature_is_expected_whatever_the_file_has():
