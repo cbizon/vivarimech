@@ -3307,6 +3307,18 @@ def test_a_term_shown_and_only_reported_is_not_called_shown_as_expected():
     table = phenotypes.as_markdown([entry])
     assert table[2] == "| Condition | Rules | Shown, expected | Shown, only reported | Missed | Shown, not annotated | Not shown, not annotated |" and table[4] == "| X | 3 | 1 | 1 | 0 | 0 | 1 |"
     assert "- Shown; reported in a minority or in too few patients for a rate (1):" in table
+    # two groups say where the annotated term sits and not how strongly it is annotated: a narrower or a broader term
+    # that is only reported is in the same group as an expected one, the title says so, and the row carries the standing
+    general = {"id": "phenotype-any-copper", "hp": {"id": "HP:0010836", "label": "Abnormal circulating copper concentration"}, **{k: LOW_COPPER[k] for k in ("reading", "comparison", "direction", "threshold", "basis")}}
+    for frequency, standing in (("1/1", "reported"), ("4/5", "expected")):
+        narrower = phenotypes.compare([read_entry(general, 0.0001, True)], [], phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0011967", {"frequency": frequency}))), ["OMIM:1"]), terms)
+        assert [e["against"]["standing"] for e in narrower["shown_broader"]] == [standing] and not narrower["shown_expected"] and not narrower["shown_reported"]
+        broader = phenotypes.compare([quiet], [], phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0010836", {"frequency": frequency}))), ["OMIM:1"]), terms)
+        assert [e["against"]["standing"] for e in broader["not_shown_under_broader"]] == [standing] and not broader["missed"] and not broader["not_shown_reported"]
+    only_reported = phenotypes.compare([read_entry(general, 0.0001, True)], [], phenotypes.annotated(hpo.parse_annotations(hpoa(("OMIM:1", "HP:0011967", {"frequency": "1/1"}))), ["OMIM:1"]), terms)
+    assert "[reported; 1 of 1 patients in 1 paper; frequency 1/1]" in phenotypes._said(only_reported["shown_broader"][0])
+    for name in ("shown_broader", "not_shown_under_broader"):
+        assert phenotypes.TITLES[name].endswith("is expected or reported") and "expected" not in phenotypes.SHORT[name]
     # nothing the model does not show is moved by the new group
     assert groups_of([quiet], [LOW_COPPER], [("OMIM:1", "HP:0011967", {"frequency": "4/4"})]) == {"not_shown_reported": ["HP:0011967"]}
 

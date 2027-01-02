@@ -66,12 +66,14 @@ for a rule that is not shown, the nearest below it (a general finding that is ab
   patients): ``shown_reported``. The model agrees with what was seen in those patients; nothing says the disease is
   expected to have it, so it is not counted with the terms shown as expected;
 - shown, and the deciding term is excluded or not seen: ``shown_though_excluded``, ``shown_though_not_seen``;
-- shown, only a narrower term is expected: ``shown_broader``; nothing on its line: ``shown_not_annotated``. That is
+- shown, only a narrower term is expected or reported: ``shown_broader``. The group says where the annotated term
+  sits, below the rule's, and not how strongly it is annotated: it is not counted as shown as expected either way,
+  and the term's standing is printed on the row. Nothing on its line: ``shown_not_annotated``. That is
   not a false alarm: the file has gaps. It becomes ``shown_expected`` when an expectation is recorded for it;
 - not shown, and the rule's own term or a narrower one is expected: ``missed``. A miss is a shortfall of the model
   or of the condition's settings, whichever source the expectation came from;
-- not shown, and the term is only reported: ``not_shown_reported``; only a broader term is expected:
-  ``not_shown_under_broader``; the term is excluded or not seen: ``not_shown_as_excluded``, ``not_shown_not_seen``;
+- not shown, and the term is only reported: ``not_shown_reported``; only a broader term is expected or reported:
+  ``not_shown_under_broader`` (no miss in either case, and the standing is on the row); the term is excluded or not seen: ``not_shown_as_excluded``, ``not_shown_not_seen``;
   nothing on its line: ``not_shown_not_annotated``.
 
 A condition is run for the time its record gives, which is a convention and not always long enough for the model to
@@ -618,17 +620,17 @@ TITLES = {"shown_expected": "Shown, as expected", "shown_reported": "Shown; repo
           "missed": "Not shown, though expected: a miss",
           "shown_not_annotated": "Shown, not annotated", "shown_though_excluded": "Shown, though annotated as excluded",
           "shown_though_not_seen": "Shown, though not seen in the patients examined",
-          "shown_broader": "Shown, and only a narrower term is expected",
+          "shown_broader": "Shown, and only a narrower term is expected or reported",
           "not_shown_reported": "Not shown; reported in a minority or in too few patients for a rate",
-          "not_shown_under_broader": "Not shown; only a broader term is expected",
+          "not_shown_under_broader": "Not shown; only a broader term is expected or reported",
           "not_shown_as_excluded": "Not shown, as annotated (excluded)", "not_shown_not_seen": "Not shown, and not seen in the patients examined",
           "sex_limited": "Limited to one sex, not compared", "not_shown_not_annotated": "Not shown and not annotated",
           "not_readable": "Rule not read: this model does not write its reading", "unsourced": "Rule not read: it has no source",
           "needs_threshold": "The model writes what would show it; no sourced threshold", "not_attempted": "Not attempted",
           "excluded_no_rule": "Annotated as excluded or not seen, no rule", "nothing_to_read": "No rule reads it"}
 SHORT = {"shown_expected": "Shown, expected", "shown_reported": "Shown, only reported", "missed": "Missed", "shown_not_annotated": "Shown, not annotated",
-         "shown_though_excluded": "Shown, excluded", "shown_though_not_seen": "Shown, not seen in patients", "shown_broader": "Shown, narrower expected",
-         "not_shown_reported": "Not shown, only reported", "not_shown_under_broader": "Not shown, broader expected",
+         "shown_though_excluded": "Shown, excluded", "shown_though_not_seen": "Shown, not seen in patients", "shown_broader": "Shown, narrower listed",
+         "not_shown_reported": "Not shown, only reported", "not_shown_under_broader": "Not shown, broader listed",
          "not_shown_as_excluded": "Not shown, excluded", "not_shown_not_seen": "Not shown, not seen in patients", "sex_limited": "One sex",
          "not_shown_not_annotated": "Not shown, not annotated", "not_readable": "Not readable", "unsourced": "No source",
          "needs_threshold": "No threshold", "not_attempted": "Not attempted", "excluded_no_rule": "Excluded or not seen", "nothing_to_read": "No rule"}
