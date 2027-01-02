@@ -1,0 +1,107 @@
+id: copper-tissue-concentrations-urinary-copper-by-body-surface
+version: 2
+context:
+  species:
+    id: NCBITaxon:9606
+    label: Homo sapiens
+  condition: Adult human.
+outputs:
+- name: Cu_liver_dry
+  units: microgram/g dry weight
+  description: Liver copper concentration per gram of dry liver
+- name: Cu_liver_wet
+  units: microgram/g wet weight
+  description: Liver copper concentration per gram of wet liver
+- name: Cu_brain_wet
+  units: microgram/g wet weight
+  description: Brain copper concentration per gram of wet tissue
+- name: Cu_urine_24h
+  units: microgram/day
+  description: Urinary copper excretion over 24 hours
+- name: Cu_bile_24h
+  units: microgram/day
+  description: Biliary copper excretion over 24 hours
+- name: liver_mass_person
+  units: g
+  description: Wet liver mass of the person
+- name: brain_mass_person
+  units: g
+  description: Wet brain mass of the person
+inputs:
+- name: Cu_hepatocyte
+  units: mg
+  description: Read from the model.
+- name: Cu_brain
+  units: mg
+  description: Read from the model.
+- name: J_urinary
+  units: mg/day
+  description: Read from the model.
+- name: J_biliary
+  units: mg/day
+  description: Read from the model.
+- name: liver_mass_factor
+  units: relative
+  description: Read from the model.
+- name: brain_mass_factor
+  units: relative
+  description: Read from the model.
+- name: plasma_volume_body
+  units: relative
+  description: Read from the model.
+- name: liver_volume_litres
+  units: L
+  description: Read from the model.
+- name: brain_mass_grams
+  units: g
+  description: Read from the model.
+- name: body_surface_factor
+  units: relative
+  description: Read from the model.
+name: Tissue concentrations, organ sizes of the person, urinary copper by body surface
+description: |-
+  Alternative to copper-tissue-concentrations written by hand: urinary copper by body surface. Same as copper-tissue-concentrations v2 except for urinary copper in a day and for what the organ masses written out are.
+  - Urinary copper in a day goes with body surface area, not with plasma volume. A woman of the man's weight and height passes what he does; in v2 she passed 0.884 of it, because a woman has less plasma per square metre. An infant of 7 months and 4.6 kg passes 0.15 of the man's (0.08 in v2).
+  - liver_mass_person and brain_mass_person are the person's organs as the person component gives them: 1487 g of liver for the man as written (his liver volume at 1 g per mL), where v2 wrote 1500 g. The library had two livers for one person.
+  - liver_mass, 1500 g, and brain_mass, 1400 g, are the masses the 70 kg man's liver and brain copper are sized with. Pool and organ are scaled from them together, so they cancel and no concentration changes.
+  WHY BODY SURFACE. Urinary copper in the model is copper filtered from plasma. Filtration by the kidney is conventionally indexed to body surface area (PMID:10731478), and among healthy adults urinary copper in a day rises with weight and height, and per kg of body weight women excrete more copper than men, not less (PMID:8808191). Nothing read says a woman of a man's size excretes less copper than he does, which is what going with plasma volume gave.
+  WHAT IS NOT SOURCED. No urinary copper of healthy children was found. Body surface overstates filtration in infants: filtration per square metre is still rising to two years of age (PMID:8113892), so an infant's urinary copper here is probably too high. The liver's density of 1 g per mL is a convention.
+  WHAT DOES NOT CHANGE. Any concentration, and bile in a day, for anyone; everything for the man as written.
+alternative_to: copper-tissue-concentrations
+differs_by:
+- assume-struct-hand-organ-sizes-of-the-person-tissue-concentrations
+written_by: hand
+written_for: []
+model:
+  file: v1.ant
+  format: antimony
+  sha256: 24a148dcc2a9e673b0d6220adebcdea8c753b23df66b54d4ebb50434493a0ad2
+parameters:
+- name: liver_dry_fraction
+  units: fraction
+  basis: Written by hand. About 0.29, from general knowledge. No source checked. Fibrosis and fat change
+    it.
+- name: pools_of_reference_adult
+  units: 0 or 1
+  basis: 'Written by hand. Setting. 1 as written: the pools and rates this component reads are the 70
+    kg man''s whatever body is set on the person, and each is taken to go with the size of the space that
+    holds it or the organ that makes it. No source: it is what applying one reference range to people
+    of every size assumes. Set to 0 when the gut and liver components scale their own pools and rates
+    to the person.'
+- name: liver_density
+  units: g/mL
+  basis: 'Written by hand. 1, a convention: the person''s liver volume in mL is read as grams. The source
+    of the volume relation says imaging reads up to 8% below autopsy (PMID:16315293).'
+- name: liver_mass
+  units: g
+  basis: 'Written by hand. 1500 g: the wet liver mass the 70 kg man''s liver copper is sized with, so
+    that pool over mass gives the healthy concentration. From general knowledge, no source checked. The
+    relation the person uses gives the same man 1487 g (PMID:16315293). It is not the person''s liver,
+    which the person component writes.'
+- name: brain_mass
+  units: g
+  basis: 'Written by hand. 1400 g: the brain mass the 70 kg man''s brain copper is sized with. Men of
+    18 to 35 years had 1407 g at autopsy (PMID:22182984). The person component writes the person''s brain.'
+evidence: []
+created: '2027-01-01'
+adopted_as: copper-tissue-concentrations@v3

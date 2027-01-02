@@ -1,0 +1,29 @@
+// Plasma volume and the concentrations it gives. Masses in mg, volume in L. Written by hand.
+model copper_plasma_concentrations_one_volume()
+  Cu_plasma_total = 2.8969965300193277;  // input: total plasma copper, mg
+  Cu_plasma_NCC = 0.15890062456281195;   // input: non-ceruloplasmin plasma copper, mg
+  Cu_plasma_Cp = 2.7380959054565155;     // input: ceruloplasmin-bound plasma copper, mg
+  Cp_apo_plasma = 0.1448;                // input from copper-hepatic-systemic: ceruloplasmin protein in plasma without copper, as the copper it could carry, mg
+  V_plasma = 3.0;                        // plasma volume the 70 kg man's pools are sized with, L; not the person's plasma volume
+  plasma_volume_litres = 2.9164;         // input from copper-oestrogen-status: the person's plasma volume, L
+  plasma_volume_factor = 1.0;             // input from copper-oestrogen-status: plasma volume relative to the same person not pregnant; 1 unless pregnant
+  plasma_volume_body = 1.0;               // input from copper-oestrogen-status: plasma volume when not pregnant relative to the 70 kg man; 1 as written
+  pools_of_reference_adult = 1;           // setting: 1 while the pools read here are the 70 kg man's whatever the person's size; 0 once they are the person's own
+  Cu_per_Cp = 3.15;                      // copper content of ceruloplasmin, microgram copper per mg protein
+  Cu_molar_mass = 63.546;                // g/mol
+
+  // A concentration is a pool over a volume. The pools are the 70 kg man's, sized so that his concentrations come out with V_plasma;
+  // pool and volume are both brought to the person's size on that scale, so V_plasma cancels and the person's own litres are not needed here.
+  plasma_volume_used := plasma_volume_litres;   // the person's plasma volume, as the person component gives it
+  plasma_volume_sized := V_plasma * plasma_volume_body * plasma_volume_factor;   // the same volume on the scale the pools are sized on
+  plasma_pool_scale := 1 + pools_of_reference_adult * (plasma_volume_body - 1);
+  Cu_serum := 100 * Cu_plasma_total * plasma_pool_scale / plasma_volume_sized;
+  Cu_serum_molar := 1000 * Cu_plasma_total * plasma_pool_scale / (plasma_volume_sized * Cu_molar_mass);
+  Cu_serum_NCC := 1000 * Cu_plasma_NCC * plasma_pool_scale / plasma_volume_sized;
+  Cu_serum_NCC_molar := 1000 * Cu_plasma_NCC * plasma_pool_scale / (plasma_volume_sized * Cu_molar_mass);
+  Cu_serum_Cp_bound := 100 * Cu_plasma_Cp * plasma_pool_scale / plasma_volume_sized;
+  // An immunoassay counts ceruloplasmin protein with and without copper; an oxidase assay counts only the form with copper.
+  Cp_serum := 100 * (Cu_plasma_Cp + Cp_apo_plasma) * plasma_pool_scale / (plasma_volume_sized * Cu_per_Cp);
+  Cp_holo_serum := 100 * Cu_plasma_Cp * plasma_pool_scale / (plasma_volume_sized * Cu_per_Cp);
+  Cp_apo_share := Cp_apo_plasma / (Cu_plasma_Cp + Cp_apo_plasma);
+end

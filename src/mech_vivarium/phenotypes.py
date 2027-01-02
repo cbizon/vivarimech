@@ -12,6 +12,12 @@ shown when the reading is ``above`` or ``below`` the ``threshold``. ``basis`` sa
 citation of the rule quotes it. A rule with no citation of relation ``basis`` is not used. ``population`` says whose
 reference range the threshold is, as far as the source says.
 
+A rule may also give limits by the patient's age (``by_age``): bands of ``{from_years, to_years, threshold, population,
+basis}`` that do not overlap, each resting on a quote cited on the rule. A condition run in a person of a stated age
+(a setting of ``age_years``) is read against the band that holds that age, and the rule's own ``threshold`` is what is
+used otherwise: for a condition with no stated age, for an age no band covers, and for the healthy arm, which is the
+model's adult.
+
 A phenotype record may instead say why there is no rule (``no_rule``): ``needs_threshold`` when the model writes
 something that would show the term and no sourced threshold was found, or ``not_attempted`` when the term and
 everything under it is left alone on purpose.
@@ -91,6 +97,7 @@ OFTEN = 0.3  # the share of patients from which the ontology calls a phenotype F
 FEW_EXAMINED = 5  # a count among fewer patients than this says the term was seen, not how often: a case report or one family
 EARLIER = 0.8  # the share of a condition's run at which each reading is also taken, to see whether it is still moving
 RUN_FIELDS = readings.RUN_FIELDS - {"name", "perturbation", "reference"}
+AGE = "age_years"  # the setting of the person that says how old the patient a condition is run in is
 STANDINGS = ("expected", "reported", "not_seen", "excluded")
 RULE_GROUPS = ("shown_expected", "missed", "shown_not_annotated", "shown_though_excluded", "shown_though_not_seen", "shown_broader",
                "not_shown_reported", "not_shown_under_broader", "not_shown_as_excluded", "not_shown_not_seen", "sex_limited",
@@ -153,7 +160,7 @@ def check_condition(root, model_id: str, condition: dict) -> None:
 
 def check_phenotype(root, phenotype: dict, terms: dict[str, dict]) -> None:
     rule = {"reading", "comparison", "direction", "threshold", "basis"}
-    if not {"id", "hp"} <= set(phenotype) or set(phenotype) - {"id", "hp", "no_rule", "note", "population"} - rule:
+    if not {"id", "hp"} <= set(phenotype) or set(phenotype) - {"id", "hp", "no_rule", "note", "population", "by_age"} - rule:
         raise ValueError(f"a phenotype has id and hp, and either {sorted(rule)} or no_rule; got {sorted(phenotype)}")
     term = _term(phenotype["hp"], "HP")
     if not str(phenotype["id"]).startswith("phenotype-"):
@@ -161,7 +168,7 @@ def check_phenotype(root, phenotype: dict, terms: dict[str, dict]) -> None:
     _current(term, terms)
     if "no_rule" in phenotype:
         no_rule = phenotype["no_rule"]
-        if set(phenotype) & (rule | {"population"}) or not isinstance(no_rule, dict) or no_rule.get("reason") not in NO_RULE or not no_rule.get("why") \
+        if set(phenotype) & (rule | {"population", "by_age"}) or not isinstance(no_rule, dict) or no_rule.get("reason") not in NO_RULE or not no_rule.get("why") \
                 or set(no_rule) - {"reason", "why", "observable"}:
             raise ValueError(f"no_rule is {{reason, why}} with reason one of {NO_RULE}, and stands in place of a rule; got {no_rule}")
         return
@@ -177,6 +184,7 @@ def check_phenotype(root, phenotype: dict, terms: dict[str, dict]) -> None:
         raise ValueError(f"comparison is one of {COMPARISONS} and direction one of {DIRECTIONS}")
     if isinstance(phenotype["threshold"], bool) or not isinstance(phenotype["threshold"], (int, float)) or not str(phenotype["basis"]).strip():
         raise ValueError("a rule has a number as its threshold and says what the threshold rests on")
+    check_bands(phenotype)
     below = readings.parts(reading, "over")
     healthy = [part for part in (*below, *readings.parts(reading, "times")) if part.get("arm") == "healthy"]
     if reading.get("arm", "perturbed") != "perturbed":
@@ -186,6 +194,40 @@ def check_phenotype(root, phenotype: dict, terms: dict[str, dict]) -> None:
             raise ValueError("a ratio to healthy reads one observable over the same observable in the healthy arm")
     elif healthy:
         raise ValueError("an absolute rule does not read the healthy arm")
+
+
+def check_bands(phenotype: dict) -> None:
+    """Raise unless a rule's limits by age are well formed: bands in years that do not overlap, each with its own threshold,
+    whose range it is, and what it rests on. Only a threshold in the reading's own units can differ by age."""
+    bands = phenotype.get("by_age")
+    if bands is None:
+        return
+    fields = {"from_years", "to_years", "threshold", "population", "basis"}
+    if phenotype["comparison"] != "absolute" or not isinstance(bands, list) or not bands:
+        raise ValueError("by_age is a list of bands on an absolute rule")
+    for band in bands:
+        numbers = [band.get(key) for key in ("from_years", "to_years", "threshold")] if isinstance(band, dict) else []
+        if not isinstance(band, dict) or set(band) != fields or any(isinstance(n, bool) or not isinstance(n, (int, float)) for n in numbers) \
+                or not 0 <= band["from_years"] < band["to_years"] or band["population"] not in PATIENTS or not str(band["basis"]).strip():
+            raise ValueError(f"a band is {sorted(fields)} with from_years below to_years, population one of {PATIENTS} and a basis, got {band}")
+    ordered = sorted(bands, key=lambda band: band["from_years"])
+    if ordered != bands or any(earlier["to_years"] > later["from_years"] for earlier, later in zip(ordered, ordered[1:])):
+        raise ValueError("the bands of by_age are in order of age and do not overlap")
+
+
+def patient_age(condition: dict) -> float | None:
+    """The age in years of the person a condition is run in, if its settings state one."""
+    ages = [float(setting["value"]) for setting in condition.get("settings") or [] if setting["parameter"] == AGE and setting.get("value") is not None]
+    if len(ages) > 1:
+        raise ValueError(f"{condition['id']} sets {AGE} more than once")
+    return ages[0] if ages else None
+
+
+def band_for(rule: dict, age: float | None) -> dict | None:
+    """The band of a rule's limits by age that holds this age: from ``from_years`` up to, not including, ``to_years``."""
+    if age is None:
+        return None
+    return next((band for band in rule.get("by_age") or [] if band["from_years"] <= age < band["to_years"]), None)
 
 
 def check_expectation(root, expectation: dict, terms: dict[str, dict], conditions_in_file: set[str]) -> None:
@@ -292,8 +334,10 @@ def _of_run(reading: dict, run: str) -> dict:
                                       for key in ("over", "times") if key in reading}}
 
 
-def _shows(rule: dict, value: float) -> bool:
-    return value > rule["threshold"] if rule["direction"] == "above" else value < rule["threshold"]
+def _shows(rule: dict, value: float, threshold: float | None = None) -> bool:
+    """Whether a value is past the rule's threshold, or past another given in its place (a limit for the patient's age)."""
+    threshold = rule["threshold"] if threshold is None else threshold
+    return value > threshold if rule["direction"] == "above" else value < threshold
 
 
 def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None = None) -> list[dict]:
@@ -303,8 +347,10 @@ def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None =
     condition's model does not write what it reads; neither is worked out. An absolute rule is also read in the
     healthy arm: a term shown in health is a fault in the rule or in the model. A run given as a duration is made a
     second time to ``EARLIER`` of its length, and a reading that differs between the two by more than
-    ``readings.MOVED`` is ``moving``: the run did not bring it to rest. ``limit`` is set where the rule's reference
-    range is not that of the condition's patients.
+    ``readings.MOVED`` is ``moving``: the run did not bring it to rest. Where the condition states its patient's age and
+    the rule has a limit for that age, that limit is the threshold and ``band`` says which it is; the healthy arm, the
+    model's adult, is still read against the rule's own threshold. Otherwise ``limit`` is set where the rule's
+    reference range is not that of the condition's patients.
     """
     if not condition["settable"]:
         raise ValueError(f"{records.ref(condition)} cannot be set yet: {[need['what'] for need in condition['needs']]}")
@@ -317,7 +363,7 @@ def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None =
             # The same run stopped earlier, at the end of one of its own intervals.
             earlier = steps * interval
             runs.append({**runs[0], "name": "earlier", "duration_days": earlier})
-    patients = condition.get("patients", "adults")
+    patients, age = condition.get("patients", "adults"), patient_age(condition)
     found, wanted = [], []
     for rule in phenotypes:
         if "no_rule" in rule:
@@ -326,7 +372,11 @@ def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None =
         observables = {part["observable"] for part in (reading, *readings.parts(reading, "over"), *readings.parts(reading, "times"))}
         entry = {"rule": records.ref(rule), "hp": rule["hp"], "units": reading["units"], "threshold": rule["threshold"],
                  "direction": rule["direction"], "comparison": rule["comparison"]}
-        if patients != "adults" and rule["comparison"] == "absolute" and rule.get("population", "not_stated") != patients:
+        band = band_for(rule, age)
+        if band:
+            entry["threshold"] = band["threshold"]
+            entry["band"] = {key: band[key] for key in ("from_years", "to_years", "population")}
+        elif patients != "adults" and rule["comparison"] == "absolute" and rule.get("population", "not_stated") != patients:
             entry["limit"] = {"range_of": rule.get("population", "not_stated"), "patients": patients}
         if not sourced(root, "phenotypes", rule["id"]):
             found.append({**entry, "status": "unsourced"})
@@ -342,7 +392,7 @@ def evaluate(root, condition: dict, phenotypes: list[dict], cache: dict | None =
     now = iter(readings.values(root, condition["model"], runs, asked, cache)) if asked else iter(())
     for entry, rule in wanted:
         entry["value"] = next(now)
-        entry["shown"] = _shows(rule, entry["value"])
+        entry["shown"] = _shows(rule, entry["value"], entry["threshold"])
         if earlier:
             entry["earlier"], entry["earlier_days"] = next(now), earlier
             entry["moving"] = readings.has_moved(entry["earlier"], entry["value"])
@@ -460,7 +510,7 @@ def compare(evaluated: list[dict], phenotypes: list[dict], annotations: dict[str
         own = entry["hp"]["id"]
         ups = sorted(t for t in above[own] if t != own and t in merged)
         downs = sorted(t for t in merged if t != own and own in above[t])
-        reading = {key: entry[key] for key in ("rule", "value", "units", "threshold", "direction", "comparison", "earlier", "earlier_days", "moving", "limit", "lacks") if key in entry}
+        reading = {key: entry[key] for key in ("rule", "value", "units", "threshold", "direction", "comparison", "earlier", "earlier_days", "moving", "limit", "band", "lacks") if key in entry}
         if entry["status"] != "read":
             group, against, line = entry["status"], own if own in merged else None, []
         elif entry["shown"]:
@@ -545,7 +595,7 @@ def comparison(root, model_id: str, condition_id: str | None = None) -> list[dic
         expectations = expectations_of(root, condition["id"])
         entry = {"condition": records.ref(condition), "name": condition["name"], "mondo": condition["mondo"], "xrefs": xrefs,
                  "settable": condition["settable"], "sourced": sourced(root, "conditions", condition["id"]),
-                 "patients": condition.get("patients", "adults"),
+                 "patients": condition.get("patients", "adults"), "age_years": patient_age(condition) if condition["settable"] else None,
                  "annotated_terms": None if annotations is None else len(annotations),
                  "literature_terms": len(expectations), "expected_terms": len(expected(annotations, expectations)),
                  "differences": [{"ref": records.ref(d), "model": d["model"], "literature": d["literature"]} for d in differences if d["target"]["id"] == condition["id"]]}
@@ -654,6 +704,8 @@ def _said(entry: dict) -> str:
         text += f": {entry['value']:.3g} {unit}, {entry['direction']} {entry['threshold']:g} counts"
         if entry.get("moving"):
             text += f", still moving ({entry['earlier']:.3g} at day {entry['earlier_days']:g})"
+        if entry.get("band"):
+            text += f", the limit for {entry['band']['population']} of {entry['band']['from_years']:g} to {entry['band']['to_years']:g} years"
         if entry.get("limit"):
             whose = "a reference range whose population is not stated" if entry["limit"]["range_of"] == "not_stated" else f"a reference range of {entry['limit']['range_of']}"
             text += f", {whose}, used for {entry['limit']['patients']}"
@@ -684,7 +736,8 @@ def _header(entry: dict) -> list[str]:
     both = (entry["annotated_terms"] or 0) + entry["literature_terms"] - entry["expected_terms"]
     lines = [f"{entry['expected_terms']} expected terms: {file}, {entry['literature_terms']} from the literature{f' ({both} of them in both)' if both else ''}"]
     if entry["patients"] != "adults":
-        lines.append(f"The patients are {entry['patients']}; the model is an adult.")
+        lines.append(f"The patients are {entry['patients']}; the condition is run in a person of {entry['age_years']:g} years." if entry.get("age_years") is not None
+                     else f"The patients are {entry['patients']}; the model is an adult.")
     lines.extend(f"Known difference ({d['ref']}): the model: {d['model']} The literature: {d['literature']}" for d in entry["differences"])
     return lines
 

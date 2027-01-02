@@ -1,0 +1,124 @@
+// The person: sex, body size, age, pregnancy, inflammation and oestrogen, and what they do to the liver's proteins, to plasma volume
+// and to the size of the liver and the brain. Written by hand.
+model copper_person_body_continuous()
+  compartment hepatocyte = 1;
+  compartment plasma = 1;
+  species CP_mRNA in hepatocyte; CP_mRNA = 1.0;     // ceruloplasmin message in hepatocytes relative to a man with little inflammation
+  species CRP_mRNA in hepatocyte; CRP_mRNA = 1.0;   // C-reactive protein message in hepatocytes, on the same scale
+  species CRP_serum in plasma; CRP_serum = 0.5;     // serum C-reactive protein, mg/L
+
+  female = 0;                    // setting: 1 for a woman, 0 for a man
+  body_weight = 70;              // setting: body weight, kg
+  height = 175;                  // setting: height, or length in an infant, cm
+  age_years = 30;                // setting: age in years. It does not count up during a run.
+  adult_age = 18;                // age from which the brain is the adult's and follows height, years
+  body_weight_ref = 70;          // body weight of the adult man the other components' pools and rates are written for, kg
+  height_ref = 175;              // his height, cm
+  PV_per_m2_man = 1578;          // plasma volume of a man per square metre of body surface, mL
+  PV_per_m2_woman = 1395;        // the same for a woman, mL
+  PV_per_kg_boy = 52.3;          // plasma volume per kg of body weight in a small body, male, mL
+  PV_per_kg_girl = 47.9;         // the same, female, mL
+  LV_coefficient = 0.722;        // liver volume of a person with 1 square metre of body surface, L
+  LV_exponent = 1.176;           // liver volume goes as body surface area to this power
+  brain_mass_ref = 1400;         // brain of the adult man the other components are written for, g
+  brain_per_cm = 3.7;            // brain mass added per cm of adult height, g
+  brain_female_less = 112;       // how much lighter a woman's brain is than a man's of the same height, g
+  brain_share_birth = 0.2;       // brain mass at birth as a share of the adult's
+  brain_growth_years = 2.16;     // time constant of the brain's growth after birth, years
+  Cp_synthesis_birth = 0.28;     // ceruloplasmin transcription at birth relative to later life
+  Cp_maturation_years = 0.16;    // time constant of its rise after birth, years
+  pregnant = 0;                  // setting: 1 while pregnant, with female also 1. The weeks of gestation then count up.
+  gestation_weeks = 0;           // weeks of gestation; 0 when not pregnant
+  weeks_at_term = 40;            // the count stops here
+  k_gestation_end = 24;          // how fast the count returns to 0 when a pregnancy ends, 1/day
+  plasma_volume_relative = 1;    // plasma volume relative to the same person not pregnant
+  k_plasma_volume = 0.13;        // how fast plasma volume moves to where the body is holding it, 1/day
+  V_week_half = 22.0;              // week of gestation at which half the expansion of plasma volume is reached
+  V_week_steepness = 2.5;        // how sharply the expansion comes on around that week
+  oestradiol_man = 0.02;         // serum oestradiol in a man, ng/mL
+  oestradiol_woman = 0.1;        // serum oestradiol in a woman, averaged over the cycle, ng/mL
+  oestradiol_term = 29;          // serum oestradiol at 40 weeks of gestation, ng/mL
+  oestradiol_week_power = 1.9;   // serum oestradiol rises with the week of gestation to this power
+  oestradiol_per_oral_microgram = 0.19;  // serum oestradiol that acts on the liver as 1 microgram of oral ethinyl oestradiol a day does, ng/mL
+  IL6_relative = 1.0;            // setting: interleukin-6 reaching the liver relative to a man with little inflammation
+  oral_oestrogen_dose = 0.0;     // setting: oestrogen taken by mouth, as microgram of ethinyl oestradiol a day; 0 for none and for a patch or gel
+  Cp_per_ln_CRP = 0.115;         // rise in ceruloplasmin synthesis per natural-log unit of C-reactive protein, at steady state
+  CRP_IL6_exponent = 1.0;        // steady-state C-reactive protein goes as interleukin-6 to this power
+  CP_basal_share = 0.5;          // share of ceruloplasmin transcription that goes on with no interleukin-6 at all
+  CRP_ref = 0.5;                 // serum C-reactive protein of the man with little inflammation, mg/L
+  k_CP_mRNA = 1.4;               // turnover of ceruloplasmin message, 1/day
+  k_CRP_mRNA = 5.5;              // turnover of C-reactive protein message, 1/day
+  k_CRP_clearance = 0.8755;      // clearance of C-reactive protein from plasma, 1/day
+  oestrogen_Cp_max = 2.5;        // largest rise in ceruloplasmin transcription that oral oestrogen can give, as a multiple added to 1
+  oestrogen_CRP_max = 5.37;      // the same for C-reactive protein
+  K_oestrogen = 60.0;            // oral dose giving half the largest rise, microgram of ethinyl oestradiol a day
+  Cp_synthesis_female = 1.169;   // ceruloplasmin synthesis in a woman relative to a man that her oestradiol does not explain
+  V_plasma_pregnancy = 1.58;     // plasma volume late in pregnancy relative to not pregnant, where the expansion levels off
+  oestrogen_Cp_synthesis = 1.0;  // dial for an oestrogen effect on ceruloplasmin synthesis not given as an oral dose; 1 with none
+  bile_acids_serum = 1.0;        // input from copper-hepatic-systemic: serum bile acids relative to normal
+  IL6_bile_acid_max = 23;        // most that backed-up bile acids can add to interleukin-6 at the liver, as a multiple added to 1
+  K_bile_acid_IL6 = 18.6;        // excess of serum bile acids giving half of that
+  oestradiol_bile_acid_max = 2;  // most that backed-up bile acids can add to serum oestradiol, as a multiple added to 1
+  K_bile_acid_oestradiol = 6.7;  // excess of serum bile acids giving half of that
+  CP_function = 1.0;             // input from copper-ceruloplasmin-gene: function of the ceruloplasmin gene; 1 is normal
+
+  // Interleukin-6 at the hepatocyte. The logarithm needs a number above zero.
+  // Bile acids that back up in cholestasis set off the liver's own acute-phase response and slow the breakdown of oestradiol.
+  bile_acid_excess := piecewise(bile_acids_serum - 1, bile_acids_serum > 1, 0);
+  IL6_at_liver := IL6_relative * (1 + IL6_bile_acid_max * bile_acid_excess / (K_bile_acid_IL6 + bile_acid_excess));
+  oestradiol_kept := 1 + oestradiol_bile_acid_max * bile_acid_excess / (K_bile_acid_oestradiol + bile_acid_excess);
+  ln_IL6 := ln(piecewise(IL6_at_liver, IL6_at_liver > 1e-9, 1e-9));
+  IL6_on_CP := piecewise(1 + Cp_per_ln_CRP * CRP_IL6_exponent * ln_IL6, 1 + Cp_per_ln_CRP * CRP_IL6_exponent * ln_IL6 > CP_basal_share, CP_basal_share);
+  IL6_on_CRP := IL6_at_liver ^ CRP_IL6_exponent;
+  // The weeks of gestation count up while pregnant and stop at term; they go back to 0 when the pregnancy ends.
+  gestation_weeks' = pregnant * piecewise(1 / 7, gestation_weeks < weeks_at_term, 0) - (1 - pregnant) * k_gestation_end * gestation_weeks;
+  weeks := piecewise(gestation_weeks, gestation_weeks > 0, 0);  // the count, never below 0 for the powers below
+  // The body's own oestradiol: a man's, a woman's, and the placenta's, which rises through gestation.
+  oestradiol_serum := oestradiol_kept * (oestradiol_man + female * (oestradiol_woman - oestradiol_man) + (oestradiol_term - oestradiol_woman) * (weeks / weeks_at_term) ^ oestradiol_week_power);
+  // One oestrogen exposure at the liver, on the scale of an oral dose: what is swallowed plus what the blood carries.
+  oestrogen_exposure := oral_oestrogen_dose + oestradiol_serum / oestradiol_per_oral_microgram;
+  oestrogen_at_liver := oestrogen_exposure / (K_oestrogen + oestrogen_exposure);
+  oestrogen_at_liver_man := (oestradiol_man / oestradiol_per_oral_microgram) / (K_oestrogen + oestradiol_man / oestradiol_per_oral_microgram);
+  sex_on_CP := 1 + female * (Cp_synthesis_female - 1);
+  // Body size. Surface area by Du Bois' formula, which is what the plasma volume relation was fitted with.
+  body_surface_area := 0.007184 * body_weight ^ 0.425 * height ^ 0.725;
+  body_surface_area_ref := 0.007184 * body_weight_ref ^ 0.425 * height_ref ^ 0.725;
+  body_surface_factor := body_surface_area / body_surface_area_ref;
+  // Plasma volume when not pregnant, L, at any age: the smaller of what body surface gives and what body weight gives.
+  // Surface decides in large bodies and weight in small ones; the two meet near 35 kg, the size of the children both were measured in.
+  plasma_volume_by_surface := (PV_per_m2_man + female * (PV_per_m2_woman - PV_per_m2_man)) * body_surface_area / 1000;
+  plasma_volume_by_weight := (PV_per_kg_boy + female * (PV_per_kg_girl - PV_per_kg_boy)) * body_weight / 1000;
+  plasma_volume_not_pregnant := piecewise(plasma_volume_by_surface, plasma_volume_by_surface <= plasma_volume_by_weight, plasma_volume_by_weight);
+  plasma_volume_body := plasma_volume_not_pregnant / (PV_per_m2_man * body_surface_area_ref / 1000);
+  // Liver volume by one relation from birth to adulthood, with no difference between the sexes.
+  liver_volume_litres := LV_coefficient * body_surface_area ^ LV_exponent;
+  liver_mass_factor := (body_surface_area / body_surface_area_ref) ^ LV_exponent;
+  // Brain: in an adult by height and sex; in a child a share of the adult's that rises from birth.
+  brain_growth := brain_share_birth + (1 - brain_share_birth) * (1 - exp(-age_years / brain_growth_years));
+  brain_mass_grams := piecewise(brain_mass_ref + brain_per_cm * (height - height_ref) - brain_female_less * female, age_years >= adult_age, brain_growth * (brain_mass_ref - brain_female_less * female));
+  brain_mass_factor := brain_mass_grams / brain_mass_ref;
+  // Age. The liver makes little ceruloplasmin at birth and reaches its later rate within months.
+  Cp_development := 1 - (1 - Cp_synthesis_birth) * exp(-age_years / Cp_maturation_years);
+  CP_transcription_drive := Cp_development * sex_on_CP * IL6_on_CP * (1 + oestrogen_Cp_max * oestrogen_at_liver) / (1 + oestrogen_Cp_max * oestrogen_at_liver_man);
+  CRP_transcription_drive := IL6_on_CRP * (1 + oestrogen_CRP_max * oestrogen_at_liver) / (1 + oestrogen_CRP_max * oestrogen_at_liver_man);
+  // Plasma volume moves toward what the body is holding it at. In pregnancy that rises with the weeks, slowly at first.
+  plasma_volume_target := 1 + (V_plasma_pregnancy - 1) * weeks ^ V_week_steepness / (V_week_half ^ V_week_steepness + weeks ^ V_week_steepness);
+  plasma_volume_relative' = k_plasma_volume * (plasma_volume_target - plasma_volume_relative);
+
+  CP_transcription: -> CP_mRNA; k_CP_mRNA * CP_transcription_drive;
+  CP_mRNA_decay: CP_mRNA -> ; k_CP_mRNA * CP_mRNA;
+  CRP_transcription: -> CRP_mRNA; k_CRP_mRNA * CRP_transcription_drive;
+  CRP_mRNA_decay: CRP_mRNA -> ; k_CRP_mRNA * CRP_mRNA;
+  CRP_secretion: -> CRP_serum; k_CRP_clearance * CRP_ref * CRP_mRNA;
+  CRP_clearance: CRP_serum -> ; k_CRP_clearance * CRP_serum;
+
+  Cp_synthesis_factor := oestrogen_Cp_synthesis * CP_function * CP_mRNA;
+  plasma_volume_factor := plasma_volume_relative;
+  plasma_volume_litres := plasma_volume_not_pregnant * plasma_volume_relative;
+  J_CP_transcription := k_CP_mRNA * CP_transcription_drive;
+  J_CP_mRNA_decay := k_CP_mRNA * CP_mRNA;
+  J_CRP_transcription := k_CRP_mRNA * CRP_transcription_drive;
+  J_CRP_mRNA_decay := k_CRP_mRNA * CRP_mRNA;
+  J_CRP_secretion := k_CRP_clearance * CRP_ref * CRP_mRNA;
+  J_CRP_clearance := k_CRP_clearance * CRP_serum;
+end

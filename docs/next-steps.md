@@ -34,7 +34,8 @@ As of 2026-12-27. There are two directions to grow in: the biology the model hol
 - Done in part (2027-01-01): body weight, height and age are settings of the person. Plasma volume, liver volume and brain mass follow from them, and ceruloplasmin transcription is low at birth and adult by about five months.
 - Still to do: the gut and liver hold the 70 kg man's intake, pools and rates. The concentration components bring the pools to the person's size where they read them (`pools_of_reference_adult`), so body size changes no concentration. The liver should read `liver_mass_factor` and the gut the person's intake; then that switch goes to 0.
 - Still to do for infancy: the newborn's liver copper store and the start of biliary excretion (the liver's), and age that counts up during a run. Menkes disease run in an infant still does not show low serum copper.
-- Still to do in the comparison: a rule's threshold by the patient's age. The limits by age are in the rules' notes and citations; `phenotypes.py` cannot choose one yet.
+- Done (2027-01-01): a rule's threshold by the patient's age (`by_age`), for serum copper, ceruloplasmin and zinc. Still to do: the healthy arm of a condition is the adult man, not a healthy child; limits that differ by sex; urinary copper of healthy children, for which no value was found.
+- Still to do: measured plasma volumes in five groups are a fifth above the relation the person uses, and plasma volume is not set from lean body mass. Both are open differences.
 - Kidney and urine as pools. Urinary copper matches across intakes but comes from the wrong pool.
 
 ### 4. Where copper is used

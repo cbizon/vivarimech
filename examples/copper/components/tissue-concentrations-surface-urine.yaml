@@ -1,0 +1,69 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-tissue-concentrations
+name: urinary copper by body surface
+differs_by: assume-struct-hand-organ-sizes-of-the-person-tissue-concentrations
+reason: 'Same as copper-tissue-concentrations v2 except for urinary copper in a day and for what the organ masses written out are.
+
+  - Urinary copper in a day goes with body surface area, not with plasma volume. A woman of the man''s weight and height passes what he does; in v2 she
+  passed 0.884 of it, because a woman has less plasma per square metre. An infant of 7 months and 4.6 kg passes 0.15 of the man''s (0.08 in v2).
+
+  - liver_mass_person and brain_mass_person are the person''s organs as the person component gives them: 1487 g of liver for the man as written (his liver
+  volume at 1 g per mL), where v2 wrote 1500 g. The library had two livers for one person.
+
+  - liver_mass, 1500 g, and brain_mass, 1400 g, are the masses the 70 kg man''s liver and brain copper are sized with. Pool and organ are scaled from them
+  together, so they cancel and no concentration changes.
+
+  WHY BODY SURFACE. Urinary copper in the model is copper filtered from plasma. Filtration by the kidney is conventionally indexed to body surface area
+  (PMID:10731478), and among healthy adults urinary copper in a day rises with weight and height, and per kg of body weight women excrete more copper than
+  men, not less (PMID:8808191). Nothing read says a woman of a man''s size excretes less copper than he does, which is what going with plasma volume gave.
+
+  WHAT IS NOT SOURCED. No urinary copper of healthy children was found. Body surface overstates filtration in infants: filtration per square metre is still
+  rising to two years of age (PMID:8113892), so an infant''s urinary copper here is probably too high. The liver''s density of 1 g per mL is a convention.
+
+  WHAT DOES NOT CHANGE. Any concentration, and bile in a day, for anyone; everything for the man as written.'
+new_inputs:
+- liver_volume_litres
+- brain_mass_grams
+- body_surface_factor
+new_outputs: []
+new_parameters:
+- name: liver_density
+  units: g/mL
+  basis: '1, a convention: the person''s liver volume in mL is read as grams. The source of the volume relation says imaging reads up to 8% below autopsy
+    (PMID:16315293).'
+- name: liver_mass
+  units: g
+  basis: '1500 g: the wet liver mass the 70 kg man''s liver copper is sized with, so that pool over mass gives the healthy concentration. From general knowledge,
+    no source checked. The relation the person uses gives the same man 1487 g (PMID:16315293). It is not the person''s liver, which the person component
+    writes.'
+- name: brain_mass
+  units: g
+  basis: '1400 g: the brain mass the 70 kg man''s brain copper is sized with. Men of 18 to 35 years had 1407 g at autopsy (PMID:22182984). The person component
+    writes the person''s brain.'
+assumption:
+  claim: A person's urinary copper in a day is the 70 kg man's times the person's body surface area relative to his, whatever the sex; liver copper and
+    biliary copper go with the liver's size and brain copper with the brain's, so that body size alone changes no tissue concentration.
+  alternative: Urinary copper goes with plasma volume, or with extracellular fluid volume, which fits filtration better than body surface in children. Then
+    a woman would pass less copper than a man of her size, and an infant less than body surface gives.
+  standing: Partly sourced. Filtration is conventionally indexed to body surface area and urinary copper rises with weight and height in healthy adults;
+    per kg women excrete more copper than men. No urinary copper of healthy children was found, and filtration per square metre is lower in infants than
+    later.
+model: "// Tissue copper concentrations and excretion in measured units. Written by hand.\nmodel copper_tissue_concentrations_surface_urine()\n  Cu_hepatocyte\
+  \ = 10.298512557765973;  // input: hepatocyte copper, mg\n  Cu_brain = 7.945031;                  // input: brain copper, mg\n  J_urinary = 0.015890062456281197;\
+  \     // input: urinary copper, mg/day\n  J_biliary = 0.584109935462418;        // input: biliary copper, mg/day\n  liver_mass = 1500;          // wet\
+  \ liver mass the 70 kg man's liver copper is sized with, g; not the person's liver\n  liver_volume_litres = 1.4867;  // input from copper-oestrogen-status:\
+  \ the person's liver volume, L\n  brain_mass_grams = 1400;    // input from copper-oestrogen-status: the person's brain mass, g\n  body_surface_factor\
+  \ = 1.0;  // input from copper-oestrogen-status: body surface area relative to the 70 kg man; 1 as written\n  liver_density = 1.0;        // g per mL\
+  \ of liver\n  liver_dry_fraction = 0.29;  // dry weight as a share of wet liver weight\n  brain_mass = 1400;          // wet brain mass of the 70 kg man,\
+  \ g\n  liver_mass_factor = 1.0;    // input from copper-oestrogen-status: liver size relative to the 70 kg man; 1 as written\n  brain_mass_factor = 1.0;\
+  \    // input from copper-oestrogen-status: brain mass relative to the 70 kg man; 1 as written\n  plasma_volume_body = 1.0;   // input from copper-oestrogen-status,\
+  \ no longer used here: urinary copper went with it in v2\n  pools_of_reference_adult = 1;  // setting: 1 while the pools and rates read here are the 70\
+  \ kg man's whatever the person's size; 0 once they are the person's own\n\n  // The person's organs as the person component gives them.\n  liver_mass_person\
+  \ := 1000 * liver_volume_litres * liver_density;\n  brain_mass_person := brain_mass_grams;\n  // The pools and rates are the 70 kg man's, sized with liver_mass\
+  \ and brain_mass. Pool and organ are both brought to the person's\n  // size on that scale, so the sizing masses cancel: liver copper and bile go with\
+  \ the liver, brain copper with the brain.\n  // Urinary copper goes with body surface area, as filtration by the kidney is taken to; sex does not enter.\n\
+  \  liver_mass_sized := liver_mass * liver_mass_factor;\n  brain_mass_sized := brain_mass * brain_mass_factor;\n  surface_scale := 1 + pools_of_reference_adult\
+  \ * (body_surface_factor - 1);\n  liver_pool_scale := 1 + pools_of_reference_adult * (liver_mass_factor - 1);\n  brain_pool_scale := 1 + pools_of_reference_adult\
+  \ * (brain_mass_factor - 1);\n  Cu_liver_dry := 1000 * Cu_hepatocyte * liver_pool_scale / (liver_mass_sized * liver_dry_fraction);\n  Cu_liver_wet :=\
+  \ 1000 * Cu_hepatocyte * liver_pool_scale / liver_mass_sized;\n  Cu_brain_wet := 1000 * Cu_brain * brain_pool_scale / brain_mass_sized;\n  Cu_urine_24h\
+  \ := 1000 * J_urinary * surface_scale;\n  Cu_bile_24h := 1000 * J_biliary * liver_pool_scale;\nend\n"

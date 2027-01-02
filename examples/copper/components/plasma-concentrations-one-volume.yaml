@@ -1,0 +1,53 @@
+# An alternative written by hand. Record it with: mech add-alternative <this file> --model copper
+base: copper-plasma-concentrations
+name: one plasma volume
+differs_by: assume-struct-hand-plasma-volume-by-body-size-plasma-concentrations
+reason: 'Same as copper-plasma-concentrations v4 except for what plasma_volume_used is. No concentration changes for anyone.
+
+  - plasma_volume_used is now the person''s plasma volume as the person component gives it (2.916 L for the man as written), read from it. It was V_plasma
+  times the person''s relative volume (3.0 L for him), so the library had two plasma volumes for one person.
+
+  - V_plasma, 3.0 L, is said to be what it is: the volume the 70 kg man''s plasma pools are sized with. It is not the plasma volume of anyone. The relation
+  the person uses gives that man 2.916 L, 3% less.
+
+  WHY IT IS NOT MADE 2.916. The pools in the liver component were set so that pool over 3.0 L gives the healthy concentrations. Changing V_plasma alone
+  would raise every concentration by 3%. Both pool and volume are scaled from the same 3.0 L here, so it cancels and no concentration depends on it.
+
+  WHICH TO QUOTE. A person''s plasma volume is plasma_volume_litres of the person, which plasma_volume_used repeats. An amount of copper in plasma in mg
+  is the 70 kg man''s pool times plasma_pool_scale; for the man as written it is sized for 3.0 L and so is 3% high for a man with 2.916 L.'
+new_inputs:
+- plasma_volume_litres
+new_outputs: []
+new_parameters:
+- name: V_plasma
+  units: L
+  basis: '3.0 L: the volume the 70 kg man''s plasma pools are sized with, so that pool over volume gives the healthy concentrations. Written as about 3
+    L in a 70 kg adult from general knowledge. The relation the person uses (PMID:7772511) gives a man of 70 kg and 175 cm 2.916 L; at 182 cm it gives 3.0.
+    It is not the person''s plasma volume, which the person component writes.'
+assumption:
+  claim: The 70 kg man's plasma pools are sized for 3.0 L of plasma; a person's pools are his times the person's plasma volume relative to his, so that
+    body size alone changes no plasma concentration.
+  alternative: 'Plasma pools go with what feeds them: the liver''s size for ceruloplasmin, intake for the rest. An infant''s liver is larger for its plasma
+    volume than an adult''s, so its ceruloplasmin would be higher than an adult''s at the same rate of synthesis per gram of liver.'
+  standing: Unexamined. It is what applying one reference range to adults of every size assumes. The 3.0 L is 3% above what the person's relation gives
+    the same man, so the pools in mg are 3% high for him. It goes when the liver and gut components read the person's size.
+model: "// Plasma volume and the concentrations it gives. Masses in mg, volume in L. Written by hand.\nmodel copper_plasma_concentrations_one_volume()\n\
+  \  Cu_plasma_total = 2.8969965300193277;  // input: total plasma copper, mg\n  Cu_plasma_NCC = 0.15890062456281195;   // input: non-ceruloplasmin plasma\
+  \ copper, mg\n  Cu_plasma_Cp = 2.7380959054565155;     // input: ceruloplasmin-bound plasma copper, mg\n  Cp_apo_plasma = 0.1448;                // input\
+  \ from copper-hepatic-systemic: ceruloplasmin protein in plasma without copper, as the copper it could carry, mg\n  V_plasma = 3.0;                  \
+  \      // plasma volume the 70 kg man's pools are sized with, L; not the person's plasma volume\n  plasma_volume_litres = 2.9164;         // input from\
+  \ copper-oestrogen-status: the person's plasma volume, L\n  plasma_volume_factor = 1.0;             // input from copper-oestrogen-status: plasma volume\
+  \ relative to the same person not pregnant; 1 unless pregnant\n  plasma_volume_body = 1.0;               // input from copper-oestrogen-status: plasma\
+  \ volume when not pregnant relative to the 70 kg man; 1 as written\n  pools_of_reference_adult = 1;           // setting: 1 while the pools read here\
+  \ are the 70 kg man's whatever the person's size; 0 once they are the person's own\n  Cu_per_Cp = 3.15;                      // copper content of ceruloplasmin,\
+  \ microgram copper per mg protein\n  Cu_molar_mass = 63.546;                // g/mol\n\n  // A concentration is a pool over a volume. The pools are the\
+  \ 70 kg man's, sized so that his concentrations come out with V_plasma;\n  // pool and volume are both brought to the person's size on that scale, so\
+  \ V_plasma cancels and the person's own litres are not needed here.\n  plasma_volume_used := plasma_volume_litres;   // the person's plasma volume, as\
+  \ the person component gives it\n  plasma_volume_sized := V_plasma * plasma_volume_body * plasma_volume_factor;   // the same volume on the scale the\
+  \ pools are sized on\n  plasma_pool_scale := 1 + pools_of_reference_adult * (plasma_volume_body - 1);\n  Cu_serum := 100 * Cu_plasma_total * plasma_pool_scale\
+  \ / plasma_volume_sized;\n  Cu_serum_molar := 1000 * Cu_plasma_total * plasma_pool_scale / (plasma_volume_sized * Cu_molar_mass);\n  Cu_serum_NCC := 1000\
+  \ * Cu_plasma_NCC * plasma_pool_scale / plasma_volume_sized;\n  Cu_serum_NCC_molar := 1000 * Cu_plasma_NCC * plasma_pool_scale / (plasma_volume_sized\
+  \ * Cu_molar_mass);\n  Cu_serum_Cp_bound := 100 * Cu_plasma_Cp * plasma_pool_scale / plasma_volume_sized;\n  // An immunoassay counts ceruloplasmin protein\
+  \ with and without copper; an oxidase assay counts only the form with copper.\n  Cp_serum := 100 * (Cu_plasma_Cp + Cp_apo_plasma) * plasma_pool_scale\
+  \ / (plasma_volume_sized * Cu_per_Cp);\n  Cp_holo_serum := 100 * Cu_plasma_Cp * plasma_pool_scale / (plasma_volume_sized * Cu_per_Cp);\n  Cp_apo_share\
+  \ := Cp_apo_plasma / (Cu_plasma_Cp + Cp_apo_plasma);\nend\n"

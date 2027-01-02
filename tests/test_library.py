@@ -3051,6 +3051,8 @@ AE = {"id": "condition-ae", "name": "Acrodermatitis enteropathica", "mondo": {"i
       "needs": [{"what": "SLC39A4 function as a setting", "target": {"kind": "components", "id": INTESTINE}}]}
 
 
+CHILD_BAND = {"from_years": 0.25, "to_years": 10, "threshold": 0.001, "population": "children", "basis": "Central 95% of healthy children."}
+
 @pytest.mark.parametrize("change, message", [
     ({"conditions": [{**WILSON_CONDITION, "mondo": {"id": "OMIM:277900", "label": "Wilson disease"}}]}, "a term is"),
     ({"conditions": [{**WILSON_CONDITION, "mondo": None}]}, "says so in its note"),
@@ -3082,6 +3084,12 @@ AE = {"id": "condition-ae", "name": "Acrodermatitis enteropathica", "mondo": {"i
     ({"conditions": [{**WILSON_CONDITION, "patients": "the old"}]}, "patients is one of"),
     ({"phenotypes": [{**URINE_RULE, "population": "everyone"}]}, "population is one of"),
     ({"phenotypes": [{**LIVER_LEFT, "population": "adults"}]}, "in place of a rule"),
+    ({"phenotypes": [{**LIVER_RULE, "by_age": [CHILD_BAND]}]}, "bands on an absolute rule"),
+    ({"phenotypes": [{**URINE_RULE, "by_age": [{**CHILD_BAND, "population": "toddlers"}]}]}, "a band is"),
+    ({"phenotypes": [{**URINE_RULE, "by_age": [{**CHILD_BAND, "to_years": 0.1}]}]}, "a band is"),
+    ({"phenotypes": [{**URINE_RULE, "by_age": [{k: v for k, v in CHILD_BAND.items() if k != "basis"}]}]}, "a band is"),
+    ({"phenotypes": [{**URINE_RULE, "by_age": [CHILD_BAND, {**CHILD_BAND, "from_years": 5, "to_years": 12}]}]}, "do not overlap"),
+    ({"phenotypes": [{**LIVER_LEFT, "by_age": [CHILD_BAND]}]}, "in place of a rule"),
     ({"expectations": [{**EXPECTED_LOW, "annotation_file": " "}]}, "what the annotation file has"),
     ({"expectations": [{**EXPECTED_LOW, "hp": {"id": "HP:0011967", "label": "Low copper"}}]}, "in the recorded ontology"),
     ({"expectations": [{**EXPECTED_LOW, "condition": "condition-none"}]}, "condition-none"),
@@ -3093,6 +3101,44 @@ def test_a_condition_or_rule_that_is_not_well_formed_is_not_written(root, change
     with pytest.raises((ValueError, KeyError), match=message):
         phenotypes.record(root, phenotype_file(root, **change), "hand", read_paper)
     assert not records.latest(root, "conditions") and not records.latest(root, "phenotypes") and not records.latest(root, "expectations")
+
+def test_a_rule_with_limits_by_age_is_read_against_the_limit_for_the_patients_age(root, monkeypatch):
+    with_hpo(root, hpoa(("OMIM:277900", "HP:0025321")))
+    phenotypes.record(root, phenotype_file(root), "hand", read_paper)
+    wilson = {**records.read(root, "conditions", "condition-wilson"), "patients": "children"}
+    bands = [{**CHILD_BAND, "from_years": 0, "to_years": 0.25, "threshold": 1e9, "population": "infants"}, CHILD_BAND]
+    urine = {**URINE_RULE, "population": "adults", "by_age": bands, "version": 1}
+    # no age stated: the rule's own threshold, flagged as another population's range
+    (plain,) = phenotypes.evaluate(root, wilson, [urine])
+    assert plain["threshold"] == 50 and "band" not in plain and plain["limit"] == {"range_of": "adults", "patients": "children"}
+    # an age inside a band: that band's threshold decides, and nothing is flagged; the healthy arm keeps the rule's own
+    monkeypatch.setattr(phenotypes, "patient_age", lambda condition: 5.0)
+    (child,) = phenotypes.evaluate(root, wilson, [urine])
+    assert child["threshold"] == 0.001 and child["band"] == {"from_years": 0.25, "to_years": 10, "population": "children"} and "limit" not in child
+    assert child["value"] == plain["value"] and child["shown"] is True and child["shown_in_health"] == (child["healthy"] > 50)
+    assert "the limit for children of 0.25 to 10 years" in phenotypes._said(child) and "above 0.001 counts" in phenotypes._said(child)
+    # the upper end of a band is outside it; an age no band holds falls back to the rule's own threshold and the flag
+    monkeypatch.setattr(phenotypes, "patient_age", lambda condition: 0.25)
+    assert phenotypes.evaluate(root, wilson, [urine])[0]["band"]["population"] == "children"
+    monkeypatch.setattr(phenotypes, "patient_age", lambda condition: 0.1)
+    infant = phenotypes.evaluate(root, wilson, [urine])[0]
+    assert infant["threshold"] == 1e9 and infant["shown"] is False
+    monkeypatch.setattr(phenotypes, "patient_age", lambda condition: 12.0)
+    (older,) = phenotypes.evaluate(root, wilson, [urine])
+    assert older["threshold"] == 50 and "band" not in older and older["limit"]["patients"] == "children"
+
+
+def test_the_patients_age_is_the_conditions_setting_of_age_years_and_the_comparison_says_it(root):
+    settings = [*WILSON, {"component": "copper-person", "parameter": "age_years", "value": 0.58}]
+    assert phenotypes.patient_age({"id": "c", "settings": settings}) == 0.58
+    assert phenotypes.patient_age({"id": "c", "settings": WILSON}) is None and phenotypes.patient_age({"id": "c", "settings": []}) is None
+    with pytest.raises(ValueError, match="more than once"):
+        phenotypes.patient_age({"id": "c", "settings": [*settings, settings[-1]]})
+    assert phenotypes.band_for({"by_age": [CHILD_BAND]}, None) is None and phenotypes.band_for({}, 3.0) is None
+    entry = {"annotated_terms": 2, "literature_terms": 0, "expected_terms": 2, "differences": []}
+    assert phenotypes._header({**entry, "patients": "infants", "age_years": 0.58})[1] == "The patients are infants; the condition is run in a person of 0.58 years."
+    assert phenotypes._header({**entry, "patients": "infants", "age_years": None})[1] == "The patients are infants; the model is an adult."
+    assert len(phenotypes._header({**entry, "patients": "adults", "age_years": None})) == 1
 
 
 def test_a_condition_that_cannot_be_set_yet_is_recorded_with_what_it_needs(root):

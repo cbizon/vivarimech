@@ -120,7 +120,7 @@ FIELDS = {
     # What each condition shows is worked out from these, not stored. See phenotypes.py.
     "phenotypes": (
         {"id", "version", "hp", "written_by", "created"},
-        {"reading", "comparison", "direction", "threshold", "basis", "no_rule", "note", "population"},
+        {"reading", "comparison", "direction", "threshold", "basis", "no_rule", "note", "population", "by_age"},
     ),
     # A finding established for a condition on the strength of a cited source, whatever the HPO annotation file has
     # for it. The comparison counts it as expected, marked as resting on the literature. See phenotypes.py.
